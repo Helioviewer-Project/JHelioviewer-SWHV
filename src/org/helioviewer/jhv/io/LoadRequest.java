@@ -31,7 +31,7 @@ class LoadRequest {
         if (uriList.isEmpty())
             return;
         Task.submitBackground("cdf", new LoadRequestCDF(uriList), LoadRequest::onSuccessCDF, LoadRequest::onFailureCDF);
-        DrawController.setStatus("Loading...");
+        DrawController.setStatus("Loading…");
     }
 
     private record LoadRequestURI(URI uri) implements Callable<Void> {

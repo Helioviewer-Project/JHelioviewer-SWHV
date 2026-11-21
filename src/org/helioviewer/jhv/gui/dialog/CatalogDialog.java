@@ -84,7 +84,7 @@ abstract class CatalogDialog<T> extends BaseDialog {
     // Searches once the query has settled.
     protected final void scheduleSearch() {
         clearResults();
-        setStatus("Searching...");
+        setStatus("Searching…");
         searchTimer.restart();
     }
 

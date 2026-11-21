@@ -71,7 +71,7 @@ public final class Actions {
 
     public static class LoadState extends AbstractAction {
         public LoadState() {
-            super("Load State...");
+            super("Load State…");
         }
 
         @Override
@@ -84,7 +84,7 @@ public final class Actions {
 
     public static class NewLayer extends AbstractKeyAction {
         public NewLayer() {
-            super("New Image Layer...", KeyStroke.getKeyStroke(KeyEvent.VK_N, DesktopIntegration.menuShortcutMask));
+            super("New Image Layer…", KeyStroke.getKeyStroke(KeyEvent.VK_N, DesktopIntegration.menuShortcutMask));
         }
 
         @Override
@@ -95,7 +95,7 @@ public final class Actions {
 
     public static class NewSoarLayer extends AbstractAction {
         public NewSoarLayer() {
-            super("New SOAR Layer...");
+            super("New SOAR Layer…");
         }
 
         @Override
@@ -106,7 +106,7 @@ public final class Actions {
 
     public static class NewSynopticLayer extends AbstractAction {
         public NewSynopticLayer() {
-            super("New Synoptic Layer...");
+            super("New Synoptic Layer…");
         }
 
         @Override
@@ -117,7 +117,7 @@ public final class Actions {
 
     public static class NewPunchLayer extends AbstractAction {
         public NewPunchLayer() {
-            super("New PUNCH Layer...");
+            super("New PUNCH Layer…");
         }
 
         @Override
@@ -128,7 +128,7 @@ public final class Actions {
 
     public static class OpenLocalFile extends AbstractKeyAction {
         public OpenLocalFile() {
-            super("Open Image Layer...", KeyStroke.getKeyStroke(KeyEvent.VK_O, DesktopIntegration.menuShortcutMask));
+            super("Open Image Layer…", KeyStroke.getKeyStroke(KeyEvent.VK_O, DesktopIntegration.menuShortcutMask));
         }
 
         @Override
@@ -156,7 +156,7 @@ public final class Actions {
 
     public static class OpenModel extends AbstractAction {
         public OpenModel() {
-            super("Open Model Layer...");
+            super("Open Model Layer…");
         }
 
         @Override
@@ -332,12 +332,12 @@ public final class Actions {
 
     public static class SaveStateAs extends AbstractKeyAction {
         public SaveStateAs() {
-            super("Save State As...", KeyStroke.getKeyStroke(KeyEvent.VK_S, DesktopIntegration.menuShortcutMask | InputEvent.ALT_DOWN_MASK));
+            super("Save State As…", KeyStroke.getKeyStroke(KeyEvent.VK_S, DesktopIntegration.menuShortcutMask | InputEvent.ALT_DOWN_MASK));
         }
 
         @Override
         public void actionPerformed(ActionEvent e) {
-            FileDialog fileDialog = new FileDialog(MainFrame.get(), "Save as...", FileDialog.SAVE);
+            FileDialog fileDialog = new FileDialog(MainFrame.get(), "Save as…", FileDialog.SAVE);
             // does not work on Windows
             fileDialog.setFilenameFilter(ExtensionFileFilter.JHV);
             fileDialog.setMultipleMode(false);
@@ -383,7 +383,7 @@ public final class Actions {
 
     public static class CheckForUpdates extends AbstractAction {
         public CheckForUpdates() {
-            super("Check for Updates...");
+            super("Check for Updates…");
         }
 
         @Override

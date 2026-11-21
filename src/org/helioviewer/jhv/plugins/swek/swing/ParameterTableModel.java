@@ -47,7 +47,7 @@ class ParameterTableModel extends AbstractTableModel {
                 String link = parameter.getLink();
                 if (link != null)
                     return "<a href=\"" + link + "\">" + (parameter.isUrl() ? "Open URL" : value) + "</a>";
-                return value.length() > STRING_CUTOFF ? value.substring(0, STRING_CUTOFF) + "..." : value;
+                return value.length() > STRING_CUTOFF ? value.substring(0, STRING_CUTOFF) + "…" : value;
             }
         }
         return "";

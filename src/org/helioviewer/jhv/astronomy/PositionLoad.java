@@ -105,7 +105,7 @@ public final class PositionLoad {
     }
 
     private static PositionLoad submit(StatusReceiver receiver, SpaceObject observer, SpaceObject target, Frame frame, String abcorr, boolean state, long start, long end) {
-        receiver.setStatus("Loading...");
+        receiver.setStatus("Loading…");
 
         Future<PositionResponse> future = Task.submitBackground(target.getSpiceName(), new LoadPosition(observer, target, frame, abcorr, state, start, end),
                 result -> receiver.setStatus("Loaded"), (logContext, t) -> onFailure(receiver, t));

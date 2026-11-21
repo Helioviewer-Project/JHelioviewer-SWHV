@@ -147,7 +147,7 @@ public final class PunchDialog extends CatalogDialog<PunchClient.DataItem> {
         latestDay = 0;
         productCombo.setModel(new DefaultComboBoxModel<>());
         clearResults();
-        setStatus("Checking products...");
+        setStatus("Checking products…");
         if (levelCombo.getSelectedItem() instanceof String level)
             PunchClient.submitGetProducts(list -> setProducts(request, list), level);
     }
@@ -171,7 +171,7 @@ public final class PunchDialog extends CatalogDialog<PunchClient.DataItem> {
                 scheduleSearch();
             else {
                 clearResults();
-                setStatus("Checking archive coverage...");
+                setStatus("Checking archive coverage…");
             }
             PunchClient.submitGetCoverage(latest -> setCoverage(request, latest), level, product);
         } else {

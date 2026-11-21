@@ -23,7 +23,7 @@ public class TimelineActions {
         private final TimelineDialog dialog;
 
         public NewLayer(TimelineDialog _dialog) {
-            super("New Timeline...", KeyStroke.getKeyStroke(KeyEvent.VK_N, DesktopIntegration.menuShortcutMask | InputEvent.ALT_DOWN_MASK));
+            super("New Timeline…", KeyStroke.getKeyStroke(KeyEvent.VK_N, DesktopIntegration.menuShortcutMask | InputEvent.ALT_DOWN_MASK));
             dialog = _dialog;
         }
 
@@ -37,7 +37,7 @@ public class TimelineActions {
     public static class OpenLocalFile extends Actions.AbstractKeyAction {
 
         public OpenLocalFile() {
-            super("Open Timeline...", KeyStroke.getKeyStroke(KeyEvent.VK_O, DesktopIntegration.menuShortcutMask | InputEvent.ALT_DOWN_MASK));
+            super("Open Timeline…", KeyStroke.getKeyStroke(KeyEvent.VK_O, DesktopIntegration.menuShortcutMask | InputEvent.ALT_DOWN_MASK));
         }
 
         @Override
