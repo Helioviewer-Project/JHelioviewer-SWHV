@@ -18,11 +18,13 @@ import org.helioviewer.jhv.astronomy.UpdateViewpoint;
 import org.helioviewer.jhv.display.Display;
 import org.helioviewer.jhv.display.DisplayController;
 import org.helioviewer.jhv.io.Directories;
+import org.helioviewer.jhv.io.ImageRequestSettings;
 import org.helioviewer.jhv.layers.viewpoint.ViewpointLayerOptions;
 import org.helioviewer.jhv.layers.viewpoint.ViewpointLayerOptionsExpert;
 import org.helioviewer.jhv.movie.Player;
 import org.helioviewer.jhv.thread.UiThread;
 import org.helioviewer.jhv.time.JHVTime;
+import org.helioviewer.jhv.time.TimeUtils;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -47,6 +49,7 @@ public final class ViewpointBehaviorTest {
                     roundTrip(mode, enabled);
             }
             UiThread.postAndWait(ViewpointBehaviorTest::checkModeSwitching);
+            UiThread.postAndWait(ViewpointBehaviorTest::checkIntervalSources);
             UiThread.postAndWait(ViewpointBehaviorTest::checkTracking);
             UiThread.postAndWait(ViewpointBehaviorTest::checkSkyAndSpiralSettings);
         } finally {
@@ -61,7 +64,6 @@ public final class ViewpointBehaviorTest {
 
     private static void roundTrip(String mode, boolean enabled) throws Exception {
         JSONObject custom = new JSONObject().put("objects", new JSONArray()).put("syncInterval", false)
-                .put("startTime", "2025-01-01T00:00:00").put("endTime", "2025-01-02T00:00:00")
                 .put("planets", false).put("stars", false);
         JSONObject legacy = new JSONObject().put("mode", mode).put("location", custom)
                 .put("equatorial", new JSONObject(custom.toString()).put("relativeLongitude", true));
@@ -80,6 +82,7 @@ public final class ViewpointBehaviorTest {
         check(before.getJSONObject("data").getString("mode").equals(mode), "Saved legacy mode");
         JSONObject spiral = before.getJSONObject("data").getJSONObject("equatorial");
         check(spiral.getBoolean("spiral") == !enabled && spiral.getInt("spiralSpeed") == (enabled ? 1300 : 850), "Spiral settings not saved");
+        check(!spiral.getBoolean("syncInterval") && !spiral.has("startTime") && !spiral.has("endTime"), "Viewpoint interval saved beside the requested interval");
         CompletableFuture<Boolean> completion = new CompletableFuture<>();
         UiThread.postAndWait(() -> State.load((success, message, output) ->
                 completion.complete(success && message.equals("State loaded.") && output == null), saved));
@@ -98,6 +101,44 @@ public final class ViewpointBehaviorTest {
             return viewpointEntry(sessionJson());
         });
         check(before.similar(after), "Camera or per-mode settings did not round-trip: " + mode + "/" + enabled + "\n" + before + "\n" + after);
+    }
+
+    // Checked follows the movie, unchecked the requested interval.
+    private static void checkIntervalSources() {
+        ImageRequestSettings settings = ImageRequestSettings.instance();
+        long originalStart = settings.start(), originalEnd = settings.end();
+        ImageRequestSettings.Sampling originalSampling = settings.sampling();
+        ViewpointLayer layer = Layers.getViewpointLayer();
+        ViewpointLayerOptionsExpert movie = layer.getOptions().getLocationOptions();
+        ViewpointLayerOptionsExpert card = layer.getOptions().getEquatorialOptions();
+        long start = 1735689600000L, end = start + TimeUtils.DAY_IN_MILLIS, day = TimeUtils.DAY_IN_MILLIS;
+        try {
+            layer.setCameraMode(ViewpointLayerOptions.CameraMode.Location);
+            card.setSyncInterval(false);
+            // A single frame makes the placeholder movie one instant at the start of the card's interval.
+            settings.setSampling(new ImageRequestSettings.FrameCount(1));
+            settings.setInterval(start, end);
+            checkInterval(movie, start, start, "Checked box did not follow the movie");
+            checkInterval(card, start, end, "Unchecked box did not follow the requested interval");
+            settings.setInterval(start + day, end + day);
+            checkInterval(movie, start + day, start + day, "Checked box did not follow a movie change");
+            checkInterval(card, start + day, end + day, "Unchecked box did not follow a change of the requested interval");
+            layer.setCameraMode(ViewpointLayerOptions.CameraMode.Observer);
+            settings.setInterval(start, end);
+            layer.setCameraMode(ViewpointLayerOptions.CameraMode.Location);
+            checkInterval(card, start, end, "Activation did not pick up the requested interval");
+            card.setSyncInterval(true);
+            checkInterval(card, start, start, "Checking the box did not return to the movie interval");
+        } finally {
+            layer.setCameraMode(ViewpointLayerOptions.CameraMode.Observer);
+            card.setSyncInterval(true);
+            settings.setSampling(originalSampling);
+            settings.setInterval(originalStart, originalEnd);
+        }
+    }
+
+    private static void checkInterval(ViewpointLayerOptionsExpert options, long start, long end, String message) {
+        check(options.getStartTime() == start && options.getEndTime() == end, message + ": " + options.getStartTime() + " " + options.getEndTime());
     }
 
     private static void checkTracking() {
@@ -185,8 +226,9 @@ public final class ViewpointBehaviorTest {
         check(!layer.isEnabled() && DisplayController.getViewpointUpdate() == UpdateViewpoint.observer, "Observer is not equivalent to off");
         check(camera.similar(DisplayController.cameraToJson()), "Observer reset camera transform");
         layer.getOptions().setCameraMode(ViewpointLayerOptions.CameraMode.Location, DisplayController.ViewpointApplyMode.RESET);
-        layer.getOptions().getLocationOptions().setTimeSelection(1735689600000L, 1735776000000L);
+        layer.getOptions().getLocationOptions().setSyncInterval(false);
         check(DisplayController.getViewpointUpdate() == UpdateViewpoint.observer, "Inactive options changed viewpoint");
+        layer.getOptions().getLocationOptions().setSyncInterval(true);
         layer.setCameraMode(ViewpointLayerOptions.CameraMode.Location);
         check(layer.isEnabled() && DisplayController.getViewpointUpdate() instanceof UpdateViewpoint.Location, "Location activation");
         layer.setCameraMode(ViewpointLayerOptions.CameraMode.Observer);

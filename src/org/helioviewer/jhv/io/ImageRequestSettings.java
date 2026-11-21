@@ -87,6 +87,10 @@ public final class ImageRequestSettings {
             listeners.add(listener);
     }
 
+    public void removeListener(Listener listener) {
+        listeners.remove(listener);
+    }
+
     // Seconds: the step, every frame, or the interval over the frame count, at least one second.
     public int cadence() {
         return switch (sampling) {

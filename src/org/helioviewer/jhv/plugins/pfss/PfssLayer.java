@@ -82,8 +82,13 @@ public class PfssLayer extends AbstractLayer implements TimeListener.Range {
     }
 
     @Override
+    public Section section() {
+        return Section.Models;
+    }
+
+    @Override
     public String getName() {
-        return "PFSS Model";
+        return "PFSS";
     }
 
     @Nullable

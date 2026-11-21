@@ -1,20 +1,20 @@
 package org.helioviewer.jhv.layers.selector;
 
-import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
+import java.awt.event.HierarchyEvent;
 
 import javax.swing.BorderFactory;
+import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JProgressBar;
 
 import org.helioviewer.jhv.gui.CompletionNotifications;
 import org.helioviewer.jhv.gui.component.Buttons;
 import org.helioviewer.jhv.gui.component.CircularProgressUI;
-import org.helioviewer.jhv.gui.dialog.MetaDataDialog;
 import org.helioviewer.jhv.io.DownloadLayer;
 import org.helioviewer.jhv.layers.ImageLayer;
 import org.helioviewer.jhv.layers.filters.ChannelMixerPanel;
@@ -25,14 +25,19 @@ import org.helioviewer.jhv.layers.filters.LUTPanel;
 import org.helioviewer.jhv.layers.filters.RangeSliderFilterPanel;
 import org.helioviewer.jhv.layers.filters.SliderFilterPanel;
 
-import com.jidesoft.swing.JideButton;
 import com.jidesoft.swing.JideToggleButton;
 
 @SuppressWarnings("serial")
 final class ImageLayerOptions extends JPanel {
 
+    // Disclosures shared by the options of all image layers.
+    private static boolean adjustmentsExpanded;
+    private static boolean fitsExpanded;
+
     private final FITSSettings fitsSettings;
     private final JideToggleButton fitsButton = new JideToggleButton(Buttons.fitsRight);
+    private final JPanel adjustmentsPanel = new JPanel(new GridBagLayout());
+    private final JideToggleButton adjButton = new JideToggleButton(Buttons.adjustmentsRight);
     private final LUTPanel lutPanel;
 
     private final JideToggleButton downloadButton = new JideToggleButton(Buttons.download);
@@ -45,13 +50,14 @@ final class ImageLayerOptions extends JPanel {
         FilterDetails differencePanel = DifferencePanel.create(layer);
         FilterDetails opacityPanel = SliderFilterPanel.opacity(layer);
         FilterDetails blendPanel = SliderFilterPanel.blend(layer);
-        FilterDetails channelMixerPanel = ChannelMixerPanel.create(layer);
+        JPanel channelMixerPanel = ChannelMixerPanel.create(layer);
         lutPanel = new LUTPanel(layer);
         FilterDetails levelsPanel = RangeSliderFilterPanel.levels(layer);
         FilterDetails sharpenPanel = SliderFilterPanel.sharpen(layer);
         FilterDetails imageFilterPanel = ImageFilterPanel.create(layer);
 
-        setBorder(BorderFactory.createEmptyBorder(2, 2, 2, 2));
+        // The sync button pads the first row by 6; the last row pads itself 3 to 4 below.
+        setBorder(BorderFactory.createEmptyBorder(0, 2, 1, 2));
 
         GridBagConstraints c = new GridBagConstraints();
         c.gridy = 0;
@@ -67,19 +73,24 @@ final class ImageLayerOptions extends JPanel {
         c.gridy++;
         addFilterRow(this, c, lutPanel);
         c.gridy++;
-        addFilterRow(this, c, channelMixerPanel);
+        // The channels share the Color row.
+        addControlLine(this, c, channelMixerPanel);
         c.gridy++;
         addFilterRow(this, c, imageFilterPanel);
         c.gridy++;
 
-        JPanel adjustmentsPanel = new JPanel(new GridBagLayout());
         GridBagConstraints adjustmentConstraints = new GridBagConstraints();
         adjustmentConstraints.gridy = 0;
         addFilterRow(adjustmentsPanel, adjustmentConstraints, RangeSliderFilterPanel.slit(layer));
         adjustmentConstraints.gridy++;
         addFilterRow(adjustmentsPanel, adjustmentConstraints, RangeSliderFilterPanel.mask(layer));
         adjustmentConstraints.gridy++;
-        addFilterRow(adjustmentsPanel, adjustmentConstraints, SliderFilterPanel.sector(layer));
+        // The Sector label and Mask readout are on different lines and need not fit side by side.
+        JPanel sectorPanel = new JPanel(new GridBagLayout());
+        GridBagConstraints sectorConstraints = new GridBagConstraints();
+        sectorConstraints.gridy = 0;
+        addFilterRow(sectorPanel, sectorConstraints, SliderFilterPanel.sector(layer));
+        addControlLine(adjustmentsPanel, adjustmentConstraints, sectorPanel);
         adjustmentConstraints.gridy++;
         addFilterRow(adjustmentsPanel, adjustmentConstraints, SliderFilterPanel.deltaCROTA(layer));
         adjustmentConstraints.gridy++;
@@ -88,17 +99,10 @@ final class ImageLayerOptions extends JPanel {
         addFilterRow(adjustmentsPanel, adjustmentConstraints, SliderFilterPanel.deltaCRVAL2(layer));
         adjustmentsPanel.setVisible(false);
 
-        JideToggleButton adjButton = new JideToggleButton(Buttons.adjustmentsRight);
         adjButton.addActionListener(e -> {
-            boolean selected = adjButton.isSelected();
-            adjustmentsPanel.setVisible(selected);
-            adjButton.setText(selected ? Buttons.adjustmentsDown : Buttons.adjustmentsRight);
+            adjustmentsExpanded = adjButton.isSelected();
+            applyDisclosures();
         });
-        c.gridx = 1;
-        c.weightx = 0;
-        c.anchor = GridBagConstraints.LINE_START;
-        c.fill = GridBagConstraints.NONE;
-        add(adjButton, c);
 
         downloadButton.setToolTipText("Download selected layer");
         downloadButton.addActionListener(e -> {
@@ -125,35 +129,27 @@ final class ImageLayerOptions extends JPanel {
         progressBar.setUI(new CircularProgressUI());
         progressBar.setForeground(downloadButton.getForeground());
 
-        JideButton metaButton = new JideButton(Buttons.info);
-        metaButton.setToolTipText("Show metadata of selected layer");
-        metaButton.addActionListener(e -> {
-            MetaDataDialog metaDialog = MetaDataDialog.getInstance();
-            metaDialog.setMetaData(layer);
-            metaDialog.showDialog();
-        });
-
-        JPanel buttonPanel = new JPanel(new BorderLayout());
-        buttonPanel.add(downloadButton, BorderLayout.LINE_START);
-        buttonPanel.add(metaButton, BorderLayout.LINE_END);
-
-        c.gridx = 2;
-        c.anchor = GridBagConstraints.LINE_END;
-        add(buttonPanel, c);
-
-        c.gridy++;
+        // A row of its own, so the disclosure does not widen the name column.
+        JPanel adjustmentsRow = new JPanel(new GridBagLayout());
+        GridBagConstraints rowConstraints = new GridBagConstraints();
+        rowConstraints.weightx = 1;
+        rowConstraints.anchor = GridBagConstraints.LINE_START;
+        adjustmentsRow.add(adjButton, rowConstraints);
+        rowConstraints.weightx = 0;
+        adjustmentsRow.add(downloadButton, rowConstraints);
         c.gridx = 0;
-        c.gridwidth = 3;
+        c.gridwidth = 2;
         c.weightx = 1;
         c.fill = GridBagConstraints.HORIZONTAL;
+        add(adjustmentsRow, c);
+        c.gridy++;
         add(adjustmentsPanel, c);
         fitsButton.addActionListener(e -> {
-            boolean expanded = fitsButton.isSelected();
-            fitsButton.setText(expanded ? Buttons.fitsDown : Buttons.fitsRight);
-            fitsSettings.setVisible(expanded);
+            fitsExpanded = fitsButton.isSelected();
+            applyDisclosures();
         });
         c.gridy++;
-        c.gridx = 1;
+        c.gridx = 0;
         c.gridwidth = 2;
         c.weightx = 1;
         c.weighty = 0;
@@ -161,58 +157,83 @@ final class ImageLayerOptions extends JPanel {
         c.fill = GridBagConstraints.NONE;
         add(fitsButton, c);
         c.gridy++;
-        c.gridx = 0;
-        c.gridwidth = 3;
         c.fill = GridBagConstraints.HORIZONTAL;
         add(fitsSettings, c);
-        alignColumns(this, adjustmentsPanel, fitsSettings);
         // Usually refreshed through ImageLayer activation; initialize here too in case that activation already happened before panel creation.
         refresh(layer);
+        addHierarchyListener(e -> {
+            if ((e.getChangeFlags() & HierarchyEvent.PARENT_CHANGED) != 0 && getParent() != null)
+                applyDisclosures();
+        });
     }
 
-    private static void alignColumns(JPanel... panels) {
-        int[] widths = new int[3];
-        for (JPanel panel : panels) {
-            GridBagLayout layout = (GridBagLayout) panel.getLayout();
-            for (Component component : panel.getComponents()) {
-                GridBagConstraints c = layout.getConstraints(component);
-                if (c.gridwidth == 1 && (c.gridx == 0 || c.gridx == 2))
-                    widths[c.gridx] = Math.max(widths[c.gridx], component.getPreferredSize().width);
-            }
-        }
-        // Include collapsed rows, so only the center column takes remaining space.
-        for (JPanel panel : panels)
-            ((GridBagLayout) panel.getLayout()).columnWidths = widths;
+    private void applyDisclosures() {
+        adjButton.setSelected(adjustmentsExpanded);
+        adjButton.setContentAreaFilled(!adjustmentsExpanded);
+        // Swing resets opacity when changing content fill.
+        adjButton.setOpaque(false);
+        adjButton.setText(adjustmentsExpanded ? Buttons.adjustmentsDown : Buttons.adjustmentsRight);
+        adjustmentsPanel.setVisible(adjustmentsExpanded);
+        fitsButton.setSelected(fitsExpanded);
+        fitsButton.setContentAreaFilled(!fitsExpanded);
+        fitsButton.setOpaque(false);
+        fitsButton.setText(fitsExpanded ? Buttons.fitsDown : Buttons.fitsRight);
+        fitsSettings.setVisible(fitsButton.isVisible() && fitsExpanded);
+    }
+
+    // A control line at full width without a name line of its own.
+    private static void addControlLine(JPanel panel, GridBagConstraints c, Component control) {
+        c.gridx = 0;
+        c.gridwidth = 2;
+        c.anchor = GridBagConstraints.CENTER;
+        c.fill = GridBagConstraints.HORIZONTAL;
+        panel.add(control, c);
     }
 
     private static void addFilterRow(JPanel panel, GridBagConstraints c, FilterDetails details) {
-        c.gridwidth = 1;
+        addFilterRow(panel, c, details.getFirst(), details.getSecond(), details.getThird());
+    }
+
+    // The name and the value on one line, the control below them at full width.
+    static void addFilterRow(JPanel panel, GridBagConstraints c, Component name, Component control, Component value) {
+        int nameLine = c.gridy;
+        c.weighty = 1;
 
         c.gridx = 0;
-        c.weightx = 0;
-        c.weighty = 1;
-        c.anchor = GridBagConstraints.LINE_END;
-        c.fill = GridBagConstraints.NONE;
-        panel.add(details.getFirst(), c);
-
-        c.gridx = 1;
+        c.gridwidth = 1;
         c.weightx = 1;
+        c.anchor = GridBagConstraints.LINE_START;
+        c.fill = GridBagConstraints.NONE;
+        // Letter stems on the box edges below.
+        if (name instanceof JLabel label)
+            label.setBorder(BorderFactory.createEmptyBorder(0, 1, 0, 0));
+        panel.add(name, c);
+
+        c.gridy = nameLine + 1;
+        c.gridwidth = 2;
         c.anchor = GridBagConstraints.CENTER;
         c.fill = GridBagConstraints.HORIZONTAL;
-        panel.add(details.getSecond(), c);
+        panel.add(control, c);
 
-        c.gridx = 2;
+        c.gridy = nameLine;
+        c.gridx = 1;
+        c.gridwidth = 1;
         c.weightx = 0;
         c.anchor = GridBagConstraints.LINE_END;
         c.fill = GridBagConstraints.NONE;
-        panel.add(details.getThird(), c);
+        // Readouts, not buttons, end at the box edges below.
+        Insets insets = c.insets;
+        if (value instanceof JLabel || value instanceof JPanel)
+            c.insets = new Insets(0, 0, 0, 2);
+        panel.add(value, c);
+        c.insets = insets;
+        c.gridy = nameLine + 1;
     }
 
     void refresh(ImageLayer imageLayer) {
         downloadButton.setVisible(!imageLayer.isLocal());
-        boolean hasFITS = imageLayer.frames().hasFITS();
-        fitsButton.setVisible(hasFITS);
-        fitsSettings.setVisible(hasFITS && fitsButton.isSelected());
+        fitsButton.setVisible(imageLayer.frames().hasFITS());
+        applyDisclosures();
         fitsSettings.fitsParametersChanged();
         lutPanel.refresh();
     }

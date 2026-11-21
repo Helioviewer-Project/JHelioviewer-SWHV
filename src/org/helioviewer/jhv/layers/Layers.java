@@ -15,6 +15,7 @@ import javax.annotation.Nullable;
 import org.helioviewer.jhv.display.DisplayController;
 import org.helioviewer.jhv.display.MapView;
 import org.helioviewer.jhv.display.Viewport;
+import org.helioviewer.jhv.io.APIRequest;
 import org.helioviewer.jhv.io.ImageRequestSettings;
 import org.helioviewer.jhv.movie.Player;
 import org.helioviewer.jhv.time.JHVTime;
@@ -42,21 +43,38 @@ public final class Layers {
 
     private static final ArrayList<Listener> listeners = new ArrayList<>();
 
-    private static final ImageLayer nullImageLayer = new ImageLayer(Frames.synthetic(TimeUtils.START.milli - 2 * TimeUtils.DAY_IN_MILLIS, TimeUtils.START.milli,
-            TimeUtils.defaultCadence(TimeUtils.START.milli - 2 * TimeUtils.DAY_IN_MILLIS, TimeUtils.START.milli)));
+    private static final ImageLayer nullImageLayer = new ImageLayer(placeholderFrames(ImageRequestSettings.instance()));
     private static ImageLayer activeLayer = nullImageLayer;
 
     static {
         ImageRequestSettings.instance().addListener(new ImageRequestSettings.Listener() {
             @Override
             public void intervalChanged(long start, long end) {
-                timeSelectionChanged(start, end);
+                requestSettingsChanged();
+            }
+
+            @Override
+            public void samplingChanged(ImageRequestSettings.Sampling sampling) {
+                requestSettingsChanged();
             }
         });
     }
 
-    private static void timeSelectionChanged(long start, long end) {
-        nullImageLayer.setFrames(Frames.synthetic(start, end, TimeUtils.defaultCadence(start, end)));
+    // The frames a request would bring, at most APIRequest.MAX_FRAMES; All uses the default cadence.
+    private static Frames placeholderFrames(ImageRequestSettings settings) {
+        long start = settings.start();
+        long end = settings.requestEnd();
+        int cadence = switch (settings.sampling()) {
+            case ImageRequestSettings.TimeStep step -> step.seconds();
+            case ImageRequestSettings.All ignored -> TimeUtils.defaultCadence(start, end);
+            case ImageRequestSettings.FrameCount count -> (int) Math.ceilDiv(end - start, 1000L * Math.max(1, count.frames() - 1));
+        };
+        int minCadence = (int) Math.ceilDiv(end - start, 1000L * (APIRequest.MAX_FRAMES - 1));
+        return Frames.synthetic(start, end, Math.max(cadence, minCadence));
+    }
+
+    private static void requestSettingsChanged() {
+        nullImageLayer.setFrames(placeholderFrames(ImageRequestSettings.instance()));
         // Replacing the placeholder timeline also needs a full Movie resync when it is active.
         if (activeLayer == nullImageLayer)
             Player.resetToMaster();
@@ -68,8 +86,14 @@ public final class Layers {
     }
 
     public static void setActiveImageLayer(@Nullable ImageLayer layer) {
+        ImageLayer previous = activeLayer;
         activeLayer = layer == null ? nullImageLayer : layer;
         Player.resetToMaster();
+        // The master is shown in the rows of both layers.
+        if (previous != activeLayer) {
+            fireLayerUpdated(previous);
+            fireLayerUpdated(activeLayer);
+        }
     }
 
     // A source replacement can preserve the current view and playback time.
@@ -160,11 +184,11 @@ public final class Layers {
         }
         detach(layer);
 
+        listeners.forEach(listener -> listener.layerRemoved(row, layer));
+        // After the removal is known, so the promotion's update refers to the remaining rows.
         if (layer == activeLayer) {
             setActiveImageLayer(imageLayersCount == 0 ? null : (ImageLayer) layers.get(imageLayersCount - 1));
         }
-
-        listeners.forEach(listener -> listener.layerRemoved(row, layer));
         DisplayController.display();
     }
 

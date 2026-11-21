@@ -75,6 +75,10 @@ class FilterPanel extends JPanel {
         return spinnerFormat.toString();
     }
 
+    JCheckBox focusControl() {
+        return enableButton;
+    }
+
     SWEK.Param filter() {
         if (enableButton.isSelected()) {
             Object oval = spinner.getValue();

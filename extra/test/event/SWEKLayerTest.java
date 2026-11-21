@@ -47,7 +47,9 @@ public final class SWEKLayerTest {
     private static void checkRestoration() throws Exception {
         Settings.setProperty("plugins.SWEKPlugin.active", "false");
         PluginManager.setGUIEnabled(false);
-        SWEKPlugin plugin = new SWEKPlugin();
+        SWEKPlugin plugin = new SWEKPlugin(() -> {
+            throw new AssertionError("Headless SWEK tried to mount the sidebar");
+        });
         PluginManager.addPlugin(plugin);
         PluginManager.setActive(plugin, true);
         SWEKLayer original = (SWEKLayer) Layers.getLayers().stream().filter(layer -> layer instanceof SWEKLayer).findFirst().orElseThrow();

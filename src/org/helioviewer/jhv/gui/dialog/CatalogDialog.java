@@ -140,7 +140,6 @@ abstract class CatalogDialog<T> extends BaseDialog {
     @Override
     public JComponent createContentPanel() {
         addQueryRows();
-        timeSelectorPanel.setBorder(null); // the sidebar indent
         addRow("Time", timeSelectorPanel);
 
         listPane.addListSelectionListener(e -> {

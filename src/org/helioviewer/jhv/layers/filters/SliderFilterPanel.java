@@ -1,9 +1,12 @@
 package org.helioviewer.jhv.layers.filters;
 
+import java.awt.BorderLayout;
+import java.awt.Dimension;
 import java.util.function.DoubleConsumer;
 import java.util.function.DoubleFunction;
 
 import javax.swing.JLabel;
+import javax.swing.JPanel;
 
 import org.helioviewer.jhv.display.DisplayController;
 import org.helioviewer.jhv.gui.component.JHVSlider;
@@ -50,7 +53,6 @@ public final class SliderFilterPanel {
         return create("Sharpen ", -1, 1, settings.getSharpen(), 100, SliderFilterPanel::formatPercent, settings::setSharpen);
     }
 
-    // The knob takes the title's place.
     public static FilterDetails sector(ImageLayer layer) {
         ImageDisplaySettings settings = layer.getDisplaySettings();
         PositionAngleKnob knob = new PositionAngleKnob(settings.getSectorPositionAngle(), value -> {
@@ -58,6 +60,8 @@ public final class SliderFilterPanel {
             DisplayController.display();
         });
         JHVSlider slider = new JHVSlider(0, 360, settings.getSectorWidth(), 1);
+        // The row gives the width, as for the FITS sliders.
+        slider.setPreferredSize(new Dimension(100, slider.getPreferredSize().height));
         slider.setToolTipText("Width");
         JLabel label = new SliderValueLabel(formatWholeDegree(slider.getDoubleValue()), slider, SliderFilterPanel::formatWholeDegree);
         slider.addChangeListener(e -> {
@@ -66,7 +70,16 @@ public final class SliderFilterPanel {
             label.setText(formatWholeDegree(value));
             DisplayController.display();
         });
-        return new FilterRow(knob, slider, label);
+        JPanel width = new JPanel(new BorderLayout());
+        width.add(slider, BorderLayout.PAGE_START);
+        JPanel row = new JPanel(new BorderLayout(4, 0));
+        row.add(knob, BorderLayout.LINE_START);
+        row.add(width, BorderLayout.CENTER);
+        // The readout keeps its widest width, so the caption before it stays put.
+        JPanel value = new JPanel(new BorderLayout());
+        value.add(new JLabel("Width "), BorderLayout.LINE_START);
+        value.add(label, BorderLayout.LINE_END);
+        return new FilterRow(new JLabel("Sector"), row, value);
     }
 
     private static String formatWholeDegree(double value) {
@@ -93,6 +106,7 @@ public final class SliderFilterPanel {
             DoubleConsumer onValueChange) {
         JLabel title = new JLabel(titleText, JLabel.RIGHT);
         JHVSlider slider = new JHVSlider(min, max, initial, scale);
+        slider.setPreferredSize(new Dimension(100, slider.getPreferredSize().height));
         JLabel label = new SliderValueLabel(formatter.apply(slider.getDoubleValue()), slider, step -> formatter.apply(step / (double) scale));
         slider.addChangeListener(e -> {
             double value = slider.getDoubleValue();

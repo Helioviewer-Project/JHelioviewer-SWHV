@@ -28,6 +28,8 @@ public final class EventTimelineLayer extends TimelineLayer implements SWEKSessi
     // Toolkit part of a click on an event: the event information window.
     public interface Ui {
         void open(RelatedEvents related, SolarEvent event, Point locationOnScreen);
+
+        void visibilityChanged(EventTimelineLayer layer);
     }
 
     // Rows are as tall as a marker icon; the first row leaves room for a highlighted icon
@@ -81,12 +83,12 @@ public final class EventTimelineLayer extends TimelineLayer implements SWEKSessi
     public void setEnabled(boolean _enabled) {
         if (enabled == _enabled) return;
         super.setEnabled(_enabled);
-        if (enabled) {
+        if (enabled)
             session.addListener(this);
-            cacheUpdated();
-        } else {
+        else
             session.removeListener(this);
-        }
+        if (ui != null)
+            ui.visibilityChanged(this);
     }
 
     @Override
@@ -207,7 +209,12 @@ public final class EventTimelineLayer extends TimelineLayer implements SWEKSessi
 
     @Override
     public String getName() {
-        return "SWEK Events";
+        return "Events";
+    }
+
+    @Override
+    public boolean isListedInTimelines() {
+        return false;
     }
 
     @Nullable

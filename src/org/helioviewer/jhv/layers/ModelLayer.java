@@ -60,6 +60,11 @@ public final class ModelLayer extends AbstractLayer {
     }
 
     @Override
+    public Section section() {
+        return Section.Models;
+    }
+
+    @Override
     public String getName() {
         return name;
     }

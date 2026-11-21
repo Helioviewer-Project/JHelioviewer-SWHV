@@ -2,6 +2,7 @@ package org.helioviewer.jhv.gui.component;
 
 import java.awt.BorderLayout;
 
+import javax.swing.BorderFactory;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
@@ -55,9 +56,14 @@ public final class SamplingPanel extends JPanel implements ImageRequestSettings.
         samplingChanged(settings.sampling());
         settings.addListener(this);
 
-        add(new JLabel("Sampling"), BorderLayout.LINE_START);
+        valueSpinner.setToolTipText("Sampling");
+        unitCombo.setToolTipText("Sampling");
         add(valueSpinner, BorderLayout.CENTER);
         add(unitCombo, BorderLayout.LINE_END);
+        JLabel samplingLabel = new JLabel("Sampling");
+        samplingLabel.setBorder(BorderFactory.createEmptyBorder(0, 1, 0, 0));
+        samplingLabel.setLabelFor(unitCombo);
+        add(samplingLabel, BorderLayout.PAGE_START);
     }
 
     private Unit unit() {

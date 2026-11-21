@@ -38,6 +38,10 @@ public abstract class TimelineLayer {
 
     public abstract String getName();
 
+    public boolean isListedInTimelines() {
+        return true;
+    }
+
     @Nullable
     public abstract Color getDataColor();
 

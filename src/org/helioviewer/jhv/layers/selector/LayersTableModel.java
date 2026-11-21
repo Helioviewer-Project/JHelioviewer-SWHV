@@ -10,9 +10,11 @@ final class LayersTableModel extends AbstractTableModel implements Layers.Listen
 
     static final int ENABLED_COL = 0;
     static final int NAME_COL = 1;
-    static final int TIME_COL = 2;
+    static final int STATUS_COL = 2;
     static final int REMOVE_COL = 3;
     static final int NUMBER_COLUMNS = 4;
+    // Column of the events that report a new timestamp; the table paints the timestamp itself.
+    static final int TIME_COL = NUMBER_COLUMNS;
 
     LayersTableModel() {
         Layers.addListener(this);

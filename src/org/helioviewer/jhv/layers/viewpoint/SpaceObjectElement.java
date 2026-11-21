@@ -1,5 +1,8 @@
 package org.helioviewer.jhv.layers.viewpoint;
 
+import javax.annotation.Nullable;
+
+import org.helioviewer.jhv.astronomy.PositionLoad;
 import org.helioviewer.jhv.astronomy.SpaceObject;
 
 public final class SpaceObjectElement {
@@ -7,7 +10,8 @@ public final class SpaceObjectElement {
     private final SpaceObject target;
 
     private boolean selected;
-    private String status;
+    @Nullable
+    private PositionLoad.Status status;
 
     public SpaceObjectElement(SpaceObject _target) {
         target = _target;
@@ -27,7 +31,7 @@ public final class SpaceObjectElement {
         status = null;
     }
 
-    void setStatus(String _status) {
+    void setStatus(@Nullable PositionLoad.Status _status) {
         status = _status;
     }
 
@@ -35,7 +39,8 @@ public final class SpaceObjectElement {
         return selected;
     }
 
-    public String getStatus() {
+    @Nullable
+    public PositionLoad.Status getStatus() {
         return status;
     }
 

@@ -35,6 +35,7 @@ import org.helioviewer.jhv.image.lut.LUT;
 import org.helioviewer.jhv.input.InputController;
 import org.helioviewer.jhv.input.PointerEvent;
 import org.helioviewer.jhv.io.Directories;
+import org.helioviewer.jhv.io.ImageRequestSettings;
 import org.helioviewer.jhv.layers.AbstractLayer;
 import org.helioviewer.jhv.layers.Layer;
 import org.helioviewer.jhv.layers.Layers;
@@ -388,10 +389,13 @@ public final class EclipseRenderingTest {
     }
 
     private static void planetLoads() throws Exception {
+        ImageRequestSettings settings = ImageRequestSettings.instance();
+        long originalStart = settings.start(), originalEnd = settings.end();
+        settings.setInterval(TIME.milli, TIME.milli + 60000);
         for (String observer : new String[]{"Earth", "Moon"}) {
             try (Fixture fixture = new Fixture(new double[]{0, 0, 215}, new double[]{0, 0, .55}, observer)) {
                 field(fixture.sky.getClass(), "active").setBoolean(fixture.sky, true);
-                fixture.options.setTimeSelection(TIME.milli, TIME.milli + 60000);
+                fixture.options.setSyncInterval(false);
                 fixture.options.setPlanets(true);
                 check(fixture.apparentPlanets.size() == 8, "Planets must include Moon and exclude the observer");
                 PositionLoad moon = null;
@@ -441,6 +445,7 @@ public final class EclipseRenderingTest {
                     check(field(fixture.sky.getClass(), name).get(fixture.sky) == null, "Disabled Stars retained " + name);
             }
         }
+        settings.setInterval(originalStart, originalEnd);
     }
 
     private static void apparentLoad(PositionLoad load) throws Exception {

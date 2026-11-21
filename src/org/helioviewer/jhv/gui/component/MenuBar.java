@@ -9,7 +9,10 @@ import javax.swing.JMenuItem;
 import javax.swing.KeyStroke;
 
 import org.helioviewer.jhv.app.AppInfo;
+import org.helioviewer.jhv.app.Commands;
 import org.helioviewer.jhv.app.Platform;
+import org.helioviewer.jhv.app.Settings;
+import org.helioviewer.jhv.app.state.ViewState;
 import org.helioviewer.jhv.display.Display;
 import org.helioviewer.jhv.display.DisplayController;
 import org.helioviewer.jhv.gui.Actions;
@@ -18,6 +21,7 @@ import org.helioviewer.jhv.gui.dialog.AboutDialog;
 import org.helioviewer.jhv.gui.dialog.LogDialog;
 import org.helioviewer.jhv.gui.dialog.SettingsDialog;
 import org.helioviewer.jhv.gui.dialog.TextDialog;
+import org.helioviewer.jhv.io.samp.SampClient;
 
 // Menu bar of the main window
 @SuppressWarnings("serial")
@@ -84,6 +88,13 @@ public final class MenuBar extends JMenuBar {
         toolBar.addPropertyChangeListener("sidebarVisible", e -> showSidebar.setText(toolBar.isSidebarVisible() ? "Hide Sidebar" : "Show Sidebar"));
         viewMenu.add(showSidebar);
 
+        JMenuItem showInspector = new JMenuItem(toolBar.isInspectorVisible() ? "Hide Inspector" : "Show Inspector");
+        if (Platform.isMacOS())
+            showInspector.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_I, DesktopIntegration.menuShortcutMask | InputEvent.CTRL_DOWN_MASK));
+        showInspector.addActionListener(e -> toolBar.setInspectorVisible(!toolBar.isInspectorVisible()));
+        toolBar.addPropertyChangeListener("inspectorVisible", e -> showInspector.setText(toolBar.isInspectorVisible() ? "Hide Inspector" : "Show Inspector"));
+        viewMenu.add(showInspector);
+
         JMenuItem showToolbar = new JMenuItem(toolBar.isVisible() ? "Hide Toolbar" : "Show Toolbar");
         showToolbar.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_T, DesktopIntegration.menuShortcutMask | InputEvent.ALT_DOWN_MASK));
         showToolbar.addActionListener(e -> {
@@ -116,6 +127,24 @@ public final class MenuBar extends JMenuBar {
         movieMenu.add(Actions.NEXT_FRAME);
         movieMenu.add(Actions.RECORD);
         add(movieMenu);
+
+        JMenu dataMenu = new JMenu("Data");
+        dataMenu.setMnemonic(KeyEvent.VK_D);
+        JMenuItem refresh = new JMenuItem();
+        ViewState.ModeListener refreshLabel = () -> refresh.setText(
+                ViewState.isRefresh() ? "Disable Automatic Refresh" : "Enable Automatic Refresh");
+        refreshLabel.modeStateChanged();
+        ViewState.addModeListener(refreshLabel);
+        refresh.addActionListener(e -> Commands.setRefresh(!ViewState.isRefresh()));
+        dataMenu.add(refresh);
+        dataMenu.addSeparator();
+        dataMenu.add(new Actions.SDOCutOut());
+        if (Boolean.parseBoolean(Settings.getProperty("startup.sampHub"))) {
+            JMenuItem samp = new JMenuItem("Send Data Request via SAMP");
+            samp.addActionListener(e -> SampClient.notifyRequestData());
+            dataMenu.add(samp);
+        }
+        add(dataMenu);
 
         Actions.ShowDialog settingsAction = new Actions.ShowDialog("Settings…", new SettingsDialog()::showDialog);
         if (Platform.isMacOS()) {

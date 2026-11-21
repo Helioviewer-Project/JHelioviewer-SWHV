@@ -158,6 +158,11 @@ public final class ConnectionLayer extends AbstractLayer implements LoadConnecti
     }
 
     @Override
+    public Section section() {
+        return Section.Models;
+    }
+
+    @Override
     public String getName() {
         return "Connection";
     }
@@ -201,6 +206,7 @@ public final class ConnectionLayer extends AbstractLayer implements LoadConnecti
         footpointMap = null;
         geometryMap.clear();
         lastTimestamp = null;
+        Layers.fireTimeUpdated(this);
         DisplayController.display();
     }
 

@@ -1,5 +1,7 @@
 package org.helioviewer.jhv.image.lut;
 
+import java.awt.Dimension;
+import java.awt.event.ItemEvent;
 import java.util.HashMap;
 
 import javax.swing.DefaultComboBoxModel;
@@ -12,8 +14,24 @@ public final class LUTComboBox extends JComboBox<String> {
 
     public LUTComboBox() {
         setModel(new DefaultComboBoxModel<>(LUT.names()));
-        setToolTipText("Choose a color table");
+        // A name cut in the closed box shows in full in the tooltip.
+        setToolTipText((String) getSelectedItem());
+        addItemListener(e -> {
+            if (e.getStateChange() == ItemEvent.SELECTED)
+                setToolTipText((String) e.getItem());
+        });
         com.jidesoft.swing.SearchableUtils.installSearchable(this);
+    }
+
+    // The row gives the closed box its width; the open list still widens to the longest name.
+    @Override
+    public Dimension getPreferredSize() {
+        return new Dimension(0, super.getPreferredSize().height);
+    }
+
+    @Override
+    public Dimension getMinimumSize() {
+        return new Dimension(0, super.getMinimumSize().height);
     }
 
     public LUT getLUT() {

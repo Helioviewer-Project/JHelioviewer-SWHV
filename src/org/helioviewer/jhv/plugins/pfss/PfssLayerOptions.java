@@ -1,66 +1,41 @@
 package org.helioviewer.jhv.plugins.pfss;
 
-import java.awt.FlowLayout;
-import java.awt.GridBagConstraints;
-import java.awt.GridBagLayout;
+import java.awt.BorderLayout;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
-import javax.swing.JLabel;
 import javax.swing.JPanel;
 
 import org.helioviewer.jhv.gui.DesktopIntegration;
-import org.helioviewer.jhv.gui.component.JHVSpinner;
+import org.helioviewer.jhv.gui.component.FormPanel;
+import org.helioviewer.jhv.gui.component.JHVSlider;
 
 @SuppressWarnings("serial")
-class PfssLayerOptions extends JPanel {
+class PfssLayerOptions extends FormPanel {
 
     PfssLayerOptions(PfssLayer layer) {
-        setLayout(new GridBagLayout());
         setBorder(BorderFactory.createEmptyBorder(2, 2, 2, 2));
 
-        JHVSpinner levelSpinner = new JHVSpinner(layer.getDetail(), 0, PfssSettings.MAX_DETAIL, 1);
-        levelSpinner.addChangeListener(e -> layer.setDetail((Integer) levelSpinner.getValue()));
+        JHVSlider detail = new JHVSlider(0, PfssSettings.MAX_DETAIL, layer.getDetail());
+        detail.addChangeListener(e -> layer.setDetail(detail.getValue()));
+        addWideSliderRow("Detail", detail, Integer::toString);
 
-        JHVSpinner radiusSpinner = new JHVSpinner(layer.getRadius(), 1.099999999999999, PfssSettings.MAX_RADIUS, 0.1);
-        radiusSpinner.addChangeListener(e -> layer.setRadius((Double) radiusSpinner.getValue()));
-
-        GridBagConstraints c0 = new GridBagConstraints();
-        c0.weightx = 1.;
-        c0.weighty = 1.;
-        c0.gridy = 0;
-
-        c0.gridx = 0;
-        c0.anchor = GridBagConstraints.LINE_START;
-        add(createSpinnerPanel("Detail ", levelSpinner), c0);
-
-        c0.gridx = 1;
-        c0.anchor = GridBagConstraints.LINE_START;
-        add(createSpinnerPanel("Radius ", radiusSpinner), c0);
+        JHVSlider radius = new JHVSlider(1.1, PfssSettings.MAX_RADIUS, layer.getRadius(), 10);
+        radius.addChangeListener(e -> layer.setRadius(radius.getDoubleValue()));
+        addWideSliderRow("Radius", radius, step -> String.format("%.1f R☉", step / 10.));
 
         JCheckBox fixedColors = new JCheckBox("Fixed colors", layer.getFixedColor());
         fixedColors.addActionListener(e -> layer.setFixedColor(fixedColors.isSelected()));
-
-        c0.gridx = 2;
-        c0.anchor = GridBagConstraints.LINE_START;
-        add(fixedColors, c0);
+        addWideRow("", fixedColors);
 
         JButton availabilityButton = new JButton("Available data");
         availabilityButton.setToolTipText("Click here to check the PFSS data availability");
         availabilityButton.addActionListener(e -> DesktopIntegration.openURL(PfssSettings.AVAILABILITY_URL));
 
-        c0.gridy = 1;
-        c0.anchor = GridBagConstraints.LINE_START;
-        c0.gridx = 0;
-        add(availabilityButton, c0);
-    }
-
-    private static JPanel createSpinnerPanel(String label, JHVSpinner spinner) {
-        JPanel panel = new JPanel(new FlowLayout(FlowLayout.LEADING, 0, 0));
-        panel.add(new JLabel(label, JLabel.RIGHT));
-        panel.add(spinner);
-        return panel;
+        JPanel availability = new JPanel(new BorderLayout());
+        availability.add(availabilityButton, BorderLayout.LINE_END);
+        addWideRow("", availability);
     }
 
 }

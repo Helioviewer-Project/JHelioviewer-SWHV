@@ -25,8 +25,10 @@ public final class PositionLoad {
     private final SpaceObject target;
     private final Future<PositionResponse> future;
 
+    public record Status(String text, @Nullable String tooltip) {}
+
     public interface StatusReceiver {
-        void setStatus(String status);
+        void setStatus(@Nullable Status status);
     }
 
     private PositionLoad(StatusReceiver _receiver, SpaceObject _target, Future<PositionResponse> _future) {
@@ -105,16 +107,16 @@ public final class PositionLoad {
     }
 
     private static PositionLoad submit(StatusReceiver receiver, SpaceObject observer, SpaceObject target, Frame frame, String abcorr, boolean state, long start, long end) {
-        receiver.setStatus("Loading…");
+        receiver.setStatus(new Status("Loading…", null));
 
         Future<PositionResponse> future = Task.submitBackground(target.getSpiceName(), new LoadPosition(observer, target, frame, abcorr, state, start, end),
-                result -> receiver.setStatus("Loaded"), (logContext, t) -> onFailure(receiver, t));
+                result -> receiver.setStatus(new Status("Loaded", null)), (logContext, t) -> onFailure(receiver, t));
         return new PositionLoad(receiver, target, future);
     }
 
     private static void onFailure(StatusReceiver receiver, Throwable t) {
         if (!AppThread.isInterrupted(t))
-            receiver.setStatus(t.getMessage());
+            receiver.setStatus(new Status("Failed", t.getMessage()));
     }
 
     public void cancel() {

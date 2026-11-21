@@ -1,8 +1,8 @@
 package org.helioviewer.jhv.gui.time;
 
 import java.awt.BorderLayout;
-import java.awt.CardLayout;
 import java.awt.Component;
+import java.awt.ComponentOrientation;
 import java.awt.Dimension;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
@@ -12,7 +12,6 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.concurrent.Future;
 
-import javax.swing.BorderFactory;
 import javax.swing.ButtonGroup;
 import javax.swing.DefaultComboBoxModel;
 import javax.swing.DefaultListCellRenderer;
@@ -93,9 +92,6 @@ public final class TimeSelectorPanel extends JPanel {
 
     }
 
-    private static final String INTERVAL_CARD = "interval";
-    private static final String RANGE_CARD = "range";
-
     // The last start only ends the rotation before it.
     private static DefaultComboBoxModel<Range> carringtonRanges() {
         long[] starts = Carrington.CR_start;
@@ -110,10 +106,15 @@ public final class TimeSelectorPanel extends JPanel {
     private final TimeField endField = new TimeField("Select end date", this::timeChanged);
     private final JComboBox<Mode> modeCombo = new JComboBox<>(Mode.values());
     private final JComboBox<Range> rangeCombo = new JComboBox<>();
-    private final JTextField rangeText = new JTextField();
-    private final JideButton prevButton = new JideButton(Buttons.skipBack);
-    private final JideButton nextButton = new JideButton(Buttons.skipFore);
-    private final JPanel cards = new JPanel(new CardLayout());
+    private final JTextField rangeStart = new JTextField();
+    private final JTextField rangeEnd = new JTextField();
+    private final JideButton prevButton = new JideButton(Buttons.earlier);
+    private final JideButton nextButton = new JideButton(Buttons.later);
+    private final ShiftButton backButton = new ShiftButton(Buttons.earlier, -1, "back");
+    private final ShiftButton foreButton = new ShiftButton(Buttons.later, 1, "forward");
+    // One of the two shows; the hidden one adds no height.
+    private final JPanel intervalPanel = new JPanel(new GridBagLayout());
+    private final JPanel rangePanel = new JPanel(new GridBagLayout());
     private final DefaultComboBoxModel<Range> carringtons = carringtonRanges();
     private DefaultComboBoxModel<Range> orbits = new DefaultComboBoxModel<>();
     private Future<List<Proba3Orbits.Orbit>> orbitsRequest;
@@ -122,24 +123,14 @@ public final class TimeSelectorPanel extends JPanel {
         long milli = TimeUtils.START.milli;
         setTime(milli - 2 * TimeUtils.DAY_IN_MILLIS, milli);
 
-        ShiftButton backButton = new ShiftButton(Buttons.skipBack, -1, "back");
-        ShiftButton foreButton = new ShiftButton(Buttons.skipFore, 1, "forward");
-
-        JPanel interval = new JPanel(new GridBagLayout());
         GridBagConstraints c = new GridBagConstraints();
-        c.gridheight = 2;
-        c.gridx = 0;
-        c.gridy = 0;
-        interval.add(backButton, c);
-        c.gridx = 2;
-        interval.add(foreButton, c);
-        c.gridheight = 1;
         c.fill = GridBagConstraints.HORIZONTAL;
         c.weightx = 1;
-        c.gridx = 1;
-        interval.add(startField, c);
+        c.gridx = 0;
+        c.gridy = 0;
+        intervalPanel.add(startField, c);
         c.gridy = 1;
-        interval.add(endField, c);
+        intervalPanel.add(endField, c);
 
         rangeCombo.setPrototypeDisplayValue(new Range("9999", 0, 0));
         rangeCombo.setRenderer(new DefaultListCellRenderer() {
@@ -161,34 +152,53 @@ public final class TimeSelectorPanel extends JPanel {
         stepper.add(rangeCombo, BorderLayout.CENTER);
         stepper.add(nextButton, BorderLayout.LINE_END);
 
-        rangeText.setEditable(false);
-        rangeText.setHorizontalAlignment(JTextField.CENTER);
+        // Start above end, read-only, as the interval's two date fields.
+        rangeStart.setEditable(false);
+        rangeEnd.setEditable(false);
 
-        JPanel range = new JPanel(new GridBagLayout());
         c = new GridBagConstraints();
         c.fill = GridBagConstraints.HORIZONTAL;
         c.weightx = 1;
         c.gridx = 0;
         c.gridy = 0;
-        range.add(stepper, c);
+        rangePanel.add(stepper, c);
         c.gridy = 1;
-        range.add(rangeText, c);
+        rangePanel.add(rangeStart, c);
+        c.gridy = 2;
+        rangePanel.add(rangeEnd, c);
 
-        cards.add(interval, INTERVAL_CARD);
-        cards.add(range, RANGE_CARD);
+        rangePanel.setVisible(false);
         modeCombo.setToolTipText("Select how the time interval is given");
         modeCombo.addActionListener(e -> modeChanged());
+        // The row gives the box its width; the open list still shows every mode in full.
+        modeCombo.setPreferredSize(new Dimension(0, modeCombo.getPreferredSize().height));
+        modeCombo.setMinimumSize(modeCombo.getPreferredSize());
+
+        // The interval shift buttons sit beside the mode box and show only for an interval.
+        JPanel modeRow = new JPanel(new GridBagLayout());
+        c = new GridBagConstraints();
+        // Each menu arrow on the outer side of its button.
+        backButton.setComponentOrientation(ComponentOrientation.RIGHT_TO_LEFT);
+        modeRow.add(backButton, c);
+        c.gridx = 1;
+        c.weightx = 1;
+        c.fill = GridBagConstraints.HORIZONTAL;
+        modeRow.add(modeCombo, c);
+        c.gridx = 2;
+        c.weightx = 0;
+        c.fill = GridBagConstraints.NONE;
+        modeRow.add(foreButton, c);
 
         setLayout(new GridBagLayout());
-        setBorder(BorderFactory.createEmptyBorder(0, 12, 0, 0));
         c = new GridBagConstraints();
         c.fill = GridBagConstraints.HORIZONTAL;
         c.weightx = 1;
         c.gridx = 0;
         c.gridy = 0;
-        add(modeCombo, c);
+        add(modeRow, c);
         c.gridy = 1;
-        add(cards, c);
+        add(intervalPanel, c);
+        add(rangePanel, c);
     }
 
     // The mode menu's baseline, so that a form label lines up with it.
@@ -196,7 +206,9 @@ public final class TimeSelectorPanel extends JPanel {
     public int getBaseline(int width, int height) {
         Dimension size = modeCombo.getPreferredSize();
         int baseline = modeCombo.getBaseline(size.width, size.height);
-        return baseline < 0 ? -1 : getInsets().top + baseline;
+        // The box is centered in its row beside the taller shift buttons.
+        int offset = (getComponent(0).getPreferredSize().height - size.height) / 2;
+        return baseline < 0 ? -1 : getInsets().top + offset + baseline;
     }
 
     @Override
@@ -210,7 +222,10 @@ public final class TimeSelectorPanel extends JPanel {
 
     private void modeChanged() {
         Mode mode = mode();
-        ((CardLayout) cards.getLayout()).show(cards, mode == Mode.Interval ? INTERVAL_CARD : RANGE_CARD);
+        intervalPanel.setVisible(mode == Mode.Interval);
+        rangePanel.setVisible(mode != Mode.Interval);
+        backButton.setVisible(mode == Mode.Interval);
+        foreButton.setVisible(mode == Mode.Interval);
         if (mode == Mode.Interval)
             return;
         rangeCombo.setToolTipText("Select " + mode);
@@ -255,10 +270,13 @@ public final class TimeSelectorPanel extends JPanel {
 
     private void rangeSelected() {
         if (rangeCombo.getSelectedItem() instanceof Range range) {
-            rangeText.setText(TimeUtils.formatShort(TimeUtils.floorSec(range.start())) + " - " + TimeUtils.formatShort(TimeUtils.floorSec(range.end())));
+            rangeStart.setText(TimeUtils.formatShort(TimeUtils.floorSec(range.start())));
+            rangeEnd.setText(TimeUtils.formatShort(TimeUtils.floorSec(range.end())));
             setTime(range.start(), range.end());
-        } else
-            rangeText.setText("");
+        } else {
+            rangeStart.setText("");
+            rangeEnd.setText("");
+        }
     }
 
     private void timeChanged() {

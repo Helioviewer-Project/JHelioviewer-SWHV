@@ -30,6 +30,7 @@ import org.helioviewer.jhv.gui.Actions;
 import org.helioviewer.jhv.gui.Interfaces;
 import org.helioviewer.jhv.gui.UIGlobals;
 import org.helioviewer.jhv.gui.UITimer;
+import org.helioviewer.jhv.io.APIRequest;
 import org.helioviewer.jhv.layers.Frames;
 import org.helioviewer.jhv.layers.ImageLayer;
 import org.helioviewer.jhv.layers.Layers;
@@ -301,7 +302,8 @@ public final class TimeSlider extends JSlider implements Interfaces.LazyComponen
         public Dimension getPreferredSize() {
             Insets insets = getInsets();
             FontMetrics fm = getFontMetrics(getFont());
-            int count = Math.max(10000, maximum + 1);
+            // Room for the longest movie a server returns.
+            int count = Math.max(APIRequest.MAX_FRAMES, maximum + 1);
             String maximumText = count + "/" + count;
             return new Dimension(
                     insets.left + fm.stringWidth(maximumText) + insets.right,

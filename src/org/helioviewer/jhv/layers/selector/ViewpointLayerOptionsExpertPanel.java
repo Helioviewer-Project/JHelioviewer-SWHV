@@ -1,12 +1,11 @@
 package org.helioviewer.jhv.layers.selector;
 
-import java.awt.BorderLayout;
+import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.util.List;
 
-import javax.swing.BorderFactory;
 import javax.swing.ButtonGroup;
 import javax.swing.JCheckBox;
 import javax.swing.JLabel;
@@ -16,7 +15,6 @@ import javax.swing.JRadioButton;
 import org.helioviewer.jhv.astronomy.Frame;
 import org.helioviewer.jhv.gui.component.JHVSlider;
 import org.helioviewer.jhv.gui.component.SliderValueLabel;
-import org.helioviewer.jhv.gui.time.TimeSelectorPanel;
 import org.helioviewer.jhv.layers.viewpoint.ViewpointLayerOptionsExpert;
 
 @SuppressWarnings("serial")
@@ -27,20 +25,9 @@ final class ViewpointLayerOptionsExpertPanel extends JPanel {
     ViewpointLayerOptionsExpertPanel(ViewpointLayerOptionsExpert _options, Runnable selectionChanged) {
         options = _options;
 
-        TimeSelectorPanel timeSelectorPanel = new TimeSelectorPanel();
-        JCheckBox syncCheckBox = new JCheckBox("Use movie time interval", options.isSyncInterval());
-        syncCheckBox.addActionListener(e -> {
-            options.setSyncInterval(syncCheckBox.isSelected());
-            timeSelectorPanel.setVisible(!options.isSyncInterval());
-            timeSelectorPanel.setTime(options.getStartTime(), options.getEndTime());
-        });
-
-        timeSelectorPanel.setTime(options.getStartTime(), options.getEndTime());
-        timeSelectorPanel.setVisible(!options.isSyncInterval());
-        timeSelectorPanel.addListener((start, end) -> {
-            if (!options.isSyncInterval())
-                options.setTimeSelection(start, end);
-        });
+        JCheckBox syncCheckBox = new JCheckBox("Follow movie time", options.isSyncInterval());
+        syncCheckBox.setToolTipText("Unchecked: the movie plays across the interval above");
+        syncCheckBox.addActionListener(e -> options.setSyncInterval(syncCheckBox.isSelected()));
 
         setLayout(new GridBagLayout());
         GridBagConstraints c = new GridBagConstraints();
@@ -52,16 +39,14 @@ final class ViewpointLayerOptionsExpertPanel extends JPanel {
         c.gridy = 0;
         add(syncCheckBox, c);
         c.gridy = 1;
-        add(timeSelectorPanel, c);
-        c.gridy = 2;
         add(new SpaceObjectContainerPanel(options, selectionChanged), c);
         if (options.hasFrameOptions()) {
-            c.gridy = 3;
+            c.gridy = 2;
             add(createFramePanel(), c);
-            c.gridy = 4;
+            c.gridy = 3;
             add(createSpiralPanel(), c);
         } else {
-            c.gridy = 3;
+            c.gridy = 2;
             add(createSkyPanel(), c);
         }
     }
@@ -79,9 +64,14 @@ final class ViewpointLayerOptionsExpertPanel extends JPanel {
     }
 
     private JPanel createFramePanel() {
-        JPanel framePanel = new JPanel(new FlowLayout(FlowLayout.LEADING, 0, 0));
-        framePanel.setBorder(BorderFactory.createEmptyBorder(0, 5, 0, 0));
-        framePanel.add(new JLabel("Frame", JLabel.RIGHT));
+        JPanel framePanel = new JPanel(new GridBagLayout());
+        GridBagConstraints c = new GridBagConstraints();
+        c.anchor = GridBagConstraints.LINE_START;
+        c.gridx = 0;
+        c.gridy = 0;
+        c.weightx = 1.;
+        framePanel.add(new JLabel("Frame"), c);
+        JPanel radios = new JPanel(new FlowLayout(FlowLayout.LEADING, 0, 0));
 
         ButtonGroup modeGroup = new ButtonGroup();
         for (Frame frame : List.of(Frame.SOLO_HCI, Frame.SOLO_HEEQ, Frame.SOLO_HEE)) {
@@ -90,19 +80,24 @@ final class ViewpointLayerOptionsExpertPanel extends JPanel {
                 if (radio.isSelected())
                     options.setFrame(frame);
             });
-            framePanel.add(radio);
+            radios.add(radio);
             modeGroup.add(radio);
         }
 
         JCheckBox relativeCheckBox = new JCheckBox("Relative longitude", options.isRelative());
         relativeCheckBox.addActionListener(e -> options.setRelative(relativeCheckBox.isSelected()));
-        framePanel.add(relativeCheckBox);
+        c.gridy = 1;
+        framePanel.add(radios, c);
+        c.gridy = 2;
+        framePanel.add(relativeCheckBox, c);
         return framePanel;
     }
 
     private JPanel createSpiralPanel() {
         JCheckBox spiralCheckBox = new JCheckBox("Spiral", options.isSpiral());
         JHVSlider spiralSlider = new JHVSlider(ViewpointLayerOptionsExpert.MIN_SPEED_SPIRAL, ViewpointLayerOptionsExpert.MAX_SPEED_SPIRAL, options.getSpiralSpeedValue());
+        // The row gives the width, as for the image sliders.
+        spiralSlider.setPreferredSize(new Dimension(100, spiralSlider.getPreferredSize().height));
         JLabel spiralLabel = new SliderValueLabel(options.getSpiralSpeedValue() + " km/s", spiralSlider, step -> step + " km/s");
         spiralSlider.setEnabled(options.isSpiral());
         spiralLabel.setEnabled(options.isSpiral());
@@ -117,10 +112,10 @@ final class ViewpointLayerOptionsExpertPanel extends JPanel {
             spiralLabel.setText(options.getSpiralSpeedValue() + " km/s");
         });
 
-        JPanel spiralPanel = new JPanel(new BorderLayout());
-        spiralPanel.add(spiralCheckBox, BorderLayout.LINE_START);
-        spiralPanel.add(spiralSlider, BorderLayout.CENTER);
-        spiralPanel.add(spiralLabel, BorderLayout.LINE_END);
+        JPanel spiralPanel = new JPanel(new GridBagLayout());
+        GridBagConstraints c = new GridBagConstraints();
+        c.gridy = 0;
+        ImageLayerOptions.addFilterRow(spiralPanel, c, spiralCheckBox, spiralSlider, spiralLabel);
         return spiralPanel;
     }
 

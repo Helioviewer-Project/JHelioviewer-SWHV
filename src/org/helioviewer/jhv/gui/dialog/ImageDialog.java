@@ -74,6 +74,8 @@ public final class ImageDialog extends BaseDialog implements DataSources.Listene
         getRootPane().setDefaultButton(actionButton);
 
         ButtonPanel panel = new ButtonPanel();
+        panel.setButtonOrder(panel.getButtonOrder().replace("O", ""));
+        panel.setOppositeButtonOrder("O");
         panel.add(availabilityButton, ButtonPanel.OTHER_BUTTON);
         panel.add(cancelButton, ButtonPanel.CANCEL_BUTTON);
         panel.add(actionButton, ButtonPanel.AFFIRMATIVE_BUTTON);

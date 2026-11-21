@@ -10,10 +10,9 @@ final class TimelineTableModel extends AbstractTableModel implements TimelineLay
 
     static final int ENABLED_COLUMN = 0;
     static final int TITLE_COLUMN = 1;
-    static final int LOADING_COLUMN = 2;
-    static final int APPEARANCE_COLUMN = 3;
-    static final int REMOVE_COLUMN = 4;
-    private static final int COLUMN_COUNT = 5;
+    static final int APPEARANCE_COLUMN = 2;
+    static final int REMOVE_COLUMN = 3;
+    private static final int COLUMN_COUNT = 4;
 
     TimelineTableModel() {
         TimelineLayers.addListener(this);
@@ -32,11 +31,6 @@ final class TimelineTableModel extends AbstractTableModel implements TimelineLay
     @Override
     public Object getValueAt(int row, int col) {
         return TimelineLayers.get().get(row);
-    }
-
-    void updateCell(int row, int col) {
-        if (row >= 0) // negative row breaks model
-            fireTableCellUpdated(row, col);
     }
 
     @Override

@@ -16,7 +16,7 @@ public final class TimelinesGUI implements Timelines.Listener {
     private final JMenuItem openItem = new JMenuItem(new TimelineActions.OpenLocalFile());
 
     public void install() {
-        MainFrame.getLayersPanel().setTimelinesPanel(panel);
+        MainFrame.getLayersPanel().setTimelines(panel);
         MainFrame.getMainContentPanel().setTimelinesPanel(plot);
         MainFrame.getMenuBar().getMenu(0).add(newItem, 5);
         MainFrame.getMenuBar().getMenu(0).add(openItem, 6);
@@ -28,7 +28,7 @@ public final class TimelinesGUI implements Timelines.Listener {
         MainFrame.getMenuBar().getMenu(0).remove(openItem);
         MainFrame.getMenuBar().getMenu(0).remove(newItem);
         MainFrame.getMainContentPanel().setTimelinesPanel(null);
-        MainFrame.getLayersPanel().setTimelinesPanel(null);
+        MainFrame.getLayersPanel().setTimelines(null);
     }
 
     @Override

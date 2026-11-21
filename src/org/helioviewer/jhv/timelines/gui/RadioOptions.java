@@ -3,6 +3,7 @@ package org.helioviewer.jhv.timelines.gui;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 
+import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JPanel;
 
@@ -24,18 +25,19 @@ final class RadioOptions extends JPanel {
         availabilityBtn.addActionListener(e -> DesktopIntegration.openURL(DataSources.getServer("ROB").availabilityURL() +
                 "ID=" + APIRequest.CallistoID));
 
+        // The Color box at full width, the button below it at the right.
         setLayout(new GridBagLayout());
+        setBorder(BorderFactory.createEmptyBorder(2, 2, 2, 2));
         GridBagConstraints c = new GridBagConstraints();
-        c.anchor = GridBagConstraints.LINE_START;
         c.gridx = 0;
         c.gridy = 0;
         c.weightx = 1;
         c.weighty = 1;
-        c.fill = GridBagConstraints.NONE;
+        c.fill = GridBagConstraints.HORIZONTAL;
         add(lutCombo, c);
+        c.gridy = 1;
+        c.fill = GridBagConstraints.NONE;
         c.anchor = GridBagConstraints.LINE_END;
-        c.gridx = 1;
-        c.gridy = 0;
         add(availabilityBtn, c);
     }
 

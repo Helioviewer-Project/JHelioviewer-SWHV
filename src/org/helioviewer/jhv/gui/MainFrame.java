@@ -28,8 +28,6 @@ import org.helioviewer.jhv.gui.status.FramerateStatusPanel;
 import org.helioviewer.jhv.gui.status.PositionStatusPanel;
 import org.helioviewer.jhv.gui.status.ViewpointStatusPanel;
 import org.helioviewer.jhv.input.InputController;
-import org.helioviewer.jhv.layers.Layer;
-import org.helioviewer.jhv.layers.Layers;
 import org.helioviewer.jhv.layers.selector.LayersPanel;
 import org.helioviewer.jhv.movie.ExportMovie;
 import org.helioviewer.jhv.movie.Player;
@@ -39,35 +37,6 @@ import org.helioviewer.jhv.opengl.angle.MacAngleBridge;
 import org.helioviewer.jhv.thread.Task;
 
 public final class MainFrame {
-
-    @SuppressWarnings("serial")
-    private static final class FixedWidthPanel extends JPanel {
-        private int fixedWidth = -1;
-
-        FixedWidthPanel() {
-            super(new BorderLayout());
-        }
-
-        void setFixedWidth(int width) {
-            fixedWidth = width;
-        }
-
-        @Override
-        public Dimension getPreferredSize() {
-            Dimension size = super.getPreferredSize();
-            if (fixedWidth > 0)
-                size.width = fixedWidth;
-            return size;
-        }
-
-        @Override
-        public Dimension getMinimumSize() {
-            Dimension size = super.getMinimumSize();
-            if (fixedWidth > 0)
-                size.width = fixedWidth;
-            return size;
-        }
-    }
 
     @SuppressWarnings("serial")
     private static final class RenderStartupHost extends JPanel {
@@ -98,7 +67,6 @@ public final class MainFrame {
     }
 
     private static JFrame mainFrame;
-    private static FixedWidthPanel leftPaneHost;
 
     private static final RenderStartupHost renderHost = new RenderStartupHost();
     private static AwtInputAdapter awtInputAdapter;
@@ -114,18 +82,15 @@ public final class MainFrame {
         Message.setHandler(new MessageHandler());
 
         layersPanel = new LayersPanel();
-        layersPanel.setTransportPanel(MoviePanel.getInstance());
-
-        leftPaneHost = new FixedWidthPanel();
-        leftPaneHost.add(layersPanel, BorderLayout.CENTER);
 
         awtInputAdapter = new AwtInputAdapter();
 
-        mainContentPanel = new MainContentPanel(renderHost);
+        mainContentPanel = new MainContentPanel(renderHost, MoviePanel.getInstance());
         JPanel centerPanel = new JPanel(new BorderLayout());
 
-        centerPanel.add(leftPaneHost, BorderLayout.WEST);
+        centerPanel.add(layersPanel, BorderLayout.WEST);
         centerPanel.add(mainContentPanel, BorderLayout.CENTER);
+        centerPanel.add(layersPanel.getInspector(), BorderLayout.EAST);
 
         ViewpointStatusPanel viewpointStatus = new ViewpointStatusPanel();
         FramerateStatusPanel framerateStatus = new FramerateStatusPanel();
@@ -137,13 +102,14 @@ public final class MainFrame {
         statusPanel.addPlugin(positionStatus, StatusPanel.Alignment.RIGHT);
         statusPanel.addPlugin(viewpointStatus, StatusPanel.Alignment.RIGHT);
 
-        ToolBar toolBar = new ToolBar(leftPaneHost);
+        ToolBar toolBar = new ToolBar(layersPanel, layersPanel.getInspector());
 
         menuBar = new MenuBar(toolBar, statusPanel);
         mainFrame.setJMenuBar(menuBar);
 
         JPanel toolBarPanel = new JPanel(new BorderLayout());
         toolBarPanel.add(toolBar, BorderLayout.CENTER);
+        toolBarPanel.add(toolBar.getInspectorBar(), BorderLayout.LINE_END);
 
         mainFrame.getContentPane().add(toolBarPanel, BorderLayout.NORTH);
         mainFrame.getContentPane().add(centerPanel, BorderLayout.CENTER);
@@ -241,25 +207,6 @@ public final class MainFrame {
 
     public static JFrame get() {
         return mainFrame;
-    }
-
-    public static void stabilizeLeftPaneWidth() {
-        MoviePanel moviePanel = MoviePanel.getInstance();
-        // Freeze the left pane to the widest startup state so the scrollbar never overlaps options panels.
-        moviePanel.setAdvanced(true);
-        int contentWidth = measureSidebarWidth(null);
-        contentWidth = Math.max(contentWidth, measureSidebarWidth(Layers.getConnectionLayer()));
-
-        layersPanel.setOptionsPanel(null);
-        moviePanel.setAdvanced(false);
-        layersPanel.revalidate();
-        leftPaneHost.setFixedWidth(contentWidth);
-        leftPaneHost.revalidate();
-    }
-
-    private static int measureSidebarWidth(Layer optionsLayer) {
-        layersPanel.setOptionsPanel(optionsLayer);
-        return layersPanel.getPreferredSize().width;
     }
 
     public static Component getRenderComponent() {

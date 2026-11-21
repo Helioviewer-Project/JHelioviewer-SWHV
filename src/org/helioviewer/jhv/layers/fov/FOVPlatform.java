@@ -1,7 +1,11 @@
 package org.helioviewer.jhv.layers.fov;
 
-import java.util.ArrayList;
+import java.awt.Color;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+
+import javax.annotation.Nullable;
 
 import org.helioviewer.jhv.astronomy.Position;
 import org.helioviewer.jhv.astronomy.Spice;
@@ -23,10 +27,12 @@ import org.helioviewer.jhv.time.JHVTime;
 
 import org.json.JSONObject;
 
-class FOVPlatform {
+// A spacecraft or orbit whose instruments are offset together from Sun center.
+public final class FOVPlatform {
 
-    static final double MIN_CENTER_ARCMIN = -60;
-    static final double MAX_CENTER_ARCMIN = 60;
+    public static final double MIN_CENTER_ARCMIN = -60;
+    public static final double MAX_CENTER_ARCMIN = 60;
+    private static final String SUN_FRAME = "SOLO_IAU_SUN_2009";
     private static final double LINEWIDTH_FOV = GLSLLine.LINEWIDTH_BASIC;
     private static final int SUBDIVISIONS = 180; // divisible by 4 so quarter-turn arcs align to exact step ranges
     private static final double HEMI_RADIUS = Sun.Radius + LINEWIDTH_FOV; // avoid intersecting solar surface
@@ -37,32 +43,31 @@ class FOVPlatform {
     private final BufVertex lineBuf = new BufVertex();
     private final BufVertex centerBuf = new BufVertex();
 
-    private final List<FOVInstrument> instruments = new ArrayList<>();
-
     private final String name;
     private final String observer;
+    @Nullable
+    private final String frame; // its roll turns the instruments
     private final byte[] color;
-    private final boolean isSOLO;
+    private final List<FOVInstrument> instruments;
+    private final Set<FOVInstrument> enabled = new HashSet<>();
 
-    private double centerX;
+    private double centerX; // arcmin
     private double centerY;
 
-    FOVPlatform(String _name, String _observer, byte[] _color, JSONObject jo) {
+    FOVPlatform(String _name, String _observer, @Nullable String _frame, byte[] _color, List<FOVInstrument> _instruments, JSONObject saved) {
         name = _name;
         observer = _observer;
+        frame = _frame;
         color = _color;
-        isSOLO = "SOLO".equals(observer);
+        instruments = _instruments;
 
+        JSONObject jo = saved.optJSONObject(name, new JSONObject());
         centerX = Math.clamp(jo.optDouble("centerX", 0), MIN_CENTER_ARCMIN, MAX_CENTER_ARCMIN);
         centerY = Math.clamp(jo.optDouble("centerY", 0), MIN_CENTER_ARCMIN, MAX_CENTER_ARCMIN);
-    }
-
-    void add(FOVInstrument instrument) {
-        instruments.add(instrument);
-    }
-
-    List<FOVInstrument> instruments() {
-        return instruments;
+        for (FOVInstrument instrument : instruments) {
+            if (jo.optBoolean(instrument.toString(), false))
+                enabled.add(instrument);
+        }
     }
 
     private void putHemiLine() {
@@ -89,7 +94,7 @@ class FOVPlatform {
     }
 
     void render(MapView mv, Viewport vp) {
-        if (!hasEnabled())
+        if (enabled.isEmpty())
             return;
 
         JHVTime time = mv.viewpoint().time;
@@ -101,11 +106,10 @@ class FOVPlatform {
         Transform.rotateViewInverse(obsPosition.toQuat());
 
         hemiLine.renderLine(vp, LINEWIDTH_FOV);
-        double[] rot;
-        if (isSOLO && null != (rot = Spice.getRotationEuler("SOLO_SRF", "SOLO_IAU_SUN_2009", time))) {
-            // Default SOLO pointing is normal to orbit
-            // rot = Spice.getRotationEuler("SOLO_EQUAT_NORM", "SOLO_ORBIT_NORM", time)
-            Transform.rotateView(Quat.createAxisZ(rot[2]));
+        if (frame != null) {
+            double[] rot = Spice.getRotationEuler(frame, SUN_FRAME, time);
+            if (rot != null)
+                Transform.rotateView(Quat.createAxisZ(rot[2]));
         }
 
         SdfTextRenderer renderer = GLText.renderer();
@@ -113,9 +117,12 @@ class FOVPlatform {
         renderer.begin3DRendering();
         renderer.setSurfacePut();
 
-        double pointingX = control2Center(centerX);
-        double pointingY = control2Center(centerY);
-        instruments.forEach(instrument -> instrument.putGeometry(obsPosition.distance, pointingX, pointingY, LINEWIDTH_FOV, color, renderer, lineBuf, centerBuf));
+        double pointingX = arcminToTangent(centerX);
+        double pointingY = arcminToTangent(centerY);
+        for (FOVInstrument instrument : instruments) {
+            if (enabled.contains(instrument))
+                instrument.putGeometry(obsPosition.distance, pointingX, pointingY, LINEWIDTH_FOV, color, renderer, lineBuf, centerBuf);
+        }
 
         instrumentCenters.uploadAndClear(centerBuf);
         instrumentCenters.renderPoints(ViewportMath.getPixelFactor(vp, mv.cameraWidth(vp)));
@@ -128,44 +135,55 @@ class FOVPlatform {
         Transform.popView();
     }
 
-    private boolean hasEnabled() {
-        for (FOVInstrument instrument : instruments) {
-            if (instrument.isEnabled())
-                return true;
-        }
-        return false;
-    }
-
-    private static double control2Center(double v) { // v in arcmin
+    private static double arcminToTangent(double v) {
         return Math.tan(v * (Math.PI / 180. / 60.));
     }
 
-    double getCenterX() {
+    public List<FOVInstrument> instruments() {
+        return instruments;
+    }
+
+    public boolean isEnabled(FOVInstrument instrument) {
+        return enabled.contains(instrument);
+    }
+
+    public void setEnabled(FOVInstrument instrument, boolean show) {
+        if (show)
+            enabled.add(instrument);
+        else
+            enabled.remove(instrument);
+        DisplayController.display();
+    }
+
+    public Color getColor() {
+        return new Color(color[0] & 0xff, color[1] & 0xff, color[2] & 0xff);
+    }
+
+    public double getCenterX() {
         return centerX;
     }
 
-    double getCenterY() {
+    public double getCenterY() {
         return centerY;
     }
 
-    void setCenterX(double centerX) {
-        this.centerX = centerX;
+    public void setCenterX(double _centerX) {
+        centerX = _centerX;
         DisplayController.display();
     }
 
-    void setCenterY(double centerY) {
-        this.centerY = centerY;
+    public void setCenterY(double _centerY) {
+        centerY = _centerY;
         DisplayController.display();
     }
 
-    JSONObject toJson() {
+    void serialize(JSONObject saved) {
         JSONObject jo = new JSONObject();
         jo.put("centerX", centerX);
         jo.put("centerY", centerY);
-
         for (FOVInstrument instrument : instruments)
-            jo.put(instrument.toString(), instrument.isEnabled());
-        return jo;
+            jo.put(instrument.toString(), enabled.contains(instrument));
+        saved.put(name, jo);
     }
 
     @Override

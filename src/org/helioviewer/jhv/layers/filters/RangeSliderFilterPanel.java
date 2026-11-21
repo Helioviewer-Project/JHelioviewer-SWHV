@@ -1,6 +1,11 @@
 package org.helioviewer.jhv.layers.filters;
 
+import java.awt.BorderLayout;
+import java.awt.Dimension;
+import java.util.function.DoubleFunction;
+
 import javax.swing.JLabel;
+import javax.swing.JPanel;
 
 import org.helioviewer.jhv.display.DisplayController;
 import org.helioviewer.jhv.gui.component.JHVRangeSlider;
@@ -18,7 +23,7 @@ public final class RangeSliderFilterPanel {
         double offset = settings.getBrightOffset();
         double scale = settings.getBrightScale();
         return create("Levels ", -1, 2, offset, offset + scale, 100,
-                RangeSliderFilterPanel::formatPercent,
+                RangeSliderFilterPanel::formatPercent, RangeSliderFilterPanel::formatPercent,
                 (low, high) -> settings.setBrightness(low, high - low));
     }
 
@@ -27,14 +32,14 @@ public final class RangeSliderFilterPanel {
         double maximum = ImageDisplaySettings.MAX_MASK; // top of the range means unbounded
         double outer = Double.isFinite(settings.getOuterMask()) ? settings.getOuterMask() : maximum;
         return create("Mask ", 0, maximum, settings.getInnerMask(), outer, 100,
-                (low, high) -> formatMask(low, high, maximum),
+                low -> String.format("%.2f", low), high -> high == maximum ? "∞ R☉" : formatRadius(high),
                 (low, high) -> settings.setMask(low, high == maximum ? Double.POSITIVE_INFINITY : high));
     }
 
     public static FilterDetails slit(ImageLayer layer) {
         ImageDisplaySettings settings = layer.getDisplaySettings();
         return create("Slit ", 0, 1, settings.getSlitLeft(), settings.getSlitRight(), 100,
-                RangeSliderFilterPanel::formatPercent,
+                RangeSliderFilterPanel::formatPercent, RangeSliderFilterPanel::formatPercent,
                 settings::setSlit);
     }
 
@@ -42,41 +47,43 @@ public final class RangeSliderFilterPanel {
     private static FilterDetails create(
             String titleText,
             double min, double max, double initialLow, double initialHigh, int scale,
-            RangeFormatter formatter,
+            DoubleFunction<String> formatLow, DoubleFunction<String> formatHigh,
             RangeConsumer onValueChange) {
         JLabel title = new JLabel(titleText, JLabel.RIGHT);
         JHVRangeSlider slider = new JHVRangeSlider(min, max, initialLow, initialHigh, scale);
-        // Both readout lines depend on one endpoint independently, so equal endpoints
-        // cover every displayed value without enumerating pairs.
-        JLabel label = new SliderValueLabel(formatter.format(slider.getLowDouble(), slider.getHighDouble()), slider,
-                step -> formatter.format(step / (double) scale, step / (double) scale));
+        // The row gives the width, as for the FITS sliders.
+        slider.setPreferredSize(new Dimension(100, slider.getPreferredSize().height));
+        // Low and high in fixed cells, so neither moves when the other changes.
+        JLabel lowLabel = new SliderValueLabel(formatLow.apply(slider.getLowDouble()), slider, step -> formatLow.apply(step / (double) scale));
+        JLabel highLabel = new SliderValueLabel(formatHigh.apply(slider.getHighDouble()), slider, step -> formatHigh.apply(step / (double) scale));
+        // Both values grow away from the dash.
+        highLabel.setHorizontalAlignment(JLabel.LEFT);
+        JPanel values = new JPanel(new BorderLayout(4, 0));
+        values.add(lowLabel, BorderLayout.LINE_START);
+        values.add(new JLabel("–"), BorderLayout.CENTER);
+        values.add(highLabel, BorderLayout.LINE_END);
         slider.addChangeListener(e -> {
             double low = slider.getLowDouble();
             double high = slider.getHighDouble();
             onValueChange.accept(low, high);
-            label.setText(formatter.format(low, high));
+            lowLabel.setText(formatLow.apply(low));
+            highLabel.setText(formatHigh.apply(high));
             DisplayController.display();
         });
-        return new FilterRow(title, slider, label);
+        return new FilterRow(title, slider, values);
     }
 
-    private static String formatPercent(double low, double high) {
-        return String.format("%.0f%%\n%.0f%%", low * 100, high * 100);
+    private static String formatPercent(double value) {
+        return String.format("%.0f%%", value * 100);
     }
 
-    private static String formatMask(double low, double high, double maximum) {
-        String outer = high == maximum ? "∞" : String.format("%.2f", high);
-        return String.format("%.2fR☉\n%sR☉", low, outer);
+    private static String formatRadius(double value) {
+        return String.format("%.2f R☉", value);
     }
 
     @FunctionalInterface
     private interface RangeConsumer {
         void accept(double low, double high);
-    }
-
-    @FunctionalInterface
-    private interface RangeFormatter {
-        String format(double low, double high);
     }
 
 }

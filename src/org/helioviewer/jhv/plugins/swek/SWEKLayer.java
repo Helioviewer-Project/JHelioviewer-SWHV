@@ -50,6 +50,8 @@ public final class SWEKLayer extends AbstractLayer implements SWEKSession.Listen
         void setHand(boolean hand);
 
         void open(RelatedEvents related, SolarEvent event, PointerEvent e);
+
+        void visibilityChanged(SWEKLayer layer);
     }
 
     private record Hover(RelatedEvents events, int x, int y, long time) {}
@@ -417,7 +419,12 @@ public final class SWEKLayer extends AbstractLayer implements SWEKSession.Listen
 
     @Override
     public String getName() {
-        return "SWEK Events";
+        return "Events";
+    }
+
+    @Override
+    public Section section() {
+        return Section.Events;
     }
 
     @Override
@@ -435,6 +442,8 @@ public final class SWEKLayer extends AbstractLayer implements SWEKSession.Listen
             InputController.removeListener(this);
             session.removeListener(this);
         }
+        if (ui != null)
+            ui.visibilityChanged(this);
     }
 
     @Override

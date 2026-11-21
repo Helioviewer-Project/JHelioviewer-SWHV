@@ -11,9 +11,8 @@ import org.helioviewer.jhv.astronomy.Frame;
 import org.helioviewer.jhv.astronomy.PositionLoad;
 import org.helioviewer.jhv.astronomy.SpaceObject;
 import org.helioviewer.jhv.display.DisplayController;
+import org.helioviewer.jhv.io.ImageRequestSettings;
 import org.helioviewer.jhv.movie.Player;
-import org.helioviewer.jhv.time.JHVTime;
-import org.helioviewer.jhv.time.TimeUtils;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -30,8 +29,9 @@ public final class ViewpointLayerOptionsExpert {
     private Runnable skyChangeListener = () -> {};
 
     private boolean syncInterval = true;
-    private long startTime = Player.getStartTime();
-    private long endTime = Player.getEndTime();
+    // The interval of the current loads.
+    private long startTime;
+    private long endTime;
     private int spiralSpeed = 500;
     private boolean spiral = false;
     private boolean relative = false;
@@ -58,10 +58,6 @@ public final class ViewpointLayerOptionsExpert {
             }
             ja = jo.optJSONArray("objects");
             syncInterval = jo.optBoolean("syncInterval", syncInterval);
-            if (!syncInterval) {
-                startTime = TimeUtils.optParse(jo.optString("startTime"), startTime);
-                endTime = TimeUtils.optParse(jo.optString("endTime"), endTime);
-            }
         }
         if (ja == null)
             ja = new JSONArray(new String[]{"Earth"});
@@ -70,6 +66,7 @@ public final class ViewpointLayerOptionsExpert {
         SpaceObject.getTargets(SpaceObject.SUN).forEach(target -> elements.add(new SpaceObjectElement(target)));
 
         container = new SpaceObjectContainer(elements, exclusive);
+        updateInterval();
         selectTargets(ja);
     }
 
@@ -81,13 +78,11 @@ public final class ViewpointLayerOptionsExpert {
         skyChangeListener = listener;
     }
 
-    public void setTimespan(long start, long end) {
-        if (!syncInterval)
-            return;
-        setTimeSelection(start, end);
-    }
-
-    public void setTimeSelection(long start, long end) {
+    // The movie interval, else the requested interval.
+    void updateInterval() {
+        ImageRequestSettings settings = ImageRequestSettings.instance();
+        long start = syncInterval ? Player.getStartTime() : settings.start();
+        long end = syncInterval ? Player.getEndTime() : settings.end();
         if (startTime == start && endTime == end)
             return;
 
@@ -134,8 +129,7 @@ public final class ViewpointLayerOptionsExpert {
 
     public void setSyncInterval(boolean _syncInterval) {
         syncInterval = _syncInterval;
-        if (syncInterval)
-            setTimespan(Player.getStartTime(), Player.getEndTime());
+        updateInterval();
     }
 
     public long getStartTime() {
@@ -197,10 +191,6 @@ public final class ViewpointLayerOptionsExpert {
             jo.put("spiralSpeed", spiralSpeed);
         }
         jo.put("syncInterval", syncInterval);
-        if (!syncInterval) {
-            jo.put("startTime", new JHVTime(startTime));
-            jo.put("endTime", new JHVTime(endTime));
-        }
         JSONArray objects = new JSONArray();
         for (SpaceObjectElement element : container.getSelectedElements())
             objects.put(element);

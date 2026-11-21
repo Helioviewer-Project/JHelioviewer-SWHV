@@ -16,7 +16,6 @@ import org.helioviewer.jhv.layers.Layer;
 import org.helioviewer.jhv.layers.Layers;
 import org.helioviewer.jhv.layers.MiniviewLayer;
 import org.helioviewer.jhv.layers.TimestampLayer;
-import org.helioviewer.jhv.layers.fov.FOVTreePane;
 
 // Options panels per layer, created on demand and dropped with the layer. Plugins register providers.
 public final class LayerOptions implements Layers.Listener {
@@ -26,7 +25,7 @@ public final class LayerOptions implements Layers.Listener {
 
     static {
         register(ConnectionLayer.class, ConnectionLayerOptions::new);
-        register(FOVLayer.class, layer -> new FOVTreePane(layer.getCatalog()));
+        register(FOVLayer.class, FOVLayerOptions::new);
         register(GridLayer.class, GridLayerOptions::new);
         register(ImageLayer.class, ImageLayerOptions::new);
         register(MiniviewLayer.class, MiniviewLayerOptions::new);

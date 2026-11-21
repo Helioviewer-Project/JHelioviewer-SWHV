@@ -3,9 +3,9 @@ package org.helioviewer.jhv.plugins.swek.swing;
 import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.Dimension;
-import java.awt.Point;
+import java.awt.EventQueue;
+import java.awt.Insets;
 import java.awt.Rectangle;
-import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.IdentityHashMap;
 import java.util.List;
@@ -13,11 +13,13 @@ import java.util.Map;
 
 import javax.swing.BorderFactory;
 import javax.swing.DefaultCellEditor;
+import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTree;
 import javax.swing.Timer;
+import javax.swing.UIManager;
 import javax.swing.tree.DefaultMutableTreeNode;
 import javax.swing.tree.DefaultTreeCellRenderer;
 import javax.swing.tree.DefaultTreeModel;
@@ -31,18 +33,15 @@ import org.helioviewer.jhv.gui.component.BusyIndicator;
 import org.helioviewer.jhv.plugins.swek.SWEKIconImages;
 
 import com.formdev.flatlaf.util.UIScale;
-import com.jidesoft.swing.JideButton;
 
 @SuppressWarnings("serial")
 final class SWEKTreePane extends JPanel {
 
-    private static final int RIGHT_ALIGNMENT = 300;
-
     private final DefaultTreeModel treeModel;
     private final JTree tree;
-    private final IdentityHashMap<SWEKGroup, Component> groupComponents = new IdentityHashMap<>();
+    private final IdentityHashMap<SWEKGroup, JPanel> groupComponents = new IdentityHashMap<>();
     private final IdentityHashMap<SWEKGroup, DefaultMutableTreeNode> groupNodes = new IdentityHashMap<>();
-    private final IdentityHashMap<SWEKSupplier, Component> supplierComponents = new IdentityHashMap<>();
+    private final IdentityHashMap<SWEKSupplier, JPanel> supplierComponents = new IdentityHashMap<>();
     private final SWEKSession session;
     private final SWEKSwingUI ui;
     private final Timer loadingTimer;
@@ -52,6 +51,35 @@ final class SWEKTreePane extends JPanel {
         session = _session;
         ui = _ui;
         treeModel = createTreeModel(session.catalog().getGroups());
+        for (SWEKGroup group : session.catalog().getGroups()) {
+            groupComponents.computeIfAbsent(group, this::createGroupComponent);
+            for (SWEKSupplier supplier : session.catalog().getSuppliers(group))
+                supplierComponents.computeIfAbsent(supplier, this::createSupplierComponent);
+        }
+        // Busy indicators and Filter buttons end at one right edge, supplier rows one tree indent deeper;
+        // a supplier name longer than its row is cut and shown in full in its tooltip.
+        int indent = UIManager.getInt("Tree.leftChildIndent") + UIManager.getInt("Tree.rightChildIndent");
+        int rowWidth = 0;
+        for (JPanel row : groupComponents.values())
+            rowWidth = Math.max(rowWidth, naturalWidth(row));
+        for (JPanel row : supplierComponents.values()) {
+            if (row.getComponentCount() > 1)
+                rowWidth = Math.max(rowWidth, naturalWidth(row) + indent);
+        }
+        for (JPanel row : groupComponents.values())
+            row.setPreferredSize(new Dimension(rowWidth, row.getComponent(1).getPreferredSize().height));
+        int supplierWidth = rowWidth - indent;
+        for (JPanel row : supplierComponents.values()) {
+            JCheckBox checkBox = (JCheckBox) row.getComponent(0);
+            int trailing = row.getComponentCount() > 1 ? row.getComponent(1).getPreferredSize().width : 0;
+            Dimension size = checkBox.getPreferredSize();
+            if (size.width + trailing > supplierWidth) {
+                checkBox.setPreferredSize(new Dimension(supplierWidth - trailing, size.height));
+                checkBox.setToolTipText(checkBox.getText());
+            }
+            if (trailing > 0)
+                row.setPreferredSize(new Dimension(supplierWidth, row.getComponent(1).getPreferredSize().height));
+        }
 
         tree = new JTree(treeModel);
         tree.setRootVisible(false);
@@ -114,13 +142,13 @@ final class SWEKTreePane extends JPanel {
             boolean busy = session.isGroupBusy(group);
             if (busy && !loadingTimer.isRunning())
                 loadingTimer.start();
-            component = groupComponents.computeIfAbsent(group, this::createGroupComponent);
-            if (component instanceof JPanel panel && panel.getComponentCount() > 1)
-                panel.getComponent(1).setVisible(busy);
+            JPanel row = groupComponents.get(group);
+            row.getComponent(1).setVisible(busy);
+            component = row;
         } else if (value instanceof DefaultMutableTreeNode node && node.getUserObject() instanceof SWEKSupplier supplier) {
-            component = supplierComponents.computeIfAbsent(supplier, this::createSupplierComponent);
-            if (component instanceof JPanel panel && panel.getComponent(0) instanceof JCheckBox checkBox)
-                checkBox.setSelected(session.isSupplierActive(supplier));
+            JPanel row = supplierComponents.get(supplier);
+            ((JCheckBox) row.getComponent(0)).setSelected(session.isSupplierActive(supplier));
+            component = row;
         }
 
         if (component != null)
@@ -128,7 +156,14 @@ final class SWEKTreePane extends JPanel {
         return component;
     }
 
-    private Component createGroupComponent(SWEKGroup group) {
+    private static int naturalWidth(JPanel row) {
+        int width = 0;
+        for (Component child : row.getComponents())
+            width += child.getPreferredSize().width;
+        return width;
+    }
+
+    private JPanel createGroupComponent(SWEKGroup group) {
         JLabel label = new JLabel(group.getName());
         label.setIcon(new SWEKIcon(group.getIconKey(), UIScale.scale(SWEKIconImages.TEXT)));
         int size = label.getPreferredSize().height;
@@ -142,11 +177,10 @@ final class SWEKTreePane extends JPanel {
         panel.setOpaque(false);
         panel.add(label, BorderLayout.LINE_START);
         panel.add(busyIndicator, BorderLayout.LINE_END);
-        panel.setPreferredSize(new Dimension(RIGHT_ALIGNMENT, size));
         return panel;
     }
 
-    private Component createSupplierComponent(SWEKSupplier supplier) {
+    private JPanel createSupplierComponent(SWEKSupplier supplier) {
         JPanel panel = new JPanel(new BorderLayout());
         panel.setOpaque(false);
 
@@ -157,15 +191,16 @@ final class SWEKTreePane extends JPanel {
         panel.add(checkBox, BorderLayout.LINE_START);
 
         if (supplier.containsFilter()) {
-            JideButton filterButton = new JideButton("Filter");
-            filterButton.addMouseListener(new MouseAdapter() {
-                @Override
-                public void mouseClicked(MouseEvent e) {
-                    Point pressedLocation = e.getLocationOnScreen();
-                    ui.showFilter(supplier, pressedLocation);
-                }
+            JButton filterButton = new JButton("Filter");
+            filterButton.setMargin(new Insets(0, 2, 0, 2));
+            filterButton.setRequestFocusEnabled(false);
+            filterButton.addActionListener(e -> {
+                // The tree can forward a release after the pointer has left the editor button.
+                if (EventQueue.getCurrentEvent() instanceof MouseEvent release && release.getID() == MouseEvent.MOUSE_RELEASED
+                        && release.getComponent() == filterButton && !filterButton.contains(release.getPoint()))
+                    return;
+                ui.toggleFilter(supplier, filterButton);
             });
-            panel.setPreferredSize(new Dimension(RIGHT_ALIGNMENT, filterButton.getPreferredSize().height));
             panel.add(filterButton, BorderLayout.LINE_END);
         }
         return panel;

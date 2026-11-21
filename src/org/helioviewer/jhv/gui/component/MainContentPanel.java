@@ -14,7 +14,7 @@ import javax.swing.SwingConstants;
 import org.helioviewer.jhv.app.Settings;
 import org.helioviewer.jhv.gui.MainFrame;
 
-// The canvas and optional collapsible Timelines plot share a vertical split pane.
+// The canvas shares a vertical split pane with the transport row and the optional collapsible Timelines plot.
 @SuppressWarnings("serial")
 public final class MainContentPanel extends JPanel {
 
@@ -24,12 +24,13 @@ public final class MainContentPanel extends JPanel {
     private final JSplitPane splitPane;
     private final JPanel timelineContainer;
     private final CollapsiblePane collapsiblePane;
+    private final JPanel lowerPanel = new JPanel(new BorderLayout());
     private final CollapsiblePaneButton maximizeButton;
 
     private boolean timelineMaximized;
     private int normalDividerLocation;
 
-    public MainContentPanel(Component mainComponent) {
+    public MainContentPanel(Component mainComponent, Component transport) {
         timelineContainer = new JPanel(new BorderLayout());
         collapsiblePane = new CollapsiblePane("Timelines", timelineContainer, !"false".equals(Settings.getProperty("display.plugins")));
         collapsiblePane.toggleButton.addActionListener(e -> updateLayout());
@@ -42,6 +43,9 @@ public final class MainContentPanel extends JPanel {
         collapsiblePane.addHeaderComponent(maximizeButton);
         updateMaximizeButton();
 
+        lowerPanel.add(transport, BorderLayout.PAGE_START);
+        lowerPanel.add(collapsiblePane, BorderLayout.CENTER);
+
         splitPane = new JSplitPane(JSplitPane.VERTICAL_SPLIT);
         splitPane.setDividerSize(0);
         splitPane.setBorder(null);
@@ -52,6 +56,7 @@ public final class MainContentPanel extends JPanel {
         setLayout(new BorderLayout());
         setMinimumSize(new Dimension());
         add(splitPane, BorderLayout.CENTER);
+        updateLayout();
     }
 
     public void setTimelinesPanel(@Nullable JComponent panel) {
@@ -66,11 +71,13 @@ public final class MainContentPanel extends JPanel {
         if ((!hasContent || !collapsiblePane.toggleButton.isSelected()) && timelineMaximized)
             restoreTimelineSize();
 
-        splitPane.remove(collapsiblePane);
-        remove(collapsiblePane);
+        splitPane.remove(lowerPanel);
+        remove(lowerPanel);
         splitPane.setDividerSize(0);
+        collapsiblePane.setVisible(hasContent);
 
         if (!hasContent) {
+            add(lowerPanel, BorderLayout.PAGE_END);
             revalidate();
             repaint();
             return;
@@ -78,14 +85,14 @@ public final class MainContentPanel extends JPanel {
 
         boolean isSelected = collapsiblePane.toggleButton.isSelected();
         if (isSelected) {
-            splitPane.setBottomComponent(collapsiblePane);
+            splitPane.setBottomComponent(lowerPanel);
             if (timelineMaximized) {
                 splitPane.setDividerLocation(0);
             } else {
                 splitPane.setDividerSize(DIVIDER_SIZE);
             }
         } else {
-            add(collapsiblePane, BorderLayout.PAGE_END);
+            add(lowerPanel, BorderLayout.PAGE_END);
         }
         maximizeButton.setVisible(isSelected);
         Settings.setProperty("display.plugins", Boolean.toString(isSelected));

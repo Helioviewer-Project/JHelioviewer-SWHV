@@ -1,11 +1,11 @@
 package org.helioviewer.jhv.layers.selector;
 
-import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.GridLayout;
+import java.awt.Insets;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.EnumMap;
@@ -44,9 +44,9 @@ public final class FITSSettings extends JPanel implements ImageProcessingSetting
     private final JComboBox<FITSSource.Image> hduChoice = new JComboBox<>();
     private final JSpinner planeChoice = new JSpinner(new SpinnerNumberModel(1, 1, 1, 1));
     private List<FITSSource.Image> images = List.of();
-    private final JRadioButton gammaButton = new JRadioButton("γ");
-    private final JRadioButton betaButton = new JRadioButton("β");
-    private final JRadioButton alphaButton = new JRadioButton("α");
+    private final JRadioButton gammaButton = new JRadioButton("Gamma");
+    private final JRadioButton betaButton = new JRadioButton("Asinh");
+    private final JRadioButton alphaButton = new JRadioButton("Log");
     private final JHVSlider gammaSlider;
     private final JLabel gammaLabel;
     private final JHVSlider betaSlider;
@@ -128,26 +128,26 @@ public final class FITSSettings extends JPanel implements ImageProcessingSetting
         maxClip.setColumns(5);
         maxClip.addPropertyChangeListener("value", e -> applyClipValue(maxClip, state::setClippingMax));
 
-        JPanel rangePanel = new JPanel(new GridLayout(1, 2, 6, 0));
+        // Leave room for the value text in the indented row.
+        Insets margin = minClip.getMargin();
+        Insets rangeMargin = new Insets(margin.top, 2, margin.bottom, 2);
+        minClip.setMargin(rangeMargin);
+        maxClip.setMargin(rangeMargin);
+        JPanel rangePanel = new JPanel(new GridLayout(1, 2, 4, 0));
+        rangePanel.setBorder(BorderFactory.createEmptyBorder(0, 18, 0, 0));
         rangePanel.add(minClip);
         rangePanel.add(maxClip);
 
         GridBagConstraints c = new GridBagConstraints();
-        c.fill = GridBagConstraints.BOTH;
-        c.gridx = 0;
         c.gridy = 0;
-        add(hduLabel, c);
-        c.gridx = 1;
-        c.weightx = 1;
-        add(hduChoice, c);
-        c.gridx = 2;
-        c.weightx = 0;
-        add(planeChoice, c);
-        c.gridy++;
+        ImageLayerOptions.addFilterRow(this, c, hduLabel, hduChoice, planeChoice);
+        c.gridy = 2;
         c.gridx = 0;
+        c.weightx = 1;
         c.gridwidth = 1;
-        c.weightx = 0;
-        hduLabel.setBorder(BorderFactory.createEmptyBorder(0, 0, 0, 6));
+        c.fill = GridBagConstraints.NONE;
+        c.anchor = GridBagConstraints.LINE_START;
+        hduLabel.setBorder(BorderFactory.createEmptyBorder(0, 1, 0, 6));
         hduLabel.setLabelFor(hduChoice);
         hduChoice.setRenderer(new DefaultListCellRenderer() {
             @Override
@@ -175,14 +175,16 @@ public final class FITSSettings extends JPanel implements ImageProcessingSetting
                 layer.selectFITS(new ImageProcessingSettings.FITSSelection(image.hdu(), ((Number) planeChoice.getValue()).intValue() - 1));
             }
         });
-        JLabel clippingLabel = new JLabel("Clipping", JLabel.RIGHT);
-        clippingLabel.setBorder(BorderFactory.createEmptyBorder(0, 0, 0, 6));
+        JLabel clippingLabel = new JLabel("Clipping");
+        clippingLabel.setBorder(BorderFactory.createEmptyBorder(0, 1, 0, 0));
         add(clippingLabel, c);
+        c.gridy++;
 
         ButtonGroup clippingGroup = new ButtonGroup();
-        c.gridx = 1;
+        c.gridx = 0;
         c.weightx = 1;
         c.gridwidth = 2;
+        c.fill = GridBagConstraints.HORIZONTAL;
         for (ImageProcessingSettings.ClippingMode clipping : ImageProcessingSettings.ClippingMode.values()) {
             String label = switch (clipping) {
                 case Percentile001 -> "Percentile 0.001%";
@@ -201,37 +203,25 @@ public final class FITSSettings extends JPanel implements ImageProcessingSetting
             });
             clippingGroup.add(radio);
 
-            if (rangeMode) {
-                JPanel panel = new JPanel(new BorderLayout(6, 0));
-                panel.add(radio, BorderLayout.LINE_START);
-                panel.add(rangePanel, BorderLayout.CENTER);
-                add(panel, c);
-            } else
-                add(radio, c);
+            add(radio, c);
             c.gridy++;
+            if (rangeMode) {
+                add(rangePanel, c);
+                c.gridy++;
+            }
         }
 
-        c.gridwidth = 1;
-        addScalingRow(c, gammaButton, gammaSlider, gammaLabel);
-        addScalingRow(c, betaButton, betaSlider, betaLabel);
-        addScalingRow(c, alphaButton, alphaSlider, alphaLabel);
+        JLabel scalingLabel = new JLabel("Scaling");
+        scalingLabel.setBorder(clippingLabel.getBorder());
+        add(scalingLabel, c);
+        c.gridy++;
+        ImageLayerOptions.addFilterRow(this, c, gammaButton, gammaSlider, gammaLabel);
+        c.gridy++;
+        ImageLayerOptions.addFilterRow(this, c, betaButton, betaSlider, betaLabel);
+        c.gridy++;
+        ImageLayerOptions.addFilterRow(this, c, alphaButton, alphaSlider, alphaLabel);
 
         fitsParametersChanged();
-    }
-
-    private void addScalingRow(GridBagConstraints c, JRadioButton button, JHVSlider slider, JLabel label) {
-        c.gridx = 0;
-        c.weightx = 0;
-        c.fill = GridBagConstraints.HORIZONTAL;
-        button.setHorizontalAlignment(JRadioButton.RIGHT);
-        add(button, c);
-        c.gridx = 1;
-        c.weightx = 1;
-        add(slider, c);
-        c.gridx = 2;
-        c.weightx = 0;
-        add(label, c);
-        c.gridy++;
     }
 
     @Override

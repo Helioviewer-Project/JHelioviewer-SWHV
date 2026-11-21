@@ -102,7 +102,6 @@ public class JHelioviewer {
             loadPlugins();
 
             frame.pack();
-            MainFrame.stabilizeLeftPaneWidth();
             frame.setLocationRelativeTo(null);
             frame.setVisible(true);
             UITimer.start();
@@ -131,7 +130,7 @@ public class JHelioviewer {
         try {
             Log.info("Load enabled plugins");
             PluginManager.addPlugin(new TimelinesPlugin());
-            PluginManager.addPlugin(new SWEKPlugin());
+            PluginManager.addPlugin(new SWEKPlugin(MainFrame::getLayersPanel));
             PluginManager.addPlugin(new PfssPlugin());
         } catch (Exception e) {
             Log.warn("Plugin load error", e);

@@ -3,8 +3,8 @@ package org.helioviewer.jhv.layers.filters;
 import java.awt.FlowLayout;
 import java.awt.event.ActionListener;
 
+import javax.swing.BorderFactory;
 import javax.swing.JCheckBox;
-import javax.swing.JLabel;
 import javax.swing.JPanel;
 
 import org.helioviewer.jhv.display.DisplayController;
@@ -15,9 +15,11 @@ public final class ChannelMixerPanel {
 
     private ChannelMixerPanel() {}
 
-    public static FilterDetails create(ImageLayer layer) {
+    // The red, green and blue toggles, a line under the color table they belong to.
+    public static JPanel create(ImageLayer layer) {
         JPanel boxPanel = new JPanel(new FlowLayout(FlowLayout.LEADING, 0, 0));
-        JLabel title = new JLabel("Channels ", JLabel.RIGHT);
+        // The checkbox square sits 1 px further in than the color box border; this puts them on one line.
+        boxPanel.setBorder(BorderFactory.createEmptyBorder(0, -1, 0, 0));
         ImageDisplaySettings settings = layer.getDisplaySettings();
         JCheckBox redCheckBox = new JCheckBox("Red", settings.getRed());
         redCheckBox.setToolTipText("Toggle red channel");
@@ -40,7 +42,7 @@ public final class ChannelMixerPanel {
         redCheckBox.addActionListener(listener);
         greenCheckBox.addActionListener(listener);
         blueCheckBox.addActionListener(listener);
-        return new FilterRow(title, boxPanel, new JPanel());
+        return boxPanel;
     }
 
 }

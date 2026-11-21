@@ -1,6 +1,7 @@
 package org.helioviewer.jhv.layers.selector;
 
 import javax.swing.BorderFactory;
+import javax.swing.GroupLayout;
 
 import org.helioviewer.jhv.gui.component.FormPanel;
 import org.helioviewer.jhv.gui.component.JHVSlider;
@@ -10,11 +11,12 @@ import org.helioviewer.jhv.layers.MiniviewLayer;
 final class MiniviewLayerOptions extends FormPanel {
 
     MiniviewLayerOptions(MiniviewLayer layer) {
-        setBorder(BorderFactory.createEmptyBorder(2, 2, 2, 2));
+        super(GroupLayout.Alignment.LEADING);
+        setBorder(BorderFactory.createEmptyBorder(2, 2, 0, 2));
 
         JHVSlider slider = new JHVSlider(MiniviewLayer.MIN_SCALE, MiniviewLayer.MAX_SCALE, layer.getScale());
         slider.addChangeListener(e -> layer.setScale(slider.getValue()));
-        addRow("Size", slider);
+        addWideSliderRow("Size", slider, step -> step + "%");
     }
 
 }

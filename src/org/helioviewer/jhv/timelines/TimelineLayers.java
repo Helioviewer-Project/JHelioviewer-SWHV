@@ -58,6 +58,16 @@ public final class TimelineLayers {
         }
     }
 
+    public static void setEnabled(TimelineLayer layer, boolean enabled) {
+        if (layer.isEnabled() == enabled)
+            return;
+        layer.setEnabled(enabled);
+        updateRow(layer);
+        DrawController.layoutChanged();
+        if (enabled)
+            layer.fetchData(DrawController.selectedAxis);
+    }
+
     private static void updateRow(TimelineLayer layer) {
         int row = layers.indexOf(layer);
         if (row >= 0)

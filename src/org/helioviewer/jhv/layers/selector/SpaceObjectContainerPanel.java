@@ -16,6 +16,7 @@ import javax.swing.table.AbstractTableModel;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.TableCellRenderer;
 
+import org.helioviewer.jhv.astronomy.PositionLoad;
 import org.helioviewer.jhv.display.DisplayController;
 import org.helioviewer.jhv.gui.component.TableValue;
 import org.helioviewer.jhv.layers.viewpoint.SpaceObjectContainer;
@@ -59,7 +60,7 @@ final class SpaceObjectContainerPanel extends JScrollPane {
         });
         grid.setTableHeader(null);
         grid.setShowHorizontalLines(true);
-        grid.setRowSelectionAllowed(true);
+        grid.setRowSelectionAllowed(!container.isExclusive());
         grid.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         grid.setColumnSelectionAllowed(false);
         grid.setIntercellSpacing(new Dimension(0, 0));
@@ -67,7 +68,14 @@ final class SpaceObjectContainerPanel extends JScrollPane {
         grid.getColumnModel().getColumn(SELECTED_COL).setCellRenderer(new SelectedRenderer(container.isExclusive()));
         grid.getColumnModel().getColumn(SELECTED_COL).setPreferredWidth(ICON_WIDTH + 8);
         grid.getColumnModel().getColumn(SELECTED_COL).setMaxWidth(ICON_WIDTH + 8);
-        grid.getColumnModel().getColumn(OBJECT_COL).setCellRenderer(new ObjectRenderer());
+        ObjectRenderer objectRenderer = new ObjectRenderer();
+        grid.getColumnModel().getColumn(OBJECT_COL).setCellRenderer(objectRenderer);
+        // Names stay whole; the status takes what is left and shows in full in its tooltip.
+        int nameWidth = 0;
+        for (SpaceObjectElement element : container.getElements())
+            nameWidth = Math.max(nameWidth, objectRenderer.getTableCellRendererComponent(grid, element, false, false, 0, OBJECT_COL).getPreferredSize().width);
+        grid.getColumnModel().getColumn(OBJECT_COL).setMinWidth(nameWidth);
+        grid.getColumnModel().getColumn(OBJECT_COL).setPreferredWidth(nameWidth);
         grid.getColumnModel().getColumn(STATUS_COL).setCellRenderer(new StatusRenderer());
 
         int row = container.getElements().indexOf(container.getHighlightedElement());
@@ -111,10 +119,6 @@ final class SpaceObjectContainerPanel extends JScrollPane {
 
     private static class ObjectRenderer extends DefaultTableCellRenderer {
 
-        ObjectRenderer() {
-            setToolTipText("Select for spiral");
-        }
-
         @Override
         public void setValue(Object value) {
             if (value instanceof SpaceObjectElement element) {
@@ -146,9 +150,9 @@ final class SpaceObjectContainerPanel extends JScrollPane {
         @Override
         public void setValue(Object value) {
             if (value instanceof SpaceObjectElement element) {
-                String status = element.getStatus();
-                setText(status);
-                setToolTipText(status);
+                PositionLoad.Status status = element.getStatus();
+                setText(status == null ? null : status.text());
+                setToolTipText(status == null ? null : status.tooltip());
             }
         }
     }

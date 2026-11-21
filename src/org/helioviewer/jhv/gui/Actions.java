@@ -358,7 +358,7 @@ public final class Actions {
 
     public static class SDOCutOut extends AbstractAction {
         public SDOCutOut() {
-            super("SDO Cut-out");
+            super("Request SDO/AIA Cut-out…");
         }
 
         @Override

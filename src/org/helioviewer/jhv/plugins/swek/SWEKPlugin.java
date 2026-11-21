@@ -1,13 +1,16 @@
 package org.helioviewer.jhv.plugins.swek;
 
 import java.util.Map;
+import java.util.function.Supplier;
 
 import javax.annotation.Nullable;
 
 import org.helioviewer.jhv.event.SWEKConfig;
 import org.helioviewer.jhv.event.SWEKSession;
 import org.helioviewer.jhv.event.sources.HEKHandler;
+import org.helioviewer.jhv.layers.Layer;
 import org.helioviewer.jhv.layers.Layers;
+import org.helioviewer.jhv.layers.selector.LayersPanel;
 import org.helioviewer.jhv.plugins.Plugin;
 import org.helioviewer.jhv.plugins.swek.swing.SWEKSwingUI;
 import org.helioviewer.jhv.timelines.TimelineLayers;
@@ -16,13 +19,15 @@ import org.json.JSONObject;
 
 public class SWEKPlugin extends Plugin implements Layers.Listener {
 
+    private final Supplier<LayersPanel> sidebar;
     private SWEKLayer layer;
     private EventTimelineLayer etl;
     private SWEKSession session;
     private SWEKSwingUI ui;
 
-    public SWEKPlugin() {
+    public SWEKPlugin(Supplier<LayersPanel> _sidebar) {
         super("events", "SWEKPlugin", "Events", "Visualize space weather relevant events");
+        sidebar = _sidebar;
     }
 
     @Override
@@ -54,20 +59,21 @@ public class SWEKPlugin extends Plugin implements Layers.Listener {
 
     @Override
     protected void installGUI() {
-        ui = new SWEKSwingUI(session);
-        ui.install();
+        ui = new SWEKSwingUI(session, etl, sidebar.get());
         etl.setUi(ui);
         bindLayer();
+        ui.install(layer);
     }
 
     @Override
     protected void uninstallGUI() {
         if (etl != null)
             etl.setUi(null);
+        if (layer != null)
+            layer.setUi(null);
         if (ui != null)
             ui.close();
         ui = null;
-        bindLayer();
     }
 
     public SWEKLayer restoreLayer(JSONObject data) {
@@ -90,6 +96,17 @@ public class SWEKPlugin extends Plugin implements Layers.Listener {
     public void layersCleared() {
         if (layer != null && !Layers.getLayers().contains(layer))
             layer = null;
+        if (ui != null)
+            ui.setCanvas(layer);
+    }
+
+    @Override
+    public void layerRemoved(int row, Layer removed) {
+        if (removed == layer) {
+            layer = null;
+            if (ui != null)
+                ui.setCanvas(null);
+        }
     }
 
     private void bindLayer() {

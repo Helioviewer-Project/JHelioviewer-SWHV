@@ -54,7 +54,7 @@ public final class ViewpointObjectNamesTest {
     private static final JHVTime TIME = new JHVTime("2024-06-25T00:00:00");
     private static final long END = TIME.milli + 1000;
     private static final Target EARTH = new Target("Earth", 26, 14, 4);
-    private static final Target ORBITER = new Target("Solar Orbiter", 26, 14, 4);
+    private static final Target ORBITER = new Target("SOLO", 26, 14, 4);
 
     public static void main(String[] args) throws Exception {
         Path output = args.length == 0 ? null : Files.createDirectories(Path.of(args[0]));
@@ -114,14 +114,14 @@ public final class ViewpointObjectNamesTest {
     private static void checkCrowded(Path output, boolean white) throws Exception {
         List<Target> targets = List.of(
                 new Target("Earth", 0, 0, 0), new Target("SOHO", 0.2, 0, 0), new Target("SDO", 0, 0.2, 0),
-                new Target("PROBA-2", -0.2, 0, 0), new Target("Solar Orbiter", 0, -0.2, 0),
-                new Target("Parker Solar Probe", 0.2, 0.2, 0));
+                new Target("PROBA-2", -0.2, 0, 0), new Target("SOLO", 0, -0.2, 0),
+                new Target("PSP", 0.2, 0.2, 0));
         try (Fixture fixture = new Fixture(targets, 160, false)) {
             ByteBuffer scene = fixture.scene();
             ByteBuffer named = fixture.withNames();
             checkCrowdedName("SOHO", -1, 1, scene, named, fixture.viewport);
-            checkCrowdedName("Solar Orbiter", 1, 1, scene, named, fixture.viewport);
-            checkCrowdedName("Parker Solar Probe", -1, 0, scene, named, fixture.viewport);
+            checkCrowdedName("SOLO", 1, 1, scene, named, fixture.viewport);
+            checkCrowdedName("PSP", -1, 0, scene, named, fixture.viewport);
             checkCrowdedName("Earth", 1, 0, scene, named, fixture.viewport);
             checkCrowdedName("PROBA-2", -1, -1, scene, named, fixture.viewport);
             checkCrowdedName("SDO", 1, -1, scene, named, fixture.viewport);
@@ -224,7 +224,7 @@ public final class ViewpointObjectNamesTest {
             check(difference(scene, fixture.withNames(), fixture.viewport, false).count > 30, "Wide view lost the Earth name");
         }
 
-        try (Fixture fixture = new Fixture(List.of(new Target("Parker Solar Probe", 78, 44, 0)), 90, false)) {
+        try (Fixture fixture = new Fixture(List.of(new Target("PSP", 78, 44, 0)), 90, false)) {
             ByteBuffer scene = fixture.scene();
             Bounds marker = difference(null, scene, fixture.viewport, false);
             Bounds text = difference(scene, fixture.withNames(), fixture.viewport, false);
@@ -291,7 +291,7 @@ public final class ViewpointObjectNamesTest {
             ByteBuffer largeFrame = captureFrame(new GLGrab(2048, 2048));
             int normal = nameWidth(normalFrame, 1024, 1024);
             int large = nameWidth(largeFrame, 2048, 2048);
-            check(normal > 40 && Math.abs(2 * normal - large) <= 0.15 * normal,
+            check(normal > 20 && Math.abs(2 * normal - large) <= 0.15 * normal,
                     "Label width did not scale with export resolution: " + normal + " and " + large);
             int normalStamp = timestampWidth(normalFrame, 1024, 1024);
             int largeStamp = timestampWidth(largeFrame, 2048, 2048);

@@ -22,8 +22,8 @@ public class SpaceObject {
     private final float[] whiteBackgroundEclipseColor;
 
     public static final SpaceObject SUN = new SpaceObject(true, "SUN", "Sun", 1, Colors.Yellow.bytes());
-    public static final SpaceObject SOLO = new SpaceObject(true, "SOLO", "Solar Orbiter", 2 / Sun.RadiusMeter, Colors.bytes(226, 0, 79));
-    public static final SpaceObject STA = new SpaceObject(true, "STEREO AHEAD", "STEREO Ahead", 2 / Sun.RadiusMeter, Colors.bytes(32, 32, 128));
+    public static final SpaceObject SOLO = new SpaceObject(true, "SOLO", "SOLO", 2 / Sun.RadiusMeter, Colors.bytes(226, 0, 79));
+    public static final SpaceObject STA = new SpaceObject(true, "STEREO AHEAD", "STEREO-A", 2 / Sun.RadiusMeter, Colors.bytes(32, 32, 128));
     static final SpaceObject SSB = new SpaceObject(true, "SSB", "Solar System Barycenter", 0, Colors.White.bytes());
 
     private static final ImmutableMap<String, SpaceObject> objectMap = Maps.uniqueIndex(List.of(
@@ -32,11 +32,11 @@ public class SpaceObject {
             new SpaceObject(true, "VENUS", "Venus", 6051800 / Sun.RadiusMeter, Colors.bytes(181, 110, 26)),
             new SpaceObject(true, "EARTH", "Earth", 6371000 / Sun.RadiusMeter, Colors.Blue.bytes()),
             //
-            new SpaceObject(false, "PSP", "Parker Solar Probe", 2 / Sun.RadiusMeter, Colors.bytes(235, 199, 31)),
+            new SpaceObject(false, "PSP", "PSP", 2 / Sun.RadiusMeter, Colors.bytes(235, 199, 31)),
             SOLO,
             new SpaceObject(false, "BEPICOLOMBO MPO", "BepiColombo", 2 / Sun.RadiusMeter, Colors.White.bytes()),
             STA,
-            new SpaceObject(false, "STEREO BEHIND", "STEREO Behind", 2 / Sun.RadiusMeter, Colors.White.bytes()),
+            new SpaceObject(false, "STEREO BEHIND", "STEREO-B", 2 / Sun.RadiusMeter, Colors.White.bytes()),
             new SpaceObject(false, "SOHO", "SOHO", 2 / Sun.RadiusMeter, Colors.White.bytes()),
             new SpaceObject(false, "SDO", "SDO", 2 / Sun.RadiusMeter, Colors.White.bytes()),
             new SpaceObject(false, "PROBA2", "PROBA-2", 2 / Sun.RadiusMeter, Colors.White.bytes()),

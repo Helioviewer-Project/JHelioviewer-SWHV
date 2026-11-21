@@ -9,6 +9,11 @@ import org.json.JSONObject;
 
 public interface Layer {
 
+    // The Layers pane section that lists the layer.
+    enum Section {
+        Images, Overlays, Models, Events
+    }
+
     default void render(MapView mv, Viewport vp) {}
 
     default void renderScale(MapView mv, Viewport vp) {}
@@ -23,6 +28,10 @@ public interface Layer {
     }
 
     String getName();
+
+    default Section section() {
+        return Section.Overlays;
+    }
 
     boolean isEnabled();
 

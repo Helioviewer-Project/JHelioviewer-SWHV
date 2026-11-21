@@ -262,6 +262,11 @@ public class ImageLayer extends AbstractLayer implements FrameDecoder.Target, Fr
     }
 
     @Override
+    public Section section() {
+        return Section.Images;
+    }
+
+    @Override
     public String getName() {
         return imageData == null ? "Loading…" : imageData.metaData().getDisplayName();
     }

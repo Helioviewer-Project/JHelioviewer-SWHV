@@ -3,10 +3,6 @@ package org.helioviewer.jhv.timelines.gui;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
-import java.awt.Dimension;
-import java.awt.GridBagConstraints;
-import java.awt.GridBagLayout;
-import java.awt.Rectangle;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.List;
@@ -17,51 +13,45 @@ import javax.swing.BorderFactory;
 import javax.swing.DefaultComboBoxModel;
 import javax.swing.DefaultListCellRenderer;
 import javax.swing.JComboBox;
+import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JList;
 import javax.swing.JPanel;
 import javax.swing.JTable;
-import javax.swing.ListSelectionModel;
 import javax.swing.event.TableModelEvent;
 
 import org.helioviewer.jhv.gui.ComponentUtils;
-import org.helioviewer.jhv.gui.Interfaces;
-import org.helioviewer.jhv.gui.UITimer;
-import org.helioviewer.jhv.gui.component.Buttons;
 import org.helioviewer.jhv.gui.component.TableValue;
+import org.helioviewer.jhv.layers.selector.LayerTable;
+import org.helioviewer.jhv.layers.selector.TimelinesSection;
 import org.helioviewer.jhv.timelines.TimelineLayer;
 import org.helioviewer.jhv.timelines.TimelineLayers;
 import org.helioviewer.jhv.timelines.band.Band;
 import org.helioviewer.jhv.timelines.band.BandType;
-import org.helioviewer.jhv.timelines.draw.DrawController;
-
-import com.jidesoft.swing.JideButton;
 
 @SuppressWarnings("serial")
-public final class TimelinePanel extends JPanel {
+public final class TimelinePanel extends JPanel implements TimelinesSection {
 
-    private static final int ICON_WIDTH = 12;
-    private static final String PREDEFINED_PLACEHOLDER = "Predefined plot";
+    private static final String PREDEFINED_PLACEHOLDER = "Predefined plots";
 
-    private static final int NUMBEROFVISIBLEROWS = 6;
-
+    private final TimelineDialog dialog;
     private final TimelineTable grid;
     private final TimelineOptions options = new TimelineOptions();
-    private final JPanel optionsPanelWrapper;
+    private final DrawControllerOptions plotOptions;
     private final JComboBox<String> predefinedCombo;
+    private Runnable changeListener = () -> {};
     private Map<String, List<BandType>> predefinedGroups = Map.of();
     private boolean updatingPredefinedGroup;
 
-    private static class TimelineTable extends JTable implements Interfaces.LazyComponent {
+    private static class TimelineTable extends LayerTable.Deferred {
 
         TimelineTable(TimelineTableModel tm) {
             super(tm);
-            UITimer.register(this);
         }
 
         @Override
         public void changeSelection(int row, int col, boolean toggle, boolean extend) {
-            if (col != TimelineTableModel.ENABLED_COLUMN && col != TimelineTableModel.REMOVE_COLUMN && col != TimelineTableModel.APPEARANCE_COLUMN)
+            if (col != TimelineTableModel.REMOVE_COLUMN && col != TimelineTableModel.APPEARANCE_COLUMN)
                 super.changeSelection(row, col, toggle, extend);
             // otherwise prevent changing selection
         }
@@ -69,75 +59,30 @@ public final class TimelinePanel extends JPanel {
         @Override
         public void tableChanged(TableModelEvent e) {
             super.tableChanged(e);
-            if (e.getType() == TableModelEvent.INSERT) {
-                int row = e.getLastRow();
-                setRowSelectionInterval(row, row);
-            }
-        }
-
-        @Override
-        public void repaint() {
-            dirty().setBounds(0, 0, getWidth(), getHeight());
-            dirtyValid = true;
-        }
-
-        @Override
-        public void repaint(int x, int y, int width, int height) {
-            if (!dirtyValid) {
-                dirty().setBounds(x, y, width, height);
-                dirtyValid = true;
-            } else {
-                dirty().add(x, y);
-                dirty().add(x + width, y + height);
-            }
-        }
-
-        private Rectangle dirty = null;
-        private boolean dirtyValid = false;
-
-        private Rectangle dirty() {
-            if (dirty == null)
-                dirty = new Rectangle();
-            return dirty;
-        }
-
-        @Override
-        public void lazyRepaint() {
-            if (dirtyValid) {
-                super.repaint(dirty.x, dirty.y, dirty.width, dirty.height);
-                dirtyValid = false;
+            if (e.getType() == TableModelEvent.INSERT && isDisplayable()) {
+                for (int index = e.getLastRow(); index >= e.getFirstRow(); index--) {
+                    int row = convertRowIndexToView(index);
+                    if (row >= 0) {
+                        setRowSelectionInterval(row, row);
+                        break;
+                    }
+                }
             }
         }
 
     }
 
-    TimelinePanel(TimelineDialog dialog) {
+    TimelinePanel(TimelineDialog _dialog) {
+        dialog = _dialog;
         TimelineTableModel model = new TimelineTableModel();
-        setLayout(new GridBagLayout());
-
-        GridBagConstraints gc = new GridBagConstraints();
-        gc.gridx = 0;
-        gc.gridy = 0;
-        gc.weightx = 1;
-        gc.weighty = 0;
-        gc.fill = GridBagConstraints.BOTH;
+        setLayout(new BorderLayout());
 
         grid = new TimelineTable(model);
-
-        JPanel tablePanel = new JPanel(new BorderLayout()) {
-            @Override
-            public Dimension getPreferredSize() {
-                return new Dimension(-1, grid.getRowHeight() * Math.max(NUMBEROFVISIBLEROWS, grid.getRowCount()) + 1);
-            }
-        };
-        tablePanel.setBorder(BorderFactory.createMatteBorder(1, 0, 0, 0, getBackground().brighter()));
-        tablePanel.add(grid, BorderLayout.CENTER);
-
-        JideButton addLayerButton = new JideButton(Buttons.newLayer);
-        addLayerButton.addActionListener(e -> dialog.showDialog());
+        grid.filterRows(value -> value instanceof TimelineLayer layer && layer.isListedInTimelines());
 
         predefinedCombo = new JComboBox<>();
-        predefinedCombo.setToolTipText("Predefined plot");
+        predefinedCombo.setToolTipText("Replace the current timeline bands with a predefined plot");
+        predefinedCombo.getAccessibleContext().setAccessibleName(PREDEFINED_PLACEHOLDER);
         predefinedCombo.setPrototypeDisplayValue(PREDEFINED_PLACEHOLDER);
         predefinedCombo.setRenderer(new DefaultListCellRenderer() {
             @Override
@@ -160,55 +105,32 @@ public final class TimelinePanel extends JPanel {
                 updatingPredefinedGroup = false;
             }
         });
+        grid.getRowSorter().addRowSorterListener(e -> {
+            if (e.getPreviousRowCount() != grid.getRowCount() && !updatingPredefinedGroup)
+                predefinedCombo.setSelectedItem(null);
+            revalidate();
+        });
         model.addTableModelListener(e -> {
-            boolean compositionChanged = e.getType() == TableModelEvent.INSERT
-                    || e.getType() == TableModelEvent.DELETE
-                    || e.getLastRow() == Integer.MAX_VALUE;
-            if (compositionChanged) {
-                if (!updatingPredefinedGroup)
-                    predefinedCombo.setSelectedItem(null);
-                revalidate();
-            }
+            if (e.getLastRow() == Integer.MAX_VALUE && !updatingPredefinedGroup)
+                predefinedCombo.setSelectedItem(null);
         });
 
-        add(new DrawControllerOptions(predefinedCombo, addLayerButton), gc);
-        gc.gridy = 1;
-        add(tablePanel, gc);
+        JPanel predefinedRow = new JPanel(new BorderLayout());
+        predefinedRow.setBorder(BorderFactory.createEmptyBorder(2, 4, 2, 4));
+        predefinedRow.add(predefinedCombo);
+        add(predefinedRow, BorderLayout.PAGE_START);
+        add(grid, BorderLayout.CENTER);
+        plotOptions = new DrawControllerOptions();
 
-        grid.setTableHeader(null);
-        grid.setShowHorizontalLines(true);
-        grid.setRowSelectionAllowed(true);
-        grid.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        grid.setColumnSelectionAllowed(false);
-        grid.setIntercellSpacing(new Dimension(0, 0));
         grid.setAutoResizeMode(JTable.AUTO_RESIZE_ALL_COLUMNS);
 
-        grid.getColumnModel().getColumn(TimelineTableModel.ENABLED_COLUMN).setCellRenderer(new CellRenderer.Enabled());
-        grid.getColumnModel().getColumn(TimelineTableModel.ENABLED_COLUMN).setPreferredWidth(ICON_WIDTH + 8);
-        grid.getColumnModel().getColumn(TimelineTableModel.ENABLED_COLUMN).setMinWidth(ICON_WIDTH + 8);
-        grid.getColumnModel().getColumn(TimelineTableModel.ENABLED_COLUMN).setMaxWidth(ICON_WIDTH + 8);
+        grid.setColumn(TimelineTableModel.ENABLED_COLUMN,
+                LayerTable.visibilityRenderer(value -> value instanceof TimelineLayer layer && layer.isEnabled()), LayerTable.CHECK_WIDTH);
+        grid.setColumn(TimelineTableModel.TITLE_COLUMN, new CellRenderer.Name(), -1);
+        grid.setColumn(TimelineTableModel.APPEARANCE_COLUMN, new CellRenderer.LineColor(), LayerTable.STATUS_WIDTH);
+        grid.setColumn(TimelineTableModel.REMOVE_COLUMN, new CellRenderer.Remove(), LayerTable.REMOVE_WIDTH);
 
-        grid.getColumnModel().getColumn(TimelineTableModel.TITLE_COLUMN).setCellRenderer(new CellRenderer.Name());
-
-        grid.getColumnModel().getColumn(TimelineTableModel.LOADING_COLUMN).setCellRenderer(new CellRenderer.Loading());
-        grid.getColumnModel().getColumn(TimelineTableModel.LOADING_COLUMN).setPreferredWidth(ICON_WIDTH + 2);
-        grid.getColumnModel().getColumn(TimelineTableModel.LOADING_COLUMN).setMinWidth(ICON_WIDTH + 2);
-        grid.getColumnModel().getColumn(TimelineTableModel.LOADING_COLUMN).setMaxWidth(ICON_WIDTH + 2);
-
-        grid.getColumnModel().getColumn(TimelineTableModel.APPEARANCE_COLUMN).setCellRenderer(new CellRenderer.LineColor());
-        grid.getColumnModel().getColumn(TimelineTableModel.APPEARANCE_COLUMN).setPreferredWidth(20);
-        grid.getColumnModel().getColumn(TimelineTableModel.APPEARANCE_COLUMN).setMinWidth(20);
-        grid.getColumnModel().getColumn(TimelineTableModel.APPEARANCE_COLUMN).setMaxWidth(20);
-
-        grid.getColumnModel().getColumn(TimelineTableModel.REMOVE_COLUMN).setCellRenderer(new CellRenderer.Remove());
-        grid.getColumnModel().getColumn(TimelineTableModel.REMOVE_COLUMN).setPreferredWidth(ICON_WIDTH + 2);
-        grid.getColumnModel().getColumn(TimelineTableModel.REMOVE_COLUMN).setMinWidth(ICON_WIDTH + 2);
-        grid.getColumnModel().getColumn(TimelineTableModel.REMOVE_COLUMN).setMaxWidth(ICON_WIDTH + 2);
-
-        grid.getSelectionModel().addListSelectionListener(e -> {
-            if (!e.getValueIsAdjusting())
-                refreshSelectedOptionsPanel();
-        });
+        grid.onSelectionChanged(() -> changeListener.run());
 
         grid.addMouseListener(new MouseAdapter() {
             @Override
@@ -218,62 +140,63 @@ public final class TimelinePanel extends JPanel {
                     return;
 
                 if (v.col == TimelineTableModel.ENABLED_COLUMN) {
-                    timeline.setEnabled(!timeline.isEnabled());
-                    model.updateCell(v.row, v.col);
+                    TimelineLayers.setEnabled(timeline, !timeline.isEnabled());
                     if (grid.getSelectedRow() == v.row)
-                        setOptionsPanel(timeline);
-                    DrawController.layoutChanged();
-                    if (timeline.isEnabled())
-                        timeline.fetchData(DrawController.selectedAxis);
+                        changeListener.run();
                 } else if (v.col == TimelineTableModel.APPEARANCE_COLUMN && timeline instanceof Band band && band.hasLevelColors()) {
                     band.setMulticolor(!band.isMulticolor());
                 } else if (v.col == TimelineTableModel.REMOVE_COLUMN && timeline.isDeletable()) {
+                    boolean selected = grid.getSelectedRow() == v.row;
                     TimelineLayers.remove(timeline);
-                    selectExistingRow(v.row);
+                    if (selected)
+                        selectExistingRow(v.row);
                 }
             }
         });
+    }
 
-        gc.gridy = 2;
-        optionsPanelWrapper = new JPanel(new BorderLayout());
-        add(optionsPanelWrapper, gc);
+    @Override
+    public JComponent getList() {
+        return this;
     }
 
     @Nullable
-    private TimelineLayer selectedLayer() {
+    @Override
+    public Selection getSelection() {
         int row = grid.getSelectedRow();
         if (row < 0)
             return null;
-        return grid.getValueAt(row, 0) instanceof TimelineLayer timeline ? timeline : null;
+        TimelineLayer layer = (TimelineLayer) grid.getValueAt(row, 0);
+        JComponent layerOptions = options.getOptionsPanel(layer);
+        if (layerOptions != null)
+            ComponentUtils.setEnabled(layerOptions, layer.isEnabled());
+        return new Selection(layer, layer.getName(), plotOptions, layerOptions);
+    }
+
+    @Override
+    public void clearSelection() {
+        grid.clearSelection();
+    }
+
+    @Override
+    public void newLayer() {
+        dialog.showDialog();
+    }
+
+    @Override
+    public void setChangeListener(Runnable listener) {
+        changeListener = listener;
     }
 
     private void selectExistingRow(int preferredRow) {
         int rowCount = grid.getRowCount();
         if (rowCount == 0) {
-            setOptionsPanel(null);
+            changeListener.run();
             return;
         }
         int row = Math.min(preferredRow, rowCount - 1);
         grid.getSelectionModel().setSelectionInterval(row, row);
-        refreshSelectedOptionsPanel();
-    }
-
-    private void refreshSelectedOptionsPanel() {
-        setOptionsPanel(selectedLayer());
-    }
-
-    private void setOptionsPanel(@Nullable TimelineLayer timeline) {
-        JPanel optionsPanel = timeline == null ? null : options.getOptionsPanel(timeline);
-        if (optionsPanel != null)
-            ComponentUtils.setEnabled(optionsPanel, timeline.isEnabled());
-        Component current = optionsPanelWrapper.getComponentCount() == 0 ? null : optionsPanelWrapper.getComponent(0);
-        if (current != optionsPanel) {
-            optionsPanelWrapper.removeAll();
-            if (optionsPanel != null)
-                optionsPanelWrapper.add(optionsPanel, BorderLayout.CENTER);
-        }
-        revalidate();
-        repaint();
+        changeListener.run();
     }
 
     private void loadPredefinedGroup(String groupName) {

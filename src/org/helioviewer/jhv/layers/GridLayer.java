@@ -33,9 +33,9 @@ public final class GridLayer extends AbstractLayer {
     private static final double RADIAL_STEP_FAR = 45;
     private static final float[] R_LABEL_POS = {(float) (2 * RADIAL_UNIT), (float) (8 * RADIAL_UNIT), (float) (24 * RADIAL_UNIT)};
     private static final float[] R_LABEL_POS_FAR = {(float) (2 * RADIAL_UNIT_FAR), (float) (8 * RADIAL_UNIT_FAR), (float) (24 * RADIAL_UNIT_FAR)};
-    public static final double GRID_STEP_MIN = 5;
-    public static final double GRID_STEP_MAX = 90;
-    public static final double GRID_STEP = 0.1;
+    public static final int GRID_STEP_MIN = 5;
+    public static final int GRID_STEP_MAX = 45;
+    public static final int GRID_STEP = 5;
     public static final double GRID_LINE_SCALE_MIN = 0.5;
     public static final double GRID_LINE_SCALE_MAX = 5;
     public static final double GRID_LABEL_SIZE_MIN = 8;
@@ -54,8 +54,8 @@ public final class GridLayer extends AbstractLayer {
     private static final float[] RADIAL_LABEL_COLOR = Colors.MiddleGrayFloat;
     // private static final double PLANETEXT_Z = 0.01;
 
-    private double lonStep = 15;
-    private double latStep = 20;
+    private int lonStep = 15;
+    private int latStep = 20;
     private boolean gridNeedsInit = true;
 
     private boolean showAxis = true;
@@ -103,8 +103,8 @@ public final class GridLayer extends AbstractLayer {
     }
 
     private void deserialize(JSONObject jo) {
-        lonStep = Math.clamp(jo.optDouble("lonStep", lonStep), GRID_STEP_MIN, GRID_STEP_MAX);
-        latStep = Math.clamp(jo.optDouble("latStep", latStep), GRID_STEP_MIN, GRID_STEP_MAX);
+        lonStep = roundGridStep(jo.optDouble("lonStep", lonStep));
+        latStep = roundGridStep(jo.optDouble("latStep", latStep));
 
         showAxis = jo.optBoolean("showAxis", showAxis);
         showRadial = jo.optBoolean("showRadial", showRadial);
@@ -305,22 +305,26 @@ public final class GridLayer extends AbstractLayer {
         DisplayController.display();
     }
 
-    public double getLonStep() {
+    private static int roundGridStep(double degrees) {
+        return Math.clamp(Math.round(degrees / GRID_STEP), GRID_STEP_MIN / GRID_STEP, GRID_STEP_MAX / GRID_STEP) * GRID_STEP;
+    }
+
+    public int getLonStep() {
         return lonStep;
     }
 
-    public void setLonStep(double _lonStep) {
+    public void setLonStep(int _lonStep) {
         lonStep = _lonStep;
         lonLabels = GridLabel.makeLonLabels(Display.gridType, lonStep);
         gridNeedsInit = true;
         DisplayController.display();
     }
 
-    public double getLatStep() {
+    public int getLatStep() {
         return latStep;
     }
 
-    public void setLatStep(double _latStep) {
+    public void setLatStep(int _latStep) {
         latStep = _latStep;
         latLabels = GridLabel.makeLatLabels(latStep);
         gridNeedsInit = true;

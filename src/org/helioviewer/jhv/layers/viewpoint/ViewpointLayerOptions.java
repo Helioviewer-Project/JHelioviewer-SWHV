@@ -3,12 +3,13 @@ package org.helioviewer.jhv.layers.viewpoint;
 import org.helioviewer.jhv.astronomy.Frame;
 import org.helioviewer.jhv.astronomy.UpdateViewpoint;
 import org.helioviewer.jhv.display.DisplayController;
+import org.helioviewer.jhv.io.ImageRequestSettings;
 import org.helioviewer.jhv.movie.Player;
 import org.helioviewer.jhv.time.TimeListener;
 
 import org.json.JSONObject;
 
-public final class ViewpointLayerOptions implements TimeListener.Range {
+public final class ViewpointLayerOptions implements TimeListener.Range, ImageRequestSettings.Listener {
 
     public enum CameraMode {
         Observer("Observer"),
@@ -116,6 +117,7 @@ public final class ViewpointLayerOptions implements TimeListener.Range {
     }
 
     public void activate() {
+        ImageRequestSettings.instance().addListener(this);
         Player.addTimeRangeListener(this);
         active = true;
         updateSky();
@@ -123,6 +125,7 @@ public final class ViewpointLayerOptions implements TimeListener.Range {
 
     public void deactivate() {
         Player.removeTimeRangeListener(this);
+        ImageRequestSettings.instance().removeListener(this);
         active = false;
         updateSky();
     }
@@ -133,9 +136,15 @@ public final class ViewpointLayerOptions implements TimeListener.Range {
 
     @Override
     public void timeRangeChanged(long start, long end) {
-        locationOptions.setTimespan(start, end);
-        equatorialOptions.setTimespan(start, end);
+        locationOptions.updateInterval();
+        equatorialOptions.updateInterval();
         optionStateChanged(cameraMode);
+    }
+
+    @Override
+    public void intervalChanged(long start, long end) {
+        locationOptions.updateInterval();
+        equatorialOptions.updateInterval();
     }
 
     public boolean isLocation() {

@@ -2,48 +2,54 @@ package org.helioviewer.jhv.layers.selector;
 
 import java.awt.Color;
 import java.awt.Component;
+import java.awt.FlowLayout;
 import java.awt.Graphics;
 import java.util.Objects;
 import java.util.function.DoubleConsumer;
+import java.util.function.IntConsumer;
 
 import javax.swing.BorderFactory;
 import javax.swing.DefaultListCellRenderer;
+import javax.swing.GroupLayout;
 import javax.swing.Icon;
 import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
-import javax.swing.JFormattedTextField;
 import javax.swing.JLabel;
 import javax.swing.JList;
+import javax.swing.JPanel;
 
 import org.helioviewer.jhv.base.Colors;
 import org.helioviewer.jhv.display.Display;
 import org.helioviewer.jhv.display.GridType;
 import org.helioviewer.jhv.gui.component.FormPanel;
 import org.helioviewer.jhv.gui.component.JHVSlider;
-import org.helioviewer.jhv.gui.component.JHVSpinner;
-import org.helioviewer.jhv.gui.component.TerminatedFormatterFactory;
 import org.helioviewer.jhv.layers.GridLayer;
 
 @SuppressWarnings("serial")
 final class GridLayerOptions extends FormPanel {
 
     GridLayerOptions(GridLayer layer) {
-        setBorder(BorderFactory.createEmptyBorder(2, 2, 2, 2));
+        super(GroupLayout.Alignment.LEADING);
+        // The last slider pads itself 4 below.
+        setBorder(BorderFactory.createEmptyBorder(2, 2, 0, 2));
 
         addRow("Grid type", createGridTypeBox(layer));
-        addRow("Longitude", createGridResolutionSpinner(layer.getLonStep(), layer::setLonStep),
-                new JLabel("Latitude"), createGridResolutionSpinner(layer.getLatStep(), layer::setLatStep));
+        addGridSpacingSlider("Longitude spacing", layer.getLonStep(), layer::setLonStep);
+        addGridSpacingSlider("Latitude spacing", layer.getLatStep(), layer::setLatStep);
         JCheckBox radial = new JCheckBox("Radial grid", layer.isShowRadial());
         radial.addActionListener(e -> layer.setShowRadial(radial.isSelected()));
         JCheckBox axis = new JCheckBox("Solar axis", layer.isShowAxis());
         axis.addActionListener(e -> layer.setShowAxis(axis.isSelected()));
-        addRow("", axis, radial);
-        addRow("Color", createColorBox(layer));
-        addRow("Line width", createLineWidthSlider(layer));
-        addRow("Line opacity", createOpacitySlider(layer.getGridAlpha(), layer::setGridAlpha));
-        addRow("Label opacity", createOpacitySlider(layer.getLabelAlpha(), layer::setLabelAlpha));
-        addRow("Label size", createLabelSizeSlider(layer));
-        addRow("Ring label angle", createLabelAngleSlider(layer));
+        JPanel checks = new JPanel(new FlowLayout(FlowLayout.LEADING, 0, 0));
+        checks.add(axis);
+        checks.add(radial);
+        addWideRow("", checks);
+        addWideRow("Color", createColorBox(layer));
+        addWideSliderRow("Line width", createLineWidthSlider(layer), step -> String.format("%.1f×", step / 10.));
+        addWideSliderRow("Line opacity", createOpacitySlider(layer.getGridAlpha(), layer::setGridAlpha), step -> step + "%");
+        addWideSliderRow("Label opacity", createOpacitySlider(layer.getLabelAlpha(), layer::setLabelAlpha), step -> step + "%");
+        addWideSliderRow("Label size", createLabelSizeSlider(layer), Integer::toString);
+        addWideSliderRow("Ring label angle", createLabelAngleSlider(layer), step -> step + "°");
     }
 
     private static JComboBox<Colors> createColorBox(GridLayer layer) {
@@ -91,12 +97,11 @@ final class GridLayerOptions extends FormPanel {
         return comboBox;
     }
 
-    private static JHVSpinner createGridResolutionSpinner(double initialValue, DoubleConsumer valueSetter) {
-        JHVSpinner spinner = new JHVSpinner(initialValue, GridLayer.GRID_STEP_MIN, GridLayer.GRID_STEP_MAX, GridLayer.GRID_STEP);
-        spinner.addChangeListener(e -> valueSetter.accept((Double) spinner.getValue()));
-        JFormattedTextField textField = ((JHVSpinner.DefaultEditor) spinner.getEditor()).getTextField();
-        textField.setFormatterFactory(new TerminatedFormatterFactory("%.1f", "°", GridLayer.GRID_STEP_MIN, GridLayer.GRID_STEP_MAX));
-        return spinner;
+    private void addGridSpacingSlider(String label, int initialValue, IntConsumer valueSetter) {
+        int step = GridLayer.GRID_STEP;
+        JHVSlider slider = new JHVSlider(GridLayer.GRID_STEP_MIN / step, GridLayer.GRID_STEP_MAX / step, initialValue / step);
+        slider.addChangeListener(e -> valueSetter.accept(slider.getValue() * step));
+        addWideSliderRow(label, slider, value -> value * step + "°");
     }
 
     private static final class ColorIcon implements Icon {

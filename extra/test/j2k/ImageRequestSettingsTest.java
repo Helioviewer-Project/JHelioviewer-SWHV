@@ -7,7 +7,13 @@ import java.util.List;
 import javax.swing.JComboBox;
 import javax.swing.JSpinner;
 
+import org.helioviewer.jhv.app.AppInit;
+import org.helioviewer.jhv.app.Platform;
 import org.helioviewer.jhv.gui.component.SamplingPanel;
+import org.helioviewer.jhv.layers.Frames;
+import org.helioviewer.jhv.layers.Layers;
+import org.helioviewer.jhv.movie.Player;
+import org.helioviewer.jhv.time.TimeListener;
 import org.helioviewer.jhv.time.TimeUtils;
 
 // The request settings' normalization, notifications and sampling rules.
@@ -98,7 +104,7 @@ public final class ImageRequestSettingsTest {
             try {
                 shared.setSampling(new ImageRequestSettings.TimeStep(1800));
                 SamplingPanel panel = new SamplingPanel();
-                JSpinner cadence = (JSpinner) panel.getComponent(1);
+                JSpinner cadence = (JSpinner) panel.getComponent(0);
                 JSpinner.DefaultEditor editor = (JSpinner.DefaultEditor) cadence.getEditor();
                 editor.getTextField().setText("31");
                 if (shared.cadence() != 1860)
@@ -106,7 +112,7 @@ public final class ImageRequestSettingsTest {
                 editor.getTextField().setText("10001");
                 if (shared.cadence() != 1860)
                     throw new AssertionError("Out-of-range cadence changed the request");
-                JComboBox<?> unit = (JComboBox<?>) panel.getComponent(2);
+                JComboBox<?> unit = (JComboBox<?>) panel.getComponent(1);
                 editor.getTextField().setText("5000");
                 select(unit, "frames");
                 if (!shared.sampling().equals(new ImageRequestSettings.FrameCount(1000)))
@@ -128,6 +134,65 @@ public final class ImageRequestSettingsTest {
             }
         });
         System.out.println("PASS: typed sampling edits reach the request immediately, invalid edits keep the last valid value");
+
+        Platform.init();
+        Directories.createPersistentDirs();
+        Directories.createCacheDirs();
+        AppInit.loadSpice(); // the placeholder frames carry an Earth viewpoint
+        EventQueue.invokeAndWait(() -> {
+            ImageRequestSettings shared = ImageRequestSettings.instance();
+            long originalStart = shared.start(), originalEnd = shared.end();
+            ImageRequestSettings.Sampling original = shared.sampling();
+            int[] rangeEvents = {0};
+            TimeListener.Range counter = (s, e) -> rangeEvents[0]++;
+            Player.resetToMaster(); // as MainFrame does at startup
+            try {
+                long twoDays = 2 * TimeUtils.DAY_IN_MILLIS;
+                shared.setInterval(start, start + twoDays);
+                shared.setSampling(new ImageRequestSettings.TimeStep(APIRequest.CADENCE_DEFAULT));
+                checkPlaceholder(97, start, start + twoDays, "default half-hour step over two days");
+                shared.setSampling(new ImageRequestSettings.All());
+                checkPlaceholder(97, start, start + twoDays, "all at the default cadence");
+                shared.setSampling(new ImageRequestSettings.TimeStep(60));
+                checkPlaceholder(2881, start, start + twoDays, "one-minute step");
+                shared.setSampling(new ImageRequestSettings.FrameCount(100));
+                checkPlaceholder(100, start, start + twoDays, "frame count");
+                shared.setSampling(new ImageRequestSettings.FrameCount(1));
+                checkPlaceholder(1, start, start, "single frame at the start");
+                shared.setSampling(new ImageRequestSettings.TimeStep(1));
+                checkPlaceholder(9601, start, start + twoDays, "one-second step widened to 18 s under the ceiling");
+                shared.setInterval(start, start + 9999 * 1000L);
+                checkPlaceholder(APIRequest.MAX_FRAMES, start, start + 9999 * 1000L, "one-second step at the ceiling");
+
+                Frames frames = Layers.getActiveImageLayer().frames();
+                shared.setSampling(new ImageRequestSettings.TimeStep(1));
+                shared.setInterval(start, start + 9999 * 1000L);
+                if (Layers.getActiveImageLayer().frames() != frames)
+                    throw new AssertionError("Unchanged settings rebuilt the placeholder");
+
+                Player.addTimeRangeListener(counter);
+                rangeEvents[0] = 0;
+                shared.setSampling(new ImageRequestSettings.TimeStep(2));
+                shared.setSampling(new ImageRequestSettings.TimeStep(3));
+                if (rangeEvents[0] != 0)
+                    throw new AssertionError("A sampling change with the same range notified range listeners " + rangeEvents[0] + " times");
+                shared.setInterval(start, start + twoDays);
+                if (rangeEvents[0] != 1)
+                    throw new AssertionError("An interval change notified range listeners " + rangeEvents[0] + " times");
+            } finally {
+                Player.removeTimeRangeListener(counter);
+                shared.setSampling(original);
+                shared.setInterval(originalStart, originalEnd);
+            }
+        });
+        System.out.println("PASS: the placeholder movie follows interval and sampling under the frame ceiling, range listeners only on a range change");
+    }
+
+    private static void checkPlaceholder(int size, long first, long last, String what) {
+        Frames frames = Layers.getActiveImageLayer().frames();
+        if (frames.size() != size || frames.firstTime().milli != first || frames.lastTime().milli != last
+                || Player.getStartTime() != first || Player.getEndTime() != last)
+            throw new AssertionError("Placeholder for " + what + ": " + frames.size() + " frames " + frames.firstTime() + " " + frames.lastTime());
     }
 
     private static void select(JComboBox<?> combo, String label) {

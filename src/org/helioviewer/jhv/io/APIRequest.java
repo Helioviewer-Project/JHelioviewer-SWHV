@@ -16,6 +16,8 @@ public record APIRequest(@Nonnull String server, int sourceId, long startTime, l
     private static final long RANGE_EXPAND = 15 * TimeUtils.MINUTE_IN_MILLIS;
     public static final int CADENCE_ALL = -100;
     public static final int CADENCE_DEFAULT = 1800;
+    // The server returns at most this many frames.
+    public static final int MAX_FRAMES = 10000;
     public static final int CallistoID = 5000;
 
     public APIRequest {

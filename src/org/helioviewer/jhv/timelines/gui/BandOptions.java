@@ -2,10 +2,14 @@ package org.helioviewer.jhv.timelines.gui;
 
 import java.awt.BorderLayout;
 import java.awt.Color;
+import java.awt.Component;
+import java.awt.Graphics;
 import java.io.BufferedWriter;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
+import javax.swing.BorderFactory;
+import javax.swing.Icon;
 import javax.swing.JButton;
 import javax.swing.JColorChooser;
 import javax.swing.JFormattedTextField;
@@ -30,14 +34,36 @@ import com.jidesoft.swing.JideButton;
 class BandOptions extends JPanel {
 
     BandOptions(Band band) {
-        super(new BorderLayout(6, 0));
+        super(new BorderLayout(0, 4));
+        setBorder(BorderFactory.createEmptyBorder(2, 2, 2, 2));
 
-        JButton pickColor = new JButton("Line color");
-        pickColor.setToolTipText("Change the color of the current line");
+        JButton pickColor = new JButton("Line color", new Icon() {
+            private static final int SIZE = 12;
+
+            @Override
+            public int getIconWidth() {
+                return SIZE;
+            }
+
+            @Override
+            public int getIconHeight() {
+                return SIZE;
+            }
+
+            @Override
+            public void paintIcon(Component c, Graphics g, int x, int y) {
+                g.setColor(band.getDataColor());
+                g.fillRect(x, y, SIZE, SIZE);
+                g.setColor(Color.DARK_GRAY);
+                g.drawRect(x, y, SIZE - 1, SIZE - 1);
+            }
+        });
+        pickColor.setToolTipText("Change line color");
         pickColor.addActionListener(e -> {
             Color newColor = JColorChooser.showDialog(MainFrame.get(), "Choose Line Color", band.getDataColor());
             if (newColor != null) {
                 band.setDataColor(newColor);
+                pickColor.repaint();
             }
         });
 
@@ -53,9 +79,12 @@ class BandOptions extends JPanel {
         delayPanel.add(new JLabel("Delay"), BorderLayout.LINE_START);
         delayPanel.add(propagationField, BorderLayout.CENTER);
 
-        add(pickColor, BorderLayout.LINE_START);
+        // The buttons on one line, the delay below at full width.
+        JPanel buttons = new JPanel(new BorderLayout());
+        buttons.add(pickColor, BorderLayout.LINE_START);
+        buttons.add(getDownloadButton(band), BorderLayout.LINE_END);
+        add(buttons, BorderLayout.PAGE_START);
         add(delayPanel, BorderLayout.CENTER);
-        add(getDownloadButton(band), BorderLayout.LINE_END);
     }
 
     private static JideButton getDownloadButton(Band band) {

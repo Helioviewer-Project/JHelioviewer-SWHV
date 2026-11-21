@@ -1,9 +1,12 @@
 package org.helioviewer.jhv.plugins.swek.swing;
 
+import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.Cursor;
 import java.awt.FlowLayout;
 import java.awt.Point;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.util.HashMap;
@@ -12,10 +15,16 @@ import java.util.List;
 import java.util.Set;
 import java.util.function.Consumer;
 
+import javax.annotation.Nullable;
 import javax.swing.BorderFactory;
 import javax.swing.JCheckBox;
+import javax.swing.JComponent;
 import javax.swing.JPanel;
+import javax.swing.table.DefaultTableModel;
+import javax.swing.table.TableModel;
+import javax.swing.table.TableRowSorter;
 
+import org.helioviewer.jhv.display.DisplayController;
 import org.helioviewer.jhv.event.RelatedEvents;
 import org.helioviewer.jhv.event.SWEKSession;
 import org.helioviewer.jhv.event.SWEKSupplier;
@@ -23,61 +32,203 @@ import org.helioviewer.jhv.event.SolarEvent;
 import org.helioviewer.jhv.gui.AwtInputAdapter;
 import org.helioviewer.jhv.gui.MainFrame;
 import org.helioviewer.jhv.input.PointerEvent;
-import org.helioviewer.jhv.layers.selector.LayerOptions;
+import org.helioviewer.jhv.layers.selector.LayerTable;
+import org.helioviewer.jhv.layers.selector.LayersPanel;
+import org.helioviewer.jhv.layers.selector.LayersSection;
 import org.helioviewer.jhv.plugins.swek.EventTimelineLayer;
 import org.helioviewer.jhv.plugins.swek.SWEKLayer;
+import org.helioviewer.jhv.timelines.TimelineLayers;
 
-// Swing side of SWEK: tree pane, filter and information windows, canvas cursor, layer options.
-public final class SWEKSwingUI implements SWEKLayer.CanvasUi, EventTimelineLayer.Ui {
+// Swing side of SWEK: Events section, filter and information windows, and canvas cursor.
+@SuppressWarnings("serial")
+public final class SWEKSwingUI implements SWEKLayer.CanvasUi, EventTimelineLayer.Ui, LayersSection.Events {
 
     private static final Cursor handCursor = Cursor.getPredefinedCursor(Cursor.HAND_CURSOR);
     private static final int xOffset = 12;
     private static final int yOffset = 12;
 
+    private static final int CHECK = 0;
+    private enum View { CANVAS, TIMELINE }
+
+    private final EventTimelineLayer timeline;
+    private final SWEKTreePane tree;
+    private final LayerTable table = new LayerTable(new DefaultTableModel(
+            new Object[][]{{View.CANVAS, "Images overlay"}, {View.TIMELINE, "Timelines overlay"}}, new Object[2]) {
+        @Override
+        public boolean isCellEditable(int row, int column) {
+            return false;
+        }
+    });
+    private final TableRowSorter<TableModel> rows;
+    private final JPanel options = new JPanel(new BorderLayout());
+    private final JPanel iconsRow = new JPanel(new FlowLayout(FlowLayout.LEADING, 0, 0));
+    private final JCheckBox icons = new JCheckBox("Icons");
+    private Runnable changeListener = () -> {};
+    @Nullable
+    private SWEKLayer canvas;
+    private boolean timelinesAvailable;
+
     final SWEKSession session;
-    private final SWEKTreePane treePane;
-    private final HashMap<SWEKSupplier, FilterDialog> filters = new HashMap<>();
+    private final LayersPanel sidebar;
+    private final HashMap<SWEKSupplier, FilterPopup> filters = new HashMap<>();
     private final Set<SWEKEventInformationDialog> information = new HashSet<>();
     private Cursor lastCursor;
     private boolean closed;
 
-    public SWEKSwingUI(SWEKSession _session) {
+    public SWEKSwingUI(SWEKSession _session, EventTimelineLayer _timeline, LayersPanel _sidebar) {
         session = _session;
-        treePane = new SWEKTreePane(session, this);
+        timeline = _timeline;
+        sidebar = _sidebar;
+        tree = new SWEKTreePane(session, this);
+        rows = table.filterRows(value -> value == View.CANVAS ? canvas != null : timelinesAvailable);
+        table.setColumn(CHECK, LayerTable.visibilityRenderer(value -> value == View.CANVAS ? canvas.isEnabled() : timeline.isEnabled()), LayerTable.CHECK_WIDTH);
+        table.onSelectionChanged(this::selectionChanged);
+        table.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                int row = table.rowAtPoint(e.getPoint());
+                if (row < 0 || table.columnAtPoint(e.getPoint()) != CHECK)
+                    return;
+                if (view(row) == View.CANVAS) {
+                    canvas.setEnabled(!canvas.isEnabled());
+                    DisplayController.render();
+                } else {
+                    TimelineLayers.setEnabled(timeline, !timeline.isEnabled());
+                }
+            }
+        });
+
+        icons.addActionListener(e -> {
+            if (canvas != null)
+                canvas.setIcons(icons.isSelected());
+        });
+        iconsRow.setBorder(BorderFactory.createEmptyBorder(2, 2, 2, 2));
+        iconsRow.add(icons);
+        options.setBorder(BorderFactory.createEmptyBorder(0, 0, 1, 0));
+        options.add(iconsRow, BorderLayout.PAGE_START);
+        options.add(tree, BorderLayout.CENTER);
     }
 
-    public void install() {
-        MainFrame.getLayersPanel().setEventsPanel(treePane);
-        LayerOptions.register(SWEKLayer.class, SWEKSwingUI::createLayerOptions);
+    public void install(@Nullable SWEKLayer layer) {
+        setCanvas(layer);
+        sidebar.setEvents(this);
     }
 
-    private static JPanel createLayerOptions(SWEKLayer layer) {
-        JCheckBox check = new JCheckBox("Icons", layer.isIcons());
-        check.addActionListener(e -> layer.setIcons(check.isSelected()));
+    @Override
+    public JComponent getList() {
+        return table;
+    }
 
-        JPanel panel = new JPanel(new FlowLayout(FlowLayout.LEADING, 0, 0));
-        panel.setBorder(BorderFactory.createEmptyBorder(2, 2, 2, 2));
-        panel.add(check);
-        return panel;
+    @Override
+    public boolean hasRows() {
+        return table.getRowCount() != 0;
+    }
+
+    @Nullable
+    @Override
+    public LayersSection.Selection getSelection() {
+        int row = table.getSelectedRow();
+        return switch (view(row)) {
+            case CANVAS -> new LayersSection.Selection(canvas, "Events", null, options);
+            case TIMELINE -> new LayersSection.Selection(timeline, "Events", null, options);
+            case null -> null;
+        };
+    }
+
+    @Override
+    public void clearSelection() {
+        table.clearSelection();
+    }
+
+    @Override
+    public void setChangeListener(Runnable listener) {
+        changeListener = listener;
+    }
+
+    public void setCanvas(@Nullable SWEKLayer layer) {
+        if (canvas == layer)
+            return;
+        canvas = layer;
+        hideFilters();
+        updateRows();
+    }
+
+    @Override
+    public void setTimelinesAvailable(boolean available) {
+        if (timelinesAvailable != available) {
+            timelinesAvailable = available;
+            updateRows();
+        }
+    }
+
+    private void updateRows() {
+        rows.sort();
+        table.revalidate();
+        selectionChanged();
+    }
+
+    @Override
+    public void visibilityChanged(SWEKLayer layer) {
+        if (layer == canvas)
+            refreshVisibility();
+    }
+
+    @Override
+    public void visibilityChanged(EventTimelineLayer layer) {
+        if (layer == timeline && timelinesAvailable)
+            refreshVisibility();
+    }
+
+    private void refreshVisibility() {
+        table.repaint();
+        refreshOptions();
+    }
+
+    @Nullable
+    private View view(int row) {
+        return row < 0 || row >= table.getRowCount() ? null : (View) table.getValueAt(row, CHECK);
+    }
+
+    private void selectionChanged() {
+        refreshOptions();
+        changeListener.run();
+    }
+
+    private void refreshOptions() {
+        boolean canvasEnabled = canvas != null && canvas.isEnabled();
+        boolean showIcons = view(table.getSelectedRow()) == View.CANVAS;
+        iconsRow.setVisible(showIcons);
+        icons.setEnabled(canvasEnabled);
+        icons.setSelected(showIcons && canvas.isIcons());
+        boolean filtersEnabled = canvasEnabled || timelinesAvailable && timeline.isEnabled();
+        tree.setEnabled(filtersEnabled);
+        if (!filtersEnabled || table.getSelectedRow() < 0)
+            hideFilters();
+    }
+
+    private void hideFilters() {
+        filters.values().forEach(FilterPopup::hidePopup);
     }
 
     public void close() {
         closed = true;
-        LayerOptions.unregister(SWEKLayer.class);
-        filters.values().forEach(FilterDialog::dispose);
+        sidebar.setEvents(null);
+        hideFilters();
         filters.clear();
         for (SWEKEventInformationDialog dialog : List.copyOf(information))
             dialog.dispose();
         information.clear();
-
-        MainFrame.getLayersPanel().setEventsPanel(null);
     }
 
-    void showFilter(SWEKSupplier supplier, Point location) {
-        if (closed) return;
-        FilterDialog dialog = filters.computeIfAbsent(supplier, value -> new FilterDialog(session, value));
-        dialog.setLocation(location.x, location.y - dialog.getHeight());
-        dialog.setVisible(true);
+    void toggleFilter(SWEKSupplier supplier, Component anchor) {
+        if (closed || !anchor.isShowing())
+            return;
+        FilterPopup popup = filters.computeIfAbsent(supplier, value -> new FilterPopup(session, value));
+        popup.addExcludedComponent(anchor);
+        if (popup.isPopupVisible())
+            popup.hidePopup();
+        else
+            popup.showPopup(anchor);
     }
 
     private boolean showInformation(RelatedEvents related, SolarEvent event, Consumer<SWEKEventInformationDialog> position) {

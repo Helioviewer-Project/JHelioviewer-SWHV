@@ -4,41 +4,45 @@ import java.awt.Color;
 import java.awt.Component;
 import java.awt.Font;
 import java.awt.Graphics;
+import java.awt.Insets;
 import java.awt.Rectangle;
 
-import javax.swing.JCheckBox;
 import javax.swing.JLabel;
 import javax.swing.JTable;
+import javax.swing.UIManager;
 import javax.swing.table.DefaultTableCellRenderer;
 
 import org.helioviewer.jhv.gui.component.BusyIndicator;
 import org.helioviewer.jhv.gui.component.Buttons;
+import org.helioviewer.jhv.gui.component.TextEllipsis;
 import org.helioviewer.jhv.timelines.TimelineLayer;
 import org.helioviewer.jhv.timelines.band.Band;
 
 @SuppressWarnings("serial")
 class CellRenderer {
 
-    static final class Enabled extends DefaultTableCellRenderer {
+    // The line color, or a busy indicator while downloading, in the Layers pane's status column.
+    static final class LineColor extends DefaultTableCellRenderer {
 
-        private final JCheckBox checkBox = new JCheckBox();
+        private final BusyIndicator over = new BusyIndicator();
+        private Color c;
+        private boolean multicolor;
 
         @Override
         public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int column) {
+            Component component = super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
             // https://stackoverflow.com/questions/3054775/jtable-strange-behavior-from-getaccessiblechild-method-resulting-in-null-point
-            if (value instanceof TimelineLayer layer) {
-                checkBox.setSelected(layer.isEnabled());
+            if (value instanceof TimelineLayer layer && layer.isDownloading()) {
+                Rectangle rect = table.getCellRect(row, column, false);
+                table.repaint(rect.x, rect.y, rect.width, rect.height);
+
+                over.setForeground(component.getForeground());
+                over.setBackground(component.getBackground());
+                over.setOpaque(component.isOpaque());
+                return over;
             }
-            checkBox.setBackground(isSelected ? table.getSelectionBackground() : table.getBackground());
-            return checkBox;
+            return component;
         }
-
-    }
-
-    static final class LineColor extends DefaultTableCellRenderer {
-
-        private Color c;
-        private boolean multicolor;
 
         @Override
         public void setValue(Object value) {
@@ -72,49 +76,25 @@ class CellRenderer {
 
     }
 
-    static final class Loading extends DefaultTableCellRenderer {
-
-        private final BusyIndicator over = new BusyIndicator();
-
-        @Override
-        public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int column) {
-            JLabel label = (JLabel) super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
-            label.setBorder(null); //!
-            label.setText(null);
-
-            // https://stackoverflow.com/questions/3054775/jtable-strange-behavior-from-getaccessiblechild-method-resulting-in-null-point
-            if (value instanceof TimelineLayer layer && layer.isDownloading()) {
-                Rectangle rect = table.getCellRect(row, column, false);
-                table.repaint(rect.x, rect.y, rect.width, rect.height);
-
-                over.setForeground(label.getForeground());
-                over.setBackground(label.getBackground());
-                over.setOpaque(label.isOpaque());
-                return over;
-            }
-            return label;
-        }
-
-    }
-
     static final class Name extends DefaultTableCellRenderer {
 
         @Override
         public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int column) {
             JLabel label = (JLabel) super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
-            // label.setText(null);
-
             // https://stackoverflow.com/questions/3054775/jtable-strange-behavior-from-getaccessiblechild-method-resulting-in-null-point
             if (value instanceof TimelineLayer layer) {
                 String layerName = layer.getName();
-                if (layer.hasData()) {
+                if (!layer.isEnabled() || layer.hasData()) {
                     label.setForeground(isSelected ? table.getSelectionForeground() : table.getForeground());
                     label.setToolTipText(layerName);
                 } else {
-                    label.setForeground(Color.GRAY);
+                    label.setForeground(isSelected ? table.getSelectionForeground() : UIManager.getColor("Label.disabledForeground"));
                     label.setToolTipText(layerName + ": No data for selected interval");
                 }
-                label.setText(layerName);
+                Insets insets = label.getInsets();
+                int width = table.getCellRect(row, column, false).width - insets.left - insets.right;
+                label.setText(TextEllipsis.middle(layerName, label.getFontMetrics(label.getFont()), width));
+                label.getAccessibleContext().setAccessibleName(layerName);
             }
             return label;
         }

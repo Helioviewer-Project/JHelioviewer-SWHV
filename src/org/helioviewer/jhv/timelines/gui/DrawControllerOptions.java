@@ -1,37 +1,37 @@
 package org.helioviewer.jhv.timelines.gui;
 
 import java.awt.BorderLayout;
+import java.awt.FlowLayout;
 import java.util.Objects;
 
 import javax.swing.BorderFactory;
+import javax.swing.GroupLayout;
+import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 
 import org.helioviewer.jhv.astronomy.Carrington;
-import org.helioviewer.jhv.gui.component.Buttons;
 import org.helioviewer.jhv.gui.component.FormPanel;
 import org.helioviewer.jhv.time.TimeUtils;
 import org.helioviewer.jhv.timelines.draw.DrawController;
 import org.helioviewer.jhv.timelines.draw.TimeAxis;
 
-import com.jidesoft.swing.JideButton;
-import com.jidesoft.swing.JideToggleButton;
-
 @SuppressWarnings("serial")
 final class DrawControllerOptions extends JPanel implements DrawController.Listener {
 
     private final JComboBox<ZoomItem> zoomCombo;
-    private final JideToggleButton lockButton;
-    private final JideToggleButton stackedButton;
+    private final JCheckBox lockButton;
+    private final JCheckBox stackedButton;
     private final JLabel statusLabel;
 
     private enum ZOOM {
         CUSTOM, All, Year, Month, Day, Hour, Carrington, Movie
     }
 
-    DrawControllerOptions(JComboBox<String> predefinedCombo, JideButton addLayerButton) {
+    DrawControllerOptions() {
         setLayout(new BorderLayout());
+        setBorder(BorderFactory.createEmptyBorder(2, 2, 2, 2));
 
         ZoomItem[] items = {
                 new ZoomItem(ZOOM.CUSTOM, 0),
@@ -55,32 +55,25 @@ final class DrawControllerOptions extends JPanel implements DrawController.Liste
             DrawController.setFollowMovie(item.zoom == ZOOM.Movie);
         });
 
-        lockButton = new JideToggleButton(Buttons.unlock);
+        lockButton = new JCheckBox("Lock movie");
         lockButton.setToolTipText("Synchronize movie with time series");
         lockButton.addActionListener(e -> DrawController.setLocked(lockButton.isSelected()));
 
-        stackedButton = new JideToggleButton(Buttons.overlaid);
+        stackedButton = new JCheckBox("Stack");
         stackedButton.setToolTipText("Stack layers vertically");
         stackedButton.addActionListener(e -> DrawController.setStacked(stackedButton.isSelected()));
 
         statusLabel = new JLabel("", JLabel.RIGHT);
 
-        FormPanel controls = new FormPanel();
-        controls.addRow("Plot", predefinedCombo);
+        JPanel toggles = new JPanel(new FlowLayout(FlowLayout.LEADING, 0, 0));
+        toggles.add(stackedButton);
+        toggles.add(lockButton);
+
+        FormPanel controls = new FormPanel(GroupLayout.Alignment.LEADING);
         controls.addRow("Zoom", zoomCombo);
-        controls.setBorder(BorderFactory.createEmptyBorder(0, 2, 0, 2));
-
-        JPanel toggles = new JPanel(new BorderLayout());
-        toggles.add(stackedButton, BorderLayout.LINE_START);
-        toggles.add(lockButton, BorderLayout.LINE_END);
-
-        JPanel actions = new JPanel(new BorderLayout());
-        actions.add(addLayerButton, BorderLayout.LINE_START);
-        actions.add(statusLabel, BorderLayout.CENTER);
-        actions.add(toggles, BorderLayout.LINE_END);
-
-        add(controls, BorderLayout.NORTH);
-        add(actions, BorderLayout.CENTER);
+        controls.addWideRow("", toggles);
+        controls.addWideRow("", statusLabel);
+        add(controls);
 
         optionsChanged();
         DrawController.addDrawListener(this);
@@ -88,12 +81,8 @@ final class DrawControllerOptions extends JPanel implements DrawController.Liste
 
     @Override
     public void optionsChanged() {
-        boolean locked = DrawController.isLocked();
-        lockButton.setSelected(locked);
-        lockButton.setText((locked ? Buttons.lock : Buttons.unlock) + "Lock movie");
-        boolean stacked = DrawController.getGeometry().isStacked();
-        stackedButton.setSelected(stacked);
-        stackedButton.setText((stacked ? Buttons.stacked : Buttons.overlaid) + "Stack");
+        lockButton.setSelected(DrawController.isLocked());
+        stackedButton.setSelected(DrawController.getGeometry().isStacked());
         statusLabel.setText(DrawController.getStatus());
         ZoomItem item = (ZoomItem) Objects.requireNonNull(zoomCombo.getSelectedItem());
         if (item.zoom == ZOOM.Movie && !DrawController.isFollowMovie()) // ended by an explicit interval

@@ -2,6 +2,7 @@ package org.helioviewer.jhv.layers.filters;
 
 import java.awt.FlowLayout;
 
+import javax.swing.BorderFactory;
 import javax.swing.ButtonGroup;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
@@ -21,8 +22,10 @@ public final class DifferencePanel {
 
     public static FilterDetails create(ImageLayer layer) {
         JPanel modePanel = new JPanel(new FlowLayout(FlowLayout.LEADING, 0, 0));
+        // The gap a slider leaves below itself, so the next row starts as the others do.
+        modePanel.setBorder(BorderFactory.createEmptyBorder(0, 0, 6, 0));
         JideButton syncButton = new JideButton(Buttons.sync);
-        JLabel title = new JLabel(" Difference ", JLabel.RIGHT);
+        JLabel title = new JLabel("Difference ", JLabel.RIGHT);
         ImageDisplaySettings settings = layer.getDisplaySettings();
         ButtonGroup modeGroup = new ButtonGroup();
         for (ImageDisplaySettings.DifferenceMode mode : ImageDisplaySettings.DifferenceMode.values()) {

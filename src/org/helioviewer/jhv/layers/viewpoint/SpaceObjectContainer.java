@@ -5,6 +5,8 @@ import java.util.List;
 
 import javax.annotation.Nullable;
 
+import org.helioviewer.jhv.astronomy.PositionLoad;
+
 public final class SpaceObjectContainer {
 
     private final boolean exclusive;
@@ -67,7 +69,7 @@ public final class SpaceObjectContainer {
         changeListener = listener;
     }
 
-    public void setStatus(SpaceObjectElement element, String status) {
+    public void setStatus(SpaceObjectElement element, @Nullable PositionLoad.Status status) {
         element.setStatus(status);
         fireChanged();
     }

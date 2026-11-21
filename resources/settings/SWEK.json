@@ -585,7 +585,7 @@
                 },
                 {
                     "supplier_name" : "Coronal Dimming Module",
-                    "supplier_display_name" : "Coronal Dimming Module",
+                    "supplier_display_name" : "Dimming Module",
                     "id": "coronal_dimming",
                     "source"        : "HEK"
                 }

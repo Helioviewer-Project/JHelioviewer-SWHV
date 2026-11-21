@@ -123,6 +123,8 @@ public class Player {
 
     private static void timeRangeChanged() {
         ImageLayer layer = Layers.getActiveImageLayer();
+        if (movieStart == layer.getStartTime() && movieEnd == layer.getEndTime())
+            return;
         movieStart = layer.getStartTime();
         movieEnd = layer.getEndTime();
         timeRangeListeners.forEach(listener -> listener.timeRangeChanged(movieStart, movieEnd));
