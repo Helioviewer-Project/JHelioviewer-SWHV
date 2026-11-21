@@ -368,7 +368,7 @@ configuration unchanged. Invalid strings are warned about and ignored.
 
 Expected string domains:
 
-- `projection`: `Orthographic`, `HPC`, `Latitudinal`, `LogPolar`, `Polar`
+- `projection`: `Orthographic`, `HPC`, `Latitudinal`, `RadialWarp`, `RectWarp`
 - `annotationMode`: `Rectangle`, `Circle`, `Cross`, `FOV`, `Line`, `Loop`
 - `multiview`, `tracking`, `refresh`, `showCorona`, `differentialRotation`:
   `true` or `false` case-insensitively
