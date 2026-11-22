@@ -38,6 +38,7 @@ import org.helioviewer.jhv.timelines.TimelineLayer;
 import org.helioviewer.jhv.timelines.TimelineLayers;
 import org.helioviewer.jhv.timelines.band.Band;
 import org.helioviewer.jhv.timelines.draw.DrawController;
+import org.helioviewer.jhv.timelines.image.ImageSlice;
 import org.helioviewer.jhv.timelines.radio.RadioData;
 
 import org.json.JSONArray;
@@ -116,6 +117,7 @@ public final class State {
             String type = switch (tl) {
                 case Band _ -> "band";
                 case RadioData _ -> "radio";
+                case ImageSlice _ -> "imageslice";
                 case EventTimelineLayer _ -> "events";
                 default -> throw new IllegalArgumentException("Unsupported saved timeline: " + tl.getClass().getName());
             };
@@ -169,6 +171,7 @@ public final class State {
             return switch (type) {
                 case "band", "org.helioviewer.jhv.timelines.band.Band" -> Band.deserialize(data);
                 case "radio", "org.helioviewer.jhv.timelines.radio.RadioData" -> new RadioData(data);
+                case "imageslice" -> ImageSlice.restore(data);
                 case "events", "org.helioviewer.jhv.plugins.swek.EventTimelineLayer" -> EventTimelineLayer.INSTANCE;
                 default -> {
                     Log.warn("Unknown saved timeline type: " + type);
@@ -292,6 +295,7 @@ public final class State {
             ViewState.setRefresh(false); // no periodic reload may replace a layer while restoration waits for it
             ViewState.setProjection(modeData.projection()); // to be set before viewpoint
 
+            ImageSlice.instance().clearMarks();
             loadTimelines(jo);
             JSONObject plugins = jo.optJSONObject("plugins");
             JSONObject timelines = plugins == null ? null : plugins.optJSONObject("timelines", plugins.optJSONObject("EVEPlugin"));

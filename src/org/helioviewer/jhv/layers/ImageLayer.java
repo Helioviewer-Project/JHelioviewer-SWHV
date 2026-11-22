@@ -25,6 +25,7 @@ import org.helioviewer.jhv.metadata.MetaData;
 import org.helioviewer.jhv.opengl.GLSLImage;
 import org.helioviewer.jhv.opengl.GLSLImageShader;
 import org.helioviewer.jhv.source.Source;
+import org.helioviewer.jhv.timelines.image.ImageSlice;
 import org.helioviewer.jhv.wcs.ImageGeometry;
 
 import org.json.JSONObject;
@@ -344,6 +345,7 @@ public class ImageLayer extends AbstractLayer implements FrameDecoder.Target, Fr
         if (!Objects.equals(oldName, getName()))
             Layers.fireNameUpdated(this);
         Layers.fireTimeUpdated(this);
+        ImageSlice.instance().add(this, newImageData);
 
         ImageLayers.displaySynced(newImageData.viewpoint());
     }

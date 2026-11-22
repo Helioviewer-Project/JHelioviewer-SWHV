@@ -113,6 +113,7 @@ public final class ImageLayers {
         }
         Display.reshapeAll();
         DisplayController.render();
+        Layers.fireImageLayersArranged();
     }
 
     @Nullable

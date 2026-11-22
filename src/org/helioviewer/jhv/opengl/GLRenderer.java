@@ -17,6 +17,7 @@ import org.helioviewer.jhv.layers.Layers;
 import org.helioviewer.jhv.layers.MiniviewLayer;
 import org.helioviewer.jhv.math.Region;
 import org.helioviewer.jhv.movie.ExportMovie;
+import org.helioviewer.jhv.timelines.image.ImageSlice;
 
 public final class GLRenderer {
 
@@ -86,7 +87,9 @@ public final class GLRenderer {
             GLSLShapeShader.init();
             GLSLTextureShader.init();
             Annotations.init();
+            ImageSlice.instance().initWedge();
         } catch (RuntimeException | Error e) {
+            ImageSlice.instance().disposeWedge();
             Annotations.dispose();
             disposeShaders();
             throw e;
@@ -122,6 +125,7 @@ public final class GLRenderer {
     public static void dispose() {
         Layers.dispose();
         Annotations.dispose();
+        ImageSlice.instance().disposeWedge();
         ExportMovie.dispose();
         GLText.dispose();
 
@@ -159,6 +163,7 @@ public final class GLRenderer {
             } else
                 Layers.renderScale(sceneView, vp);
             Annotations.render(sceneView, vp);
+            ImageSlice.instance().renderWedge(sceneView, vp);
             Layers.renderFloat(sceneView, vp);
         }
     }

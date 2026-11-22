@@ -769,7 +769,7 @@ Meaning:
 
 Supported layer types are `viewpoint`, `connection`, `grid`, `fov`, `timestamp`,
 `miniview`, `model`, `events`, and `pfss`. Timeline types are `band`, `radio`,
-and `events`.
+`imageslice`, and `events`.
 
 Readers also accept historical `className` entries for these types. New saves
 write only `type`. Unknown layer and timeline types are logged and skipped.

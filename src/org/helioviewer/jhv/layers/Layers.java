@@ -35,6 +35,9 @@ public final class Layers {
         default void nameUpdated(Layer layer) {}
 
         default void layerUpdated(Layer layer) {}
+
+        // Image layers were enabled, disabled, reordered, added or removed.
+        default void imageLayersArranged() {}
     }
 
     private static final ArrayList<Listener> listeners = new ArrayList<>();
@@ -267,6 +270,10 @@ public final class Layers {
     static void fireCompletionUpdated(ImageLayer layer) {
         if (layer == activeLayer)
             completionListener.run();
+    }
+
+    static void fireImageLayersArranged() {
+        listeners.forEach(Listener::imageLayersArranged);
     }
 
     public static void addListener(Listener listener) {

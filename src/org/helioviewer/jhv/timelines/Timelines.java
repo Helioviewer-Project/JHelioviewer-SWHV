@@ -7,6 +7,7 @@ import org.helioviewer.jhv.movie.Player;
 import org.helioviewer.jhv.time.TimeListener;
 import org.helioviewer.jhv.timelines.band.BandReaderHapi;
 import org.helioviewer.jhv.timelines.draw.DrawController;
+import org.helioviewer.jhv.timelines.image.ImageSlice;
 import org.helioviewer.jhv.timelines.radio.RadioData;
 
 // Timelines model: layers, draw controller and the HAPI catalog, without any UI.
@@ -33,6 +34,7 @@ public final class Timelines {
     public static void init() {
         TimelineLayers.add(new RadioData(null));
         TimelineLayers.add(EventTimelineLayer.INSTANCE);
+        TimelineLayers.add(ImageSlice.instance());
     }
 
     // Shows Timelines if it was shown when the program last ran.
@@ -49,6 +51,7 @@ public final class Timelines {
         Settings.setProperty(VISIBLE, "true");
         BandReaderHapi.requestCatalog(false, Timelines::catalogLoaded);
         TimelineLayers.fetchData(DrawController.selectedAxis);
+        ImageSlice.instance().addShown();
         DrawController.drawRequest();
         DrawController.restartLockedSync();
     }

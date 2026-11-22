@@ -2,8 +2,10 @@ package org.helioviewer.jhv.layers.filters;
 
 import java.awt.BorderLayout;
 import java.awt.Dimension;
+import java.util.function.BiConsumer;
 import java.util.function.DoubleConsumer;
 import java.util.function.DoubleFunction;
+import java.util.function.DoubleSupplier;
 
 import javax.swing.JLabel;
 import javax.swing.JPanel;
@@ -55,26 +57,30 @@ public final class SliderFilterPanel {
 
     public static FilterDetails sector(ImageLayer layer) {
         ImageDisplaySettings settings = layer.getDisplaySettings();
-        PositionAngleKnob knob = new PositionAngleKnob(settings.getSectorPositionAngle(), value -> {
-            settings.setSector(value, settings.getSectorWidth());
+        return sector(settings::getSectorPositionAngle, settings::getSectorWidth, (positionAngle, width) -> {
+            settings.setSector(positionAngle, width);
             DisplayController.display();
         });
-        JHVSlider slider = new JHVSlider(0, 360, settings.getSectorWidth(), 1);
+    }
+
+    // A position angle knob and a width slider over one sector.
+    public static FilterDetails sector(DoubleSupplier positionAngle, DoubleSupplier width, BiConsumer<Double, Double> setSector) {
+        PositionAngleKnob knob = new PositionAngleKnob(positionAngle.getAsDouble(), value -> setSector.accept(value, width.getAsDouble()));
+        JHVSlider slider = new JHVSlider(0, 360, width.getAsDouble(), 1);
         // The row gives the width, as for the FITS sliders.
         slider.setPreferredSize(new Dimension(100, slider.getPreferredSize().height));
         slider.setToolTipText("Width");
         JLabel label = new SliderValueLabel(formatWholeDegree(slider.getDoubleValue()), slider, SliderFilterPanel::formatWholeDegree);
         slider.addChangeListener(e -> {
             double value = slider.getDoubleValue();
-            settings.setSector(settings.getSectorPositionAngle(), value);
+            setSector.accept(positionAngle.getAsDouble(), value);
             label.setText(formatWholeDegree(value));
-            DisplayController.display();
         });
-        JPanel width = new JPanel(new BorderLayout());
-        width.add(slider, BorderLayout.PAGE_START);
+        JPanel widthPanel = new JPanel(new BorderLayout());
+        widthPanel.add(slider, BorderLayout.PAGE_START);
         JPanel row = new JPanel(new BorderLayout(4, 0));
         row.add(knob, BorderLayout.LINE_START);
-        row.add(width, BorderLayout.CENTER);
+        row.add(widthPanel, BorderLayout.CENTER);
         // The readout keeps its widest width, so the caption before it stays put.
         JPanel value = new JPanel(new BorderLayout());
         value.add(new JLabel("Width "), BorderLayout.LINE_START);

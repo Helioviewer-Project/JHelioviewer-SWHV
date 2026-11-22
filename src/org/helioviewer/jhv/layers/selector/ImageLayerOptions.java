@@ -28,7 +28,7 @@ import org.helioviewer.jhv.layers.filters.SliderFilterPanel;
 import com.jidesoft.swing.JideToggleButton;
 
 @SuppressWarnings("serial")
-final class ImageLayerOptions extends JPanel {
+public final class ImageLayerOptions extends JPanel {
 
     // Disclosures shared by the options of all image layers.
     private static boolean adjustmentsExpanded;
@@ -190,12 +190,12 @@ final class ImageLayerOptions extends JPanel {
         panel.add(control, c);
     }
 
-    private static void addFilterRow(JPanel panel, GridBagConstraints c, FilterDetails details) {
+    public static void addFilterRow(JPanel panel, GridBagConstraints c, FilterDetails details) {
         addFilterRow(panel, c, details.getFirst(), details.getSecond(), details.getThird());
     }
 
     // The name and the value on one line, the control below them at full width.
-    static void addFilterRow(JPanel panel, GridBagConstraints c, Component name, Component control, Component value) {
+    public static void addFilterRow(JPanel panel, GridBagConstraints c, Component name, Component control, Component value) {
         int nameLine = c.gridy;
         c.weighty = 1;
 

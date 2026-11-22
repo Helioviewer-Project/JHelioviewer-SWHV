@@ -308,6 +308,19 @@ public final class DrawController {
         return movieLinePosition;
     }
 
+    public static boolean markPoint(Point point, boolean delete) {
+        TimeAxis.Mapper xMapper = geometry.xMapper(selectedAxis);
+        for (GraphGeometry.LayerLayout layout : geometry.getLayerLayouts()) {
+            if (layout.area().contains(point) && layout.layer().markPoint(point, layout.area(), xMapper, delete))
+                return true;
+        }
+        return false;
+    }
+
+    public static void endMarks() {
+        TimelineLayers.get().forEach(TimelineLayer::endMarks);
+    }
+
     public static void setMovieFrame(Point point) {
         if (!geometry.inGraph(point))
             return;

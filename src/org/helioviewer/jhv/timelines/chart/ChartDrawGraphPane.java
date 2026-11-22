@@ -4,6 +4,8 @@ import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.KeyEventDispatcher;
+import java.awt.KeyboardFocusManager;
 import java.awt.Point;
 import java.awt.Rectangle;
 import java.awt.RenderingHints;
@@ -11,15 +13,18 @@ import java.awt.Transparency;
 import java.awt.event.ComponentEvent;
 import java.awt.event.ComponentListener;
 import java.awt.event.HierarchyEvent;
+import java.awt.event.KeyEvent;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseWheelEvent;
 import java.awt.event.MouseWheelListener;
 import java.awt.geom.AffineTransform;
 import java.awt.image.BufferedImage;
+import java.beans.PropertyChangeListener;
 import java.util.List;
 
 import javax.annotation.Nullable;
 import javax.swing.JComponent;
+import javax.swing.SwingUtilities;
 import javax.swing.event.MouseInputListener;
 
 import org.helioviewer.jhv.gui.UIGlobals;
@@ -31,7 +36,6 @@ import org.helioviewer.jhv.timelines.draw.ClickableDrawable;
 import org.helioviewer.jhv.timelines.draw.DrawController;
 import org.helioviewer.jhv.timelines.draw.GraphGeometry;
 import org.helioviewer.jhv.timelines.draw.TimeAxis;
-import org.helioviewer.jhv.timelines.radio.RadioData;
 
 @SuppressWarnings("serial")
 final class ChartDrawGraphPane extends JComponent implements MouseInputListener, MouseWheelListener, ComponentListener, DrawController.Listener {
@@ -40,7 +44,19 @@ final class ChartDrawGraphPane extends JComponent implements MouseInputListener,
         MOVIELINE, CHART, NODRAG
     }
 
+    // Releasing Shift ends a line of marks, and so does leaving the app, which loses the release.
+    private static final KeyEventDispatcher shiftRelease = e -> {
+        if (e.getID() == KeyEvent.KEY_RELEASED && e.getKeyCode() == KeyEvent.VK_SHIFT)
+            DrawController.endMarks();
+        return false;
+    };
+    private static final PropertyChangeListener focusLoss = e -> {
+        if (e.getNewValue() == null)
+            DrawController.endMarks();
+    };
+
     private Point mousePressedPosition;
+    private boolean marked; // the last press was taken as a mark
     private Point dragTargetPosition;
 
     private BufferedImage screenImage;
@@ -86,13 +102,18 @@ final class ChartDrawGraphPane extends JComponent implements MouseInputListener,
 
     // draw and provide movie frames only while on screen
     private void showingChanged(boolean showing) {
+        KeyboardFocusManager focusManager = KeyboardFocusManager.getCurrentKeyboardFocusManager();
         if (showing) {
             drawRequest();
             ExportMovie.setTimelineFrameSource(recordingSource);
             DrawController.start();
+            focusManager.addKeyEventDispatcher(shiftRelease);
+            focusManager.addPropertyChangeListener("focusedWindow", focusLoss);
         } else {
             ExportMovie.setTimelineFrameSource(null);
             DrawController.stop();
+            focusManager.removeKeyEventDispatcher(shiftRelease);
+            focusManager.removePropertyChangeListener("focusedWindow", focusLoss);
         }
     }
 
@@ -152,9 +173,9 @@ final class ChartDrawGraphPane extends JComponent implements MouseInputListener,
         Rectangle graphArea = geometry.area();
         Point pointer = inGraph(geometry, mousePosition);
         g.setFont(TimelineLabelPainter.font);
-        // Radio fills its plot area. Put the grid over it, then paint foreground data.
+        // Area-filling layers go under the grid, then foreground data.
         for (TimelineLayer layer : layers) {
-            if (layer instanceof RadioData && layer.isEnabled()) {
+            if (layer.fillsArea() && layer.isEnabled()) {
                 Rectangle area = geometry.getLayerArea(layer);
                 if (area != null) {
                     g.setClip(area);
@@ -169,7 +190,7 @@ final class ChartDrawGraphPane extends JComponent implements MouseInputListener,
         boolean warningBandDrawn = false;
 
         for (TimelineLayer layer : layers) {
-            if (!layer.isEnabled() || layer instanceof RadioData)
+            if (!layer.isEnabled() || layer.fillsArea())
                 continue;
 
             Rectangle area = graphArea;
@@ -186,6 +207,16 @@ final class ChartDrawGraphPane extends JComponent implements MouseInputListener,
                 band.draw(g, area, drawWarnings);
             } else {
                 layer.draw(g, area, timeAxis, pointer);
+            }
+        }
+
+        for (TimelineLayer layer : layers) {
+            if (layer.fillsArea() && layer.isEnabled()) {
+                Rectangle area = geometry.getLayerArea(layer);
+                if (area != null) {
+                    g.setClip(area);
+                    layer.drawOver(g, area, timeAxis);
+                }
             }
         }
     }
@@ -206,6 +237,8 @@ final class ChartDrawGraphPane extends JComponent implements MouseInputListener,
 
     @Override
     public void mouseClicked(MouseEvent e) {
+        if (marked)
+            return;
         Point p = e.getPoint();
         if (e.getClickCount() == 2) {
             DrawController.resetAxis(p);
@@ -237,6 +270,9 @@ final class ChartDrawGraphPane extends JComponent implements MouseInputListener,
     @Override
     public void mousePressed(MouseEvent e) {
         Point p = e.getPoint();
+        marked = (e.isShiftDown() || e.isAltDown()) && SwingUtilities.isLeftMouseButton(e) && DrawController.markPoint(p, e.isAltDown());
+        if (marked)
+            return;
         mousePressedPosition = p;
         dragTargetPosition = p;
         if (overMovieLine(p)) {

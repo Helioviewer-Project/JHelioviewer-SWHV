@@ -81,6 +81,20 @@ final class TimelineLabelPainter {
             }
         }
 
+        // The axis value under the mouse in a row that fills its area, to the resolution of one pixel.
+        for (GraphGeometry.LayerLayout layout : geometry.getLayerLayouts()) {
+            Rectangle area = layout.area();
+            if (layout.layer().isEnabled() && layout.layer().fillsArea() && area.contains(mousePosition)) {
+                YAxis.Mapper yMapper = layout.yAxis().mapper(area.y, area.height);
+                double perPixel = Math.abs(yMapper.pixelToScaled(area.y + 1) - yMapper.pixelToScaled(area.y));
+                int digits = Math.clamp((int) Math.ceil(-Math.log10(perPixel)), 0, 4);
+                g.setColor(UIGlobals.TL_LABEL_TEXT_COLOR);
+                currWidth += drawString(g, fontMetrics, ", ", x + currWidth, y);
+                g.setColor(dataColor(layout.layer()));
+                currWidth += drawString(g, fontMetrics, String.format("%." + digits + "f ", yMapper.pixelToScaled(mousePosition.y)) + layout.yAxis().getLabel(), x + currWidth, y);
+            }
+        }
+
         g.setColor(UIGlobals.TL_LABEL_TEXT_COLOR);
         drawString(g, fontMetrics, ")", x + currWidth, y);
     }

@@ -64,10 +64,15 @@ with tempfile.TemporaryDirectory(prefix="jhv-timeline-tests-") as classes:
         "javac", "-cp", classpath, "-d", classes,
         str(root / "extra/test/timelines/TimelineDataTest.java"),
         str(root / "extra/test/timelines/HapiCatalogTest.java"),
+        str(root / "extra/test/timelines/ImageSliceTest.java"),
     ], check=True)
     subprocess.run(["java", "-Djava.awt.headless=true", "-Duser.timezone=UTC", "-Duser.home=" + classes,
                     "-cp", os.pathsep.join([classes, classpath]),
                     "org.helioviewer.jhv.timelines.band.HapiCatalogTest"], check=True, timeout=60)
+    subprocess.run(["java", "-Djava.awt.headless=true", "-Duser.timezone=UTC", "-Duser.home=" + classes,
+                    "--enable-native-access=ALL-UNNAMED",
+                    "-cp", os.pathsep.join([classes, classpath]),
+                    "org.helioviewer.jhv.timelines.image.ImageSliceTest"], check=True, timeout=120)
     benchmark_options = []
     if args.benchmark:
         agent = Path(classes) / "timeline-benchmark-agent.jar"

@@ -54,6 +54,22 @@ public abstract class TimelineLayer {
     // A null mouse position means the pointer is outside the graph
     public abstract void draw(Graphics2D g, Rectangle graphArea, TimeAxis timeAxis, @Nullable Point mousePosition);
 
+    // Drawn first, under the grid, filling its plot area.
+    public boolean fillsArea() {
+        return false;
+    }
+
+    // Drawn last, over the grid and the other layers, for an area-filling layer.
+    public void drawOver(Graphics2D g, Rectangle graphArea, TimeAxis timeAxis) {}
+
+    // A Shift or Alt click in the layer area, Alt to delete; true when taken.
+    public boolean markPoint(Point p, Rectangle area, TimeAxis.Mapper xMapper, boolean delete) {
+        return false;
+    }
+
+    // Shift released or the window left: the line being marked ends.
+    public void endMarks() {}
+
     @Nullable
     public YAxis getYAxis() {
         return null;
