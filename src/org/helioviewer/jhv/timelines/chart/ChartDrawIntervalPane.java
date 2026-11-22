@@ -8,36 +8,39 @@ import java.awt.Graphics2D;
 import java.awt.Point;
 import java.awt.RenderingHints;
 import java.awt.event.MouseEvent;
-import java.awt.event.MouseListener;
-import java.awt.event.MouseMotionListener;
 
+import javax.annotation.Nullable;
 import javax.swing.JComponent;
+import javax.swing.event.MouseInputAdapter;
 
 import org.helioviewer.jhv.gui.UIGlobals;
-import org.helioviewer.jhv.movie.Player;
 import org.helioviewer.jhv.time.TimeUtils;
 import org.helioviewer.jhv.timelines.draw.DrawConstants;
 import org.helioviewer.jhv.timelines.draw.DrawController;
 import org.helioviewer.jhv.timelines.draw.TimeAxis;
 import org.helioviewer.jhv.timelines.draw.TimeTicks;
 
+// The available interval with the selected one inside it; dragging or clicking moves the selection.
 @SuppressWarnings("serial")
-class ChartDrawIntervalPane extends JComponent implements MouseListener, MouseMotionListener, DrawController.Listener {
+class ChartDrawIntervalPane extends JComponent implements DrawController.Listener {
 
-    private boolean draggingInterval;
-    private Point mousePressed;
+    static final int STRIP_HEIGHT = 20;
 
-    private record IntervalGeometry(TimeAxis interval, int width, double ratioX, int selectedLeft, int selectedRight) {
+    private record Geometry(TimeAxis interval, int width, double ratioX, int selectedLeft, int selectedRight) {
 
         int pixel(long date) {
-            return DrawConstants.GRAPH_LEFT_SPACE + (int) ((date - interval.start()) * ratioX);
+            return (int) ((date - interval.start()) * ratioX);
         }
 
-        int availableRight() {
-            return DrawConstants.GRAPH_LEFT_SPACE + width;
+        long timeAt(int x) {
+            return (long) (interval.start() + x / ratioX);
         }
 
-        boolean containsSelected(Point p) {
+        boolean inside(Point p) {
+            return p.x >= 0 && p.x <= width;
+        }
+
+        boolean inSelection(Point p) {
             return p.x >= selectedLeft && p.x <= selectedRight;
         }
 
@@ -45,17 +48,50 @@ class ChartDrawIntervalPane extends JComponent implements MouseListener, MouseMo
             return selectedLeft + (selectedRight - selectedLeft) / 2;
         }
 
-        long timeAt(int x) {
-            return (long) (interval.start() + (x - DrawConstants.GRAPH_LEFT_SPACE) / ratioX);
-        }
-
     }
 
-    ChartDrawIntervalPane() {
-        setPreferredSize(new Dimension(-1, DrawConstants.INTERVAL_SELECTION_HEIGHT));
+    @Nullable
+    private Point dragFrom;
 
-        addMouseListener(this);
-        addMouseMotionListener(this);
+    ChartDrawIntervalPane() {
+        setPreferredSize(new Dimension(-1, STRIP_HEIGHT));
+        MouseInputAdapter mouse = new MouseInputAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                Geometry geometry = geometry();
+                Point p = e.getPoint();
+                if (e.getButton() == MouseEvent.BUTTON1 && geometry.inside(p))
+                    DrawController.moveSelectedInterval(geometry.timeAt(p.x) - geometry.timeAt(geometry.selectedMiddle()));
+                else if (e.getButton() == MouseEvent.BUTTON3)
+                    DrawController.moveSelectedInterval(geometry.timeAt(geometry.selectedMiddle()) - geometry.timeAt(p.x));
+            }
+
+            @Override
+            public void mousePressed(MouseEvent e) {
+                dragFrom = geometry().inSelection(e.getPoint()) ? e.getPoint() : null;
+                if (dragFrom != null)
+                    setCursor(UIGlobals.closedHandCursor);
+            }
+
+            @Override
+            public void mouseDragged(MouseEvent e) {
+                dragTo(e.getPoint());
+            }
+
+            @Override
+            public void mouseReleased(MouseEvent e) {
+                dragTo(e.getPoint());
+                dragFrom = null;
+                updateCursor(e.getPoint());
+            }
+
+            @Override
+            public void mouseMoved(MouseEvent e) {
+                updateCursor(e.getPoint());
+            }
+        };
+        addMouseListener(mouse);
+        addMouseMotionListener(mouse);
     }
 
     @Override
@@ -71,209 +107,70 @@ class ChartDrawIntervalPane extends JComponent implements MouseListener, MouseMo
     }
 
     @Override
+    public void drawRequest() {
+        repaint();
+    }
+
+    private Geometry geometry() {
+        TimeAxis available = DrawController.availableAxis;
+        TimeAxis selected = DrawController.selectedAxis;
+        int width = Math.max(1, getWidth() - DrawConstants.GRAPH_RIGHT_SPACE);
+        double ratioX = width / (double) Math.max(1, available.end() - available.start());
+        return new Geometry(available, width, ratioX,
+                (int) ((selected.start() - available.start()) * ratioX), (int) ((selected.end() - available.start()) * ratioX));
+    }
+
+    private void dragTo(Point p) {
+        if (dragFrom != null) {
+            Geometry geometry = geometry();
+            DrawController.moveSelectedInterval(geometry.timeAt(p.x) - geometry.timeAt(dragFrom.x));
+            dragFrom = p;
+        }
+    }
+
+    private void updateCursor(Point p) {
+        Geometry geometry = geometry();
+        if (dragFrom != null)
+            setCursor(UIGlobals.closedHandCursor);
+        else if (geometry.inSelection(p))
+            setCursor(UIGlobals.openHandCursor);
+        else if (geometry.inside(p))
+            setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        else
+            setCursor(Cursor.getDefaultCursor());
+    }
+
+    @Override
     protected void paintComponent(Graphics g1) {
-        super.paintComponent(g1);
         Graphics2D g = (Graphics2D) g1;
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         g.setFont(TimelineLabelPainter.font);
+        Geometry geometry = geometry();
 
-        TimeAxis selectedAxis = DrawController.selectedAxis;
-        IntervalGeometry geometry = intervalGeometry();
-
-        drawBackground(g, geometry);
-        drawIntervalBackground(g, geometry);
-        drawInterval(g, geometry);
-        drawMovieInterval(g, geometry);
-        drawIntervalGraspPoints(g, geometry);
-        drawIntervalHBar(g, geometry);
-        drawLabels(g, geometry, selectedAxis);
-    }
-
-    private void drawIntervalBackground(Graphics2D g, IntervalGeometry geometry) {
+        // The selected interval in the plot's background color, on the panel's own.
         g.setColor(UIGlobals.TL_SELECTED_INTERVAL_BACKGROUND_COLOR);
-        g.fillRect(geometry.selectedLeft - 1, 0, geometry.selectedRight - geometry.selectedLeft, getHeight() - 3);
+        g.fillRect(geometry.selectedLeft, 0, geometry.selectedRight - geometry.selectedLeft, getHeight());
+        drawLabels(g, geometry);
     }
 
-    private void drawBackground(Graphics2D g, IntervalGeometry geometry) {
-        g.setColor(UIGlobals.TL_AVAILABLE_INTERVAL_BACKGROUND_COLOR);
-        g.fillRect(DrawConstants.GRAPH_LEFT_SPACE, 2, geometry.width, getHeight() - 3);
-    }
-
-    private void drawInterval(Graphics2D g, IntervalGeometry geometry) {
-        g.setColor(UIGlobals.TL_INTERVAL_BORDER_COLOR);
-        g.fillRect(geometry.selectedLeft, getHeight() - 2, geometry.selectedRight - geometry.selectedLeft, 2);
-        g.setColor(UIGlobals.TL_BORDER_COLOR);
-        g.fillRect(geometry.selectedLeft, 0, geometry.selectedRight - geometry.selectedLeft, 1);
-    }
-
-    private void drawMovieInterval(Graphics2D g, IntervalGeometry geometry) {
-        long movieStart = Player.getStartTime();
-        long movieEnd = Player.getEndTime();
-
-        if (movieEnd < geometry.interval.start() || movieStart > geometry.interval.end()) {
-            return;
-        }
-
-        long clampedStart = Math.max(movieStart, geometry.interval.start());
-        long clampedEnd = Math.min(movieEnd, geometry.interval.end());
-        int min = geometry.pixel(clampedStart);
-        int max = geometry.pixel(clampedEnd);
-
-        int offset = 7;
-        g.setColor(UIGlobals.TL_MOVIE_INTERVAL_COLOR);
-        g.drawLine(min, offset, max, offset);
-        g.drawLine(min, offset + 2, max, offset + 2);
-        g.drawLine(min, offset + 9, max, offset + 9);
-        g.drawLine(min, offset + 11, max, offset + 11);
-
-        for (int x = min, tick = 0; x <= max; x += 4, tick++) {
-            if (tick % 3 == 0) {
-                g.fillRect(x, offset + 1, 1, 10);
-            } else {
-                g.fillRect(x, offset + 1, 1, 2);
-                g.fillRect(x, offset + 9, 1, 2);
-            }
-        }
-    }
-
-    private void drawIntervalGraspPoints(Graphics2D g, IntervalGeometry geometry) {
-        g.setColor(UIGlobals.TL_INTERVAL_BORDER_COLOR);
-        g.fillRect(geometry.selectedLeft - 1, 0, 2, getHeight());
-        g.fillRect(geometry.selectedRight - 1, 0, 2, getHeight());
-    }
-
-    private void drawIntervalHBar(Graphics2D g, IntervalGeometry geometry) {
-        g.setColor(UIGlobals.TL_INTERVAL_BORDER_COLOR);
-        g.fillRect(DrawConstants.GRAPH_LEFT_SPACE, 0, geometry.selectedLeft - DrawConstants.GRAPH_LEFT_SPACE, 2);
-        g.fillRect(geometry.selectedRight, 0, getWidth() - geometry.selectedRight - DrawConstants.GRAPH_RIGHT_SPACE, 2);
-    }
-
-    private void drawLabels(Graphics2D g, IntervalGeometry geometry, TimeAxis selectedInterval) {
+    private void drawLabels(Graphics2D g, Geometry geometry) {
         TimeAxis available = geometry.interval;
         FontMetrics fontMetrics = g.getFontMetrics();
         TimeTicks.Step step = TimeTicks.step(fontMetrics, available.start(), available.end(), geometry.width);
 
+        g.setColor(UIGlobals.TL_LABEL_TEXT_COLOR);
         long previousDay = Long.MIN_VALUE;
         for (long tick = step.first(available.start()); tick <= available.end(); tick = step.next(tick)) {
             if (tick < available.start())
                 continue;
             int x = geometry.pixel(tick);
-            boolean selected = selectedInterval.start() <= tick && tick <= selectedInterval.end();
-            g.setColor(selected ? UIGlobals.TL_AVAILABLE_INTERVAL_BACKGROUND_COLOR : UIGlobals.TL_SELECTED_INTERVAL_BACKGROUND_COLOR);
-            g.drawLine(x, 2, x, getHeight() - 1);
-
             long day = Math.floorDiv(tick, TimeUtils.DAY_IN_MILLIS);
             String text = step.label(tick, day != previousDay);
-            if (x + 2 + fontMetrics.stringWidth(text) <= geometry.availableRight()) {
-                g.setColor(UIGlobals.TL_LABEL_TEXT_COLOR);
+            if (x + 2 + fontMetrics.stringWidth(text) <= geometry.width) {
                 g.drawString(text, x + 2, getHeight() - 5);
                 previousDay = day;
             }
         }
-    }
-
-    private int availableIntervalWidth() {
-        return getWidth() - (DrawConstants.GRAPH_LEFT_SPACE + DrawConstants.GRAPH_RIGHT_SPACE + DrawConstants.RANGE_SELECTION_WIDTH) - 1;
-    }
-
-    private IntervalGeometry intervalGeometry() {
-        TimeAxis availableInterval = DrawController.availableAxis;
-        TimeAxis selectedInterval = DrawController.selectedAxis;
-        int pixelWidth = Math.max(1, availableIntervalWidth());
-        long intervalWidth = availableInterval.end() - availableInterval.start();
-        double ratioX = pixelWidth / (double) (intervalWidth == 0 ? 1 : intervalWidth);
-        int selectedLeft = minutePixel(availableInterval, selectedInterval.start(), pixelWidth);
-        int selectedRight = minutePixel(availableInterval, selectedInterval.end(), pixelWidth);
-        return new IntervalGeometry(availableInterval, pixelWidth, ratioX, selectedLeft, selectedRight);
-    }
-
-    private static int minutePixel(TimeAxis interval, long date, int width) {
-        long widthMillis = interval.end() - interval.start();
-        double minutes = widthMillis == 0 ? 1 : widthMillis / (double) TimeUtils.MINUTE_IN_MILLIS;
-        long offsetMinutes = Math.round((date - interval.start()) / (double) TimeUtils.MINUTE_IN_MILLIS);
-        return DrawConstants.GRAPH_LEFT_SPACE + (int) ((offsetMinutes / minutes) * width);
-    }
-
-    private void moveSelectedInterval(Point newMousePosition, IntervalGeometry geometry) {
-        if (mousePressed != null) {
-            DrawController.moveSelectedInterval(geometry.timeAt(newMousePosition.x) - geometry.timeAt(mousePressed.x));
-            mousePressed = newMousePosition;
-        }
-    }
-
-    // Mouse Listener
-
-    @Override
-    public void mouseClicked(MouseEvent e) {
-        Point p = e.getPoint();
-        IntervalGeometry geometry = intervalGeometry();
-        if (e.getButton() == MouseEvent.BUTTON1) {
-            if (p.x >= DrawConstants.GRAPH_LEFT_SPACE && p.x <= geometry.availableRight()) {
-                DrawController.moveSelectedInterval(geometry.timeAt(p.x) - geometry.timeAt(geometry.selectedMiddle()));
-            }
-        } else if (e.getButton() == MouseEvent.BUTTON3) {
-            jumpSelectedInterval(p, geometry);
-        }
-    }
-
-    private static void jumpSelectedInterval(Point point, IntervalGeometry geometry) {
-        DrawController.moveSelectedInterval(geometry.timeAt(geometry.selectedMiddle()) - geometry.timeAt(point.x));
-    }
-
-    private void updateCursor(Point p) {
-        IntervalGeometry geometry = intervalGeometry();
-        if (geometry.containsSelected(p)) {
-            setCursor(UIGlobals.openHandCursor);
-        } else if (p.x >= DrawConstants.GRAPH_LEFT_SPACE && p.x <= geometry.availableRight()) {
-            setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        } else {
-            setCursor(Cursor.getDefaultCursor());
-        }
-    }
-
-    @Override
-    public void mouseEntered(MouseEvent e) {}
-
-    @Override
-    public void mouseExited(MouseEvent e) {}
-
-    @Override
-    public void mousePressed(MouseEvent e) {
-        mousePressed = e.getPoint();
-        draggingInterval = intervalGeometry().containsSelected(mousePressed);
-        if (draggingInterval) {
-            setCursor(UIGlobals.closedHandCursor);
-        }
-    }
-
-    @Override
-    public void mouseReleased(MouseEvent e) {
-        Point p = e.getPoint();
-        if (draggingInterval) {
-            moveSelectedInterval(p, intervalGeometry());
-            updateCursor(p);
-        }
-        draggingInterval = false;
-        mousePressed = null;
-    }
-
-    // Mouse Motion Listener
-
-    @Override
-    public void mouseDragged(MouseEvent e) {
-        if (draggingInterval) {
-            moveSelectedInterval(e.getPoint(), intervalGeometry());
-        }
-    }
-
-    @Override
-    public void mouseMoved(MouseEvent e) {
-        updateCursor(e.getPoint());
-    }
-
-    @Override
-    public void drawRequest() {
-        repaint();
     }
 
 }

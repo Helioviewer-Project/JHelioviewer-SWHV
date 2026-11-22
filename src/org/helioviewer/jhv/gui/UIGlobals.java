@@ -98,10 +98,7 @@ public final class UIGlobals {
         // Set timeline panel colors
         switch (DisplaySettings.getUITheme()) {
             case Dark -> {
-                TL_AVAILABLE_INTERVAL_BACKGROUND_COLOR = backColor.darker();
-                TL_SELECTED_INTERVAL_BACKGROUND_COLOR = TL_AVAILABLE_INTERVAL_BACKGROUND_COLOR.darker();
-                TL_INTERVAL_BORDER_COLOR = TL_SELECTED_INTERVAL_BACKGROUND_COLOR.darker();
-                TL_BORDER_COLOR = TL_SELECTED_INTERVAL_BACKGROUND_COLOR.brighter();
+                TL_SELECTED_INTERVAL_BACKGROUND_COLOR = backColor.darker().darker();
 
                 TL_TICK_LINE_COLOR = foreColor.darker().darker();
                 TL_LABEL_TEXT_COLOR = foreColor;
@@ -110,13 +107,9 @@ public final class UIGlobals {
 
                 TL_MOVIE_FRAME_COLOR = foreColor;
                 ExportMovie.setMovieLineColor(foreColor);
-                TL_MOVIE_INTERVAL_COLOR = backColor;
             }
             case Light -> {
-                TL_AVAILABLE_INTERVAL_BACKGROUND_COLOR = new Color(224, 224, 224);
                 TL_SELECTED_INTERVAL_BACKGROUND_COLOR = Color.WHITE;
-                TL_INTERVAL_BORDER_COLOR = TL_SELECTED_INTERVAL_BACKGROUND_COLOR.darker();
-                TL_BORDER_COLOR = new Color(182, 190, 206);
 
                 TL_TICK_LINE_COLOR = Color.DARK_GRAY;
                 TL_LABEL_TEXT_COLOR = Color.BLACK;
@@ -125,7 +118,6 @@ public final class UIGlobals {
 
                 TL_MOVIE_FRAME_COLOR = Color.BLACK;
                 ExportMovie.setMovieLineColor(Color.BLACK);
-                TL_MOVIE_INTERVAL_COLOR = Color.LIGHT_GRAY;
             }
         }
     }
@@ -182,10 +174,7 @@ public final class UIGlobals {
     public static Color backColor;
 
     // Timelines panel colors
-    public static Color TL_AVAILABLE_INTERVAL_BACKGROUND_COLOR;
     public static Color TL_SELECTED_INTERVAL_BACKGROUND_COLOR;
-    public static Color TL_INTERVAL_BORDER_COLOR;
-    public static Color TL_BORDER_COLOR;
 
     public static Color TL_TICK_LINE_COLOR;
     public static Color TL_LABEL_TEXT_COLOR;
@@ -193,7 +182,6 @@ public final class UIGlobals {
     public static Color TL_TEXT_BACKGROUND_COLOR;
 
     public static Color TL_MOVIE_FRAME_COLOR;
-    public static Color TL_MOVIE_INTERVAL_COLOR;
 
     private UIGlobals() {}
 }

@@ -69,13 +69,13 @@ public final class ToolBar extends JToolBar implements ViewState.ModeListener {
 
     private final ButtonText ANNOTATION = new ButtonText(Buttons.annotate, "Annotation", "Annotation (Press Shift to draw)");
     private final ButtonText AXIS = new ButtonText(Buttons.axis, "Axis", "Rotate about an axis");
-    private final ButtonText DIFFROTATION = new ButtonText(Buttons.diffRotation, "Differential", "Toggle differential rotation");
+    private final ButtonText DIFFROTATION = new ButtonText(Buttons.diffRotation, "Differential", "Differential rotation");
     private final ButtonText INSPECTOR = new ButtonText(Buttons.inspector, "Inspector", "Hide inspector");
     private final ButtonText MULTIVIEW = new ButtonText(Buttons.multiview, "Multiview", "Multiview");
-    private final ButtonText OFFDISK = new ButtonText(Buttons.offDisk, "Corona", "Toggle off-disk corona");
+    private final ButtonText OFFDISK = new ButtonText(Buttons.offDisk, "Corona", "Off-disk corona");
     private final ButtonText PAN = new ButtonText(Buttons.pan, "Pan", "Pan");
     private final ButtonText PROJECTION = new ButtonText(Buttons.projection, "Projection", "Projection");
-    private final ButtonText RESETCAMERA = new ButtonText(Buttons.resetCamera, "Reset", "Reset view to default");
+    private final ButtonText RESETCAMERA = new ButtonText(Buttons.resetCamera, "Reset", "Reset view");
     private final ButtonText RESETCAMERAAXIS = new ButtonText(Buttons.resetCameraAxis, "Reset Tilt", "Reset tilt");
     private final ButtonText ROTATE = new ButtonText(Buttons.rotate, "Rotate", "Rotate");
     private final ButtonText ROTATE90 = new ButtonText(Buttons.rotate90, "Rotate 90°", "Rotate view 90°");
@@ -141,7 +141,7 @@ public final class ToolBar extends JToolBar implements ViewState.ModeListener {
             // Center between the pane toggles, including the Inspector button's 1 px inset.
             // As space runs out, keep the leading gap and give the remaining width to the buttons.
             int x = Math.max(SIDEBAR_GAP, (getWidth() - preferred + 1) / 2);
-            centerBar.setBounds(x, 0, Math.min(preferred, Math.max(0, getWidth() - x)), getHeight());
+            centerBar.setBounds(x, 0, Math.clamp(getWidth() - x, 0, preferred), getHeight());
         }
     };
 

@@ -50,11 +50,7 @@ final class ViewpointLayerOptionsPanel extends JPanel {
         c.gridx = 0;
         c.gridy = 0;
         c.weightx = 1;
-        JLabel modeLabel = new JLabel("Viewpoint");
-        modeLabel.setBorder(BorderFactory.createEmptyBorder(0, 1, 0, 0));
-        modeLabel.setLabelFor(modeBox);
-        add(modeLabel, c);
-        c.gridy++;
+        modeBox.getAccessibleContext().setAccessibleName("Viewpoint");
         add(modeBox, c);
         c.gridy++;
         add(locationPanel, c);

@@ -1,14 +1,14 @@
 package org.helioviewer.jhv.timelines.gui;
 
-import java.awt.BorderLayout;
+import java.awt.Component;
 import java.awt.FlowLayout;
 import java.util.Objects;
 
 import javax.swing.BorderFactory;
-import javax.swing.GroupLayout;
+import javax.swing.DefaultListCellRenderer;
 import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
-import javax.swing.JLabel;
+import javax.swing.JList;
 import javax.swing.JPanel;
 
 import org.helioviewer.jhv.astronomy.Carrington;
@@ -18,20 +18,18 @@ import org.helioviewer.jhv.timelines.draw.DrawController;
 import org.helioviewer.jhv.timelines.draw.TimeAxis;
 
 @SuppressWarnings("serial")
-final class DrawControllerOptions extends JPanel implements DrawController.Listener {
+final class DrawControllerOptions extends FormPanel implements DrawController.Listener {
 
     private final JComboBox<ZoomItem> zoomCombo;
     private final JCheckBox lockButton;
     private final JCheckBox stackedButton;
-    private final JLabel statusLabel;
 
     private enum ZOOM {
         CUSTOM, All, Year, Month, Day, Hour, Carrington, Movie
     }
 
-    DrawControllerOptions() {
-        setLayout(new BorderLayout());
-        setBorder(BorderFactory.createEmptyBorder(2, 2, 2, 2));
+    DrawControllerOptions(JComboBox<?> predefinedCombo) {
+        setBorder(BorderFactory.createEmptyBorder(2, 4, 2, 4));
 
         ZoomItem[] items = {
                 new ZoomItem(ZOOM.CUSTOM, 0),
@@ -49,6 +47,16 @@ final class DrawControllerOptions extends JPanel implements DrawController.Liste
         };
         zoomCombo = new JComboBox<>(items);
         zoomCombo.setSelectedItem(new ZoomItem(ZOOM.Movie, 0)); // as DrawController starts
+        // The closed box names the setting; the list shows the intervals.
+        zoomCombo.setRenderer(new DefaultListCellRenderer() {
+            @Override
+            public Component getListCellRendererComponent(JList<?> list, Object value, int index, boolean isSelected, boolean cellHasFocus) {
+                super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus);
+                if (index < 0)
+                    setText("Zoom: " + value);
+                return this;
+            }
+        });
         zoomCombo.addActionListener(e -> {
             ZoomItem item = (ZoomItem) Objects.requireNonNull(zoomCombo.getSelectedItem());
             zoomTo(item.zoom, item.number);
@@ -63,17 +71,13 @@ final class DrawControllerOptions extends JPanel implements DrawController.Liste
         stackedButton.setToolTipText("Stack layers vertically");
         stackedButton.addActionListener(e -> DrawController.setStacked(stackedButton.isSelected()));
 
-        statusLabel = new JLabel("", JLabel.RIGHT);
-
         JPanel toggles = new JPanel(new FlowLayout(FlowLayout.LEADING, 0, 0));
         toggles.add(stackedButton);
         toggles.add(lockButton);
 
-        FormPanel controls = new FormPanel(GroupLayout.Alignment.LEADING);
-        controls.addRow("Zoom", zoomCombo);
-        controls.addWideRow("", toggles);
-        controls.addWideRow("", statusLabel);
-        add(controls);
+        addWideRow("", predefinedCombo);
+        addWideRow("", zoomCombo);
+        addWideRow("", toggles);
 
         optionsChanged();
         DrawController.addDrawListener(this);
@@ -83,7 +87,6 @@ final class DrawControllerOptions extends JPanel implements DrawController.Liste
     public void optionsChanged() {
         lockButton.setSelected(DrawController.isLocked());
         stackedButton.setSelected(DrawController.getGeometry().isStacked());
-        statusLabel.setText(DrawController.getStatus());
         ZoomItem item = (ZoomItem) Objects.requireNonNull(zoomCombo.getSelectedItem());
         if (item.zoom == ZOOM.Movie && !DrawController.isFollowMovie()) // ended by an explicit interval
             zoomCombo.setSelectedIndex(0);

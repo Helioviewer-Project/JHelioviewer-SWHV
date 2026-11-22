@@ -26,7 +26,6 @@ final class ViewpointLayerOptionsExpertPanel extends JPanel {
         options = _options;
 
         JCheckBox syncCheckBox = new JCheckBox("Follow movie time", options.isSyncInterval());
-        syncCheckBox.setToolTipText("Unchecked: the movie plays across the interval above");
         syncCheckBox.addActionListener(e -> options.setSyncInterval(syncCheckBox.isSelected()));
 
         setLayout(new GridBagLayout());

@@ -26,7 +26,7 @@ public final class DrawController {
 
         default void layoutChanged() {}
 
-        // Lock, stacking, Movie interval or status text changed.
+        // Lock, stacking or Movie interval changed.
         default void optionsChanged() {}
     }
 
@@ -40,8 +40,6 @@ public final class DrawController {
 
     private static boolean locked;
     private static boolean followMovie = true; // Movie interval is the startup zoom
-    @Nullable
-    private static String status;
     private static final UiTimer layersUpdater = new UiTimer(1000 / 2, DrawController::syncLockedLayers);
 
     static {
@@ -290,16 +288,6 @@ public final class DrawController {
             return;
         geometry.setStacked(_stacked);
         layoutChanged();
-        listeners.forEach(Listener::optionsChanged);
-    }
-
-    @Nullable
-    public static String getStatus() {
-        return status;
-    }
-
-    public static void setStatus(@Nullable String _status) {
-        status = _status;
         listeners.forEach(Listener::optionsChanged);
     }
 

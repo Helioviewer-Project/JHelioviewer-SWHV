@@ -133,7 +133,7 @@ public final class SWEKSession {
     private final HashMap<SWEKSupplier, List<SWEK.Param>> filters = new HashMap<>();
     private Consumer<SWEKGroup> groupChanged = _ -> {};
     private final Set<Listener> listeners = new HashSet<>();
-    private EventCollection eventCollection = new EventCollection();
+    private final EventCollection eventCollection = new EventCollection();
 
     @Nullable
     private RelatedEvents lastHighlighted;

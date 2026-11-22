@@ -18,6 +18,9 @@ public class Buttons {
     public static final String record = MaterialDesign.RECORD.toString();
     public static final String settings = MaterialDesign.TUNE.toString();
     public static final String fileOutline = MaterialDesign.FILE_OUTLINE.toString();
+    public static final String chevronDownGlyph = MaterialDesign.CHEVRON_DOWN.toString();
+    public static final String chevronRightGlyph = MaterialDesign.CHEVRON_RIGHT.toString();
+    public static final String chevronUpGlyph = MaterialDesign.CHEVRON_UP.toString();
 
     public static final String chevronRight = "<html><font face='Material Design Icons' size=3>" +
             MaterialDesign.CHEVRON_RIGHT + "</font>&nbsp;";
@@ -38,6 +41,7 @@ public class Buttons {
     public static final String download = button(MaterialDesign.DOWNLOAD);
     // No padding, so the glyph lines up with the remove column of the rows below.
     public static final String add = "<html><span style='font-size:12px;font-weight:bold'><font face='Material Design Icons'>" + MaterialDesign.PLUS + "</font>";
+    public static final String sectionInfo = "<html><span style='font-size:12px'><font face='Material Design Icons'>" + MaterialDesign.INFORMATION_VARIANT + "</font>";
 
     public static final String invert = button(MaterialDesign.INVERT_COLORS);
     public static final String corona = button(MaterialDesign.WHITE_BALANCE_SUNNY);

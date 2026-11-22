@@ -9,132 +9,99 @@ import javax.annotation.Nullable;
 import javax.swing.JComponent;
 import javax.swing.JPanel;
 import javax.swing.JSplitPane;
-import javax.swing.SwingConstants;
 
-import org.helioviewer.jhv.app.Settings;
 import org.helioviewer.jhv.gui.MainFrame;
 
-// The canvas shares a vertical split pane with the transport row and the optional collapsible Timelines plot.
+// The canvas shares a vertical split pane with the optional Timelines panel; the transport row is at the bottom.
 @SuppressWarnings("serial")
 public final class MainContentPanel extends JPanel {
+
+    public enum TimelinesSize {COLLAPSED, NORMAL, MAXIMIZED}
 
     private static final int DIVIDER_SIZE = 5;
     private static final double NORMAL_RESIZE_WEIGHT = 0.75;
 
-    private final JSplitPane splitPane;
-    private final JPanel timelineContainer;
-    private final CollapsiblePane collapsiblePane;
-    private final JPanel lowerPanel = new JPanel(new BorderLayout());
-    private final CollapsiblePaneButton maximizeButton;
-
-    private boolean timelineMaximized;
-    private int normalDividerLocation;
+    private final JSplitPane splitPane = new JSplitPane(JSplitPane.VERTICAL_SPLIT);
+    private final JPanel timelineContainer = new JPanel(new BorderLayout());
+    private TimelinesSize size = TimelinesSize.COLLAPSED;
+    private boolean surfaceHidden;
+    // The divider at normal size, kept while collapsed or maximized; negative before the user sets one.
+    private int dividerLocation = -1;
 
     public MainContentPanel(Component mainComponent, Component transport) {
-        timelineContainer = new JPanel(new BorderLayout());
-        collapsiblePane = new CollapsiblePane("Timelines", timelineContainer, !"false".equals(Settings.getProperty("display.timelines.expanded")));
-        collapsiblePane.toggleButton.addActionListener(e -> updateLayout());
-
-        maximizeButton = new CollapsiblePaneButton();
-        maximizeButton.setFont(Buttons.getMaterialFont(12));
-        maximizeButton.setHorizontalAlignment(SwingConstants.CENTER);
-        maximizeButton.setPreferredSize(new Dimension(28, maximizeButton.getPreferredSize().height));
-        maximizeButton.addActionListener(e -> toggleTimelineMaximized());
-        collapsiblePane.addHeaderComponent(maximizeButton);
-        updateMaximizeButton();
-
-        lowerPanel.add(transport, BorderLayout.PAGE_START);
-        lowerPanel.add(collapsiblePane, BorderLayout.CENTER);
-
-        splitPane = new JSplitPane(JSplitPane.VERTICAL_SPLIT);
-        splitPane.setDividerSize(0);
+        // The Timelines panel stays in the split pane: hidden without Timelines, at its preferred height when collapsed.
         splitPane.setBorder(null);
-        splitPane.setResizeWeight(NORMAL_RESIZE_WEIGHT);
-
         splitPane.setTopComponent(mainComponent);
+        splitPane.setBottomComponent(timelineContainer);
 
         setLayout(new BorderLayout());
         setMinimumSize(new Dimension());
         add(splitPane, BorderLayout.CENTER);
+        add(transport, BorderLayout.PAGE_END);
         updateLayout();
     }
 
     public void setTimelinesPanel(@Nullable JComponent panel) {
+        saveDivider();
         timelineContainer.removeAll();
         if (panel != null)
             timelineContainer.add(panel, BorderLayout.CENTER);
         updateLayout();
     }
 
+    public void setTimelinesSize(TimelinesSize _size) {
+        saveDivider();
+        size = _size;
+        updateLayout();
+    }
+
+    private void saveDivider() {
+        if (splitPane.getDividerSize() == DIVIDER_SIZE)
+            dividerLocation = splitPane.getDividerLocation();
+    }
+
     private void updateLayout() {
         boolean hasContent = timelineContainer.getComponentCount() != 0;
-        if ((!hasContent || !collapsiblePane.toggleButton.isSelected()) && timelineMaximized)
-            restoreTimelineSize();
-
-        splitPane.remove(lowerPanel);
-        remove(lowerPanel);
-        splitPane.setDividerSize(0);
-        collapsiblePane.setVisible(hasContent);
-
-        if (!hasContent) {
-            add(lowerPanel, BorderLayout.PAGE_END);
-            revalidate();
-            repaint();
-            return;
-        }
-
-        boolean isSelected = collapsiblePane.toggleButton.isSelected();
-        if (isSelected) {
-            splitPane.setBottomComponent(lowerPanel);
-            if (timelineMaximized) {
+        TimelinesSize shown = hasContent ? size : TimelinesSize.COLLAPSED;
+        timelineContainer.setVisible(hasContent);
+        setSurfaceHidden(shown == TimelinesSize.MAXIMIZED);
+        switch (shown) {
+            case MAXIMIZED -> {
+                splitPane.setDividerSize(0);
+                splitPane.setResizeWeight(0);
                 splitPane.setDividerLocation(0);
-            } else {
-                splitPane.setDividerSize(DIVIDER_SIZE);
             }
-        } else {
-            add(lowerPanel, BorderLayout.PAGE_END);
+            case NORMAL -> {
+                splitPane.setDividerSize(DIVIDER_SIZE);
+                splitPane.setResizeWeight(NORMAL_RESIZE_WEIGHT);
+                if (dividerLocation < 0)
+                    splitPane.resetToPreferredSizes();
+                else
+                    splitPane.setDividerLocation(dividerLocation);
+            }
+            case COLLAPSED -> {
+                // The canvas takes all space beyond the panel's preferred height.
+                splitPane.setDividerSize(0);
+                splitPane.setResizeWeight(1);
+                splitPane.resetToPreferredSizes();
+            }
         }
-        maximizeButton.setVisible(isSelected);
-        Settings.setProperty("display.timelines.expanded", Boolean.toString(isSelected));
-
         revalidate();
         repaint();
     }
 
-    private void toggleTimelineMaximized() {
-        if (timelineMaximized) {
-            restoreTimelineSize();
-        } else {
-            normalDividerLocation = splitPane.getDividerLocation();
+    // The canvas surface is hidden under a maximized Timelines panel and shown again after the layout settles.
+    private void setSurfaceHidden(boolean hidden) {
+        if (surfaceHidden == hidden)
+            return;
+        surfaceHidden = hidden;
+        if (hidden)
             MainFrame.setRenderSurfaceVisible(false);
-            splitPane.setResizeWeight(0);
-            splitPane.setDividerSize(0);
-            splitPane.setDividerLocation(0);
-            timelineMaximized = true;
-            updateMaximizeButton();
-            revalidate();
-            repaint();
-        }
-    }
-
-    private void restoreTimelineSize() {
-        splitPane.setResizeWeight(NORMAL_RESIZE_WEIGHT);
-        splitPane.setDividerSize(DIVIDER_SIZE);
-        splitPane.setDividerLocation(normalDividerLocation);
-        timelineMaximized = false;
-        updateMaximizeButton();
-        revalidate();
-        repaint();
-        EventQueue.invokeLater(() -> {
-            if (!timelineMaximized)
-                MainFrame.setRenderSurfaceVisible(true);
-        });
-    }
-
-    private void updateMaximizeButton() {
-        maximizeButton.setSelected(true);
-        maximizeButton.setText((timelineMaximized ? MaterialDesign.CHEVRON_DOWN : MaterialDesign.CHEVRON_UP).toString());
-        maximizeButton.setToolTipText(timelineMaximized ? "Restore panel size" : "Maximize panel");
+        else
+            EventQueue.invokeLater(() -> {
+                if (!surfaceHidden)
+                    MainFrame.setRenderSurfaceVisible(true);
+            });
     }
 
 }

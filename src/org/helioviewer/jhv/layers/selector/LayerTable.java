@@ -1,7 +1,9 @@
 package org.helioviewer.jhv.layers.selector;
 
 import java.awt.Dimension;
+import java.awt.Point;
 import java.awt.Rectangle;
+import java.awt.event.MouseEvent;
 import java.util.function.Predicate;
 
 import javax.annotation.Nullable;
@@ -27,6 +29,10 @@ public class LayerTable extends JTable {
     public static final int STATUS_WIDTH = 20;
     public static final int REMOVE_WIDTH = 14;
 
+    // Where the mouse button went down or up, while the table handles that event.
+    @Nullable
+    private Point pointer;
+
     public LayerTable(TableModel model) {
         super(model);
         setTableHeader(null);
@@ -46,9 +52,22 @@ public class LayerTable extends JTable {
         return new Dimension(0, Math.max(0, getRowHeight() * getRowCount() - 1));
     }
 
+    // Whether a press at p hits a control of the row, which acts without selecting it; the first column is the visibility checkbox.
+    protected boolean isControl(int row, int col, Point p) {
+        return col == 0;
+    }
+
+    @Override
+    protected void processMouseEvent(MouseEvent e) {
+        int id = e.getID();
+        pointer = id == MouseEvent.MOUSE_PRESSED || id == MouseEvent.MOUSE_RELEASED ? e.getPoint() : null;
+        super.processMouseEvent(e);
+        pointer = null;
+    }
+
     @Override
     public void changeSelection(int row, int col, boolean toggle, boolean extend) {
-        if (col != 0)
+        if (pointer == null || !isControl(row, col, pointer))
             super.changeSelection(row, col, toggle, extend);
     }
 

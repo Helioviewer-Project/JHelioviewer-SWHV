@@ -40,7 +40,7 @@ public final class DifferencePanel {
             modePanel.add(item);
         }
 
-        syncButton.setToolTipText("Sync all layers to this layer's time range using selected sampling");
+        syncButton.setToolTipText("Apply this time range to all layers");
         syncButton.addActionListener(e -> ImageLayers.syncLayersSpan(layer.getStartTime(), layer.getEndTime()));
         return new FilterRow(title, modePanel, syncButton);
     }

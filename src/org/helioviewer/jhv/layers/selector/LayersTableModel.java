@@ -76,7 +76,7 @@ final class LayersTableModel extends AbstractTableModel implements Layers.Listen
             fireTableCellUpdated(row, TIME_COL);
     }
 
-    public void updateCell(int row, int col) {
+    void updateCell(int row, int col) {
         if (row >= 0)
             fireTableCellUpdated(row, col);
     }

@@ -9,7 +9,7 @@ import org.helioviewer.jhv.timelines.chart.PlotPanel;
 public final class TimelinesGUI implements Timelines.Listener {
 
     private final TimelinePanel panel = new TimelinePanel();
-    private final PlotPanel plot = new PlotPanel();
+    private final PlotPanel plot;
 
     private final LayersPanel layersPanel;
     private final MainContentPanel mainContentPanel;
@@ -17,12 +17,14 @@ public final class TimelinesGUI implements Timelines.Listener {
     public TimelinesGUI(LayersPanel _layersPanel, MainContentPanel _mainContentPanel) {
         layersPanel = _layersPanel;
         mainContentPanel = _mainContentPanel;
+        plot = new PlotPanel(size -> mainContentPanel.setTimelinesSize(size));
         Timelines.setListener(this);
     }
 
     public void install() {
         layersPanel.setTimelines(panel);
         mainContentPanel.setTimelinesPanel(plot);
+        plot.applySize();
     }
 
     public void uninstall() {

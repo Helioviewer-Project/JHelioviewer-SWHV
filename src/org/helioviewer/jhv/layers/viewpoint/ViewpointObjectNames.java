@@ -98,12 +98,11 @@ public final class ViewpointObjectNames {
         SdfTextRenderer text = GLText.renderer();
         float size = 12 * pixelScale;
         float textScale = size / text.getFontSize();
-        float padding = pixelScale;
-        float height = 1.1f * size + 2 * padding;
+        float height = 1.1f * size + 2 * pixelScale;
         ArrayList<Label> labels = new ArrayList<>(anchors.size());
         byte[] leaderColor = Display.whiteBackground ? DARK_LEADER : LIGHT_LEADER;
         for (Anchor anchor : anchors) {
-            float width = text.measureWidth(anchor.name) * textScale + 2 * padding;
+            float width = text.measureWidth(anchor.name) * textScale + 2 * pixelScale;
             labels.add(place(anchor, width, height, pixelScale, labels, vp));
             if (anchor.reference)
                 putReferenceRing(anchor, markerRadius + 2 * pixelScale, leaderColor);
@@ -134,11 +133,10 @@ public final class ViewpointObjectNames {
         leaders.renderLine(vp, 2 * pixelScale / vp.height);
         text.setColor(Display.whiteBackground ? LIGHT_SHADOW : GLText.SHADOW_COLOR);
         for (Label label : labels)
-            text.draw(label.anchor.name, label.x + padding + pixelScale,
-                    label.y + padding + .25f * size - pixelScale, 0, textScale);
+            text.draw(label.anchor.name, label.x + 2 * pixelScale, label.y + .25f * size, 0, textScale);
         text.setColor(Display.whiteBackground ? DARK_TEXT : LIGHT_TEXT);
         for (Label label : labels)
-            text.draw(label.anchor.name, label.x + padding, label.y + padding + .25f * size, 0, textScale);
+            text.draw(label.anchor.name, label.x + pixelScale, label.y + pixelScale + .25f * size, 0, textScale);
         text.endRendering();
         clear();
     }

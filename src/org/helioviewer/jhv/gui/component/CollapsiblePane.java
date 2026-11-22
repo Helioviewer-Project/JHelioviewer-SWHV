@@ -29,7 +29,7 @@ import org.helioviewer.jhv.gui.UIGlobals;
 @SuppressWarnings({"serial", "this-escape"})
 public class CollapsiblePane extends JComponent implements ActionListener {
 
-    final JToggleButton toggleButton;
+    private final JToggleButton toggleButton;
     private final JComponent managed;
     private final JPanel header;
     private final boolean flat;
@@ -120,8 +120,6 @@ public class CollapsiblePane extends JComponent implements ActionListener {
                 return size;
             }
         } : new JPanel(new BorderLayout());
-        if (flat)
-            header.setBorder(BorderFactory.createEmptyBorder(0, 0, 0, 2));
         header.add(toggleButton, BorderLayout.CENTER);
 
         add(header, BorderLayout.PAGE_START);

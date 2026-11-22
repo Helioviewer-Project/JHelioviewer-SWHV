@@ -34,7 +34,6 @@ final class PfssLayerOptions extends FormPanel {
         addWideRow("", fixedColors);
 
         JButton availabilityButton = new JButton("Available data");
-        availabilityButton.setToolTipText("Click here to check the PFSS data availability");
         availabilityButton.addActionListener(e -> DesktopIntegration.openURL(AVAILABILITY_URL));
 
         JPanel availability = new JPanel(new BorderLayout());

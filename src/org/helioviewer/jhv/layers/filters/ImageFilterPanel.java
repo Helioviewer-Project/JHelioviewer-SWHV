@@ -73,7 +73,7 @@ public final class ImageFilterPanel {
 
         JPanel enhancePanel = createEnhancePanel(layer);
         JideSplitButton enhanceButton = new JideSplitButton(Buttons.corona);
-        enhanceButton.setToolTipText("Enhance radially the off-disk corona");
+        enhanceButton.setToolTipText("Off-disk radial enhancement");
         enhanceButton.setAlwaysDropdown(true);
         enhanceButton.add(enhancePanel);
 
@@ -82,7 +82,7 @@ public final class ImageFilterPanel {
         upsilonPanel.add(createUpsilonRow("ΥH ", settings.getUpsilonHigh(), value -> settings.setUpsilon(settings.getUpsilonLow(), value)));
 
         JideSplitButton upsilonButton = new JideSplitButton("Υ");
-        upsilonButton.setToolTipText("Soften shadows (ΥL, below median) and highlights (ΥH, above median) of RHEF output independently");
+        upsilonButton.setToolTipText("Shadows and highlights");
         upsilonButton.setAlwaysDropdown(true);
         upsilonButton.add(upsilonPanel);
 

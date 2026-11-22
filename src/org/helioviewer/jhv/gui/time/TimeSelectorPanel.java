@@ -102,8 +102,8 @@ public final class TimeSelectorPanel extends JPanel {
     }
 
     private final ArrayList<TimeListener.Selection> listeners = new ArrayList<>();
-    private final TimeField startField = new TimeField("Select start date", this::timeChanged);
-    private final TimeField endField = new TimeField("Select end date", this::timeChanged);
+    private final TimeField startField = new TimeField("Start", this::timeChanged);
+    private final TimeField endField = new TimeField("End", this::timeChanged);
     private final JComboBox<Mode> modeCombo = new JComboBox<>(Mode.values());
     private final JComboBox<Range> rangeCombo = new JComboBox<>();
     private final JTextField rangeStart = new JTextField();
@@ -168,7 +168,6 @@ public final class TimeSelectorPanel extends JPanel {
         rangePanel.add(rangeEnd, c);
 
         rangePanel.setVisible(false);
-        modeCombo.setToolTipText("Select how the time interval is given");
         modeCombo.addActionListener(e -> modeChanged());
         // The row gives the box its width; the open list still shows every mode in full.
         modeCombo.setPreferredSize(new Dimension(0, modeCombo.getPreferredSize().height));

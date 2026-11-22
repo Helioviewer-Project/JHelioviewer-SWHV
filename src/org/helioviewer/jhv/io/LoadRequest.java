@@ -12,7 +12,6 @@ import org.helioviewer.jhv.layers.ImageLayer;
 import org.helioviewer.jhv.thread.Task;
 import org.helioviewer.jhv.thread.UiThread;
 import org.helioviewer.jhv.timelines.band.BandImporter;
-import org.helioviewer.jhv.timelines.draw.DrawController;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -30,8 +29,7 @@ class LoadRequest {
     static void submitCDF(@Nonnull List<URI> uriList) {
         if (uriList.isEmpty())
             return;
-        Task.submitBackground("cdf", new LoadRequestCDF(uriList), LoadRequest::onSuccessCDF, LoadRequest::onFailureCDF);
-        DrawController.setStatus("Loading…");
+        Task.submitBackground("cdf", new LoadRequestCDF(uriList), Task::doNothing, LoadRequest::onFailureCDF);
     }
 
     private record LoadRequestURI(URI uri) implements Callable<Void> {
@@ -67,12 +65,7 @@ class LoadRequest {
         }
     }
 
-    private static void onSuccessCDF(Void ignoredResult) {
-        DrawController.setStatus(null);
-    }
-
     private static void onFailureCDF(String logContext, Throwable t) {
-        DrawController.setStatus(null);
         Log.error(logContext, t);
         Message.err("Error getting the data", t.getMessage());
     }

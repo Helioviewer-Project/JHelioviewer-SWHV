@@ -128,7 +128,7 @@ public class MoviePanel extends JPanel implements Player.StatusListener, ExportM
 
         JideButton prevFrameButton = new JideButton(Buttons.stepBackward);
         prevFrameButton.setFont(stepFont);
-        prevFrameButton.setToolTipText("Step to previous frame");
+        prevFrameButton.setToolTipText("Previous frame");
         prevFrameButton.addActionListener(Actions.PREVIOUS_FRAME);
         HoldRepeat.install(prevFrameButton, FRAME_HOLD_REPEAT_MS);
         buttonPanel.add(prevFrameButton);
@@ -141,7 +141,7 @@ public class MoviePanel extends JPanel implements Player.StatusListener, ExportM
 
         JideButton nextFrameButton = new JideButton(Buttons.stepForward);
         nextFrameButton.setFont(stepFont);
-        nextFrameButton.setToolTipText("Step to next frame");
+        nextFrameButton.setToolTipText("Next frame");
         nextFrameButton.addActionListener(Actions.NEXT_FRAME);
         HoldRepeat.install(nextFrameButton, FRAME_HOLD_REPEAT_MS);
         buttonPanel.add(nextFrameButton);

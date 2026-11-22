@@ -6,6 +6,7 @@ import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.FontMetrics;
 import java.awt.Graphics;
+import java.awt.Point;
 import java.awt.Rectangle;
 import java.awt.event.ActionEvent;
 import java.awt.event.KeyEvent;
@@ -106,9 +107,14 @@ final class LayerListPanel extends JPanel implements LayersSection {
         }
 
         @Override
-        public void changeSelection(int row, int col, boolean toggle, boolean extend) {
-            if (col != LayersTableModel.REMOVE_COL)
-                super.changeSelection(row, col, toggle, extend);
+        protected boolean isControl(int row, int col, Point p) {
+            return super.isControl(row, col, p)
+                    || col == LayersTableModel.REMOVE_COL && !secondLine(row, p) && getValueAt(row, 0) instanceof Layer layer && layer.isDeletable();
+        }
+
+        // Image and model rows: whether p is on the timestamp line.
+        boolean secondLine(int row, Point p) {
+            return twoLine && p.y - getCellRect(row, 0, true).y >= getRowHeight() / 2;
         }
 
         @Override
@@ -181,7 +187,7 @@ final class LayerListPanel extends JPanel implements LayersSection {
                 TableValue v = TableValue.tableValueAtPoint(grid, e.getPoint());
                 if (v == null || !(v.value instanceof Layer layer))
                     return;
-                boolean secondLine = twoLine && e.getY() - grid.getCellRect(v.row, v.col, true).y >= grid.getRowHeight() / 2;
+                boolean secondLine = grid.secondLine(v.row, e.getPoint());
                 boolean body = v.col == LayersTableModel.NAME_COL || v.col == LayersTableModel.STATUS_COL || (v.col == LayersTableModel.REMOVE_COL && secondLine);
 
                 if (body && layer instanceof ImageLayer il && e.getClickCount() == 2) {
@@ -196,9 +202,7 @@ final class LayerListPanel extends JPanel implements LayersSection {
                     layer.setEnabled(!layer.isEnabled());
                     model.updateCell(grid.convertRowIndexToModel(v.row), v.col);
                     DisplayController.render();
-                } else if (v.col == LayersTableModel.REMOVE_COL && secondLine) {
-                    grid.setRowSelectionInterval(v.row, v.row);
-                } else if (v.col == LayersTableModel.REMOVE_COL && layer.isDeletable()) {
+                } else if (v.col == LayersTableModel.REMOVE_COL && !secondLine && layer.isDeletable()) {
                     boolean selected = selectedLayer() == layer;
                     Layers.remove(layer);
                     if (selected)
@@ -276,7 +280,7 @@ final class LayerListPanel extends JPanel implements LayersSection {
         Component panel = options.getOptionsPanel(layer);
         if (panel != null)
             ComponentUtils.setEnabled(panel, layer.isEnabled());
-        return new Selection(layer, layer.getName(), null, panel);
+        return new Selection(layer, layer.getName(), panel);
     }
 
     @Nullable
@@ -287,7 +291,7 @@ final class LayerListPanel extends JPanel implements LayersSection {
         return grid.getValueAt(row, 0) instanceof Layer layer ? layer : null;
     }
 
-    private void selectExistingRow(int preferredRow) {
+    void selectExistingRow(int preferredRow) {
         int rowCount = grid.getRowCount();
         if (rowCount == 0) {
             changeListener.run();

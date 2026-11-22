@@ -13,9 +13,6 @@ public class DrawConstants {
     public static final int GRAPH_BOTTOM_AXIS_SPACE = 18;
     public static final int RIGHT_AXIS_WIDTH = 30;
 
-    public static final int INTERVAL_SELECTION_HEIGHT = 20;
-    public static final int RANGE_SELECTION_WIDTH = 15;
-
     public static final DecimalFormat valueFormatter = MathUtils.numberFormatter("0", 4);
 
 }

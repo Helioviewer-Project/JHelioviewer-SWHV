@@ -3,13 +3,13 @@ package org.helioviewer.jhv.timelines.gui;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
+import java.awt.Point;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.List;
 import java.util.Map;
 
 import javax.annotation.Nullable;
-import javax.swing.BorderFactory;
 import javax.swing.DefaultComboBoxModel;
 import javax.swing.DefaultListCellRenderer;
 import javax.swing.JComboBox;
@@ -36,7 +36,6 @@ final class TimelinePanel extends JPanel implements TimelinesSection {
 
     private final TimelineTable grid;
     private final TimelineOptions options = new TimelineOptions();
-    private final DrawControllerOptions plotOptions;
     private final JComboBox<String> predefinedCombo;
     private Runnable changeListener = () -> {};
     private Map<String, List<BandType>> predefinedGroups = Map.of();
@@ -49,10 +48,11 @@ final class TimelinePanel extends JPanel implements TimelinesSection {
         }
 
         @Override
-        public void changeSelection(int row, int col, boolean toggle, boolean extend) {
-            if (col != TimelineTableModel.REMOVE_COLUMN && col != TimelineTableModel.APPEARANCE_COLUMN)
-                super.changeSelection(row, col, toggle, extend);
-            // otherwise prevent changing selection
+        protected boolean isControl(int row, int col, Point p) {
+            Object value = getValueAt(row, 0);
+            return super.isControl(row, col, p)
+                    || col == TimelineTableModel.APPEARANCE_COLUMN && value instanceof Band band && band.hasLevelColors()
+                    || col == TimelineTableModel.REMOVE_COLUMN && value instanceof TimelineLayer layer && layer.isDeletable();
         }
 
         @Override
@@ -113,12 +113,8 @@ final class TimelinePanel extends JPanel implements TimelinesSection {
                 predefinedCombo.setSelectedItem(null);
         });
 
-        JPanel predefinedRow = new JPanel(new BorderLayout());
-        predefinedRow.setBorder(BorderFactory.createEmptyBorder(2, 4, 2, 4));
-        predefinedRow.add(predefinedCombo);
-        add(predefinedRow, BorderLayout.PAGE_START);
+        add(new DrawControllerOptions(predefinedCombo), BorderLayout.PAGE_START);
         add(grid, BorderLayout.CENTER);
-        plotOptions = new DrawControllerOptions();
 
         grid.setAutoResizeMode(JTable.AUTO_RESIZE_ALL_COLUMNS);
 
@@ -168,7 +164,7 @@ final class TimelinePanel extends JPanel implements TimelinesSection {
         JComponent layerOptions = options.getOptionsPanel(layer);
         if (layerOptions != null)
             ComponentUtils.setEnabled(layerOptions, layer.isEnabled());
-        return new Selection(layer, layer.getName(), plotOptions, layerOptions);
+        return new Selection(layer, layer.getName(), layerOptions);
     }
 
     @Override

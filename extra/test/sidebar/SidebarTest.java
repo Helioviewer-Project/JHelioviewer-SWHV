@@ -97,18 +97,18 @@ public final class SidebarTest {
         Layers.restore(Map.of());
         LayersPanel panel = new LayersPanel();
         JComponent inspector = panel.getInspector();
-        CollapsiblePane viewpointCard = cardTitled(inspector, "Time & Viewpoint");
-        ViewpointLayerOptionsPanel viewpoint = find(viewpointCard, ViewpointLayerOptionsPanel.class);
-        TimeSelectorPanel timeSelector = find(viewpointCard, TimeSelectorPanel.class);
+        ViewpointLayerOptionsPanel viewpoint = find(panel, ViewpointLayerOptionsPanel.class);
+        TimeSelectorPanel timeSelector = find(panel, TimeSelectorPanel.class);
         List<JTable> tables = new ArrayList<>();
         collect(panel, JTable.class, tables);
+        tables.removeIf(table -> SwingUtilities.getAncestorOfClass(TimeViewpointPanel.class, table) != null);
         JTable images = tables.get(0);
         JTable overlays = tables.get(1);
         JTable models = tables.get(2);
         List<CollapsiblePane> cards = cardsOf(inspector);
         CollapsiblePane card = cards.getLast();
-        check(cards.getFirst() == viewpointCard && viewpointCard.isExpanded(), "Inspector does not start with an open Time & Viewpoint card");
-        check(!card.isVisible(), "Inspector shows a card with nothing selected");
+        check(cards.size() == 1, "Inspector holds more than the selection card");
+        check(card.isVisible() && overlays.getSelectedRow() == 0, "Inspector does not open on the first overlay");
         check(images.getRowCount() == 0 && models.getRowCount() == 2 && models.getValueAt(0, 0) == Layers.getConnectionLayer()
                 && overlays.getRowCount() == 5 && !hasRow(overlays, Layers.getConnectionLayer()), "Default category filtering");
         check(find(viewpoint, JComboBox.class).getSelectedItem() == ViewpointLayerOptions.CameraMode.Observer, "Default mode control");
@@ -124,6 +124,9 @@ public final class SidebarTest {
         tables.add(timelines);
         layout(panel);
 
+        click(overlays, rowNamed(overlays, "FOV"), LayersTableModel.REMOVE_COL);
+        check(overlays.getValueAt(overlays.getSelectedRow(), 0) == Layers.getLayers().stream().filter(layer -> layer.getName().equals("FOV")).findFirst().orElseThrow(),
+                "A click on the right edge of a row without a remove button did not select it");
         int gridRow = rowNamed(overlays, "Grid");
         overlays.setRowSelectionInterval(gridRow, gridRow);
         Layer grid = (Layer) overlays.getValueAt(gridRow, 0);
@@ -178,8 +181,8 @@ public final class SidebarTest {
         check(find(inspector, ImageLayerOptions.class) == firstOptions, "Reselection rebuilt image options");
         click(timelines, rowOf(timelines, radio), LayersTableModel.NAME_COL);
         check(card.isVisible() && hasCardTitle(card, radio.getName()) && findOrNull(inspector, ImageLayerOptions.class) == null
-                        && highlighted(tables) == 1 && cardTitled(inspector, "Timelines").isVisible(),
-                "Selecting Callisto did not replace the image card with the timeline cards");
+                        && highlighted(tables) == 1,
+                "Selecting Callisto did not replace the image card with the timeline card");
         selectLayer(images, first);
         ((LayersTableModel) images.getModel()).reorder(0, 2);
         check(images.getValueAt(0, 0) == second && images.getValueAt(1, 0) == first, "Filtered image reorder");
@@ -202,7 +205,7 @@ public final class SidebarTest {
 
         ViewpointLayer restored = new ViewpointLayer(new JSONObject().put("mode", "ObserverAt1au"));
         Layers.restore(Map.of(restored, true));
-        viewpoint = find(inspector, ViewpointLayerOptionsPanel.class);
+        viewpoint = find(panel, ViewpointLayerOptionsPanel.class);
         JComboBox<?> modeBox = find(viewpoint, JComboBox.class);
         check(modeBox.getSelectedItem() == ViewpointLayerOptions.CameraMode.ObserverAt1au, "Restored viewpoint editor is stale");
         modeBox.setSelectedItem(ViewpointLayerOptions.CameraMode.Observer);
@@ -217,23 +220,14 @@ public final class SidebarTest {
         check(locationTarget(restored).equals("Venus"), "Location name click did not select target");
         camera = DisplayController.cameraToJson();
         update = DisplayController.getViewpointUpdate();
-        headerToggle(viewpointCard).doClick();
-        fireLayerUpdated(restored);
-        check(!viewpointCard.isExpanded() && !visibleIn(viewpoint, inspector) && !visibleIn(timeSelector, inspector), "Collapsed card kept its details visible");
-        check(camera.similar(DisplayController.cameraToJson()) && update == DisplayController.getViewpointUpdate(), "Collapsing viewpoint changed camera");
         modeBox.setSelectedItem(ViewpointLayerOptions.CameraMode.Location);
-        check(!viewpointCard.isExpanded() && camera.similar(DisplayController.cameraToJson()) && update == DisplayController.getViewpointUpdate(),
-                "Reselecting Location changed disclosure or camera state");
-        modeBox.setSelectedItem(ViewpointLayerOptions.CameraMode.Heliosphere);
-        check(!viewpointCard.isExpanded(), "Changing viewpoint mode reopened collapsed options");
+        check(camera.similar(DisplayController.cameraToJson()) && update == DisplayController.getViewpointUpdate(), "Reselecting Location changed camera state");
         modeBox.setSelectedItem(ViewpointLayerOptions.CameraMode.Observer);
-        check(!viewpointCard.isExpanded(), "Observer changed collapsed preference");
         modeBox.setSelectedItem(ViewpointLayerOptions.CameraMode.Location);
-        check(!viewpointCard.isExpanded() && locationTarget(restored).equals("Venus"), "Observer round trip reopened options or lost its target");
+        check(locationTarget(restored).equals("Venus"), "Observer round trip lost its target");
         modeBox.setSelectedItem(ViewpointLayerOptions.CameraMode.Heliosphere);
-        headerToggle(viewpointCard).doClick();
         ViewpointLayerOptionsExpertPanel equatorialEditor = visibleViewpointOptions(viewpoint);
-        check(viewpointCard.isExpanded() && equatorialEditor != null && equatorialEditor != locationEditor, "Mode selection did not expand its own controls");
+        check(equatorialEditor != null && equatorialEditor != locationEditor, "Mode selection did not show its own controls");
         layout(inspector);
         ViewpointLayerOptionsExpert equatorial = restored.getOptions().getEquatorialOptions();
         JSlider spiralSlider = find(equatorialEditor, JSlider.class);
@@ -256,7 +250,7 @@ public final class SidebarTest {
         click(objects, objectRow(objects, "Venus"), 1);
         check(venus.isSelected() == wasSelected && equatorial.getContainer().getHighlightedElement() == venus, "Heliosphere highlight changed checked objects");
         modeBox.setSelectedItem(ViewpointLayerOptions.CameraMode.Observer);
-        check(visibleViewpointOptions(viewpoint) == null && viewpointCard.isExpanded(), "Observer shows options or changed expanded preference");
+        check(visibleViewpointOptions(viewpoint) == null, "Observer shows options");
         modeBox.setSelectedItem(ViewpointLayerOptions.CameraMode.Location);
         check(visibleViewpointOptions(viewpoint) == locationEditor && locationTarget(restored).equals("Venus"), "Mode switch rebuilt Location options or lost its target");
         modeBox.setSelectedItem(ViewpointLayerOptions.CameraMode.Heliosphere);
@@ -265,17 +259,16 @@ public final class SidebarTest {
         check(images.getRowCount() == 0 && models.getRowCount() == 2 && rowNamed(models, "PFSS") == 1 && overlays.getRowCount() == 5, "Restoration did not refresh category lists");
 
         checkTimelines(panel, tables, inspector);
-        CollapsiblePane plotCard = cardTitled(inspector, "Timelines");
         click(timelines, rowOf(timelines, radio), LayersTableModel.NAME_COL);
         panel.setTimelines(null);
-        check(!visibleIn(label(panel, "Timelines"), panel) && timelinesSection.getList().getParent() == null && !plotCard.isVisible(),
-                "Timelines uninstall retained its section or plot card");
+        check(!visibleIn(label(panel, "Timelines"), panel) && timelinesSection.getList().getParent() == null,
+                "Timelines uninstall retained its section");
         panel.setTimelines(timelinesSection);
         click(timelines, rowOf(timelines, radio), LayersTableModel.NAME_COL);
-        check(plotCard.isVisible() && visibleIn(timelinesSection.getList(), panel), "Timelines reinstall did not restore the section and plot card");
+        check(visibleIn(timelinesSection.getList(), panel), "Timelines reinstall did not restore the section");
         panel.setTimelines(null);
         TimelineLayers.remove(radio);
-        checkRestoredViewpoint(inspector, viewpointCard);
+        checkRestoredViewpoint(panel);
         checkEventsRestore(overlays, inspector);
         checkMovieOptions();
     }
@@ -295,22 +288,22 @@ public final class SidebarTest {
         JComponent list = (JComponent) timelines.getParent();
         int enabledColumn = 0;
         int removeColumn = timelines.getColumnCount() - 1;
-        CollapsiblePane plotCard = cardTitled(inspector, "Timelines");
         CollapsiblePane card = cardsOf(inspector).getLast();
         layout(panel);
+        AbstractButton stack = findButton(list, "Stack");
+        check(visibleIn(stack, panel) && visibleIn(findButton(list, "Lock movie"), panel), "Plot options missing under the predefined plots");
         JComboBox<?> presets = find(list, JComboBox.class);
         EventTimelineLayer events = EventTimelineLayer.INSTANCE;
         RadioData radio = (RadioData) timelines.getValueAt(0, 0);
         Band outsidePreset = savedBand("Outside preset");
         Band presetBand = savedBand("Preset band");
         try {
-            check(!hasRow(timelines, events) && highlighted(tables) == 0 && !plotCard.isVisible(),
+            check(!hasRow(timelines, events) && highlighted(tables) == 0,
                     "Startup Events row took the selection before the window opened");
             clickHeader(panel, "Timelines");
-            check(highlighted(tables) == 0 && !plotCard.isVisible(), "Clicking the Timelines heading opened plot options");
+            check(highlighted(tables) == 0, "Clicking the Timelines heading selected a row");
             click(timelines, rowOf(timelines, radio), LayersTableModel.NAME_COL);
-            check(plotCard.isVisible() && hasCardTitle(card, radio.getName()) && highlighted(tables) == 1,
-                    "Selecting Callisto did not open the plot and layer cards");
+            check(hasCardTitle(card, radio.getName()) && highlighted(tables) == 1, "Selecting Callisto did not open its card");
 
             TimelineLayers.add(outsidePreset);
             TimelineLayers.add(presetBand);
@@ -330,14 +323,17 @@ public final class SidebarTest {
         try {
             list.addNotify();
             TimelineLayers.add(band);
-            check(timelines.getValueAt(timelines.getSelectedRow(), 0) == band && plotCard.isVisible() && card.isVisible() && hasCardTitle(card, "Test band") && highlighted(tables) == 1,
+            check(timelines.getValueAt(timelines.getSelectedRow(), 0) == band && card.isVisible() && hasCardTitle(card, "Test band") && highlighted(tables) == 1,
                     "Band card missing or untitled");
             selectLayer(tables.get(2), Layers.getConnectionLayer());
-            check(timelines.getSelectedRow() == -1 && highlighted(tables) == 1 && hasCardTitle(card, "Connection") && !plotCard.isVisible(),
-                    "Selecting a model kept the timeline row or plot card");
+            check(timelines.getSelectedRow() == -1 && highlighted(tables) == 1 && hasCardTitle(card, "Connection"),
+                    "Selecting a model kept the timeline row");
             click(timelines, rowOf(timelines, band), enabledColumn);
             click(timelines, rowOf(timelines, band), enabledColumn);
             check(timelines.getSelectedRow() == -1 && hasCardTitle(card, "Connection"), "A timeline checkbox moved the selection");
+            click(timelines, rowOf(timelines, radio), removeColumn);
+            check(timelines.getValueAt(timelines.getSelectedRow(), 0) == radio, "A click on the right edge of Callisto did not select it");
+            selectLayer(tables.get(2), Layers.getConnectionLayer());
             Band levels;
             try {
                 levels = Band.deserialize(new JSONObject().put("bandType", new JSONObject().put("name", "Levels").put("label", "Levels")
@@ -354,7 +350,7 @@ public final class SidebarTest {
             Component bandOptions = cardContent(card);
             click(timelines, rowOf(timelines, radio), LayersTableModel.NAME_COL);
             check(card.isVisible() && hasCardTitle(card, radio.getName()) && !cardContent(card).isEnabled()
-                            && plotCard.isVisible() && findButton(plotCard, "Stack").isEnabled(),
+                            && stack.isEnabled(),
                     "Unchecked radio card missing or plot controls disabled");
 
             int bandRow = rowOf(timelines, band);
@@ -455,25 +451,23 @@ public final class SidebarTest {
         check(restored.isIcons(), "Restored Events card targets the old layer");
     }
 
-    private static void checkRestoredViewpoint(JComponent inspector, CollapsiblePane viewpointCard) {
+    private static void checkRestoredViewpoint(JComponent panel) {
         for (ViewpointLayerOptions.CameraMode mode : ViewpointLayerOptions.CameraMode.values()) {
             JSONObject empty = new JSONObject().put("objects", new JSONArray());
             ViewpointLayer restored = new ViewpointLayer(new JSONObject().put("mode", mode.name())
                     .put("location", empty).put("equatorial", empty));
             Layers.restore(Map.of(restored, true));
-            ViewpointLayerOptionsPanel viewpoint = find(inspector, ViewpointLayerOptionsPanel.class);
+            ViewpointLayerOptionsPanel viewpoint = find(panel, ViewpointLayerOptionsPanel.class);
             JComboBox<?> modeBox = find(viewpoint, JComboBox.class);
             boolean hasOptions = mode == ViewpointLayerOptions.CameraMode.Location || mode == ViewpointLayerOptions.CameraMode.Heliosphere;
             check(modeBox.getSelectedItem() == mode, "Restored Viewpoint mode: " + mode);
             check((visibleViewpointOptions(viewpoint) != null) == hasOptions, "Restored options visibility: " + mode);
             if (hasOptions) {
-                headerToggle(viewpointCard).doClick();
                 ViewpointLayerOptions.CameraMode other = mode == ViewpointLayerOptions.CameraMode.Location
                         ? ViewpointLayerOptions.CameraMode.Heliosphere : ViewpointLayerOptions.CameraMode.Location;
                 restored.setCameraMode(other);
-                check(!viewpointCard.isExpanded() && modeBox.getSelectedItem() == other, "Model mode change reopened collapsed options or missed the mode box");
+                check(modeBox.getSelectedItem() == other, "Model mode change missed the mode box");
                 restored.setCameraMode(ViewpointLayerOptions.CameraMode.Observer);
-                headerToggle(viewpointCard).doClick();
             }
         }
         Layers.getViewpointLayer().setCameraMode(ViewpointLayerOptions.CameraMode.Observer);
@@ -532,11 +526,9 @@ public final class SidebarTest {
     }
 
     private static void clickLine(JTable table, int row, int column, int line) {
-        table.changeSelection(row, column, false, false);
         Rectangle cell = table.getCellRect(row, column, false);
         int lineHeight = cell.height / 2;
-        table.dispatchEvent(new MouseEvent(table, MouseEvent.MOUSE_CLICKED, System.currentTimeMillis(), 0,
-                cell.x + cell.width / 2, cell.y + line * lineHeight + lineHeight / 2, 1, false, MouseEvent.BUTTON1));
+        clickAt(table, cell.x + cell.width / 2, cell.y + line * lineHeight + lineHeight / 2);
     }
 
     private static int highlighted(List<JTable> tables) {
@@ -839,10 +831,16 @@ public final class SidebarTest {
     }
 
     private static void click(JTable table, int row, int column) {
-        table.changeSelection(row, column, false, false);
         Rectangle cell = table.getCellRect(row, column, false);
-        table.dispatchEvent(new MouseEvent(table, MouseEvent.MOUSE_CLICKED, System.currentTimeMillis(), 0,
-                cell.x + cell.width / 2, cell.y + cell.height / 2, 1, false, MouseEvent.BUTTON1));
+        clickAt(table, cell.x + cell.width / 2, cell.y + cell.height / 2);
+    }
+
+    // Press, release and click, as a mouse does, so the table decides the selection itself.
+    private static void clickAt(JTable table, int x, int y) {
+        long when = System.currentTimeMillis();
+        table.dispatchEvent(new MouseEvent(table, MouseEvent.MOUSE_PRESSED, when, MouseEvent.BUTTON1_DOWN_MASK, x, y, 1, false, MouseEvent.BUTTON1));
+        table.dispatchEvent(new MouseEvent(table, MouseEvent.MOUSE_RELEASED, when, 0, x, y, 1, false, MouseEvent.BUTTON1));
+        table.dispatchEvent(new MouseEvent(table, MouseEvent.MOUSE_CLICKED, when, 0, x, y, 1, false, MouseEvent.BUTTON1));
     }
 
     private static int rowNamed(JTable table, String name) {

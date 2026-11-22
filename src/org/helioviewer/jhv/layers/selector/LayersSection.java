@@ -8,7 +8,7 @@ import javax.swing.JComponent;
 public interface LayersSection {
 
     // The section prepares its Inspector controls, including their enabled state.
-    record Selection(Object row, String title, @Nullable JComponent plotOptions, @Nullable Component options) {}
+    record Selection(Object row, String title, @Nullable Component options) {}
 
     JComponent getList();
 

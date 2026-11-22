@@ -67,15 +67,17 @@ public final class LayersPanel extends JPanel {
         c.gridx = 0;
         c.weightx = 1;
         c.gridy = 0;
-        sections.add(sectionHeader(sectionTitle("Images"), addImage, false), c);
+        sections.add(new TimeViewpointPanel(), c);
+        c.gridy++;
+        sections.add(sectionHeader(sectionTitle("Images"), addImage), c);
         c.gridy++;
         sections.add(images, c);
         c.gridy++;
-        sections.add(sectionHeader(sectionTitle("Overlays"), null, true), c);
+        sections.add(sectionHeader(sectionTitle("Overlays"), null), c);
         c.gridy++;
         sections.add(overlays, c);
         c.gridy++;
-        sections.add(sectionHeader(sectionTitle("Models"), addModel, true), c);
+        sections.add(sectionHeader(sectionTitle("Models"), addModel), c);
         c.gridy++;
         sections.add(models, c);
         c.gridy++;
@@ -83,11 +85,13 @@ public final class LayersPanel extends JPanel {
 
         inspectorPane = scrollPane(new InspectorPane(), inspector);
         add(scrollPane(new SectionsPane(), sections), BorderLayout.CENTER);
+        // The Inspector opens with a card.
+        overlays.selectExistingRow(0);
     }
 
     private static JPanel sectionSlot(String title, @Nullable JideButton action) {
         JPanel slot = new JPanel(new BorderLayout());
-        slot.add(sectionHeader(sectionTitle(title), action, true), BorderLayout.PAGE_START);
+        slot.add(sectionHeader(sectionTitle(title), action), BorderLayout.PAGE_START);
         slot.setVisible(false);
         return slot;
     }
@@ -99,7 +103,7 @@ public final class LayersPanel extends JPanel {
         return label;
     }
 
-    private static JPanel sectionHeader(JLabel title, @Nullable JideButton action, boolean separator) {
+    private static JPanel sectionHeader(JLabel title, @Nullable JideButton action) {
         JPanel header = new JPanel(new BorderLayout()) {
             // The action button never makes one header taller than another.
             @Override
@@ -116,8 +120,7 @@ public final class LayersPanel extends JPanel {
             action.setMargin(new Insets(3, 0, 3, 0));
             header.add(action, BorderLayout.LINE_END);
         }
-        // The first header has no line above it, but the same height as the others.
-        header.setBorder(separator ? BorderFactory.createMatteBorder(1, 0, 0, 0, UIManager.getColor("Separator.foreground")) : BorderFactory.createEmptyBorder(1, 0, 0, 0));
+        header.setBorder(BorderFactory.createMatteBorder(1, 0, 0, 0, UIManager.getColor("Separator.foreground")));
         return header;
     }
 

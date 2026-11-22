@@ -44,7 +44,7 @@ final class SWEKTreePane extends JPanel {
     private final IdentityHashMap<SWEKGroup, DefaultMutableTreeNode> groupNodes = new IdentityHashMap<>();
     private final IdentityHashMap<SWEKSupplier, JPanel> supplierComponents = new IdentityHashMap<>();
     private final HashMap<SWEKSupplier, FilterPopup> filters = new HashMap<>();
-    private final Timer loadingTimer;
+    private final Timer loadingTimer = new Timer(500, e -> repaintBusyGroups());
 
     SWEKTreePane() {
         super(new BorderLayout());
@@ -88,8 +88,6 @@ final class SWEKTreePane extends JPanel {
         tree.setCellEditor(new Editor());
         for (int i = 0; i < tree.getRowCount(); i++)
             tree.expandRow(i);
-
-        loadingTimer = new Timer(500, e -> repaintBusyGroups());
 
         setBorder(BorderFactory.createEmptyBorder());
         add(tree, BorderLayout.CENTER);

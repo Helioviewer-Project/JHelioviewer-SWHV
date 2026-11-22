@@ -530,7 +530,7 @@ public final class SWEKLayer extends AbstractLayer implements SWEKSession.Listen
 
     @Nullable
     private static RelatedEvents findOrthographicEvent(List<ActiveEvent> activeEvents, long currentTime, MapView mv, Viewport vp, int x, int y) {
-        Vec3 sphereHitpoint = mv.mouseToSurface(vp, x, y);
+        Vec3 hitpoint = mv.mouseToSurface(vp, x, y);
         Quat viewRotation = mv.viewRotation();
         double width = mv.cameraWidth(vp);
         double upX = ViewportMath.computeUpX(vp, width, mv.cameraTranslationX(), x);
@@ -550,7 +550,7 @@ public final class SWEKLayer extends AbstractLayer implements SWEKSession.Listen
             if (pi == null)
                 continue;
 
-            Vec3 hitpoint = sphereHitpoint, pt = pi.centralPoint();
+            Vec3 pt = pi.centralPoint();
             if (pt != null && hitpoint != null) {
                 double deltaX = Math.abs(hitpoint.x - pt.x);
                 double deltaY = Math.abs(hitpoint.y - pt.y);
