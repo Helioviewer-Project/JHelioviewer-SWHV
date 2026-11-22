@@ -1,14 +1,12 @@
 package org.helioviewer.jhv.event;
 
 import java.awt.EventQueue;
-import java.lang.reflect.Field;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -38,6 +36,10 @@ public final class EventCacheTest {
         System.out.println("EventCacheTest " + args[0] + " passed");
     }
 
+    public static SolarEvent event(SWEKSupplier supplier, int id, long start, long end) {
+        return new SolarEvent(supplier, id, start, end, null, SolarEvent.CMEParameters.DEFAULT, new EventMetadata(new EventParameter[0], new EventParameter[0]));
+    }
+
     public static void checkLoadedEvents(SWEKSession source, List<SolarEvent> events) {
         source.replaceEvents(new EventBatch(1, events, List.of()));
         for (SolarEvent event : events) {
@@ -62,8 +64,8 @@ public final class EventCacheTest {
         checkRemovalNotifications();
         checkRequestOwnership();
         EventCollection groups = new EventCollection();
-        SolarEvent first = new SolarEvent(null, 1, 100, 200);
-        SolarEvent second = new SolarEvent(null, 2, 400, 500);
+        SolarEvent first = event(null, 1, 100, 200);
+        SolarEvent second = event(null, 2, 400, 500);
         groups.addEvent(first);
         groups.addEvent(second);
         groups.addAssociation(new SolarEvent.Link(1, 2));
@@ -73,25 +75,25 @@ public final class EventCacheTest {
         check(groups.getEvents(400, 400).size() == 1, "inclusive start");
         check(group.getClosestTo(390) == second, "nearest event outside intervals");
         check(group.getIntervals().equals(List.of(new Interval(100, 200), new Interval(400, 500))), "timeline gaps");
-        groups.addEvent(new SolarEvent(null, 2, 190, 500));
+        groups.addEvent(event(null, 2, 190, 500));
         check(group.getIntervals().equals(List.of(new Interval(100, 500))), "overlapping interval union");
         check(groups.getEvents(300, 300).size() == 1, "updated interval visible");
         List<Interval> previousIntervals = group.getIntervals();
-        groups.addEvent(new SolarEvent(null, 2, 150, 175));
+        groups.addEvent(event(null, 2, 150, 175));
         check(group.getStart() == 100 && group.getEnd() == 200, "replacement shrinks group bounds");
         check(group.getIntervals().equals(List.of(new Interval(100, 200))), "contained observation does not extend coverage");
         check(previousIntervals.equals(List.of(new Interval(100, 500))), "previous coverage snapshot stays unchanged");
         check(groups.getEvents(300, 300).isEmpty(), "old coverage removed from cache");
 
-        groups.addEvent(new SolarEvent(null, 3, 200, 250));
+        groups.addEvent(event(null, 3, 200, 250));
         groups.addAssociation(new SolarEvent.Link(2, 3));
         check(group.getIntervals().equals(List.of(new Interval(100, 250))), "touching intervals merge");
-        groups.addEvent(new SolarEvent(null, 4, 350, 350));
+        groups.addEvent(event(null, 4, 350, 350));
         groups.addAssociation(new SolarEvent.Link(3, 4));
         check(group.getIntervals().equals(List.of(new Interval(100, 250), new Interval(350, 350))), "point observation and gap survive merge");
         check(groups.getEvents(350, 350).contains(group), "point observation visible");
         check(groups.getEvents(251, 349).isEmpty(), "merged group preserves gap");
-        groups.addEvent(new SolarEvent(null, 1, 400, 500));
+        groups.addEvent(event(null, 1, 400, 500));
         check(group.getIntervals().equals(List.of(new Interval(150, 175), new Interval(200, 250), new Interval(350, 350), new Interval(400, 500))), "replacement uncovers previously contained intervals");
         check(group.getStart() == 150 && group.getEnd() == 500, "replacement updates both bounds");
         check(groups.getEvents(100, 149).isEmpty(), "replacement reindexes start");
@@ -119,7 +121,7 @@ public final class EventCacheTest {
             try {
                 check(!session.isSupplierActive(supplier), "supplier initially inactive");
                 session.setSupplierActive(supplier, true);
-                session.replaceEvents(new EventBatch(1, List.of(new SolarEvent(supplier, 301, 100, 200)), List.of()));
+                session.replaceEvents(new EventBatch(1, List.of(event(supplier, 301, 100, 200)), List.of()));
                 session.requestForInterval(Long.MAX_VALUE - 1, Long.MAX_VALUE);
                 check(!session.isGroupBusy(supplier.group()), "future-only interval schedules no work");
                 expectedActive[0] = false;
@@ -137,12 +139,12 @@ public final class EventCacheTest {
         SWEKSupplier removed = new SWEKSupplier(null, "removed", "removed", source, "order-removed", List.of(), false);
         EventCollection groups = new EventCollection();
         for (int id = 1; id <= 7; id++)
-            groups.addEvent(new SolarEvent(id == 7 ? removed : retained, id, 100, 200));
+            groups.addEvent(event(id == 7 ? removed : retained, id, 100, 200));
         for (SolarEvent.Link link : List.of(new SolarEvent.Link(1, 2), new SolarEvent.Link(2, 7), new SolarEvent.Link(7, 3),
                 new SolarEvent.Link(7, 4), new SolarEvent.Link(4, 5), new SolarEvent.Link(5, 6)))
             groups.addAssociation(link);
         RelatedEvents original = groups.getRelatedEvents(1);
-        groups.addEvent(new SolarEvent(retained, 9, 100, 200));
+        groups.addEvent(event(retained, 9, 100, 200));
         groups.removeSupplier(removed);
         check(groups.getEvents(150, 150).equals(List.of(groups.getRelatedEvents(9), groups.getRelatedEvents(3),
                 groups.getRelatedEvents(1), groups.getRelatedEvents(4))), "reconstruction preserves the order of groups sharing a start time");
@@ -155,19 +157,19 @@ public final class EventCacheTest {
         SWEK.Source source = new SWEK.Source("test", List.of(), null, Map.of());
         SWEKSupplier firstSupplier = new SWEKSupplier(null, "first", "first", source, "versions-first", List.of(), false);
         SWEKSupplier secondSupplier = new SWEKSupplier(null, "second", "second", source, "versions-second", List.of(), false);
-        SolarEvent left = new SolarEvent(firstSupplier, 1, 100, 200), bridge = new SolarEvent(secondSupplier, 2, 300, 400);
-        SolarEvent right = new SolarEvent(firstSupplier, 3, 500, 600);
+        SolarEvent left = event(firstSupplier, 1, 100, 200), bridge = event(secondSupplier, 2, 300, 400);
+        SolarEvent right = event(firstSupplier, 3, 500, 600);
         SolarEvent.Link firstLink = new SolarEvent.Link(1, 2), secondLink = new SolarEvent.Link(2, 3);
         EventCollection groups = new EventCollection();
         groups.replace(new EventBatch(10, List.of(left, bridge, right), List.of(firstLink, secondLink)));
         groups.replace(new EventBatch(20, List.of(right), List.of(secondLink)));
         groups.replace(new EventBatch(23, List.of(bridge), List.of(firstLink)));
-        SolarEvent obsoleteRight = new SolarEvent(firstSupplier, 3, 0, 1000);
+        SolarEvent obsoleteRight = event(firstSupplier, 3, 0, 1000);
         groups.replace(new EventBatch(19, List.of(obsoleteRight), List.of(secondLink)));
         check(groups.getRelatedEvents(3).getClosestTo(500) == right, "split preserves the untouched observation version");
         check(groups.getRelatedEvents(2) != groups.getRelatedEvents(3), "obsolete link cannot reconnect split groups");
         groups.replace(new EventBatch(25, List.of(), List.of(secondLink)));
-        groups.replace(new EventBatch(22, List.of(new SolarEvent(secondSupplier, 2, 0, 1000)), List.of(firstLink, secondLink)));
+        groups.replace(new EventBatch(22, List.of(event(secondSupplier, 2, 0, 1000)), List.of(firstLink, secondLink)));
         check(groups.getRelatedEvents(2).getClosestTo(300) == bridge, "merge preserves the observation version");
         groups.removeSupplier(secondSupplier);
         groups.replace(new EventBatch(19, List.of(obsoleteRight), List.of()));
@@ -180,9 +182,9 @@ public final class EventCacheTest {
     }
 
     private static void checkAssociationReplacement() {
-        SolarEvent first = new SolarEvent(null, 1, 100, 200), bridge = new SolarEvent(null, 2, 300, 400);
-        SolarEvent third = new SolarEvent(null, 3, 500, 600), fourth = new SolarEvent(null, 4, 700, 800);
-        SolarEvent fifth = new SolarEvent(null, 5, 900, 1000);
+        SolarEvent first = event(null, 1, 100, 200), bridge = event(null, 2, 300, 400);
+        SolarEvent third = event(null, 3, 500, 600), fourth = event(null, 4, 700, 800);
+        SolarEvent fifth = event(null, 5, 900, 1000);
         SolarEvent.Link firstLink = new SolarEvent.Link(1, 2), secondLink = new SolarEvent.Link(2, 3), separateLink = new SolarEvent.Link(4, 5);
         EventCollection groups = new EventCollection();
         groups.replace(new EventBatch(1, List.of(first, bridge, third, fourth, fifth), List.of(firstLink, secondLink, separateLink)));
@@ -192,7 +194,7 @@ public final class EventCacheTest {
         check(groups.getRelatedEvents(1).getColor().equals(original.getColor()), "split retains color");
         check(groups.getRelatedEvents(4) == separate && groups.getRelatedEvents(5) == separate, "other interval stays untouched");
         check(groups.getEvents(300, 400).equals(List.of(groups.getRelatedEvents(2))), "split observation remains visible");
-        groups.replace(new EventBatch(2, List.of(first, new SolarEvent(null, 2, 0, 1000)), List.of(firstLink)));
+        groups.replace(new EventBatch(2, List.of(first, event(null, 2, 0, 1000)), List.of(firstLink)));
         check(groups.getRelatedEvents(1) != groups.getRelatedEvents(2), "older batch cannot restore removed link");
         check(groups.getRelatedEvents(2).getClosestTo(300) == bridge, "older batch cannot overwrite observation");
         groups.replace(new EventBatch(4, List.of(first, bridge), List.of(firstLink)));
@@ -212,7 +214,7 @@ public final class EventCacheTest {
         removedPending.replace(new EventBatch(2, List.of(bridge), List.of(firstLink)));
         check(removedPending.getRelatedEvents(1) != removedPending.getRelatedEvents(2), "obsolete pending link stays removed when endpoint arrives late");
 
-        SolarEvent left = new SolarEvent(null, 201, 100, 200), right = new SolarEvent(null, 202, 300, 400);
+        SolarEvent left = event(null, 201, 100, 200), right = event(null, 202, 300, 400);
         session.replaceEvents(new EventBatch(1, List.of(left, right), List.of(new SolarEvent.Link(201, 202))));
         RelatedEvents highlighted = session.getRelatedEvents(201);
         session.highlight(highlighted);
@@ -237,12 +239,12 @@ public final class EventCacheTest {
 
     private static void checkPendingLinkRemoval() {
         EventCollection groups = new EventCollection();
-        SolarEvent first = new SolarEvent(null, 1, 100, 200);
-        SolarEvent second = new SolarEvent(null, 2, 100, 200);
-        SolarEvent third = new SolarEvent(null, 3, 100, 200);
-        SolarEvent fourth = new SolarEvent(null, 4, 100, 200);
-        SolarEvent fifth = new SolarEvent(null, 5, 100, 200);
-        SolarEvent sixth = new SolarEvent(null, 6, 100, 200);
+        SolarEvent first = event(null, 1, 100, 200);
+        SolarEvent second = event(null, 2, 100, 200);
+        SolarEvent third = event(null, 3, 100, 200);
+        SolarEvent fourth = event(null, 4, 100, 200);
+        SolarEvent fifth = event(null, 5, 100, 200);
+        SolarEvent sixth = event(null, 6, 100, 200);
         groups.replace(new EventBatch(1, List.of(), List.of(new SolarEvent.Link(1, 2), new SolarEvent.Link(2, 1),
                 new SolarEvent.Link(2, 3), new SolarEvent.Link(4, 5), new SolarEvent.Link(6, 6))));
         groups.replace(new EventBatch(2, List.of(first, sixth), List.of()));
@@ -260,7 +262,7 @@ public final class EventCacheTest {
         DisplayController.setRenderRequestHandler(_ -> {});
         SWEK.Source source = new SWEK.Source("test", List.of(), null, Map.of());
         SWEKSupplier supplier = new SWEKSupplier(null, "notifications", "notifications", source, "notifications", List.of(), false);
-        SolarEvent event = new SolarEvent(supplier, 100, 100, 200);
+        SolarEvent event = event(supplier, 100, 100, 200);
         session.replaceEvents(new EventBatch(1, List.of(event), List.of()));
         RelatedEvents group = session.getRelatedEvents(100);
         session.highlight(group);
@@ -296,10 +298,10 @@ public final class EventCacheTest {
         SWEK.Source source = new SWEK.Source("test", List.of(), null, Map.of());
         SWEKSupplier firstSupplier = new SWEKSupplier(null, "first", "first", source, "first", List.of(), false);
         SWEKSupplier secondSupplier = new SWEKSupplier(null, "second", "second", source, "second", List.of(), false);
-        SolarEvent first = new SolarEvent(firstSupplier, 1, 100, 200);
-        SolarEvent bridge = new SolarEvent(secondSupplier, 2, 300, 400);
-        SolarEvent third = new SolarEvent(firstSupplier, 3, 500, 600);
-        SolarEvent fourth = new SolarEvent(firstSupplier, 4, 700, 800);
+        SolarEvent first = event(firstSupplier, 1, 100, 200);
+        SolarEvent bridge = event(secondSupplier, 2, 300, 400);
+        SolarEvent third = event(firstSupplier, 3, 500, 600);
+        SolarEvent fourth = event(firstSupplier, 4, 700, 800);
         EventCollection groups = new EventCollection();
         groups.addAssociation(new SolarEvent.Link(1, 2));
         groups.addAssociation(new SolarEvent.Link(2, 3));
@@ -325,7 +327,7 @@ public final class EventCacheTest {
         check(groups.getRelatedEvents(3) == groups.getRelatedEvents(4), "surviving association retained");
         check(groups.getRelatedEvents(1).getColor().equals(merged.getColor()), "split preserves color");
         check(groups.getEvents(300, 400).isEmpty(), "removed bridge absent from time index");
-        groups.addEvent(new SolarEvent(firstSupplier, 5, 900, 1000));
+        groups.addEvent(event(firstSupplier, 5, 900, 1000));
         groups.addEvent(bridge);
         check(groups.getRelatedEvents(2) != groups.getRelatedEvents(5), "removed pending link cannot reconnect reloaded observation");
         groups.removeSupplier(firstSupplier);
@@ -375,45 +377,6 @@ public final class EventCacheTest {
         checkPublicationFailure(group, start, end);
         checkSupplierCancellation(group);
         checkPagination(group, start, end);
-        checkSessionReplacement(group, start, end);
-    }
-
-    private static void checkSessionReplacement(SWEKGroup group, long start, long end) throws Exception {
-        ControlledHandler oldHandler = new ControlledHandler(true, false);
-        SWEKSupplier oldSupplier = supplier(group, "session-replacement", oldHandler);
-        SWEKSession old = session;
-        EventDatabase oldDatabase = database;
-        EventQueue.invokeAndWait(() -> old.setSupplierActive(oldSupplier, true));
-        request(group, start, end);
-        await(oldHandler.entered, "old session request is fetching");
-        EventQueue.invokeAndWait(old::close);
-
-        ControlledHandler replacementHandler = new ControlledHandler(false, false);
-        SWEKSupplier replacement = supplier(new SWEKGroup("Replacement", ""), oldSupplier.id(), replacementHandler);
-        SWEKSession current = session;
-        AtomicInteger callbacks = new AtomicInteger();
-        EventQueue.invokeAndWait(() -> current.setGroupChangedCallback(_ -> callbacks.incrementAndGet()));
-        oldHandler.release.countDown();
-        Field poolField = SWEKSession.class.getDeclaredField("downloadPool");
-        poolField.setAccessible(true);
-        ThreadPoolExecutor pool = (ThreadPoolExecutor) poolField.get(null);
-        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
-        while (pool.getActiveCount() != 0 && System.nanoTime() < deadline)
-            Thread.sleep(10);
-        check(pool.getActiveCount() == 0, "old worker finishes after session close");
-        EventQueue.invokeAndWait(() -> {});
-        check(callbacks.get() == 0, "old completion cannot notify the replacement session");
-        check(!database.isStored(start, end, replacement), "cancelled old request cannot publish stored coverage");
-        check(!oldDatabase.addStoredInterval(start, end, oldSupplier), "closed store rejects later writes");
-        EventQueue.invokeAndWait(() -> {
-            old.replaceEvents(new EventBatch(Long.MAX_VALUE, List.of(new SolarEvent(oldSupplier, 999, start, end)), List.of()));
-            check(old.getEvents(start, end).isEmpty(), "closed session rejects queued publication");
-            check(current.catalog().getSupplier(oldSupplier.id()) == replacement, "replacement retains its own supplier identity");
-            current.setSupplierActive(replacement, true);
-        });
-        await(request(replacement.group(), start, end), "replacement session downloads independently");
-        check(replacementHandler.calls.get() == 1, "replacement performs its own request");
-        EventQueue.invokeAndWait(current::close);
     }
 
     private static void checkPagination(SWEKGroup group, long start, long end) throws Exception {
@@ -467,7 +430,7 @@ public final class EventCacheTest {
 
         @Override
         public SolarEvent parseEventJSON(JSONObject json, SWEKSupplier supplier, int id, long start, long end, boolean full) {
-            return new SolarEvent(supplier, id, start, end);
+            return event(supplier, id, start, end);
         }
     }
 
@@ -536,7 +499,7 @@ public final class EventCacheTest {
 
     private static SWEKSupplier supplier(SWEKGroup group, String name, SWEKHandler handler) {
         SWEKSupplier supplier = new SWEKSupplier(group, name, name, new SWEK.Source("test", List.of(), handler, Map.of()), name, List.of(), false);
-        session.close();
+        EventDatabaseTest.release(database);
         session = new SWEKSession(new SWEKCatalog(0, List.of(supplier), List.of()));
         database = EventDatabaseTest.database(session);
         return supplier;

@@ -59,7 +59,6 @@ public final class EventFilterRequestsTest {
             EventQueue.invokeAndWait(() -> {
                 session.setSupplierActive(supplier, false);
                 session.setGroupChangedCallback(_ -> {});
-                session.close();
             });
         }
         System.out.println("EventFilterRequestsTest passed");

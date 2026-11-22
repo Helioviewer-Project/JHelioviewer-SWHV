@@ -1,43 +1,41 @@
-package org.helioviewer.jhv.plugins.swek;
+package org.helioviewer.jhv.layers;
 
 import java.awt.EventQueue;
+import java.lang.reflect.Field;
 import java.lang.reflect.Method;
-import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
 import org.helioviewer.jhv.app.AppInit;
 import org.helioviewer.jhv.app.Platform;
-import org.helioviewer.jhv.app.Settings;
 import org.helioviewer.jhv.app.state.State;
 import org.helioviewer.jhv.event.EventBatch;
+import org.helioviewer.jhv.event.EventCacheTest;
 import org.helioviewer.jhv.event.EventMetadata;
 import org.helioviewer.jhv.event.EventParameter;
 import org.helioviewer.jhv.event.RelatedEvents;
 import org.helioviewer.jhv.event.SWEK;
-import org.helioviewer.jhv.event.SWEKCatalog;
 import org.helioviewer.jhv.event.SWEKGroup;
 import org.helioviewer.jhv.event.SWEKSession;
 import org.helioviewer.jhv.event.SWEKSupplier;
 import org.helioviewer.jhv.event.SolarEvent;
 import org.helioviewer.jhv.io.Directories;
-import org.helioviewer.jhv.layers.Layer;
-import org.helioviewer.jhv.layers.Layers;
-import org.helioviewer.jhv.plugins.PluginManager;
+import org.helioviewer.jhv.timelines.EventTimelineLayer;
 import org.helioviewer.jhv.timelines.TimelineLayers;
 
 import org.json.JSONObject;
 
 public final class SWEKLayerTest {
-    private static final SWEKSession session = new SWEKSession(new SWEKCatalog(0, List.of(), List.of()));
+    private static SWEKSession session;
     public static void main(String[] args) throws Exception {
         Platform.init();
         Directories.createPersistentDirs();
         Directories.createCacheDirs();
         AppInit.loadSpice();
+        EventQueue.invokeAndWait(() -> session = SWEKLayer.SESSION);
         checkLabels();
         checkActiveEvents();
-        session.close();
         EventQueue.invokeAndWait(() -> {
             try { checkRestoration(); } catch (Exception e) { throw new AssertionError(e); }
         });
@@ -45,42 +43,36 @@ public final class SWEKLayerTest {
     }
 
     private static void checkRestoration() throws Exception {
-        Settings.setProperty("plugins.SWEKPlugin.active", "false");
-        PluginManager.setGUIEnabled(false);
-        SWEKPlugin plugin = new SWEKPlugin(() -> {
-            throw new AssertionError("Headless SWEK tried to mount the sidebar");
-        });
-        PluginManager.addPlugin(plugin);
-        PluginManager.setActive(plugin, true);
         SWEKLayer original = (SWEKLayer) Layers.getLayers().stream().filter(layer -> layer instanceof SWEKLayer).findFirst().orElseThrow();
-        EventTimelineLayer timeline = plugin.getTimelineLayer();
+        check(original.isEnabled(), "the default scene layer starts enabled");
         Method factory = State.class.getDeclaredMethod("readLayer", JSONObject.class);
         factory.setAccessible(true);
-        JSONObject state = new JSONObject().put("className", SWEKLayer.class.getName()).put("data", new JSONObject().put("icons", false));
+        JSONObject state = new JSONObject().put("className", "org.helioviewer.jhv.plugins.swek.SWEKLayer").put("data", new JSONObject().put("icons", false));
         SWEKLayer restored = (SWEKLayer) factory.invoke(null, state);
-        check(restored != null && !restored.isIcons() && !original.isEnabled(), "restoration keeps settings and immediately detaches the old scene layer");
-        restored.setEnabled(true);
-        List<Layer> layers = new ArrayList<>(Layers.getLayers());
-        layers.remove(original);
-        layers.add(restored);
+        check(restored != null && !restored.isIcons() && !restored.isEnabled(), "restoration keeps settings and leaves the new scene layer off");
+        LinkedHashMap<Layer, Boolean> layers = new LinkedHashMap<>();
+        for (Layer layer : Layers.getLayers()) {
+            if (layer != original)
+                layers.put(layer, layer.isEnabled());
+        }
+        layers.put(restored, true);
         Layers.restore(layers);
+        // Enabling the new layer before detaching the old one would leave timeline events off.
+        Field eventsEnabled = EventTimelineLayer.class.getDeclaredField("eventsEnabled");
+        eventsEnabled.setAccessible(true);
+        check(!original.isEnabled() && restored.isEnabled() && eventsEnabled.getBoolean(EventTimelineLayer.INSTANCE),
+                "restore detaches the old scene layer before enabling the new one");
         Method timelineFactory = State.class.getDeclaredMethod("readTimeline", JSONObject.class);
         timelineFactory.setAccessible(true);
-        Object restoredTimeline = timelineFactory.invoke(null, new JSONObject().put("className", EventTimelineLayer.class.getName()).put("data", new JSONObject()));
-        check(restoredTimeline == timeline, "timeline restoration reuses the plugin-owned instance");
-        TimelineLayers.restore(List.of(timeline));
+        Object restoredTimeline = timelineFactory.invoke(null, new JSONObject().put("className", "org.helioviewer.jhv.plugins.swek.EventTimelineLayer").put("data", new JSONObject()));
+        check(restoredTimeline == EventTimelineLayer.INSTANCE, "timeline restoration reuses the single instance");
+        TimelineLayers.add(EventTimelineLayer.INSTANCE);
+        TimelineLayers.restore(List.of(EventTimelineLayer.INSTANCE));
         check(TimelineLayers.get().stream().filter(layer -> layer instanceof EventTimelineLayer).count() == 1, "restoration does not duplicate timeline layers");
         layers.remove(restored);
         Layers.restore(layers);
-        check(!restored.isEnabled(), "state omitting SWEK detaches the scene adapter");
-        PluginManager.setActive(plugin, false);
-        check(plugin.getTimelineLayer() == null, "plugin deactivation drops the restored timeline");
-        try {
-            plugin.restoreLayer(new JSONObject());
-            throw new AssertionError("inactive plugin exposes a session");
-        } catch (IllegalStateException expected) {
-            check(expected.getMessage().contains("inactive"), "inactive restore is rejected at the boundary");
-        }
+        SWEKLayer replacement = (SWEKLayer) Layers.getLayers().stream().filter(layer -> layer instanceof SWEKLayer).findFirst().orElseThrow();
+        check(!restored.isEnabled() && replacement != restored && replacement.isEnabled(), "state omitting SWEK replaces it with an enabled default layer");
     }
 
     private static void checkActiveEvents() throws Exception {
@@ -98,17 +90,16 @@ public final class SWEKLayerTest {
                 new SWEK.Source("test", List.of(), null, Map.of()), "test", List.of(), false);
         Method publish = SWEKSession.class.getDeclaredMethod("replaceEvents", EventBatch.class);
         publish.setAccessible(true);
-        SWEKLayer layer = new SWEKLayer(session);
+        SWEKLayer layer = new SWEKLayer(new JSONObject());
         layer.setEnabled(true);
-        SolarEvent first = new SolarEvent(supplier, 1, 100, 200);
-        SolarEvent second = new SolarEvent(supplier, 2, 150, 300);
-        SolarEvent third = new SolarEvent(supplier, 3, 400, 500);
+        SolarEvent first = EventCacheTest.event(supplier, 1, 100, 200);
+        SolarEvent second = EventCacheTest.event(supplier, 2, 150, 300);
+        SolarEvent third = EventCacheTest.event(supplier, 3, 400, 500);
         List<SolarEvent.Link> links = List.of(new SolarEvent.Link(1, 2), new SolarEvent.Link(2, 3));
         publish.invoke(session, new EventBatch(1, List.of(first, second, third), links));
         check(layer, 150, first);
-        List<SWEKLayer.ActiveEvent> active = layer.activeEvents(150);
-        session.highlight(active.getFirst().relatedEvents());
-        if (!session.isHighlighted(layer.activeEvents(150).getFirst().relatedEvents()))
+        session.highlight(relatedEvents(activeEvents(layer, 150).getFirst()));
+        if (!session.isHighlighted(relatedEvents(activeEvents(layer, 150).getFirst())))
             throw new AssertionError("highlight remains live for the selected events");
         session.highlight(null);
         check(layer, 200, first);
@@ -117,14 +108,14 @@ public final class SWEKLayerTest {
         check(layer, 301, null);
         check(layer, 400, third);
         check(layer, 150, first);
-        SolarEvent refreshed = new SolarEvent(supplier, 1, 100, 200);
+        SolarEvent refreshed = EventCacheTest.event(supplier, 1, 100, 200);
         publish.invoke(session, new EventBatch(2, List.of(refreshed), links));
         check(layer, 150, second); // Refreshed observation moves to the end of insertion order.
         check(layer, 100, refreshed);
         layer.timeRangeChanged(100, 500);
         check(layer, 100, refreshed);
         layer.setEnabled(false);
-        SolarEvent replacement = new SolarEvent(supplier, 1, 100, 200);
+        SolarEvent replacement = EventCacheTest.event(supplier, 1, 100, 200);
         publish.invoke(session, new EventBatch(3, List.of(replacement), links));
         layer.setEnabled(true);
         check(layer, 100, replacement);
@@ -135,16 +126,16 @@ public final class SWEKLayerTest {
         layer.setEnabled(false);
     }
 
-    private static void check(SWEKLayer layer, long time, SolarEvent expected) {
-        List<SWEKLayer.ActiveEvent> active = layer.activeEvents(time);
+    private static void check(SWEKLayer layer, long time, SolarEvent expected) throws Exception {
+        List<?> active = activeEvents(layer, time);
         if (expected == null) {
             if (!active.isEmpty()) throw new AssertionError("unexpected active event at " + time);
             return;
         }
         if (active.size() != 1) throw new AssertionError("group count");
-        SWEKLayer.ActiveEvent item = active.getFirst();
-        SolarEvent actual = item.event();
-        if (item.relatedEvents() != session.getRelatedEvents(expected.getUniqueID())) throw new AssertionError("group identity");
+        Object item = active.getFirst();
+        SolarEvent actual = (SolarEvent) component(item, "event");
+        if (relatedEvents(item) != session.getRelatedEvents(expected.getUniqueID())) throw new AssertionError("group identity");
         if (actual != expected) throw new AssertionError("selection at " + time);
     }
 
@@ -161,7 +152,7 @@ public final class SWEKLayerTest {
         SolarEvent event = new SolarEvent(supplier, 1, 0, 1, null, SolarEvent.CMEParameters.DEFAULT, metadata.build());
         metadata.add("later", "Later", "Not in the built event", true);
         List<String> expected = List.of("Speed : 6.799E2", "Text : https:// is not a valid URL");
-        check(SWEKData.visibleParameterLines(event).equals(expected), "hover labels preserve order, formatting and exclusions");
+        check(event.visibleParameterLines().equals(expected), "hover labels preserve order, formatting and exclusions");
         check(event.getAllEventParameters().length == 6 && event.getVisibleEventParameters().length == 5, "detail lists retain URLs and hidden metadata");
         EventParameter link = event.getVisibleEventParameters()[2];
         check(link.isUrl(), "URL classification");
@@ -170,8 +161,26 @@ public final class SWEKLayerTest {
         check(region.getLink() != null && region.getLink().contains("NOAA%2013664") && !region.isUrl(), "generated region links remain distinct from URL values");
     }
 
-    public static void checkPropagation(SolarEvent event) {
-        check(Double.isFinite(SWEKData.cactusDistance(event, event.end)), "finite CME propagation distance");
+    public static void checkPropagation(SolarEvent event) throws Exception {
+        Method cactusDistance = SWEKLayer.class.getDeclaredMethod("cactusDistance", SolarEvent.class, long.class);
+        cactusDistance.setAccessible(true);
+        check(Double.isFinite((double) cactusDistance.invoke(null, event, event.end)), "finite CME propagation distance");
+    }
+
+    private static List<?> activeEvents(SWEKLayer layer, long time) throws Exception {
+        Method activeEvents = SWEKLayer.class.getDeclaredMethod("activeEvents", long.class);
+        activeEvents.setAccessible(true);
+        return (List<?>) activeEvents.invoke(layer, time);
+    }
+
+    private static RelatedEvents relatedEvents(Object active) throws Exception {
+        return (RelatedEvents) component(active, "relatedEvents");
+    }
+
+    private static Object component(Object record, String name) throws Exception {
+        Method accessor = record.getClass().getDeclaredMethod(name);
+        accessor.setAccessible(true);
+        return accessor.invoke(record);
     }
 
     private static void check(boolean condition, String message) {

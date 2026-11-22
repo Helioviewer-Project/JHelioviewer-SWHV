@@ -188,13 +188,6 @@ public class ViewpointLayer extends AbstractLayer {
         DisplayController.render();
     }
 
-    void applyCurrentViewpoint() {
-        if (enabled)
-            options.applyCurrentViewpoint(DisplayController.ViewpointApplyMode.KEEP_TRANSFORM);
-        else
-            DisplayController.setViewpointUpdate(UpdateViewpoint.observer, DisplayController.ViewpointApplyMode.KEEP_TRANSFORM);
-    }
-
     @Override
     public String getName() {
         return "Viewpoint";

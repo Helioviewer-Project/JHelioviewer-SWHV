@@ -29,16 +29,12 @@ public class EventParameter {
         parameterValue = _parameterValue.intern();
     }
 
-    public String getParameterName() {
+    String getParameterName() {
         return parameterName;
     }
 
     public String getParameterDisplayName() {
         return parameterDisplayName;
-    }
-
-    public String getParameterValue() {
-        return parameterValue;
     }
 
     public String getSimpleDisplayParameterValue() {

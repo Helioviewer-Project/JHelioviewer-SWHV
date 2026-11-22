@@ -11,7 +11,7 @@ public interface Layer {
 
     // The Layers pane section that lists the layer.
     enum Section {
-        Images, Overlays, Models, Events
+        Images, Overlays, Models
     }
 
     default void render(MapView mv, Viewport vp) {}

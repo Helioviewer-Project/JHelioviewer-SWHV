@@ -99,7 +99,7 @@ public final class WcsSolution {
         this(header, null, 0, 0, _unitsPerRad);
     }
 
-    // Centered geometries used for images without FITS metadata and local rendering tests.
+    // Centered geometries for images without FITS metadata.
     public WcsSolution(Projection _projection, float[] _pv2, double _unitsPerRad) {
         this(centeredHeader(_projection, _pv2), _unitsPerRad);
     }
@@ -171,10 +171,6 @@ public final class WcsSolution {
         } catch (Throwable e) {
             throw new IllegalStateException("WCSLIB cleanup failed", e);
         }
-    }
-
-    public double unitsPerArcsec() {
-        return unitsPerRad * ARCSEC_TO_RAD;
     }
 
     // User offsets change CRVAL; WCSLIB resolves the projection's pole defaults again.

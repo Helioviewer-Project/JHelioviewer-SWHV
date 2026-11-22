@@ -23,17 +23,6 @@ final class EventDatabaseConnection {
         configHash = _configHash;
     }
 
-    void close() {
-        if (connection != null) {
-            try {
-                connection.close();
-            } catch (Exception e) {
-                Log.error(e);
-            }
-            connection = null;
-        }
-    }
-
     private void createSchema(Connection database) throws Exception {
         try (Statement statement = database.createStatement()) {
             statement.setQueryTimeout(30);

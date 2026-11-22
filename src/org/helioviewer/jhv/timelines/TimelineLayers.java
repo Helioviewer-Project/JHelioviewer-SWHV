@@ -40,10 +40,6 @@ public final class TimelineLayers {
             listeners.add(listener);
     }
 
-    public static void removeListener(Listener listener) {
-        listeners.remove(listener);
-    }
-
     public static void fetchData(TimeAxis timeAxis) {
         for (TimelineLayer layer : layers) {
             if (layer.isEnabled())
@@ -89,10 +85,6 @@ public final class TimelineLayers {
             int last = lastRow;
             listeners.forEach(listener -> listener.layersUpdated(first, last));
         }
-    }
-
-    public static List<Band> addBands(List<BandType> bandTypes) {
-        return addBands(bandTypes, false);
     }
 
     public static List<Band> addBands(List<BandType> bandTypes, boolean fullResolution) {
@@ -148,7 +140,7 @@ public final class TimelineLayers {
             TimelineLayer layer = reuseBand(newLayer);
             addUnique(restoredLayers, layer);
         }
-        // Band and Callisto rows come from the state; plugin rows belong to their active plugin.
+        // Band and Callisto rows come from the state; other rows stay.
         for (TimelineLayer layer : layers) {
             if (!(layer instanceof Band) && !(layer instanceof RadioData))
                 addUnique(restoredLayers, layer);

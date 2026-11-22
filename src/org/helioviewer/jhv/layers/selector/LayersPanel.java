@@ -38,11 +38,8 @@ public final class LayersPanel extends JPanel {
     private final InspectorPanel inspector = new InspectorPanel();
     private final JScrollPane inspectorPane;
     private final JPanel timelines;
-    private final JPanel events = pluginSlot("Events", null);
     @Nullable
     private TimelinesSection timelinesSection;
-    @Nullable
-    private LayersSection.Events eventsSection;
 
     public LayersPanel() {
         super(new BorderLayout());
@@ -62,7 +59,7 @@ public final class LayersPanel extends JPanel {
             if (timelinesSection != null)
                 timelinesSection.newLayer();
         });
-        timelines = pluginSlot("Timelines", addTimeline);
+        timelines = sectionSlot("Timelines", addTimeline);
 
         JPanel sections = new JPanel(new GridBagLayout());
         GridBagConstraints c = new GridBagConstraints();
@@ -83,14 +80,12 @@ public final class LayersPanel extends JPanel {
         sections.add(models, c);
         c.gridy++;
         sections.add(timelines, c);
-        c.gridy++;
-        sections.add(events, c);
 
         inspectorPane = scrollPane(new InspectorPane(), inspector);
         add(scrollPane(new SectionsPane(), sections), BorderLayout.CENTER);
     }
 
-    private static JPanel pluginSlot(String title, @Nullable JideButton action) {
+    private static JPanel sectionSlot(String title, @Nullable JideButton action) {
         JPanel slot = new JPanel(new BorderLayout());
         slot.add(sectionHeader(sectionTitle(title), action, true), BorderLayout.PAGE_START);
         slot.setVisible(false);
@@ -218,20 +213,6 @@ public final class LayersPanel extends JPanel {
         timelinesSection = section;
         timelines.setVisible(section != null);
         mount(timelines, previous, section);
-        if (eventsSection != null)
-            eventsSection.setTimelinesAvailable(section != null);
-        refreshSelection();
-    }
-
-    public void setEvents(@Nullable LayersSection.Events section) {
-        if (eventsSection == section)
-            return;
-        LayersSection.Events previous = eventsSection;
-        eventsSection = section;
-        if (section != null)
-            section.setTimelinesAvailable(timelinesSection != null);
-        mount(events, previous, section);
-        refreshEventsVisibility();
         refreshSelection();
     }
 
@@ -250,21 +231,15 @@ public final class LayersPanel extends JPanel {
         host.repaint();
     }
 
-    private void refreshEventsVisibility() {
-        events.setVisible(eventsSection != null && eventsSection.hasRows());
-    }
-
     public JComponent getInspector() {
         return inspectorPane;
     }
 
     private LayersSection[] sections() {
-        return new LayersSection[]{images, overlays, models, timelinesSection, eventsSection};
+        return new LayersSection[]{images, overlays, models, timelinesSection};
     }
 
     private void sectionChanged(LayersSection section) {
-        if (section == eventsSection)
-            refreshEventsVisibility();
         LayersSection.Selection selection = section.getSelection();
         if (selection == null) {
             refreshSelection();

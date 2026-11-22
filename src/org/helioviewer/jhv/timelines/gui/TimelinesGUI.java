@@ -1,39 +1,39 @@
 package org.helioviewer.jhv.timelines.gui;
 
-import javax.swing.JMenuItem;
-
-import org.helioviewer.jhv.gui.MainFrame;
+import org.helioviewer.jhv.gui.component.MainContentPanel;
+import org.helioviewer.jhv.layers.selector.LayersPanel;
 import org.helioviewer.jhv.timelines.Timelines;
 import org.helioviewer.jhv.timelines.band.BandReaderHapi;
 import org.helioviewer.jhv.timelines.chart.PlotPanel;
 
 public final class TimelinesGUI implements Timelines.Listener {
 
-    private final TimelineDialog dialog = new TimelineDialog();
-    private final TimelinePanel panel = new TimelinePanel(dialog);
+    private final TimelinePanel panel = new TimelinePanel();
     private final PlotPanel plot = new PlotPanel();
-    private final JMenuItem newItem = new JMenuItem(new TimelineActions.NewLayer(dialog));
-    private final JMenuItem openItem = new JMenuItem(new TimelineActions.OpenLocalFile());
+
+    private final LayersPanel layersPanel;
+    private final MainContentPanel mainContentPanel;
+
+    public TimelinesGUI(LayersPanel _layersPanel, MainContentPanel _mainContentPanel) {
+        layersPanel = _layersPanel;
+        mainContentPanel = _mainContentPanel;
+        Timelines.setListener(this);
+    }
 
     public void install() {
-        MainFrame.getLayersPanel().setTimelines(panel);
-        MainFrame.getMainContentPanel().setTimelinesPanel(plot);
-        MainFrame.getMenuBar().getMenu(0).add(newItem, 5);
-        MainFrame.getMenuBar().getMenu(0).add(openItem, 6);
-        Timelines.addListener(this);
+        layersPanel.setTimelines(panel);
+        mainContentPanel.setTimelinesPanel(plot);
     }
 
     public void uninstall() {
-        Timelines.removeListener(this);
-        MainFrame.getMenuBar().getMenu(0).remove(openItem);
-        MainFrame.getMenuBar().getMenu(0).remove(newItem);
-        MainFrame.getMainContentPanel().setTimelinesPanel(null);
-        MainFrame.getLayersPanel().setTimelines(null);
+        TimelineDialog.hideDialog();
+        mainContentPanel.setTimelinesPanel(null);
+        layersPanel.setTimelines(null);
     }
 
     @Override
     public void catalogLoaded(BandReaderHapi.CatalogData catalogData) {
-        dialog.setCatalogs(catalogData.datasets());
+        TimelineDialog.getInstance().setCatalogs(catalogData.datasets());
         panel.setPredefinedGroups(catalogData.predefinedGroups());
     }
 

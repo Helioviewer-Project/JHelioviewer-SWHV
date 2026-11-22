@@ -25,6 +25,7 @@ import org.helioviewer.jhv.io.NetFileCache;
 import org.helioviewer.jhv.metadata.XMLMetaDataContainer;
 import org.helioviewer.jhv.source.J2KSource;
 import org.helioviewer.jhv.time.TimeUtils;
+import org.helioviewer.jhv.timelines.Timelines;
 import org.helioviewer.jhv.timelines.draw.TimeAxis;
 import org.helioviewer.jhv.timelines.draw.YAxis;
 import org.helioviewer.jhv.wcs.ImageGrid;
@@ -73,6 +74,10 @@ public final class CallistoTest {
         Directories.createCacheDirs();
         AppInit.loadSpice();
         DataSources.initSources();
+        // Radio fetches run only while Timelines is shown.
+        Field installed = Timelines.class.getDeclaredField("installed");
+        installed.setAccessible(true);
+        installed.setBoolean(null, true);
         RadioData[] holder = {null};
         EventQueue.invokeAndWait(() -> holder[0] = new RadioData(null));
         RadioData owner = holder[0];

@@ -17,11 +17,14 @@ import org.helioviewer.jhv.display.Display;
 import org.helioviewer.jhv.display.DisplayController;
 import org.helioviewer.jhv.gui.Actions;
 import org.helioviewer.jhv.gui.DesktopIntegration;
+import org.helioviewer.jhv.gui.MainFrame;
 import org.helioviewer.jhv.gui.dialog.AboutDialog;
 import org.helioviewer.jhv.gui.dialog.LogDialog;
 import org.helioviewer.jhv.gui.dialog.SettingsDialog;
 import org.helioviewer.jhv.gui.dialog.TextDialog;
 import org.helioviewer.jhv.io.samp.SampClient;
+import org.helioviewer.jhv.timelines.Timelines;
+import org.helioviewer.jhv.timelines.gui.TimelineActions;
 
 // Menu bar of the main window
 @SuppressWarnings("serial")
@@ -35,6 +38,10 @@ public final class MenuBar extends JMenuBar {
         fileMenu.add(new Actions.NewSynopticLayer());
         fileMenu.add(new Actions.NewPunchLayer());
         fileMenu.add(new Actions.OpenLocalFile());
+        JMenuItem newTimeline = fileMenu.add(new TimelineActions.NewLayer());
+        JMenuItem openTimeline = fileMenu.add(new TimelineActions.OpenLocalFile());
+        newTimeline.setEnabled(Timelines.isInstalled());
+        openTimeline.setEnabled(Timelines.isInstalled());
         fileMenu.add(new Actions.OpenModel());
         fileMenu.addSeparator();
         fileMenu.add(new Actions.LoadState());
@@ -94,6 +101,15 @@ public final class MenuBar extends JMenuBar {
         showInspector.addActionListener(e -> toolBar.setInspectorVisible(!toolBar.isInspectorVisible()));
         toolBar.addPropertyChangeListener("inspectorVisible", e -> showInspector.setText(toolBar.isInspectorVisible() ? "Hide Inspector" : "Show Inspector"));
         viewMenu.add(showInspector);
+
+        JMenuItem showTimelines = new JMenuItem(Timelines.isInstalled() ? "Hide Timelines" : "Show Timelines");
+        showTimelines.addActionListener(e -> {
+            MainFrame.toggleTimelines();
+            showTimelines.setText(Timelines.isInstalled() ? "Hide Timelines" : "Show Timelines");
+            newTimeline.setEnabled(Timelines.isInstalled());
+            openTimeline.setEnabled(Timelines.isInstalled());
+        });
+        viewMenu.add(showTimelines);
 
         JMenuItem showToolbar = new JMenuItem(toolBar.isVisible() ? "Hide Toolbar" : "Show Toolbar");
         showToolbar.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_T, DesktopIntegration.menuShortcutMask | InputEvent.ALT_DOWN_MASK));

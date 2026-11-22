@@ -2,6 +2,7 @@ package org.helioviewer.jhv.event.sources;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.lang.reflect.Method;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -176,7 +177,7 @@ public final class HEKHandlerTest {
 
         SolarEvent swpc = parse(fixture.getJSONArray("result").getJSONObject(1));
         check(swpc.getPositionInformation().centralPoint() != null, "noposition placeholder marker is preserved");
-        check(Arrays.stream(swpc.getAllEventParameters()).anyMatch(p -> p.getParameterName().equals("fl_goescls")), "metadata is retained");
+        check(Arrays.stream(swpc.getAllEventParameters()).anyMatch(p -> name(p).equals("fl_goescls")), "metadata is retained");
         Vec3 zero = parse(new JSONObject().put("hgs_coord", "POINT(0 0)")).getPositionInformation().centralPoint();
         check(samePoint(swpc.getPositionInformation().centralPoint(), zero), "placeholder remains at its original coordinates");
         EventGeometry flare = parse(fixture.getJSONArray("result").getJSONObject(0)).getPositionInformation();
@@ -190,11 +191,11 @@ public final class HEKHandlerTest {
             SolarEvent event = parse(new JSONObject(base.toString()).put("hgs_boundcc", bad).put("hgs_coord", "POINT broken"));
             check(Arrays.equals(event.getPositionInformation().getBoundBox(), expected.getBoundBox()), "invalid contour falls back to box");
             check(samePoint(event.getPositionInformation().centralPoint(), expected.centralPoint()), "invalid point falls back to scalar coordinates");
-            check(Arrays.stream(event.getAllEventParameters()).anyMatch(p -> p.getParameterName().equals("event_title")), "bad geometry does not discard metadata");
+            check(Arrays.stream(event.getAllEventParameters()).anyMatch(p -> name(p).equals("event_title")), "bad geometry does not discard metadata");
         }
         for (String bad : List.of("bad", "", "NaN", "Infinity")) {
             SolarEvent event = parse(new JSONObject().put("hgs_x", bad).put("hgs_y", 10).put("event_title", "usable metadata"));
-            check(Arrays.stream(event.getAllEventParameters()).anyMatch(p -> p.getParameterName().equals("event_title")), "invalid scalar does not discard event");
+            check(Arrays.stream(event.getAllEventParameters()).anyMatch(p -> name(p).equals("event_title")), "invalid scalar does not discard event");
             check(event.getPositionInformation() == null || event.getPositionInformation().centralPoint() == null, "invalid scalar is not a position");
         }
         SolarEvent badLatitude = parse(new JSONObject().put("hgs_coord", "POINT(0 91)").put("hgs_x", 0).put("hgs_y", 91));
@@ -235,12 +236,22 @@ public final class HEKHandlerTest {
         }
     }
 
+    private static String name(EventParameter parameter) {
+        try {
+            Method method = EventParameter.class.getDeclaredMethod("getParameterName");
+            method.setAccessible(true);
+            return (String) method.invoke(parameter);
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError(e);
+        }
+    }
+
     // Reproduce the previous renderer's conversion to check behavior at the decoding boundary.
     private static double previousValue(SolarEvent event, String name, double fallback) {
-        EventParameter parameter = Arrays.stream(event.getAllEventParameters()).filter(p -> p.getParameterName().equals(name)).findFirst().orElse(null);
+        EventParameter parameter = Arrays.stream(event.getAllEventParameters()).filter(p -> name(p).equals(name)).findFirst().orElse(null);
         if (parameter == null) return fallback;
         try {
-            return Double.parseDouble(parameter.getParameterValue());
+            return Double.parseDouble(parameter.toString());
         } catch (NumberFormatException e) {
             return fallback;
         }

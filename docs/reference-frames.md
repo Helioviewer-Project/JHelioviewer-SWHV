@@ -132,7 +132,7 @@ Drawing, in `SWEKLayer`:
 - A CACTus arc is built in Earth's plane of the sky at the event start
   with `PolarBasis.vec3(r, angle)` and brought into the world with
   `earthView.rotateInverseVector`.
-- The arc distance is `SWEKData.cactusDistance`, which starts at `CACTUS_START_RADIUS`
+- The arc distance is `SWEKLayer.cactusDistance`, which starts at `CACTUS_START_RADIUS`
   and grows at the event speed from the event start to the viewpoint time.
 - In the polar and log-polar views, `drawCactusArcScale` uses the position angle as the
   view's own angle, without `earthView`.

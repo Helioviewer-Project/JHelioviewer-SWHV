@@ -89,10 +89,6 @@ public class TimeMap<V> {
         return timeAt(i);
     }
 
-    public int maxIndex() {
-        return timeArray.length - 1;
-    }
-
     private int clamp(int idx) {
         return Math.clamp(idx, 0, timeArray.length - 1);
     }

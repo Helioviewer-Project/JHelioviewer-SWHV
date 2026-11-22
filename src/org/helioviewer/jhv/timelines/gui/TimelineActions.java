@@ -20,16 +20,13 @@ public class TimelineActions {
 
     public static class NewLayer extends Actions.AbstractKeyAction {
 
-        private final TimelineDialog dialog;
-
-        public NewLayer(TimelineDialog _dialog) {
+        public NewLayer() {
             super("New Timeline…", KeyStroke.getKeyStroke(KeyEvent.VK_N, DesktopIntegration.menuShortcutMask | InputEvent.ALT_DOWN_MASK));
-            dialog = _dialog;
         }
 
         @Override
         public void actionPerformed(ActionEvent e) {
-            dialog.showDialog();
+            TimelineDialog.getInstance().showDialog();
         }
 
     }

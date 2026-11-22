@@ -1,4 +1,4 @@
-package org.helioviewer.jhv.plugins.swek.swing;
+package org.helioviewer.jhv.layers.swek.swing;
 
 import java.awt.Component;
 import java.awt.Graphics;
@@ -6,7 +6,7 @@ import java.awt.Graphics2D;
 
 import javax.swing.Icon;
 
-import org.helioviewer.jhv.plugins.swek.SWEKIconImages;
+import org.helioviewer.jhv.layers.swek.SWEKIconImages;
 
 // Paints the event icon on the device pixels it covers
 final class SWEKIcon implements Icon {

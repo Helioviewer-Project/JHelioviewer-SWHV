@@ -6,7 +6,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.CancellationException;
 import java.util.concurrent.PriorityBlockingQueue;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.function.Consumer;
@@ -20,9 +19,9 @@ import org.helioviewer.jhv.time.Interval;
 import org.helioviewer.jhv.time.RequestCache;
 import org.helioviewer.jhv.time.TimeUtils;
 
-// One plugin activation. Mutable state and notifications belong to the UI thread;
+// The program's events. Mutable state and notifications belong to the UI thread;
 // background details queries use the immutable catalog and serialized database.
-public final class SWEKSession implements AutoCloseable {
+public final class SWEKSession {
 
     public record EventDetails(SolarEvent event, List<SolarEvent> relatedEvents) {}
 
@@ -133,7 +132,6 @@ public final class SWEKSession implements AutoCloseable {
     private final EventDatabase database;
     private final HashMap<SWEKSupplier, List<SWEK.Param>> filters = new HashMap<>();
     private Consumer<SWEKGroup> groupChanged = _ -> {};
-    private volatile boolean closed;
     private final Set<Listener> listeners = new HashSet<>();
     private EventCollection eventCollection = new EventCollection();
 
@@ -154,7 +152,6 @@ public final class SWEKSession implements AutoCloseable {
     }
 
     public void setFilters(SWEKSupplier supplier, List<SWEK.Param> values) {
-        if (closed) return;
         if (values.isEmpty()) filters.remove(supplier);
         else filters.put(supplier, List.copyOf(values));
         if (isSupplierActive(supplier))
@@ -166,7 +163,6 @@ public final class SWEKSession implements AutoCloseable {
     }
 
     public void setSupplierActive(SWEKSupplier supplier, boolean active) {
-        if (closed) return;
         if (active) {
             activeSuppliers.computeIfAbsent(supplier, value -> new SupplierRequests(value, getFilters(value)));
             fireEventCacheChanged();
@@ -176,7 +172,6 @@ public final class SWEKSession implements AutoCloseable {
     }
 
     public void requestForInterval(long start, long end) {
-        if (closed) return;
         long now = System.currentTimeMillis();
         long requestHorizon = now / REQUEST_REFRESH_INTERVAL * REQUEST_REFRESH_INTERVAL + FUTURE_REQUEST_MARGIN;
         long visibleEnd = Math.min(end, requestHorizon);
@@ -201,31 +196,15 @@ public final class SWEKSession implements AutoCloseable {
     }
 
     public void setGroupChangedCallback(Consumer<SWEKGroup> callback) {
-        if (!closed) groupChanged = callback;
+        groupChanged = callback;
     }
 
     public EventDetails getEventDetails(int id) throws Exception {
-        if (closed) throw new CancellationException("SWEK session closed");
         return database.getEventDetails(id);
     }
 
-    @Override
-    public void close() {
-        if (closed) return;
-        closed = true;
-        for (SupplierRequests requests : activeSuppliers.values())
-            cancel(requests);
-        activeSuppliers.clear();
-        groupChanged = _ -> {};
-        listeners.clear();
-        lastHighlighted = null;
-        eventCollection = new EventCollection();
-        filters.clear();
-        database.close();
-    }
-
     public void addListener(Listener listener) {
-        if (!closed) listeners.add(listener);
+        listeners.add(listener);
     }
 
     public void removeListener(Listener listener) {
@@ -241,14 +220,12 @@ public final class SWEKSession implements AutoCloseable {
     }
 
     public void highlight(@Nullable RelatedEvents event) {
-        if (closed) return;
         if (event == lastHighlighted) return;
         lastHighlighted = event;
         listeners.forEach(Listener::highlightChanged);
     }
 
     void replaceEvents(EventBatch batch) {
-        if (closed) return;
         boolean highlightCached = eventCollection.contains(lastHighlighted);
         eventCollection.replace(batch);
         if (highlightCached && !eventCollection.contains(lastHighlighted))
@@ -274,9 +251,7 @@ public final class SWEKSession implements AutoCloseable {
     }
 
     private void updateGroupBusy(SWEKGroup group) {
-        UiThread.post(() -> {
-            if (!closed) groupChanged.accept(group);
-        });
+        UiThread.post(() -> groupChanged.accept(group));
     }
 
     private static void cancel(SupplierRequests requests) {

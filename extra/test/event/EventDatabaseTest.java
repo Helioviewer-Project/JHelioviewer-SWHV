@@ -45,9 +45,9 @@ public final class EventDatabaseTest {
     private static SWEKCatalog catalog = new SWEKCatalog(0, List.of(), List.of());
     private static EventDatabase database = new EventDatabase(catalog);
 
-    private static void setRelations(List<SWEK.Relation> relations) {
+    private static void setRelations(List<SWEK.Relation> relations) throws Exception {
         SWEKCatalog replacement = new SWEKCatalog(0, suppliers, relations);
-        database.close();
+        release(database);
         catalog = replacement;
         database = new EventDatabase(catalog);
     }
@@ -63,9 +63,21 @@ public final class EventDatabaseTest {
     }
 
     private static Connection connection() throws Exception {
+        return connection(database);
+    }
+
+    private static Connection connection(EventDatabase eventDatabase) throws Exception {
         Field field = EventDatabase.class.getDeclaredField("connection");
         field.setAccessible(true);
-        return ((EventDatabaseConnection) field.get(database)).getConnection();
+        return ((EventDatabaseConnection) field.get(eventDatabase)).getConnection();
+    }
+
+    static void release(EventDatabase eventDatabase) {
+        try {
+            connection(eventDatabase).close();
+        } catch (Exception e) {
+            throw new AssertionError(e);
+        }
     }
 
     // Each scenario uses a fresh JVM and cache, except store/reload which share their cache.
@@ -415,7 +427,7 @@ public final class EventDatabaseTest {
     private static int id(SWEKSupplier supplier, String title) throws Exception {
         for (SolarEvent event : database.loadEvents(100, 200, supplier, List.of()).events()) {
             SolarEvent full = database.getEventDetails(event.getUniqueID()).event();
-            if (Arrays.stream(full.getAllEventParameters()).anyMatch(p -> p.getParameterName().equals("event_title") && title.equals(p.getParameterValue()))) return event.getUniqueID();
+            if (Arrays.stream(full.getAllEventParameters()).anyMatch(p -> p.getParameterName().equals("event_title") && title.equals(p.toString()))) return event.getUniqueID();
         }
         throw new AssertionError("Event not found: " + title);
     }
@@ -483,7 +495,7 @@ public final class EventDatabaseTest {
                     throw new AssertionError(e);
                 }
             }
-            return new SolarEvent(supplier, id, start, end);
+            return EventCacheTest.event(supplier, id, start, end);
         }
     }
 

@@ -751,8 +751,7 @@ three roles:
 Meaning:
 
 - `data` tells JHV what data to reload and which per-entry view options to
-  restore for annotations, layers, image layers, timelines, and plugin-backed
-  data such as PFSS and SWEK
+  restore for annotations, layers, image layers and timelines
 - `view mode` restores the global viewing mode
 - `commands` reapply the equivalent of `seek-time`, because the selected time
   is intimately linked to data presentation
@@ -775,9 +774,8 @@ and `events`.
 Readers also accept historical `className` entries for these types. New saves
 write only `type`. Unknown layer and timeline types are logged and skipped.
 
-Plugin state uses the keys `timelines`, `events`, and `pfss`. Readers also accept
-the historical keys `EVEPlugin`, `SWEKPlugin`, and `PfssPlugin`, with the new key
-taking precedence when both are present.
+Plugin state uses the key `timelines`. Readers also accept the historical key
+`EVEPlugin`, with the new key taking precedence when both are present.
 
 `imageLayers` uses the same shape, plus optional `master`:
 

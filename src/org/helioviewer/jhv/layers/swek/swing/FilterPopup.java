@@ -1,4 +1,4 @@
-package org.helioviewer.jhv.plugins.swek.swing;
+package org.helioviewer.jhv.layers.swek.swing;
 
 import java.awt.Component;
 import java.awt.Dimension;
@@ -14,15 +14,15 @@ import javax.swing.JButton;
 import javax.swing.JPanel;
 
 import org.helioviewer.jhv.event.SWEK;
-import org.helioviewer.jhv.event.SWEKSession;
 import org.helioviewer.jhv.event.SWEKSupplier;
+import org.helioviewer.jhv.layers.SWEKLayer;
 
 import com.jidesoft.popup.JidePopup;
 
 @SuppressWarnings("serial")
 final class FilterPopup extends JidePopup {
 
-    FilterPopup(SWEKSession session, SWEKSupplier supplier) {
+    FilterPopup(SWEKSupplier supplier) {
         JButton applyButton = new JButton("Apply");
 
         List<FilterPanel> filterPanels = new ArrayList<>();
@@ -43,7 +43,7 @@ final class FilterPopup extends JidePopup {
                 SWEK.Param value = panel.filter();
                 if (value != null) selected.add(value);
             }
-            session.setFilters(supplier, selected);
+            SWEKLayer.SESSION.setFilters(supplier, selected);
             applyButton.setEnabled(false);
         });
         filterPanel.add(applyButton);

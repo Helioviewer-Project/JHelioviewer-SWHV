@@ -7,6 +7,7 @@ import java.awt.event.ActionEvent;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseWheelEvent;
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -16,7 +17,6 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 
 import javax.swing.AbstractButton;
-import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
@@ -45,22 +45,21 @@ import org.helioviewer.jhv.io.ImageRequestSettings;
 import org.helioviewer.jhv.layers.ImageLayer;
 import org.helioviewer.jhv.layers.Layer;
 import org.helioviewer.jhv.layers.Layers;
+import org.helioviewer.jhv.layers.SWEKLayer;
 import org.helioviewer.jhv.layers.ViewpointLayer;
+import org.helioviewer.jhv.layers.swek.swing.SWEKLayerOptions;
 import org.helioviewer.jhv.layers.viewpoint.SpaceObjectElement;
 import org.helioviewer.jhv.layers.viewpoint.ViewpointLayerOptions;
 import org.helioviewer.jhv.layers.viewpoint.ViewpointLayerOptionsExpert;
 import org.helioviewer.jhv.movie.ExportFormat;
 import org.helioviewer.jhv.movie.Player;
-import org.helioviewer.jhv.plugins.PluginManager;
-import org.helioviewer.jhv.plugins.pfss.PfssPlugin;
-import org.helioviewer.jhv.plugins.swek.SWEKLayer;
-import org.helioviewer.jhv.plugins.swek.SWEKPlugin;
 import org.helioviewer.jhv.source.FITSSource;
 import org.helioviewer.jhv.thread.UiThread;
 import org.helioviewer.jhv.time.TimeUtils;
+import org.helioviewer.jhv.timelines.EventTimelineLayer;
 import org.helioviewer.jhv.timelines.TimelineLayers;
 import org.helioviewer.jhv.timelines.band.Band;
-import org.helioviewer.jhv.timelines.gui.TimelinePanel;
+import org.helioviewer.jhv.timelines.band.BandType;
 import org.helioviewer.jhv.timelines.gui.TimelinesGUI;
 import org.helioviewer.jhv.timelines.radio.RadioData;
 
@@ -95,7 +94,7 @@ public final class SidebarTest {
     private static void checkSidebar() {
         DisplayController.setRenderRequestHandler(_ -> {});
         UIGlobals.setLaf();
-        Layers.restore(List.of());
+        Layers.restore(Map.of());
         LayersPanel panel = new LayersPanel();
         JComponent inspector = panel.getInspector();
         CollapsiblePane viewpointCard = cardTitled(inspector, "Time & Viewpoint");
@@ -110,12 +109,12 @@ public final class SidebarTest {
         CollapsiblePane card = cards.getLast();
         check(cards.getFirst() == viewpointCard && viewpointCard.isExpanded(), "Inspector does not start with an open Time & Viewpoint card");
         check(!card.isVisible(), "Inspector shows a card with nothing selected");
-        check(images.getRowCount() == 0 && models.getRowCount() == 1 && models.getValueAt(0, 0) == Layers.getConnectionLayer()
-                && overlays.getRowCount() == 4 && !hasRow(overlays, Layers.getConnectionLayer()), "Default category filtering");
+        check(images.getRowCount() == 0 && models.getRowCount() == 2 && models.getValueAt(0, 0) == Layers.getConnectionLayer()
+                && overlays.getRowCount() == 5 && !hasRow(overlays, Layers.getConnectionLayer()), "Default category filtering");
         check(find(viewpoint, JComboBox.class).getSelectedItem() == ViewpointLayerOptions.CameraMode.Observer, "Default mode control");
         checkTimeCard(timeSelector);
         check(visibleIn(label(panel, "Images"), panel) && visibleIn(label(panel, "Overlays"), panel) && visibleIn(label(panel, "Models"), panel)
-                && !visibleIn(label(panel, "Timelines"), panel) && !visibleIn(label(panel, "Events"), panel), "Sections without the Timelines plugin");
+                && !visibleIn(label(panel, "Timelines"), panel), "Sections before Timelines is mounted");
         RadioData radio = new RadioData(null);
         TimelineLayers.add(radio);
         TimelinesSection timelinesSection = timelinesSection();
@@ -131,7 +130,7 @@ public final class SidebarTest {
         check(highlighted(tables) == 1 && hasCardTitle(card, "Grid"), "Overlay row did not take the single selection");
         ImageLayer first = ImageLayer.create();
         ImageLayer second = ImageLayer.create();
-        check(images.getRowCount() == 2 && models.getRowCount() == 1 && overlays.getRowCount() == 4, "Image insertion changed model or overlay rows");
+        check(images.getRowCount() == 2 && models.getRowCount() == 2 && overlays.getRowCount() == 5, "Image insertion changed model or overlay rows");
         check(images.getValueAt(images.getSelectedRow(), 0) == second && overlays.getSelectedRow() == -1 && highlighted(tables) == 1,
                 "New image did not take the single selection");
         images.getActionMap().get("selectNextRow").actionPerformed(new ActionEvent(images, ActionEvent.ACTION_PERFORMED, ""));
@@ -151,7 +150,7 @@ public final class SidebarTest {
         GridLayerOptions gridOptions = find(inspector, GridLayerOptions.class);
         check(hasCardTitle(card, "Grid") && findOrNull(inspector, ImageLayerOptions.class) == null, "Inspector did not show the selected overlay");
         grid.setEnabled(false);
-        Layers.fireLayerUpdated(grid);
+        fireLayerUpdated(grid);
         check(!gridOptions.isEnabled() && !find(gridOptions, JSlider.class).isEnabled(), "Hidden overlay settings enabled");
         click(overlays, rowNamed(overlays, "Grid"), LayersTableModel.ENABLED_COL);
         check(grid.isEnabled(), "Filtered visibility checkbox targeted the wrong layer");
@@ -193,24 +192,16 @@ public final class SidebarTest {
                 "Removing the selected image did not select its neighbor alone");
         check(find(inspector, ImageLayerOptions.class) == secondOptions && hasCardTitle(card, second.getName()), "Removing the selected image did not move the card");
 
-        PfssPlugin plugin = new PfssPlugin();
-        Settings.setProperty("plugins.PfssPlugin.active", "false");
-        PluginManager.setGUIEnabled(true);
-        PluginManager.addPlugin(plugin);
-        PluginManager.setActive(plugin, true);
         int pfssRow = rowNamed(models, "PFSS");
-        check(models.getRowCount() == 2 && overlays.getRowCount() == 4, "PFSS row not in Models");
+        check(pfssRow == 1, "PFSS row not in Models");
         models.setRowSelectionInterval(pfssRow, pfssRow);
         check(card.isVisible() && hasCardTitle(card, "PFSS"), "PFSS card not shown");
-        PluginManager.setActive(plugin, false);
-        check(!card.isVisible() && models.getRowCount() == 1 && models.getValueAt(0, 0) == Layers.getConnectionLayer(), "PFSS removal left its card or row");
-        PluginManager.setActive(plugin, true);
-        check(models.getRowCount() == 2 && rowNamed(models, "PFSS") == 1 && overlays.getRowCount() == 4, "PFSS re-add did not return to Models");
-        checkEventsEditor(panel, timelinesSection, overlays);
+        models.clearSelection();
+        check(!card.isVisible(), "Clearing the PFSS selection left its card");
+        checkEventsEditor(panel, overlays);
 
         ViewpointLayer restored = new ViewpointLayer(new JSONObject().put("mode", "ObserverAt1au"));
-        restored.setEnabled(true);
-        Layers.restore(List.of(restored));
+        Layers.restore(Map.of(restored, true));
         viewpoint = find(inspector, ViewpointLayerOptionsPanel.class);
         JComboBox<?> modeBox = find(viewpoint, JComboBox.class);
         check(modeBox.getSelectedItem() == ViewpointLayerOptions.CameraMode.ObserverAt1au, "Restored viewpoint editor is stale");
@@ -227,7 +218,7 @@ public final class SidebarTest {
         camera = DisplayController.cameraToJson();
         update = DisplayController.getViewpointUpdate();
         headerToggle(viewpointCard).doClick();
-        Layers.fireLayerUpdated(restored);
+        fireLayerUpdated(restored);
         check(!viewpointCard.isExpanded() && !visibleIn(viewpoint, inspector) && !visibleIn(timeSelector, inspector), "Collapsed card kept its details visible");
         check(camera.similar(DisplayController.cameraToJson()) && update == DisplayController.getViewpointUpdate(), "Collapsing viewpoint changed camera");
         modeBox.setSelectedItem(ViewpointLayerOptions.CameraMode.Location);
@@ -271,7 +262,7 @@ public final class SidebarTest {
         modeBox.setSelectedItem(ViewpointLayerOptions.CameraMode.Heliosphere);
         check(visibleViewpointOptions(viewpoint) == equatorialEditor, "Mode switch rebuilt Heliosphere options");
         modeBox.setSelectedItem(ViewpointLayerOptions.CameraMode.Observer);
-        check(images.getRowCount() == 0 && models.getRowCount() == 1 && overlays.getRowCount() == 4, "Restoration did not refresh category lists");
+        check(images.getRowCount() == 0 && models.getRowCount() == 2 && rowNamed(models, "PFSS") == 1 && overlays.getRowCount() == 5, "Restoration did not refresh category lists");
 
         checkTimelines(panel, tables, inspector);
         CollapsiblePane plotCard = cardTitled(inspector, "Timelines");
@@ -283,10 +274,9 @@ public final class SidebarTest {
         click(timelines, rowOf(timelines, radio), LayersTableModel.NAME_COL);
         check(plotCard.isVisible() && visibleIn(timelinesSection.getList(), panel), "Timelines reinstall did not restore the section and plot card");
         panel.setTimelines(null);
-        PluginManager.setActive(plugin, false);
         TimelineLayers.remove(radio);
         checkRestoredViewpoint(inspector, viewpointCard);
-        checkEventsRestore(panel, timelinesSection);
+        checkEventsRestore(overlays, inspector);
         checkMovieOptions();
     }
 
@@ -294,7 +284,7 @@ public final class SidebarTest {
         try {
             Field panel = TimelinesGUI.class.getDeclaredField("panel");
             panel.setAccessible(true);
-            return (TimelinesSection) panel.get(new TimelinesGUI());
+            return (TimelinesSection) panel.get(new TimelinesGUI(null, null));
         } catch (ReflectiveOperationException e) {
             throw new AssertionError(e);
         }
@@ -302,20 +292,19 @@ public final class SidebarTest {
 
     private static void checkTimelines(LayersPanel panel, List<JTable> tables, JComponent inspector) {
         JTable timelines = tables.getLast();
-        TimelinePanel list = (TimelinePanel) timelines.getParent();
+        JComponent list = (JComponent) timelines.getParent();
         int enabledColumn = 0;
         int removeColumn = timelines.getColumnCount() - 1;
         CollapsiblePane plotCard = cardTitled(inspector, "Timelines");
         CollapsiblePane card = cardsOf(inspector).getLast();
         layout(panel);
         JComboBox<?> presets = find(list, JComboBox.class);
-        SWEKPlugin swek = PluginManager.getPlugin(SWEKPlugin.class);
+        EventTimelineLayer events = EventTimelineLayer.INSTANCE;
         RadioData radio = (RadioData) timelines.getValueAt(0, 0);
         Band outsidePreset = savedBand("Outside preset");
         Band presetBand = savedBand("Preset band");
-        PluginManager.setActive(swek, true);
         try {
-            check(!hasRow(timelines, swek.getTimelineLayer()) && highlighted(tables) == 0 && !plotCard.isVisible(),
+            check(!hasRow(timelines, events) && highlighted(tables) == 0 && !plotCard.isVisible(),
                     "Startup Events row took the selection before the window opened");
             clickHeader(panel, "Timelines");
             check(highlighted(tables) == 0 && !plotCard.isVisible(), "Clicking the Timelines heading opened plot options");
@@ -325,17 +314,16 @@ public final class SidebarTest {
 
             TimelineLayers.add(outsidePreset);
             TimelineLayers.add(presetBand);
-            list.setPredefinedGroups(Map.of("Test preset", List.of(presetBand.getBandType())));
+            setPredefinedGroups(list, Map.of("Test preset", List.of(presetBand.getBandType())));
             timelines.clearSelection();
             presets.setSelectedItem("Test preset");
-            check(!hasRow(timelines, outsidePreset) && hasRow(timelines, presetBand) && list.getSelection().row() == presetBand
-                            && hasRow(timelines, radio) && TimelineLayers.get().contains(swek.getTimelineLayer()) && !hasRow(timelines, swek.getTimelineLayer()),
+            check(!hasRow(timelines, outsidePreset) && hasRow(timelines, presetBand) && ((TimelinesSection) list).getSelection().row() == presetBand
+                            && hasRow(timelines, radio) && TimelineLayers.get().contains(events) && !hasRow(timelines, events),
                     "Choosing a preset in Layers must replace bands and select the first band while retaining non-band rows");
         } finally {
             TimelineLayers.remove(outsidePreset);
             TimelineLayers.remove(presetBand);
-            list.setPredefinedGroups(Map.of());
-            PluginManager.setActive(swek, false);
+            setPredefinedGroups(list, Map.of());
         }
 
         Band band = savedBand("Test band");
@@ -385,12 +373,6 @@ public final class SidebarTest {
             check(!card.isExpanded(), "Timeline card lost its collapsed state");
             headerToggle(card).doClick();
 
-            PluginManager.setActive(swek, true);
-            check(list.getSelection().row() == band && plotCard.isVisible() && cardContent(card) == bandOptions
-                            && !hasRow(timelines, swek.getTimelineLayer()),
-                    "Adding the Events timeline changed the selection in the regular timeline list");
-            PluginManager.setActive(swek, false);
-
             timelines.setRowSelectionInterval(rowOf(timelines, band), rowOf(timelines, band));
             click(timelines, rowOf(timelines, band), removeColumn);
             check(!TimelineLayers.get().contains(band) && !hasCardTitle(card, "Test band") && card.isVisible() == (cardContent(card) != null),
@@ -438,96 +420,39 @@ public final class SidebarTest {
         return headerToggle(card).getText().equals(title);
     }
 
-    private static void checkEventsEditor(LayersPanel panel, TimelinesSection timelines, JTable overlays) {
-        SWEKPlugin plugin = new SWEKPlugin(() -> panel);
-        Settings.setProperty("plugins.SWEKPlugin.active", "false");
-        PluginManager.addPlugin(plugin);
-        JComponent inspector = panel.getInspector();
-        CollapsiblePane plot = cardTitled(inspector, "Timelines");
-        CollapsiblePane card = cardsOf(inspector).getLast();
-        JTable timelineList = find(timelines.getList(), JTable.class);
-        int overlayRows = overlays.getRowCount();
-        int timelineRows = timelineList.getRowCount();
-        PluginManager.setActive(plugin, true);
-        JTable events = eventsTable(panel);
-        check(overlays.getRowCount() == overlayRows && timelineList.getRowCount() == timelineRows,
-                "Events appeared in Overlays or Timelines as well as its own section");
-        layout(panel);
-        JLabel heading = label(panel, "Events");
-        check(visibleIn(heading, panel), "Events section missing");
-        clickHeader(panel, "Events");
-        check(events.getSelectedRow() < 0 && !card.isVisible(), "Clicking the Events heading opened options");
-        check(events.getRowCount() == 2, "Events must list the canvas and timeline as separate views");
-
-        click(events, 0, 1);
-        AbstractButton icons = findButton(inspector, "Icons");
-        JTree tree = find(inspector, JTree.class);
-        check(hasCardTitle(card, "Events") && visibleIn(icons, inspector) && icons.isEnabled() && tree.isEnabled() && !plot.isVisible(),
-                "Canvas selection lacks its Icons control or the shared event tree");
-        int supplierRow = 0;
-        while (!tree.getModel().isLeaf(tree.getPathForRow(supplierRow).getLastPathComponent()))
-            supplierRow++;
-        tree.startEditingAtPath(tree.getPathForRow(supplierRow));
-        JCheckBox supplier = find(tree, JCheckBox.class);
-        AbstractButton filter = findButton(tree, "Filter");
-        check(supplier.isEnabled() && visibleIn(filter, tree) && filter.isEnabled(), "Enabled event supplier lacks controls");
-
-        click(events, 0, 0);
-        check(!icons.isEnabled() && tree.isEnabled(), "The enabled timeline must keep filters usable when the canvas is hidden");
-        click(events, 1, 0);
-        check(events.getSelectedRow() == 0 && !tree.isEnabled() && !supplier.isEnabled() && !filter.isEnabled(),
-                "Timeline checkbox changed selection or left filters enabled with both views hidden");
-        click(events, 0, 0);
-        check(icons.isEnabled() && tree.isEnabled() && supplier.isEnabled() && filter.isEnabled(),
-                "The enabled canvas must keep filters usable when the timeline is hidden");
-        tree.cancelEditing();
-        click(timelineList, 0, 1);
-        check(plot.isVisible() && events.getSelectedRow() < 0, "Timeline selection did not clear the Events row");
-        click(events, 1, 1);
-        check(timelineList.getSelectedRow() < 0 && !plot.isVisible() && hasCardTitle(card, "Events")
-                        && find(inspector, JTree.class) == tree && tree.isEnabled() && !visibleIn(icons, inspector),
-                "Events timeline must show the same filters without Icons or the plot card");
-
-        panel.setTimelines(null);
-        check(events.getRowCount() == 1 && events.getSelectedRow() < 0 && !card.isVisible(), "Unmounting Timelines left its Events row selected");
-        panel.setTimelines(timelines);
-        check(events.getRowCount() == 2 && !((JCheckBox) events.prepareRenderer(events.getCellRenderer(1, 0), 1, 0)).isSelected(), "Remounting Timelines lost the Events timeline visibility");
-        click(events, 1, 1);
-        PluginManager.setActive(plugin, false);
-        check(!visibleIn(heading, panel) && events.getParent() == null && !SwingUtilities.isDescendingFrom(tree, inspector),
-                "Unloading SWEK kept its section or filters");
+    private static SWEKLayer swekLayer() {
+        return (SWEKLayer) Layers.getLayers().stream().filter(layer -> layer instanceof SWEKLayer).findFirst().orElseThrow();
     }
 
-    private static void checkEventsRestore(LayersPanel panel, TimelinesSection timelines) {
-        SWEKPlugin plugin = PluginManager.getPlugin(SWEKPlugin.class);
-        PluginManager.setActive(plugin, true);
-        JTable events = eventsTable(panel);
-        check(events.getRowCount() == 1 && visibleIn(label(panel, "Events"), panel), "SWEK must work before the Timelines section is mounted");
-        panel.setTimelines(timelines);
-        click(events, 1, 1);
+    private static void checkEventsEditor(LayersPanel panel, JTable overlays) {
+        TimelineLayers.add(EventTimelineLayer.INSTANCE);
         JComponent inspector = panel.getInspector();
-        JTree tree = find(inspector, JTree.class);
-        Layers.restore(List.of());
-        check(events.getRowCount() == 1 && events.getSelectedRow() == 0 && find(inspector, JTree.class) == tree, "Timeline-only state lost the selected Events view");
-        panel.setTimelines(null);
-        check(!visibleIn(label(panel, "Events"), panel), "Empty Events section is visible");
-        SWEKLayer restored = plugin.restoreLayer(new JSONObject().put("icons", false));
-        restored.setEnabled(true);
-        Layers.restore(List.of(restored));
-        click(events, 0, 1);
-        AbstractButton icons = findButton(inspector, "Icons");
-        check(icons.isEnabled() && !icons.isSelected() && find(inspector, JTree.class) == tree, "Restored canvas lost its Icons setting or filter tree");
+        SWEKLayer swek = swekLayer();
+        int row = rowNamed(overlays, "Events");
+        check(label(panel, "Events") == null && overlays.getValueAt(row, 0) == swek, "Events is not an overlay");
+        click(overlays, row, LayersTableModel.NAME_COL);
+        SWEKLayerOptions card = find(inspector, SWEKLayerOptions.class);
+        AbstractButton images = findButton(card, "Images");
+        AbstractButton timelines = findButton(card, "Timelines");
+        JTree tree = find(card, JTree.class);
+        timelines.doClick();
+        check(EventTimelineLayer.INSTANCE.isEnabled() == timelines.isSelected(), "Timelines checkbox does not target the event timeline");
+        images.doClick();
+        check(!swek.isImages() && swek.isEnabled(), "Images checkbox does not turn off drawing on images alone");
+        click(overlays, row, LayersTableModel.ENABLED_COL);
+        check(!swek.isEnabled() && !images.isEnabled() && !tree.isEnabled(), "Disabled Events overlay left its card enabled");
+        click(overlays, row, LayersTableModel.ENABLED_COL);
+        check(swek.isEnabled() && images.isEnabled() && tree.isEnabled(), "Enabled Events overlay left its card disabled");
+    }
+
+    private static void checkEventsRestore(JTable overlays, JComponent inspector) {
+        SWEKLayer restored = new SWEKLayer(new JSONObject().put("icons", false));
+        Layers.restore(Map.of(restored, true));
+        click(overlays, rowOf(overlays, restored), LayersTableModel.NAME_COL);
+        AbstractButton icons = findButton(find(inspector, SWEKLayerOptions.class), "Icons");
+        check(!icons.isSelected(), "Restored Events card lost its Icons setting");
         icons.doClick();
-        check(restored.isIcons(), "Restored Icons control still targets the old canvas layer");
-        Layers.remove(restored);
-        check(!visibleIn(label(panel, "Events"), panel) && !SwingUtilities.isDescendingFrom(tree, inspector), "Removing the canvas kept its section or options");
-        PluginManager.setActive(plugin, false);
-    }
-
-    private static JTable eventsTable(LayersPanel panel) {
-        List<JTable> tables = new ArrayList<>();
-        collect(panel, JTable.class, tables);
-        return tables.getLast();
+        check(restored.isIcons(), "Restored Events card targets the old layer");
     }
 
     private static void checkRestoredViewpoint(JComponent inspector, CollapsiblePane viewpointCard) {
@@ -535,8 +460,7 @@ public final class SidebarTest {
             JSONObject empty = new JSONObject().put("objects", new JSONArray());
             ViewpointLayer restored = new ViewpointLayer(new JSONObject().put("mode", mode.name())
                     .put("location", empty).put("equatorial", empty));
-            restored.setEnabled(true);
-            Layers.restore(List.of(restored));
+            Layers.restore(Map.of(restored, true));
             ViewpointLayerOptionsPanel viewpoint = find(inspector, ViewpointLayerOptionsPanel.class);
             JComboBox<?> modeBox = find(viewpoint, JComboBox.class);
             boolean hasOptions = mode == ViewpointLayerOptions.CameraMode.Location || mode == ViewpointLayerOptions.CameraMode.Heliosphere;
@@ -725,7 +649,7 @@ public final class SidebarTest {
 
     private static void checkPerLayerCards(JComponent inspector, JTable images, CollapsiblePane card, ImageLayer first, ImageLayer second) {
         second.setEnabled(true);
-        Layers.fireLayerUpdated(second);
+        fireLayerUpdated(second);
         selectLayer(images, first);
         findButton(find(inspector, ImageLayerOptions.class), Buttons.adjustmentsRight).doClick();
         selectLayer(images, second);
@@ -747,7 +671,7 @@ public final class SidebarTest {
         headerToggle(card).doClick();
         check(card.isExpanded(), "Layer card did not expand");
         second.setEnabled(false);
-        Layers.fireLayerUpdated(second);
+        fireLayerUpdated(second);
     }
 
     private static void selectLayer(JTable table, Layer layer) {
@@ -927,6 +851,26 @@ public final class SidebarTest {
                 return row;
         }
         throw new AssertionError("Missing layer: " + name);
+    }
+
+    private static void setPredefinedGroups(JComponent list, Map<String, List<BandType>> groups) {
+        try {
+            Method method = list.getClass().getDeclaredMethod("setPredefinedGroups", Map.class);
+            method.setAccessible(true);
+            method.invoke(list, groups);
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError(e);
+        }
+    }
+
+    private static void fireLayerUpdated(Layer layer) {
+        try {
+            Method method = Layers.class.getDeclaredMethod("fireLayerUpdated", Layer.class);
+            method.setAccessible(true);
+            method.invoke(null, layer);
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError(e);
+        }
     }
 
     private static <T extends Component> T find(Component component, Class<T> type) {

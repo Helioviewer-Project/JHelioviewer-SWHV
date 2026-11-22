@@ -1,9 +1,13 @@
-package org.helioviewer.jhv.plugins.pfss;
+package org.helioviewer.jhv.layers.pfss;
 
 import org.helioviewer.jhv.base.Colors;
 import org.helioviewer.jhv.opengl.BufVertex;
 
-class PfssLine {
+public final class PfssLine {
+
+    public static final int MAX_DETAIL = 8;
+    public static final double MIN_RADIUS = 1.1;
+    public static final double MAX_RADIUS = 2.5;
 
     private static final byte[] openFieldColor = Colors.Red.bytes();
     private static final byte[] insideFieldColor = Colors.Blue.bytes();
@@ -11,17 +15,11 @@ class PfssLine {
     private static void computeBrightColor(float b, boolean whiteBackground, byte[] brightColor) {
         byte midpoint = whiteBackground ? 0 : (byte) 255;
         float t = Math.abs(b);
-        if (b > 0) {
-            byte bb = mix(midpoint, (byte) 0, t);
-            brightColor[0] = mix(midpoint, (byte) 255, t);
-            brightColor[1] = bb;
-            brightColor[2] = bb;
-        } else {
-            byte bb = mix(midpoint, (byte) 0, t);
-            brightColor[0] = bb;
-            brightColor[1] = bb;
-            brightColor[2] = mix(midpoint, (byte) 255, t);
-        }
+        byte strong = mix(midpoint, (byte) 255, t);
+        byte weak = mix(midpoint, (byte) 0, t);
+        brightColor[0] = b > 0 ? strong : weak;
+        brightColor[1] = weak;
+        brightColor[2] = b > 0 ? weak : strong;
         brightColor[3] = (byte) 255;
     }
 
@@ -29,7 +27,7 @@ class PfssLine {
         return (byte) ((from & 0xFF) + t * ((to & 0xFF) - (from & 0xFF)));
     }
 
-    static int vertexCount(PfssLoader.Data data, int detail) {
+    private static int vertexCount(PfssLoader.Data data, int detail) {
         int points = data.points();
         int lines = data.lineX().length / points;
         int selectedLines = 0;
@@ -41,10 +39,11 @@ class PfssLine {
     }
 
     private static boolean included(int line, int detail) {
-        return line % (PfssSettings.MAX_DETAIL + 1) <= detail;
+        return line % (MAX_DETAIL + 1) <= detail;
     }
 
-    static void calculatePositions(PfssLoader.Data data, int detail, boolean fixedColor, double radius, boolean whiteBackground, BufVertex vexBuf) {
+    public static BufVertex build(PfssLoader.Data data, int detail, boolean fixedColor, double radius, boolean whiteBackground) {
+        BufVertex vexBuf = new BufVertex(vertexCount(data, detail));
         float[] lineX = data.lineX();
         float[] lineY = data.lineY();
         float[] lineZ = data.lineZ();
@@ -77,7 +76,7 @@ class PfssLine {
                             float zo = lineZ[idxLast];
                             double ro = Math.sqrt(xo * xo + yo * yo + zo * zo);
 
-                            if (Math.abs(r - ro) < 2.5 - 1.0 - 0.2) {
+                            if (Math.abs(r - ro) < MAX_RADIUS - 1.0 - 0.2) {
                                 oneColor = loopColor;
                             } else if (b < 0) {
                                 oneColor = insideFieldColor;
@@ -97,6 +96,7 @@ class PfssLine {
                 }
             }
         }
+        return vexBuf;
     }
 
 }

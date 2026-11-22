@@ -1,8 +1,6 @@
 package org.helioviewer.jhv.event;
 
-import java.awt.EventQueue;
 import java.io.InputStream;
-import java.lang.reflect.Method;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -16,11 +14,9 @@ import java.util.stream.Collectors;
 
 import org.helioviewer.jhv.app.AppInit;
 import org.helioviewer.jhv.app.Platform;
-import org.helioviewer.jhv.event.EventBatch;
 import org.helioviewer.jhv.event.EventCacheTest;
 import org.helioviewer.jhv.event.EventDatabase;
 import org.helioviewer.jhv.event.EventGeometry;
-import org.helioviewer.jhv.event.EventMetadata;
 import org.helioviewer.jhv.event.EventParameter;
 import org.helioviewer.jhv.event.SWEK;
 import org.helioviewer.jhv.event.SWEKCatalog;
@@ -136,7 +132,7 @@ public final class SWEKIntegrationTest {
                     check(ids.add(event.getUniqueID()), "unique database identity");
                     SolarEvent details = database.getEventDetails(event.getUniqueID()).event();
                     String archiveId = Arrays.stream(details.getAllEventParameters()).filter(parameter -> parameter.getParameterName().equals("kb_archivid"))
-                            .map(EventParameter::getParameterValue).findFirst().orElseThrow();
+                            .map(EventParameter::toString).findFirst().orElseThrow();
                     check(archiveIds.add(archiveId), "unique loaded archive ID: " + archiveId);
                     JSONObject record = expectedById.get(archiveId);
                     check(record != null, "unexpected loaded archive ID: " + archiveId);
@@ -151,16 +147,14 @@ public final class SWEKIntegrationTest {
                     if (supplier.isArc()) {
                         double speed = record.getJSONObject("event").getDouble("cme_radiallinvel");
                         check(event.getCMEParameters().speedKmPerSecond() == speed, "CACTus speed reaches the renderer");
-                        org.helioviewer.jhv.plugins.swek.SWEKLayerTest.checkPropagation(event);
+                        org.helioviewer.jhv.layers.SWEKLayerTest.checkPropagation(event);
                         check(event.getCMEParameters().principalAngleDegree() == record.getJSONObject("event").getDouble("event_coord1"), "CME principal angle");
                         check(event.getCMEParameters().angularWidthDegree() == record.getJSONObject("event").getDouble("cme_angularwidth"), "CME angular width");
                     }
                     eventCount++;
                 }
                 check(archiveIds.equals(expectedById.keySet()), "database retains exact archive IDs: " + supplier.id());
-                try (SWEKSession session = new SWEKSession(catalog)) {
-                    EventCacheTest.checkLoadedEvents(session, loaded);
-                }
+                EventCacheTest.checkLoadedEvents(new SWEKSession(catalog), loaded);
                 for (SWEK.Parameter parameter : supplier.getParameterList()) {
                     if (parameter.filter() == null) continue;
                     double threshold = parameter.filter().startValue();

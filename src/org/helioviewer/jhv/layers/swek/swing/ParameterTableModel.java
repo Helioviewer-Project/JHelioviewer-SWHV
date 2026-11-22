@@ -1,4 +1,4 @@
-package org.helioviewer.jhv.plugins.swek.swing;
+package org.helioviewer.jhv.layers.swek.swing;
 
 import javax.annotation.Nullable;
 import javax.swing.table.AbstractTableModel;

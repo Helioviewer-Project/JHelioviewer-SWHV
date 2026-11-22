@@ -130,7 +130,7 @@ class J2KReader implements Runnable {
         };
     }
 
-    // Shared by initialization and first-frame retrieval; testable without a decoder.
+    // Shared by initialization and first-frame retrieval.
     static void readWindow(Request request, Response response) throws IOException {
         Window state;
         do {

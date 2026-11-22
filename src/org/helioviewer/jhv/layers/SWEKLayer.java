@@ -1,9 +1,10 @@
-package org.helioviewer.jhv.plugins.swek;
+package org.helioviewer.jhv.layers;
 
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import javax.annotation.Nullable;
 
@@ -17,13 +18,15 @@ import org.helioviewer.jhv.display.Viewport;
 import org.helioviewer.jhv.display.ViewportMath;
 import org.helioviewer.jhv.event.EventGeometry;
 import org.helioviewer.jhv.event.RelatedEvents;
+import org.helioviewer.jhv.event.SWEKConfig;
 import org.helioviewer.jhv.event.SWEKGroup;
 import org.helioviewer.jhv.event.SWEKSession;
 import org.helioviewer.jhv.event.SolarEvent;
+import org.helioviewer.jhv.event.sources.HEKHandler;
 import org.helioviewer.jhv.input.InputController;
 import org.helioviewer.jhv.input.InputMouseListener;
 import org.helioviewer.jhv.input.PointerEvent;
-import org.helioviewer.jhv.layers.AbstractLayer;
+import org.helioviewer.jhv.layers.swek.SWEKIconImages;
 import org.helioviewer.jhv.math.MathUtils;
 import org.helioviewer.jhv.math.PolarBasis;
 import org.helioviewer.jhv.math.Quat;
@@ -39,19 +42,18 @@ import org.helioviewer.jhv.opengl.GLSLTexture;
 import org.helioviewer.jhv.opengl.GLText;
 import org.helioviewer.jhv.opengl.GLTexture;
 import org.helioviewer.jhv.time.TimeListener;
+import org.helioviewer.jhv.timelines.EventTimelineLayer;
 
 import org.json.JSONObject;
 
 public final class SWEKLayer extends AbstractLayer implements SWEKSession.Listener, TimeListener.Range, InputMouseListener {
-    record ActiveEvent(RelatedEvents relatedEvents, SolarEvent event) {}
+    private record ActiveEvent(RelatedEvents relatedEvents, SolarEvent event) {}
 
     // Toolkit part of canvas hover: the hand cursor and the event information window.
     public interface CanvasUi {
         void setHand(boolean hand);
 
         void open(RelatedEvents related, SolarEvent event, PointerEvent e);
-
-        void visibilityChanged(SWEKLayer layer);
     }
 
     private record Hover(RelatedEvents events, int x, int y, long time) {}
@@ -60,6 +62,7 @@ public final class SWEKLayer extends AbstractLayer implements SWEKSession.Listen
     private static final double LINEWIDTH = GLSLLine.LINEWIDTH_BASIC;
     private static final double LINEWIDTH_HIGHLIGHT = 2 * LINEWIDTH;
     private static final double POLYGON_RADIUS = Sun.Radius * 1.01;
+    private static final double CACTUS_START_RADIUS = 2.4;
 
     private final HashMap<String, GLTexture> iconCacheId = new HashMap<>();
     private static final double ICON_ALPHA = 0.7;
@@ -68,12 +71,18 @@ public final class SWEKLayer extends AbstractLayer implements SWEKSession.Listen
 
     private static final float[][] texCoord = {{0, 1}, {1, 1}, {0, 0}, {1, 0}};
 
-    private final SWEKSession session;
+    public static final SWEKSession SESSION = new SWEKSession(SWEKConfig.load(Map.of("HEK", new HEKHandler())));
+
+    static {
+        SWEKIconImages.load(SESSION.catalog().getGroups());
+    }
+
     @Nullable
-    private CanvasUi ui;
+    private static CanvasUi ui;
     @Nullable
     private Hover hover;
     private boolean icons = true;
+    private boolean images = true;
 
     private final GLSLLine lineEvent = new GLSLLine(true);
     private final BufVertex bufEvent = new BufVertex();
@@ -86,37 +95,29 @@ public final class SWEKLayer extends AbstractLayer implements SWEKSession.Listen
     private long cachedEventsTime = Long.MIN_VALUE;
     private List<ActiveEvent> cachedActiveEvents = List.of();
 
-    SWEKLayer(SWEKSession _session) {
-        session = _session;
+    public SWEKLayer(JSONObject jo) {
+        if (jo != null) {
+            icons = jo.optBoolean("icons", icons);
+            images = jo.optBoolean("images", images);
+        } else
+            setEnabled(true);
     }
 
-    SWEKLayer(SWEKSession _session, JSONObject jo) {
-        this(_session);
-        icons = jo.optBoolean("icons", icons);
-    }
-
-    @Override
-    public void detach() {
-        setEnabled(false);
-        ui = null;
-    }
-
-    void setUi(@Nullable CanvasUi _ui) {
-        if (ui != null)
-            ui.setHand(false);
+    public static void setUi(CanvasUi _ui) {
         ui = _ui;
     }
 
     @Override
     public void serialize(JSONObject jo) {
         jo.put("icons", icons);
+        jo.put("images", images);
     }
 
     private boolean bindTexture(SWEKGroup group) {
         String key = group.getIconKey();
         GLTexture tex = iconCacheId.get(key);
         if (tex == null) {
-            SWEKIconBank.Pixels pixels = SWEKIconImages.full(key);
+            SWEKIconImages.Pixels pixels = SWEKIconImages.full(key);
             if (pixels == null)
                 return false;
 
@@ -132,6 +133,10 @@ public final class SWEKLayer extends AbstractLayer implements SWEKSession.Listen
         }
         tex.bind();
         return true;
+    }
+
+    private static double cactusDistance(SolarEvent evt, long timestamp) {
+        return CACTUS_START_RADIUS + evt.getCMEParameters().speedKmPerSecond() * (timestamp - evt.start) / Sun.RadiusMeter;
     }
 
     private static void drawInterpolated(int mres, double r_start, double r_end, double t_start, double t_end, Quat q, byte[] color, BufVertex vexBuf) {
@@ -156,7 +161,7 @@ public final class SWEKLayer extends AbstractLayer implements SWEKSession.Listen
         double angularWidth = Math.toRadians(angularWidthDegree);
         double principalAngleDegree = evt.getCMEParameters().principalAngleDegree();
         double principalAngle = Math.toRadians(principalAngleDegree);
-        double distSun = SWEKData.cactusDistance(evt, timestamp);
+        double distSun = cactusDistance(evt, timestamp);
         int lineResolution = 2;
         int angularResolution = (int) (angularWidthDegree / 2);
 
@@ -164,16 +169,16 @@ public final class SWEKLayer extends AbstractLayer implements SWEKSession.Listen
         double thetaStart = principalAngle - angularWidth / 2.;
         double thetaEnd = principalAngle + angularWidth / 2.;
 
-        BufVertex vexBuf = session.isHighlighted(relatedEvents) ? bufThick : bufEvent;
+        BufVertex vexBuf = SESSION.isHighlighted(relatedEvents) ? bufThick : bufEvent;
         byte[] color = Colors.bytes(relatedEvents.getColor());
 
         drawInterpolated(angularResolution, distSun, distSun, thetaStart, thetaEnd, q, color, vexBuf);
-        drawInterpolated(lineResolution, SWEKData.CACTUS_START_RADIUS, distSun + 0.05, thetaStart, thetaStart, q, color, vexBuf);
-        drawInterpolated(lineResolution, SWEKData.CACTUS_START_RADIUS, distSun + 0.05, principalAngle, principalAngle, q, color, vexBuf);
-        drawInterpolated(lineResolution, SWEKData.CACTUS_START_RADIUS, distSun + 0.05, thetaEnd, thetaEnd, q, color, vexBuf);
+        drawInterpolated(lineResolution, CACTUS_START_RADIUS, distSun + 0.05, thetaStart, thetaStart, q, color, vexBuf);
+        drawInterpolated(lineResolution, CACTUS_START_RADIUS, distSun + 0.05, principalAngle, principalAngle, q, color, vexBuf);
+        drawInterpolated(lineResolution, CACTUS_START_RADIUS, distSun + 0.05, thetaEnd, thetaEnd, q, color, vexBuf);
 
         if (icons) {
-            double sz = session.isHighlighted(relatedEvents) ? ICON_SIZE_HIGHLIGHTED : ICON_SIZE;
+            double sz = SESSION.isHighlighted(relatedEvents) ? ICON_SIZE_HIGHLIGHTED : ICON_SIZE;
             for (float[] el : texCoord) {
                 double deltatheta = sz / distSun * (el[0] * 2 - 1);
                 double deltar = sz * (el[1] * 2 - 1);
@@ -195,7 +200,7 @@ public final class SWEKLayer extends AbstractLayer implements SWEKSession.Listen
             return;
         }
 
-        BufVertex vexBuf = session.isHighlighted(relatedEvents) ? bufThick : bufEvent;
+        BufVertex vexBuf = SESSION.isHighlighted(relatedEvents) ? bufThick : bufEvent;
         byte[] color = Colors.bytes(relatedEvents.getColor());
 
         // draw bounds
@@ -256,7 +261,7 @@ public final class SWEKLayer extends AbstractLayer implements SWEKSession.Listen
     }
 
     private void drawIcon(RelatedEvents relatedEvents, Vec3 pt) {
-        double sz = session.isHighlighted(relatedEvents) ? ICON_SIZE_HIGHLIGHTED : ICON_SIZE;
+        double sz = SESSION.isHighlighted(relatedEvents) ? ICON_SIZE_HIGHLIGHTED : ICON_SIZE;
         drawImage3d(pt.x, pt.y, pt.z, sz, sz);
     }
 
@@ -272,7 +277,7 @@ public final class SWEKLayer extends AbstractLayer implements SWEKSession.Listen
 
     private void drawIconScale(MapView mv, Viewport vp, RelatedEvents relatedEvents, Vec3 pt) {
         Vec2 tf = mv.projectToScreen(vp, pt);
-        double sz = session.isHighlighted(relatedEvents) ? ICON_SIZE_HIGHLIGHTED : ICON_SIZE;
+        double sz = SESSION.isHighlighted(relatedEvents) ? ICON_SIZE_HIGHLIGHTED : ICON_SIZE;
         drawImageScale(tf.x, tf.y, sz, sz);
     }
 
@@ -285,14 +290,14 @@ public final class SWEKLayer extends AbstractLayer implements SWEKSession.Listen
     private void drawCactusArcScale(Viewport vp, RelatedEvents relatedEvents, SolarEvent evt, long timestamp, MapScale scale) {
         double angularWidthDegree = evt.getCMEParameters().angularWidthDegree();
         double principalAngleDegree = evt.getCMEParameters().principalAngleDegree();
-        double distSun = SWEKData.cactusDistance(evt, timestamp);
+        double distSun = cactusDistance(evt, timestamp);
         double thetaStart = MathUtils.mapTo0To360(principalAngleDegree - angularWidthDegree / 2.);
         double thetaEnd = MathUtils.mapTo0To360(principalAngleDegree + angularWidthDegree / 2.);
 
-        BufVertex vexBuf = session.isHighlighted(relatedEvents) ? bufThick : bufEvent;
+        BufVertex vexBuf = SESSION.isHighlighted(relatedEvents) ? bufThick : bufEvent;
         byte[] color = Colors.bytes(relatedEvents.getColor());
 
-        float yStart = (float) (scale.toUnitY(SWEKData.CACTUS_START_RADIUS) - 0.5);
+        float yStart = (float) (scale.toUnitY(CACTUS_START_RADIUS) - 0.5);
         float yStop = (float) (scale.toUnitY(distSun + 0.05) - 0.5);
         float yArc = (float) (scale.toUnitY(distSun) - 0.5);
         for (double theta : new double[]{thetaStart, principalAngleDegree, thetaEnd}) {
@@ -306,7 +311,7 @@ public final class SWEKLayer extends AbstractLayer implements SWEKSession.Listen
             putLineScale(vexBuf, (float) ((scale.toUnitX(0) - 0.5) * vp.aspect), yArc, (float) ((scale.toUnitX(arcEnd - 360) - 0.5) * vp.aspect), yArc, color);
 
         if (icons) {
-            double sz = session.isHighlighted(relatedEvents) ? ICON_SIZE_HIGHLIGHTED : ICON_SIZE;
+            double sz = SESSION.isHighlighted(relatedEvents) ? ICON_SIZE_HIGHLIGHTED : ICON_SIZE;
             drawImageScale((scale.toUnitX(principalAngleDegree) - 0.5) * vp.aspect, yArc, sz, sz);
         }
     }
@@ -315,7 +320,7 @@ public final class SWEKLayer extends AbstractLayer implements SWEKSession.Listen
     private static final int MOUSE_OFFSET_Y = 25;
 
     private void drawText(Viewport vp, RelatedEvents mouseOverEvents, int x, int y, long currentTime) {
-        GLText.drawTextFloat(vp, SWEKData.visibleParameterLines(mouseOverEvents.getClosestTo(currentTime)), x + MOUSE_OFFSET_X, y + MOUSE_OFFSET_Y);
+        GLText.drawTextFloat(vp, mouseOverEvents.getClosestTo(currentTime).visibleParameterLines(), x + MOUSE_OFFSET_X, y + MOUSE_OFFSET_Y);
     }
 
     private void renderEvents(Viewport vp) {
@@ -339,10 +344,10 @@ public final class SWEKLayer extends AbstractLayer implements SWEKSession.Listen
         }
     }
 
-    List<ActiveEvent> activeEvents(long time) {
+    private List<ActiveEvent> activeEvents(long time) {
         if (time != cachedEventsTime) {
             List<ActiveEvent> active = new ArrayList<>();
-            for (RelatedEvents relatedEvents : session.getEvents(time, time))
+            for (RelatedEvents relatedEvents : SESSION.getEvents(time, time))
                 active.add(new ActiveEvent(relatedEvents, relatedEvents.getClosestTo(time)));
             cachedActiveEvents = active;
             cachedEventsTime = time;
@@ -356,7 +361,7 @@ public final class SWEKLayer extends AbstractLayer implements SWEKSession.Listen
 
     @Override
     public void render(MapView mv, Viewport vp) {
-        if (!enabled)
+        if (!enabled || !images)
             return;
         long currentTime = mv.viewpoint().time.milli;
         List<ActiveEvent> evs = activeEvents(currentTime);
@@ -383,7 +388,7 @@ public final class SWEKLayer extends AbstractLayer implements SWEKSession.Listen
 
     @Override
     public void renderScale(MapView mv, Viewport vp) {
-        if (!enabled)
+        if (!enabled || !images)
             return;
         long currentTime = mv.viewpoint().time.milli;
         List<ActiveEvent> evs = activeEvents(currentTime);
@@ -411,7 +416,7 @@ public final class SWEKLayer extends AbstractLayer implements SWEKSession.Listen
 
     @Override
     public void renderFullFloat(Viewport vp) {
-        if (!enabled)
+        if (!enabled || !images)
             return;
         if (hover != null)
             drawText(vp, hover.events(), hover.x(), hover.y(), hover.time());
@@ -423,16 +428,11 @@ public final class SWEKLayer extends AbstractLayer implements SWEKSession.Listen
     }
 
     @Override
-    public Section section() {
-        return Section.Events;
-    }
-
-    @Override
     public void setEnabled(boolean _enabled) {
         super.setEnabled(_enabled);
 
         if (enabled) {
-            session.addListener(this);
+            SESSION.addListener(this);
             InputController.addListener(this);
             Player.addTimeRangeListener(this); // calls timeRangeChanged, which requests the events
         } else {
@@ -440,10 +440,9 @@ public final class SWEKLayer extends AbstractLayer implements SWEKSession.Listen
             clearHover();
             Player.removeTimeRangeListener(this);
             InputController.removeListener(this);
-            session.removeListener(this);
+            SESSION.removeListener(this);
         }
-        if (ui != null)
-            ui.visibilityChanged(this);
+        EventTimelineLayer.INSTANCE.setEventsEnabled(enabled);
     }
 
     @Override
@@ -465,7 +464,7 @@ public final class SWEKLayer extends AbstractLayer implements SWEKSession.Listen
     @Override
     public void timeRangeChanged(long start, long end) {
         invalidateActiveEvents();
-        session.requestForInterval(start, end);
+        SESSION.requestForInterval(start, end);
     }
 
     @Override
@@ -477,16 +476,16 @@ public final class SWEKLayer extends AbstractLayer implements SWEKSession.Listen
     public void cacheUpdated() {
         if (!enabled)
             return;
-        if (hover != null && session.getRelatedEvents(hover.events().getClosestTo(hover.time()).getUniqueID()) != hover.events())
+        if (hover != null && SESSION.getRelatedEvents(hover.events().getClosestTo(hover.time()).getUniqueID()) != hover.events())
             clearHover();
         invalidateActiveEvents();
-        session.requestForInterval(Player.getStartTime(), Player.getEndTime());
+        SESSION.requestForInterval(Player.getStartTime(), Player.getEndTime());
         DisplayController.display();
     }
 
     private void clearHover() {
         hover = null;
-        session.highlight(null);
+        SESSION.highlight(null);
         if (ui != null)
             ui.setHand(false);
     }
@@ -504,6 +503,10 @@ public final class SWEKLayer extends AbstractLayer implements SWEKSession.Listen
 
     @Override
     public void mouseMoved(PointerEvent e) {
+        if (!images) {
+            clearHover();
+            return;
+        }
         long time = GLRenderer.getDisplayedViewpoint().time.milli;
         List<ActiveEvent> active = activeEvents(time);
         if (active.isEmpty()) {
@@ -520,7 +523,7 @@ public final class SWEKLayer extends AbstractLayer implements SWEKSession.Listen
                 : findProjectedEvent(active, time, mv, vp, mv.mouseToScreen(vp, x, y));
 
         hover = found == null ? null : new Hover(found, x, y, time);
-        session.highlight(found);
+        SESSION.highlight(found);
         if (ui != null)
             ui.setHand(found != null);
     }
@@ -537,7 +540,7 @@ public final class SWEKLayer extends AbstractLayer implements SWEKSession.Listen
             EventGeometry pi = evt.getPositionInformation();
             if (evt.isArc()) {
                 double principalAngle = Math.toRadians(evt.getCMEParameters().principalAngleDegree());
-                double distSun = SWEKData.cactusDistance(evt, currentTime);
+                double distSun = cactusDistance(evt, currentTime);
                 Quat q = evt.getCMEParameters().earthView();
                 Vec3 view = viewRotation.rotateVector(q.rotateInverseVector(PolarBasis.vec3(distSun, principalAngle)));
                 if (Math.abs(view.x - upX) < 0.08 && Math.abs(view.y - upY) < 0.08)
@@ -568,7 +571,7 @@ public final class SWEKLayer extends AbstractLayer implements SWEKSession.Listen
             Vec2 tf = null;
             if (mv.isRectWarp() && evt.isArc()) {
                 double principalAngle = evt.getCMEParameters().principalAngleDegree();
-                double distSun = SWEKData.cactusDistance(evt, currentTime);
+                double distSun = cactusDistance(evt, currentTime);
                 tf = new Vec2((scale.toUnitX(principalAngle) - 0.5) * vp.aspect, scale.toUnitY(distSun) - 0.5);
             } else if (pi != null && pi.centralPoint() != null) {
                 tf = mv.projectToScreen(vp, pi.centralPoint());
@@ -590,6 +593,17 @@ public final class SWEKLayer extends AbstractLayer implements SWEKSession.Listen
 
     public void setIcons(boolean _icons) {
         icons = _icons;
+        DisplayController.display();
+    }
+
+    public boolean isImages() {
+        return images;
+    }
+
+    public void setImages(boolean _images) {
+        images = _images;
+        if (!images)
+            clearHover();
         DisplayController.display();
     }
 

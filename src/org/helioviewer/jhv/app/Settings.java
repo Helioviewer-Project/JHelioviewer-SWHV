@@ -21,6 +21,7 @@ public class Settings {
             setProperty("display.statusbar.visible", "true");
             setProperty("display.toolbar", "iconandtext");
             setProperty("display.toolbar.visible", "true");
+            setProperty("display.timelines.visible", "true");
             setProperty("display.time", "Observer");
             setProperty("video.format", "H264");
             setProperty("dataSources.defaultServer", "IAS");

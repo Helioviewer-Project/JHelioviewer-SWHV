@@ -5,8 +5,6 @@ import java.util.List;
 
 public record EventMetadata(EventParameter[] allParameters, EventParameter[] visibleParameters) {
 
-    public static final EventMetadata EMPTY = new EventMetadata(new EventParameter[0], new EventParameter[0]);
-
     public static final class Builder {
         private final SWEKSupplier supplier;
         private final boolean full;

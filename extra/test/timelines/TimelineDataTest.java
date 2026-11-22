@@ -49,6 +49,7 @@ import org.helioviewer.jhv.time.RequestCache;
 import org.helioviewer.jhv.time.TimeUtils;
 import org.helioviewer.jhv.timelines.TimelineLayer;
 import org.helioviewer.jhv.timelines.TimelineLayers;
+import org.helioviewer.jhv.timelines.Timelines;
 import org.helioviewer.jhv.timelines.draw.DrawController;
 import org.helioviewer.jhv.timelines.draw.GraphGeometry;
 import org.helioviewer.jhv.timelines.draw.TimeAxis;
@@ -82,6 +83,10 @@ public final class TimelineDataTest {
         UIGlobals.TL_LABEL_TEXT_COLOR = Color.WHITE;
         UIGlobals.TL_TICK_LINE_COLOR = Color.DARK_GRAY;
         Directories.createCacheDirs();
+        // Timeline fetches run only while Timelines is shown.
+        Field installed = Timelines.class.getDeclaredField("installed");
+        installed.setAccessible(true);
+        installed.setBoolean(null, true);
         check(DrawController.isFollowMovie(), "Timelines do not start with Movie interval");
         checkEmpty();
         checkOrderingAndGaps();
@@ -123,6 +128,17 @@ public final class TimelineDataTest {
                     throw new AssertionError(e);
                 }
             });
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void removeListener(TimelineLayers.Listener listener) {
+        try {
+            Field field = TimelineLayers.class.getDeclaredField("listeners");
+            field.setAccessible(true);
+            ((List<TimelineLayers.Listener>) field.get(null)).remove(listener);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
         }
     }
 
@@ -736,7 +752,7 @@ public final class TimelineDataTest {
             BandType first = new BandType(new JSONObject().put("name", "first"));
             BandType second = new BandType(new JSONObject().put("name", "second"));
             BandType third = new BandType(new JSONObject().put("name", "third"));
-            Band existing = TimelineLayers.addBands(List.of(first)).getFirst();
+            Band existing = TimelineLayers.addBands(List.of(first), false).getFirst();
             List<int[]> events = new ArrayList<>();
             TimelineLayers.Listener listener = new TimelineLayers.Listener() {
                 @Override
@@ -770,7 +786,7 @@ public final class TimelineDataTest {
                 check(TimelineLayers.addBands(List.of(), true).isEmpty(), "Empty selection returns bands");
                 check(events.isEmpty(), "Existing or empty selections notify a layer change");
             } finally {
-                TimelineLayers.removeListener(listener);
+                removeListener(listener);
                 for (TimelineLayer layer : List.copyOf(TimelineLayers.get()))
                     TimelineLayers.remove(layer);
             }

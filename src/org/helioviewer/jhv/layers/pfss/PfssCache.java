@@ -1,7 +1,8 @@
-package org.helioviewer.jhv.plugins.pfss;
+package org.helioviewer.jhv.layers.pfss;
 
 import java.net.URI;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 
@@ -14,14 +15,14 @@ import org.helioviewer.jhv.thread.Task;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 
-class PfssCache {
+public final class PfssCache {
 
     private final TreeMap<Long, URI> map = new TreeMap<>();
     private final Cache<URI, PfssLoader.Data> cache = Caffeine.newBuilder().softValues().build();
     private final Set<URI> inFlight = new HashSet<>();
     private int listDownloads;
 
-    void submitList(long start, long end) {
+    public void submitList(long start, long end) {
         listDownloads++;
         Task.submitBackground(new PfssLoader.ListLoader(start, end, map::putAll), result -> {
             listDownloads--;
@@ -32,7 +33,7 @@ class PfssCache {
         });
     }
 
-    boolean isDownloading() {
+    public boolean isDownloading() {
         return listDownloads != 0 || !inFlight.isEmpty();
     }
 
@@ -45,6 +46,7 @@ class PfssCache {
                 DisplayController.display();
             }, t -> {
                 inFlight.remove(uri);
+                map.remove(time, uri);
                 Log.error(t);
             });
         }
@@ -52,22 +54,12 @@ class PfssCache {
     }
 
     @Nullable
-    PfssLoader.Data getNearestData(long time) {
-        Long c = map.ceilingKey(time);
-        Long f = map.floorKey(time);
-
-        if (f != null && c != null)
-            return time - f < c - time ? get(f, map.get(f)) : get(c, map.get(c));
-        if (f == null && c != null)
-            return get(c, map.get(c));
-        if (f != null)
-            return get(f, map.get(f));
-        return null;
-    }
-
-    void clear() {
-        map.clear();
-        cache.invalidateAll();
+    public PfssLoader.Data getNearestData(long time) {
+        Map.Entry<Long, URI> nearest = map.ceilingEntry(time);
+        Map.Entry<Long, URI> floor = map.floorEntry(time);
+        if (floor != null && (nearest == null || time - floor.getKey() < nearest.getKey() - time))
+            nearest = floor;
+        return nearest == null ? null : get(nearest.getKey(), nearest.getValue());
     }
 
 }

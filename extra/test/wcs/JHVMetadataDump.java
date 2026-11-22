@@ -132,7 +132,7 @@ public final class JHVMetadataDump {
 
         ImageGeometry geometry = meta.getGeometry();
         WcsSolution wcs = geometry.wcs;
-        double unitsPerArcsec = wcs.unitsPerArcsec();
+        double unitsPerArcsec = wcs.unitsPerRad * Math.PI / (180 * 3600);
         double arcsecPerPixelY = wcs.projection == WcsSolution.Projection.CEA
                 ? geometry.pixelSizeY
                 : geometry.pixelSizeY / unitsPerArcsec;

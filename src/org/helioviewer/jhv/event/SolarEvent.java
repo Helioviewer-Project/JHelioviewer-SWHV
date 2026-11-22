@@ -1,5 +1,8 @@
 package org.helioviewer.jhv.event;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import org.helioviewer.jhv.math.Quat;
 
 public class SolarEvent {
@@ -22,10 +25,6 @@ public class SolarEvent {
     private final EventGeometry positionInformation;
     private final CMEParameters cmeParameters;
 
-    public SolarEvent(SWEKSupplier supplier, int id, long start, long end) {
-        this(supplier, id, start, end, null, CMEParameters.DEFAULT, EventMetadata.EMPTY);
-    }
-
     public SolarEvent(SWEKSupplier _supplier, int _id, long _start, long _end,
                       EventGeometry _positionInformation, CMEParameters _cmeParameters, EventMetadata _metadata) {
         metadata = _metadata;
@@ -43,6 +42,17 @@ public class SolarEvent {
 
     public EventParameter[] getVisibleEventParameters() {
         return metadata.visibleParameters();
+    }
+
+    public List<String> visibleParameterLines() {
+        List<String> lines = new ArrayList<>();
+        for (EventParameter p : getVisibleEventParameters()) {
+            String name = p.getParameterName();
+            if (name != "event_description" && name != "event_title" && !p.isUrl()) { // interned
+                lines.add(p.getParameterDisplayName() + " : " + p.getSimpleDisplayParameterValue());
+            }
+        }
+        return lines;
     }
 
     public EventGeometry getPositionInformation() {

@@ -11,7 +11,6 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.concurrent.CancellationException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.zip.GZIPInputStream;
@@ -30,7 +29,6 @@ final class EventDatabase {
     private static final long ONEWEEK = 1000 * 60 * 60 * 24 * 7;
     private final SWEKCatalog catalog;
     private final EventDatabaseConnection connection;
-    private volatile boolean closed;
 
     EventDatabase(SWEKCatalog _catalog) {
         catalog = _catalog;
@@ -66,24 +64,6 @@ final class EventDatabase {
     private final HashMap<String, PreparedStatement> statements = new HashMap<>();
     private final HashMap<SWEKSupplier, RequestCache> storedIntervals = new HashMap<>();
 
-    void close() {
-        if (closed) return;
-        closed = true;
-        // Reject new work immediately; release JDBC resources after queued operations.
-        executor.execute(() -> {
-            for (PreparedStatement statement : statements.values()) {
-                try {
-                    statement.close();
-                } catch (SQLException e) {
-                    Log.error(e);
-                }
-            }
-            statements.clear();
-            storedIntervals.clear();
-            connection.close();
-        });
-    }
-
     private record StoredEvent(byte[] json, SWEKSupplier type, int id, long start, long end) {}
 
     private record StoredDetails(StoredEvent event, List<StoredEvent> relatedEvents) {}
@@ -91,7 +71,6 @@ final class EventDatabase {
     private record StoredBatch(long sequence, List<StoredEvent> events, List<SolarEvent.Link> associations) {}
 
     boolean storeRemotePage(SWEKHandler.RemotePage remotePage, SWEKSupplier supplier) {
-        if (closed) return false;
         try {
             executor.submit(() -> {
                 storePage(remotePage, supplier);
@@ -99,13 +78,12 @@ final class EventDatabase {
             }).get();
             return true;
         } catch (Exception e) {
-            if (!closed) Log.error("Could not store event page", e);
+            Log.error("Could not store event page", e);
             return false;
         }
     }
 
     private void storePage(SWEKHandler.RemotePage remotePage, SWEKSupplier supplier) throws Exception {
-        if (closed) throw new CancellationException("SWEK session closed");
         Connection database = connection.getConnection();
         try {
             storeEvents(remotePage.events(), supplier);
@@ -348,7 +326,6 @@ final class EventDatabase {
     }
 
     boolean addStoredInterval(long start, long end, SWEKSupplier type) {
-        if (closed) return false;
         try {
             executor.submit(() -> {
                 storeInterval(start, end, type);
@@ -356,7 +333,7 @@ final class EventDatabase {
             }).get();
             return true;
         } catch (Exception e) {
-            if (!closed) Log.error("Could not store event date range", e);
+            Log.error("Could not store event date range", e);
             return false;
         }
     }
@@ -387,11 +364,10 @@ final class EventDatabase {
     }
 
     boolean isStored(long start, long end, SWEKSupplier type) {
-        if (closed) return false;
         try {
             return executor.submit(() -> containsInterval(start, end, type)).get();
         } catch (Exception e) {
-            if (!closed) Log.error(e);
+            Log.error(e);
             return false;
         }
     }
@@ -496,8 +472,6 @@ final class EventDatabase {
     }
 
     private PreparedStatement getPreparedStatement(String statement) throws Exception {
-        if (closed)
-            throw new CancellationException("SWEK session closed");
         PreparedStatement pstat = statements.get(statement);
         if (pstat == null) {
             pstat = connection.getConnection().prepareStatement(statement);

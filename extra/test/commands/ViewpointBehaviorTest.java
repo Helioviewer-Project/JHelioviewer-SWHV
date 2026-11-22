@@ -2,6 +2,7 @@ package org.helioviewer.jhv.layers;
 
 import java.lang.reflect.Method;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -40,7 +41,7 @@ public final class ViewpointBehaviorTest {
         try {
             UiThread.postAndWait(() -> {
                 DisplayController.setRenderRequestHandler(_ -> {});
-                Layers.restore(List.of());
+                Layers.restore(Map.of());
                 check(Layers.getViewpointLayer().getCameraMode() == ViewpointLayerOptions.CameraMode.Observer, "New session mode");
                 check(DisplayController.getViewpointUpdate() == UpdateViewpoint.observer, "New session strategy");
             });
@@ -71,8 +72,7 @@ public final class ViewpointBehaviorTest {
             ViewpointLayer layer = new ViewpointLayer(legacy);
             layer.getOptions().getEquatorialOptions().setSpiral(!enabled);
             layer.getOptions().getEquatorialOptions().setSpiralSpeed(enabled ? 1300 : 850);
-            layer.setEnabled(enabled);
-            Layers.restore(List.of(layer));
+            Layers.restore(Map.of(layer, enabled));
             Display.getCamera().setTranslation(0.25, -0.5);
             DisplayController.rotateView90("Z");
         });
@@ -237,7 +237,7 @@ public final class ViewpointBehaviorTest {
         check(Layers.getViewpointLayer().getCameraMode() == ViewpointLayerOptions.CameraMode.Observer, "Explicit Observer restore");
         layer = Layers.getViewpointLayer();
         layer.setCameraMode(ViewpointLayerOptions.CameraMode.ObserverAt1au);
-        Layers.restore(List.of());
+        Layers.restore(Map.of());
         Player.resetToMaster();
         check(DisplayController.getViewpointUpdate() == UpdateViewpoint.observer, "Missing viewpoint retained previous strategy");
         ViewpointLayer oldWithoutMode = new ViewpointLayer(new JSONObject().put("location", new JSONObject().put("objects", new JSONArray())));

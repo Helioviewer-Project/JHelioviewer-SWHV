@@ -16,7 +16,7 @@ tests = {
     "EventCacheTest": "event",
     "EventFilterRequestsTest": "event",
     "SWEKIntegrationTest": "event",
-    "SWEKLayerTest": "plugins.swek",
+    "SWEKLayerTest": "layers",
 }
 classpath = os.pathsep.join([str(root / "bin"), str(root / "resources"), str(root / "lib"), *(str(p) for p in (root / "lib").rglob("*.jar"))])
 with tempfile.TemporaryDirectory(prefix="jhv-event-tests-") as workspace:

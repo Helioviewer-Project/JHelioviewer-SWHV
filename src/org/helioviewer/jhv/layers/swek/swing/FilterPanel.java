@@ -1,4 +1,4 @@
-package org.helioviewer.jhv.plugins.swek.swing;
+package org.helioviewer.jhv.layers.swek.swing;
 
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;

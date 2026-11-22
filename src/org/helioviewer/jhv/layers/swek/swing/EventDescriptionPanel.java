@@ -1,4 +1,4 @@
-package org.helioviewer.jhv.plugins.swek.swing;
+package org.helioviewer.jhv.layers.swek.swing;
 
 import java.awt.BorderLayout;
 import java.awt.Dimension;
@@ -10,11 +10,11 @@ import javax.swing.JPanel;
 import javax.swing.JTextArea;
 
 import org.helioviewer.jhv.event.RelatedEvents;
-import org.helioviewer.jhv.event.SWEKSession;
 import org.helioviewer.jhv.event.SolarEvent;
 import org.helioviewer.jhv.gui.component.FormPanel;
 import org.helioviewer.jhv.gui.dialog.BaseDialog;
-import org.helioviewer.jhv.plugins.swek.SWEKIconImages;
+import org.helioviewer.jhv.layers.SWEKLayer;
+import org.helioviewer.jhv.layers.swek.SWEKIconImages;
 import org.helioviewer.jhv.time.TimeUtils;
 
 import com.formdev.flatlaf.util.UIScale;
@@ -22,7 +22,7 @@ import com.formdev.flatlaf.util.UIScale;
 @SuppressWarnings("serial")
 class EventDescriptionPanel extends JPanel {
 
-    EventDescriptionPanel(SWEKSession session, RelatedEvents related, SolarEvent event) {
+    EventDescriptionPanel(RelatedEvents related, SolarEvent event) {
         super(new BorderLayout(BaseDialog.GAP, 0));
 
         FormPanel times = new FormPanel();
@@ -44,12 +44,12 @@ class EventDescriptionPanel extends JPanel {
         addMouseListener(new MouseAdapter() {
             @Override
             public void mouseEntered(MouseEvent e) {
-                session.highlight(related);
+                SWEKLayer.SESSION.highlight(related);
             }
 
             @Override
             public void mouseExited(MouseEvent e) {
-                session.highlight(null);
+                SWEKLayer.SESSION.highlight(null);
             }
         });
     }

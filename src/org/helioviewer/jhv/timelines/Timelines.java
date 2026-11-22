@@ -1,16 +1,13 @@
 package org.helioviewer.jhv.timelines;
 
-import java.util.ArrayList;
-
 import javax.annotation.Nullable;
 
+import org.helioviewer.jhv.app.Settings;
 import org.helioviewer.jhv.movie.Player;
 import org.helioviewer.jhv.time.TimeListener;
 import org.helioviewer.jhv.timelines.band.BandReaderHapi;
 import org.helioviewer.jhv.timelines.draw.DrawController;
 import org.helioviewer.jhv.timelines.radio.RadioData;
-
-import org.json.JSONObject;
 
 // Timelines model: layers, draw controller and the HAPI catalog, without any UI.
 public final class Timelines {
@@ -19,36 +16,51 @@ public final class Timelines {
         void catalogLoaded(BandReaderHapi.CatalogData catalogData);
     }
 
+    private static final String VISIBLE = "display.timelines.visible";
+
     private static final TimeListener.Change timeListener = DrawController::timeChanged;
     private static final TimeListener.Range rangeListener = DrawController::movieRangeChanged;
-    private static final ArrayList<Listener> listeners = new ArrayList<>();
+    @Nullable
+    private static Listener listener;
     @Nullable
     private static BandReaderHapi.CatalogData catalog;
+    private static boolean installed;
+
+    public static boolean isInstalled() {
+        return installed;
+    }
+
+    // Adds the built-in rows and installs Timelines if it was shown when the program last ran.
+    public static void init() {
+        TimelineLayers.add(new RadioData(null));
+        TimelineLayers.add(EventTimelineLayer.INSTANCE);
+        if (Boolean.parseBoolean(Settings.getProperty(VISIBLE)))
+            install();
+    }
 
     public static void install() {
-        if (TimelineLayers.get().stream().noneMatch(layer -> layer instanceof RadioData))
-            TimelineLayers.add(new RadioData(null));
         Player.addTimeListener(timeListener);
         Player.addTimeRangeListener(rangeListener);
+        installed = true;
+        Settings.setProperty(VISIBLE, "true");
         requestCatalog();
+        TimelineLayers.fetchData(DrawController.selectedAxis);
+        DrawController.drawRequest();
     }
 
     public static void uninstall() {
+        installed = false;
+        Settings.setProperty(VISIBLE, "false");
         Player.removeTimeRangeListener(rangeListener);
         Player.removeTimeListener(timeListener);
+        DrawController.stopLockedSync();
     }
 
     // Replays the last catalog to a late listener.
-    public static void addListener(Listener listener) {
-        if (!listeners.contains(listener)) {
-            listeners.add(listener);
-            if (catalog != null)
-                listener.catalogLoaded(catalog);
-        }
-    }
-
-    public static void removeListener(Listener listener) {
-        listeners.remove(listener);
+    public static void setListener(Listener _listener) {
+        listener = _listener;
+        if (catalog != null)
+            listener.catalogLoaded(catalog);
     }
 
     public static void requestCatalog() {
@@ -58,15 +70,8 @@ public final class Timelines {
     private static void catalogLoaded(BandReaderHapi.CatalogData catalogData) {
         catalog = catalogData;
         TimelineLayers.fetchBands();
-        listeners.forEach(listener -> listener.catalogLoaded(catalogData));
-    }
-
-    public static void saveState(JSONObject jo) {
-        DrawController.saveState(jo);
-    }
-
-    public static void loadState(JSONObject jo) {
-        DrawController.loadState(jo);
+        if (listener != null)
+            listener.catalogLoaded(catalogData);
     }
 
     private Timelines() {}

@@ -30,11 +30,10 @@ import org.helioviewer.jhv.timelines.band.Band;
 import org.helioviewer.jhv.timelines.band.BandType;
 
 @SuppressWarnings("serial")
-public final class TimelinePanel extends JPanel implements TimelinesSection {
+final class TimelinePanel extends JPanel implements TimelinesSection {
 
     private static final String PREDEFINED_PLACEHOLDER = "Predefined plots";
 
-    private final TimelineDialog dialog;
     private final TimelineTable grid;
     private final TimelineOptions options = new TimelineOptions();
     private final DrawControllerOptions plotOptions;
@@ -72,8 +71,7 @@ public final class TimelinePanel extends JPanel implements TimelinesSection {
 
     }
 
-    TimelinePanel(TimelineDialog _dialog) {
-        dialog = _dialog;
+    TimelinePanel() {
         TimelineTableModel model = new TimelineTableModel();
         setLayout(new BorderLayout());
 
@@ -180,7 +178,7 @@ public final class TimelinePanel extends JPanel implements TimelinesSection {
 
     @Override
     public void newLayer() {
-        dialog.showDialog();
+        TimelineDialog.getInstance().showDialog();
     }
 
     @Override
@@ -218,7 +216,7 @@ public final class TimelinePanel extends JPanel implements TimelinesSection {
         selectExistingRow(0);
     }
 
-    public void setPredefinedGroups(Map<String, List<BandType>> groups) {
+    void setPredefinedGroups(Map<String, List<BandType>> groups) {
         predefinedGroups = groups;
         updatingPredefinedGroup = true;
         predefinedCombo.setModel(new DefaultComboBoxModel<>(groups.keySet().toArray(String[]::new)));

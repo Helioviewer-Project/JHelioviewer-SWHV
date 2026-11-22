@@ -24,6 +24,7 @@ import org.helioviewer.jhv.thread.AppThread;
 import org.helioviewer.jhv.thread.Task;
 import org.helioviewer.jhv.time.TimeUtils;
 import org.helioviewer.jhv.timelines.TimelineLayer;
+import org.helioviewer.jhv.timelines.Timelines;
 import org.helioviewer.jhv.timelines.draw.DrawController;
 import org.helioviewer.jhv.timelines.draw.TimeAxis;
 import org.helioviewer.jhv.timelines.draw.YAxis;
@@ -273,7 +274,7 @@ public final class RadioData extends TimelineLayer {
 
     @Override
     public void fetchData(TimeAxis selectedAxis) {
-        if (enabled && canShow(selectedAxis)) {
+        if (Timelines.isInstalled() && enabled && canShow(selectedAxis)) {
             requestAndOpenIntervals(selectedAxis);
             cache.values().forEach(data -> data.requestData(selectedAxis));
         }

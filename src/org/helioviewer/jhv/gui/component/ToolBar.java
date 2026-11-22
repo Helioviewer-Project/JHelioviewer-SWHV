@@ -11,8 +11,6 @@ import java.awt.GridBagLayout;
 import java.awt.Insets;
 import java.awt.event.KeyEvent;
 import java.util.EnumMap;
-//import java.util.LinkedHashMap;
-//import java.util.Map;
 
 import javax.swing.AbstractButton;
 import javax.swing.BorderFactory;
@@ -87,8 +85,6 @@ public final class ToolBar extends JToolBar implements ViewState.ModeListener {
     private final ButtonText ZOOMIN = new ButtonText(Buttons.zoomIn, "Zoom In", "Zoom in");
     private final ButtonText ZOOMONE = new ButtonText(Buttons.zoomOne, "1:1", "Zoom to native resolution");
     private final ButtonText ZOOMOUT = new ButtonText(Buttons.zoomOut, "Zoom Out", "Zoom out");
-
-//  private final LinkedHashMap<ButtonText, ActionListener> pluginButtons = new LinkedHashMap<>();
 
     // Tighter than the FlatLaf toolbar margin of 3 on every side; labels one step smaller than the UI font.
     private static void compact(AbstractButton b) {
@@ -345,13 +341,6 @@ public final class ToolBar extends JToolBar implements ViewState.ModeListener {
         hButton.addActionListener(e -> HapiReader.requestCatalog());
         addButton(hButton);
 */
-/*
-        for (Map.Entry<ButtonText, ActionListener> entry : pluginButtons.entrySet()) {
-            JideButton b = toolButton(entry.getKey());
-            b.addActionListener(entry.getValue());
-            addButton(b);
-        }
-*/
     }
 
     private void addButton(AbstractButton b) {
@@ -513,17 +502,6 @@ public final class ToolBar extends JToolBar implements ViewState.ModeListener {
         inspectorBar.repaint();
     }
 
-    /*
-        public void addPluginButton(ButtonText text, ActionListener a) {
-            pluginButtons.put(text, a);
-            recreate();
-        }
-
-        public void removePluginButton(ButtonText text) {
-            pluginButtons.remove(text);
-            recreate();
-        }
-    */
     @Override
     public void modeStateChanged() {
         trackingButton.setSelected(ViewState.isTracking());

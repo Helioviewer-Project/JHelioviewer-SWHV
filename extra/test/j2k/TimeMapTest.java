@@ -43,7 +43,7 @@ public final class TimeMapTest {
         TreeMap<JHVTime, Item> reference = new TreeMap<>();
         for (Item item : items)
             reference.put(item.time(), item);
-        check(sequence.size() == items.size() && sequence.maxIndex() == items.size() - 1, "Size changed");
+        check(sequence.size() == items.size(), "Size changed");
         check(sequence.firstTime().equals(items.getFirst().time()) && sequence.lastTime().equals(items.getLast().time()), "Endpoints changed");
         for (int i = -2; i < items.size() + 2; i++) {
             Item expected = items.get(Math.clamp(i, 0, items.size() - 1));

@@ -37,7 +37,7 @@ import com.jidesoft.dialog.ButtonPanel;
 import com.jidesoft.swing.SearchableUtils;
 
 @SuppressWarnings("serial")
-public final class TimelineDialog extends BaseDialog {
+final class TimelineDialog extends BaseDialog {
 
     private final DefaultMutableTreeNode root = new DefaultMutableTreeNode("Timelines");
     private final DefaultTreeModel treeModel = new DefaultTreeModel(root);
@@ -54,7 +54,18 @@ public final class TimelineDialog extends BaseDialog {
         }
     };
 
-    public TimelineDialog() {
+    private static TimelineDialog instance;
+
+    static TimelineDialog getInstance() {
+        return instance == null ? instance = new TimelineDialog() : instance;
+    }
+
+    static void hideDialog() {
+        if (instance != null)
+            instance.setVisible(false);
+    }
+
+    private TimelineDialog() {
         super("New Timeline Layer", false);
         setDefaultCloseOperation(HIDE_ON_CLOSE);
         setResizable(false);
@@ -121,7 +132,7 @@ public final class TimelineDialog extends BaseDialog {
         }
     }
 
-    public void setCatalogs(Map<String, BandDataset[]> catalogs) {
+    void setCatalogs(Map<String, BandDataset[]> catalogs) {
         root.removeAllChildren();
         for (Map.Entry<String, BandDataset[]> catalog : catalogs.entrySet()) {
             DefaultMutableTreeNode catalogNode = new DefaultMutableTreeNode(catalog.getKey());

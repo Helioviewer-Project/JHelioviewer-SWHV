@@ -75,6 +75,7 @@ final class ChartDrawGraphPane extends JComponent implements MouseInputListener,
     public void addNotify() {
         super.addNotify();
         DrawController.addDrawListener(this);
+        layoutChanged();
         drawRequest();
     }
 

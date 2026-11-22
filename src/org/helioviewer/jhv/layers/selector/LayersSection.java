@@ -19,10 +19,4 @@ public interface LayersSection {
 
     void setChangeListener(Runnable listener);
 
-    interface Events extends LayersSection {
-        boolean hasRows();
-
-        void setTimelinesAvailable(boolean available);
-    }
-
 }

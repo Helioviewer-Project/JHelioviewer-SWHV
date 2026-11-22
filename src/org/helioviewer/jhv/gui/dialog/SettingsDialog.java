@@ -17,13 +17,10 @@ import javax.swing.JTextField;
 
 import org.helioviewer.jhv.app.DisplaySettings;
 import org.helioviewer.jhv.app.Log;
-import org.helioviewer.jhv.app.Message;
 import org.helioviewer.jhv.app.Settings;
 import org.helioviewer.jhv.gui.component.FormPanel;
 import org.helioviewer.jhv.io.DataSources;
 import org.helioviewer.jhv.io.ProxySettings;
-import org.helioviewer.jhv.plugins.Plugin;
-import org.helioviewer.jhv.plugins.PluginManager;
 import org.helioviewer.jhv.source.jpip.JPIPCacheManager;
 import org.helioviewer.jhv.thread.Task;
 
@@ -153,23 +150,6 @@ public final class SettingsDialog extends BaseDialog {
             timeRow[i + 1] = radio;
         }
         form.addRow("", timeRow);
-
-        String pluginsLabel = "Plugins";
-        for (Plugin plugin : PluginManager.getPlugins()) {
-            JCheckBox plugCheck = new JCheckBox("<html>" + plugin.getName() + "<br/><small>" + plugin.getDescription(), plugin.isActive());
-            plugCheck.addActionListener(e -> {
-                try {
-                    PluginManager.setActive(plugin, plugCheck.isSelected());
-                } catch (RuntimeException failure) {
-                    Log.error("Failed to change " + plugin.getName(), failure);
-                    Message.err("Failed to change " + plugin.getName(), failure.getMessage());
-                } finally {
-                    plugCheck.setSelected(plugin.isActive());
-                }
-            });
-            form.addRow(pluginsLabel, plugCheck);
-            pluginsLabel = "";
-        }
 
         clearCache.addActionListener(e -> {
             clearCache.setEnabled(false);

@@ -1,4 +1,4 @@
-package org.helioviewer.jhv.plugins.pfss;
+package org.helioviewer.jhv.layers.pfss;
 
 import java.net.URI;
 import java.util.Calendar;
@@ -20,9 +20,11 @@ import nom.tam.fits.Header;
 import nom.tam.fits.TableHDU;
 import okio.BufferedSource;
 
-class PfssLoader {
+public final class PfssLoader {
 
-    record Data(JHVTime dateObs, float[] lineX, float[] lineY, float[] lineZ, float[] lineS, int points) {
+    private static final String BASE_URL = "https://swhv.oma.be/pfss/";
+
+    public record Data(JHVTime dateObs, float[] lineX, float[] lineY, float[] lineZ, float[] lineS, int points) {
         @Override
         public boolean equals(Object obj) {
             return obj == this;
@@ -49,7 +51,7 @@ class PfssLoader {
 
             do {
                 String m = startMonth < 9 ? "0" + (startMonth + 1) : Integer.toString(startMonth + 1);
-                URI listUri = new URI(PfssSettings.BASE_URL + startYear + '/' + m + "/list.txt");
+                URI listUri = new URI(BASE_URL + startYear + '/' + m + "/list.txt");
                 HashMap<Long, URI> uris = new HashMap<>();
 
                 // may come from http cache
@@ -66,7 +68,7 @@ class PfssLoader {
                             continue;
                         }
                         try {
-                            uris.put(TimeUtils.parse(splitted[0]), new URI(PfssSettings.BASE_URL + splitted[1]));
+                            uris.put(TimeUtils.parse(splitted[0]), new URI(BASE_URL + splitted[1]));
                         } catch (Exception e) {
                             Log.warn("Skipping malformed PFSS list entry: " + line, e);
                         }

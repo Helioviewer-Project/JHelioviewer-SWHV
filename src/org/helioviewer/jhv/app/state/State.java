@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 
@@ -23,23 +24,20 @@ import org.helioviewer.jhv.layers.Layer;
 import org.helioviewer.jhv.layers.Layers;
 import org.helioviewer.jhv.layers.MiniviewLayer;
 import org.helioviewer.jhv.layers.ModelLayer;
+import org.helioviewer.jhv.layers.PfssLayer;
+import org.helioviewer.jhv.layers.SWEKLayer;
 import org.helioviewer.jhv.layers.TimestampLayer;
 import org.helioviewer.jhv.layers.ViewpointLayer;
 import org.helioviewer.jhv.movie.Player;
-import org.helioviewer.jhv.plugins.PluginManager;
-import org.helioviewer.jhv.plugins.pfss.PfssLayer;
-import org.helioviewer.jhv.plugins.pfss.PfssPlugin;
-import org.helioviewer.jhv.plugins.swek.EventTimelineLayer;
-import org.helioviewer.jhv.plugins.swek.SWEKLayer;
-import org.helioviewer.jhv.plugins.swek.SWEKPlugin;
-import org.helioviewer.jhv.plugins.timelines.TimelinesPlugin;
 import org.helioviewer.jhv.thread.AppThread;
 import org.helioviewer.jhv.thread.UiThread;
 import org.helioviewer.jhv.time.JHVTime;
 import org.helioviewer.jhv.time.TimeUtils;
+import org.helioviewer.jhv.timelines.EventTimelineLayer;
 import org.helioviewer.jhv.timelines.TimelineLayer;
 import org.helioviewer.jhv.timelines.TimelineLayers;
 import org.helioviewer.jhv.timelines.band.Band;
+import org.helioviewer.jhv.timelines.draw.DrawController;
 import org.helioviewer.jhv.timelines.radio.RadioData;
 
 import org.json.JSONArray;
@@ -81,9 +79,9 @@ public final class State {
         main.put("imageLayers", ji);
 
         saveTimelineState(main);
-        JSONObject plugins = new JSONObject();
-        PluginManager.saveState(plugins);
-        main.put("plugins", plugins);
+        JSONObject timelines = new JSONObject();
+        DrawController.saveState(timelines);
+        main.put("plugins", new JSONObject().put("timelines", timelines));
 
         return new JSONObject().put("org.helioviewer.jhv.state", main);
     }
@@ -147,8 +145,8 @@ public final class State {
                 case "timestamp", "org.helioviewer.jhv.layers.TimestampLayer" -> new TimestampLayer(data);
                 case "miniview", "org.helioviewer.jhv.layers.MiniviewLayer" -> new MiniviewLayer(data);
                 case "model", "org.helioviewer.jhv.layers.ModelLayer" -> new ModelLayer(data);
-                case "events", "org.helioviewer.jhv.plugins.swek.SWEKLayer" -> PluginManager.getPlugin(SWEKPlugin.class).restoreLayer(data);
-                case "pfss", "org.helioviewer.jhv.plugins.pfss.PfssLayer" -> PluginManager.getPlugin(PfssPlugin.class).restoreLayer(data);
+                case "events", "org.helioviewer.jhv.plugins.swek.SWEKLayer" -> new SWEKLayer(data);
+                case "pfss", "org.helioviewer.jhv.plugins.pfss.PfssLayer" -> new PfssLayer(data);
                 default -> {
                     Log.warn("Unknown saved layer type: " + type);
                     yield null;
@@ -171,7 +169,7 @@ public final class State {
             return switch (type) {
                 case "band", "org.helioviewer.jhv.timelines.band.Band" -> Band.deserialize(data);
                 case "radio", "org.helioviewer.jhv.timelines.radio.RadioData" -> new RadioData(data);
-                case "events", "org.helioviewer.jhv.plugins.swek.EventTimelineLayer" -> PluginManager.getPlugin(SWEKPlugin.class).getTimelineLayer();
+                case "events", "org.helioviewer.jhv.plugins.swek.EventTimelineLayer" -> EventTimelineLayer.INSTANCE;
                 default -> {
                     Log.warn("Unknown saved timeline type: " + type);
                     yield null;
@@ -206,7 +204,7 @@ public final class State {
     }
 
     private static void loadLayers(JSONObject data, Commands.Completion completion, ViewState.ModeData modeData, int serial) {
-        ArrayList<Layer> restoredLayers = new ArrayList<>();
+        LinkedHashMap<Layer, Boolean> restoredLayers = new LinkedHashMap<>();
 
         JSONArray layers = data.optJSONArray("layers");
         if (layers != null) {
@@ -214,10 +212,8 @@ public final class State {
                 if (o instanceof JSONObject jo) {
                     try {
                         Layer layer = readLayer(jo);
-                        if (layer != null) {
-                            restoredLayers.add(layer);
-                            layer.setEnabled(jo.optBoolean("enabled", false));
-                        }
+                        if (layer != null)
+                            restoredLayers.put(layer, jo.optBoolean("enabled", false));
                     } catch (Exception e) { // don't stop for a broken one
                         Log.error("layers", e);
                     }
@@ -242,7 +238,7 @@ public final class State {
                         if (modeData.refresh())
                             request = request.endingAt(now);
                         ImageLayer layer = ImageLayer.createDetached(jd, request);
-                        restoredLayers.add(layer);
+                        restoredLayers.put(layer, null);
                         newLayers.put(layer, jo.optBoolean("enabled", false));
                         if (jo.optBoolean("master", false))
                             masterLayer = layer;
@@ -296,14 +292,11 @@ public final class State {
             ViewState.setRefresh(false); // no periodic reload may replace a layer while restoration waits for it
             ViewState.setProjection(modeData.projection()); // to be set before viewpoint
 
-            if (PluginManager.isActive(TimelinesPlugin.class))
-                loadTimelines(jo);
-            else
-                Log.info("Skipping timeline state because the Timelines plugin is inactive");
-
+            loadTimelines(jo);
             JSONObject plugins = jo.optJSONObject("plugins");
-            if (plugins != null)
-                PluginManager.loadState(plugins);
+            JSONObject timelines = plugins == null ? null : plugins.optJSONObject("timelines", plugins.optJSONObject("EVEPlugin"));
+            if (timelines != null)
+                DrawController.loadState(timelines);
             loadLayers(jo, completion, modeData, serial);
         } catch (Exception e) {
             Log.error(e);

@@ -1,4 +1,4 @@
-package org.helioviewer.jhv.plugins.swek;
+package org.helioviewer.jhv.layers.swek;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -10,13 +10,10 @@ import org.helioviewer.jhv.io.FileUtils;
 import org.lwjgl.stb.STBImage;
 import org.lwjgl.stb.STBImageResize;
 
-public final class SWEKIconBank {
-
-    // Top-to-bottom, premultiplied RGBA
-    record Pixels(int width, int height, byte[] rgba) {}
+final class SWEKIconBank {
 
     // The full icon, then the icon at each square size, box-filtered from it
-    static Pixels[] decode(String iconName, int[] sizes) throws IOException {
+    static SWEKIconImages.Pixels[] decode(String iconName, int[] sizes) throws IOException {
         String resource = resource(iconName);
         try (InputStream input = FileUtils.getResource(resource)) {
             ByteBuffer encoded = BufferUtils.directByteBuffer(ByteBuffer.wrap(input.readAllBytes()));
@@ -27,7 +24,7 @@ public final class SWEKIconBank {
             if (decoded == null)
                 throw new IOException("Failed to decode " + resource + ": " + STBImage.stbi_failure_reason());
             try {
-                Pixels[] pixels = new Pixels[1 + sizes.length];
+                SWEKIconImages.Pixels[] pixels = new SWEKIconImages.Pixels[1 + sizes.length];
                 pixels[0] = premultiplied(decoded, width[0], height[0]);
                 for (int i = 0; i < sizes.length; i++) {
                     int size = sizes[i];
@@ -44,7 +41,7 @@ public final class SWEKIconBank {
         }
     }
 
-    private static Pixels premultiplied(ByteBuffer straight, int width, int height) {
+    private static SWEKIconImages.Pixels premultiplied(ByteBuffer straight, int width, int height) {
         byte[] rgba = new byte[4 * width * height];
         // Absolute read keeps the position stbi_image_free needs
         straight.get(0, rgba);
@@ -53,10 +50,10 @@ public final class SWEKIconBank {
             for (int channel = 0; channel < 3; channel++)
                 rgba[i + channel] = (byte) (((rgba[i + channel] & 0xff) * alpha + 127) / 255);
         }
-        return new Pixels(width, height, rgba);
+        return new SWEKIconImages.Pixels(width, height, rgba);
     }
 
-    public static String resource(String iconName) {
+    private static String resource(String iconName) {
         String file = switch (iconName) {
             case "ActiveRegion" -> "ar_icon.png";
             case "CoronalDimming" -> "cd_icon.png";

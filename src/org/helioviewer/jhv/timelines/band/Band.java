@@ -23,6 +23,7 @@ import org.helioviewer.jhv.time.Interval;
 import org.helioviewer.jhv.time.RequestCache;
 import org.helioviewer.jhv.time.TimeUtils;
 import org.helioviewer.jhv.timelines.TimelineLayer;
+import org.helioviewer.jhv.timelines.Timelines;
 import org.helioviewer.jhv.timelines.draw.DrawConstants;
 import org.helioviewer.jhv.timelines.draw.DrawController;
 import org.helioviewer.jhv.timelines.draw.GraphGeometry;
@@ -446,7 +447,7 @@ public final class Band extends TimelineLayer {
     }
 
     private void updateData(long start, long end) {
-        if (!BandDownloads.hasCatalog(this))
+        if (!Timelines.isInstalled() || !BandDownloads.hasCatalog(this))
             return;
 
         List<Interval> intervals = reserveDownloadIntervals(start, end);

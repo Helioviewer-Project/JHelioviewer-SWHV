@@ -1,4 +1,4 @@
-package org.helioviewer.jhv.plugins.swek;
+package org.helioviewer.jhv.layers.swek;
 
 import java.awt.Graphics2D;
 import java.awt.GraphicsDevice;
@@ -27,13 +27,16 @@ import com.formdev.flatlaf.util.UIScale;
 public final class SWEKIconImages {
 
     // User-space sizes; the event tree and description scale TEXT and DESCRIPTION with the font
-    static final int MARKER = 8;
-    static final int MARKER_HIGHLIGHTED = 12;
+    public static final int MARKER = 8;
+    public static final int MARKER_HIGHLIGHTED = 12;
     public static final int TEXT = 16;
     public static final int DESCRIPTION = 32;
 
+    // Top-to-bottom, premultiplied RGBA
+    public record Pixels(int width, int height, byte[] rgba) {}
+
     // By icon name: the full icon, and the images indexed by device size
-    private record Icons(HashMap<String, SWEKIconBank.Pixels> full, HashMap<String, BufferedImage[]> images) {}
+    private record Icons(HashMap<String, Pixels> full, HashMap<String, BufferedImage[]> images) {}
 
     private static final AffineTransform IDENTITY = new AffineTransform();
     private static final HashSet<Double> scales = new HashSet<>();
@@ -41,7 +44,7 @@ public final class SWEKIconImages {
     private static int job;
     private static Icons icons = new Icons(new HashMap<>(), new HashMap<>());
 
-    static void load(List<SWEKGroup> groups) {
+    public static void load(List<SWEKGroup> groups) {
         LinkedHashSet<String> iconNames = new LinkedHashSet<>();
         for (SWEKGroup group : groups)
             iconNames.add(group.getIconKey());
@@ -54,7 +57,7 @@ public final class SWEKIconImages {
     }
 
     @Nullable
-    static SWEKIconBank.Pixels full(String iconName) {
+    public static Pixels full(String iconName) {
         return icons.full.get(iconName);
     }
 
@@ -113,7 +116,7 @@ public final class SWEKIconImages {
         int length = sizes.length == 0 ? 0 : sizes[sizes.length - 1] + 1;
         Icons made = new Icons(new HashMap<>(), new HashMap<>());
         for (String name : iconNames) {
-            SWEKIconBank.Pixels[] pixels = SWEKIconBank.decode(name, sizes);
+            Pixels[] pixels = SWEKIconBank.decode(name, sizes);
             made.full.put(name, pixels[0]);
             BufferedImage[] images = new BufferedImage[length];
             for (int i = 0; i < sizes.length; i++) {

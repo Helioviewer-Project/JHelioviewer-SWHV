@@ -1,6 +1,7 @@
 package org.helioviewer.jhv.layers;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -132,6 +133,8 @@ public final class Layers {
         DEFAULT_LAYERS.put(FOVLayer.class, () -> new FOVLayer(null));
         DEFAULT_LAYERS.put(TimestampLayer.class, () -> new TimestampLayer(null));
         DEFAULT_LAYERS.put(MiniviewLayer.class, () -> new MiniviewLayer(null));
+        DEFAULT_LAYERS.put(SWEKLayer.class, () -> new SWEKLayer(null));
+        DEFAULT_LAYERS.put(PfssLayer.class, () -> new PfssLayer(null));
 
         DEFAULT_LAYERS.values().forEach(supplier -> add(supplier.get()));
     }
@@ -159,7 +162,7 @@ public final class Layers {
 
         int row = layers.indexOf(layer);
         listeners.forEach(listener -> listener.layerAdded(row));
-        DisplayController.display(); // e.g., PFSS layer
+        DisplayController.display(); // e.g., a loaded model
     }
 
     private static void cacheLayer(Layer layer) {
@@ -250,15 +253,15 @@ public final class Layers {
         ImageLayers.arrangeMultiView();
     }
 
-    public static void fireTimeUpdated(Layer layer) {
+    static void fireTimeUpdated(Layer layer) {
         listeners.forEach(listener -> listener.timeUpdated(layer));
     }
 
-    public static void fireNameUpdated(Layer layer) {
+    static void fireNameUpdated(Layer layer) {
         listeners.forEach(listener -> listener.nameUpdated(layer));
     }
 
-    public static void fireLayerUpdated(Layer layer) {
+    static void fireLayerUpdated(Layer layer) {
         listeners.forEach(listener -> listener.layerUpdated(layer));
     }
 
@@ -269,10 +272,6 @@ public final class Layers {
     public static void addListener(Listener listener) {
         if (!listeners.contains(listener))
             listeners.add(listener);
-    }
-
-    public static void removeListener(Listener listener) {
-        listeners.remove(listener);
     }
 
     public static void dispose() {
@@ -304,7 +303,7 @@ public final class Layers {
         return Collections.unmodifiableList(layers);
     }
 
-    private static ArrayList<Layer> normalizeRestoreList(List<Layer> restoredLayers) {
+    private static ArrayList<Layer> normalizeRestoreList(Collection<Layer> restoredLayers) {
         Map<Class<? extends Layer>, Layer> restoredDefaults = new HashMap<>();
         ArrayList<Layer> normalized = new ArrayList<>();
         ArrayList<Layer> restoredOtherLayers = new ArrayList<>();
@@ -327,12 +326,13 @@ public final class Layers {
         return normalized;
     }
 
-    public static void restore(List<Layer> restoredLayers) {
-        ArrayList<Layer> normalizedLayers = normalizeRestoreList(restoredLayers);
-
+    public static void restore(Map<Layer, Boolean> restoredLayers) {
         imageLayersCount = 0;
         layers.forEach(Layers::detach);
         layers.clear();
+        setActiveImageLayer(null);
+
+        ArrayList<Layer> normalizedLayers = normalizeRestoreList(restoredLayers.keySet());
 
         newLayers.addAll(normalizedLayers);
         layers.addAll(normalizedLayers);
@@ -342,9 +342,12 @@ public final class Layers {
                 imageLayersCount++;
             cacheLayer(layer);
         }
+        for (Layer layer : normalizedLayers) {
+            Boolean enabled = restoredLayers.get(layer);
+            if (enabled != null)
+                layer.setEnabled(enabled);
+        }
 
-        setActiveImageLayer(null);
-        viewpointLayer.applyCurrentViewpoint();
         listeners.forEach(Listener::layersCleared);
         ImageLayers.arrangeMultiView();
         DisplayController.zoomMiniToFit();

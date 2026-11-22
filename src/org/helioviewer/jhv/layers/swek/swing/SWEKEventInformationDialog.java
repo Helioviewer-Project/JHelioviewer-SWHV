@@ -1,4 +1,4 @@
-package org.helioviewer.jhv.plugins.swek.swing;
+package org.helioviewer.jhv.layers.swek.swing;
 
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
@@ -24,6 +24,7 @@ import org.helioviewer.jhv.event.SolarEvent;
 import org.helioviewer.jhv.gui.MainFrame;
 import org.helioviewer.jhv.gui.component.CollapsiblePane;
 import org.helioviewer.jhv.gui.dialog.BaseDialog;
+import org.helioviewer.jhv.layers.SWEKLayer;
 import org.helioviewer.jhv.thread.AppThread;
 import org.helioviewer.jhv.thread.Task;
 
@@ -32,7 +33,6 @@ import org.helioviewer.jhv.thread.Task;
 @SuppressWarnings("serial")
 final class SWEKEventInformationDialog extends JDialog {
 
-    private final SWEKSession session;
     private final SWEKSwingUI ui;
     private final JPanel allTablePanel = new JPanel(new GridBagLayout());
 
@@ -47,7 +47,6 @@ final class SWEKEventInformationDialog extends JDialog {
         setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
 
         ui = _ui;
-        session = ui.session;
 
         initParameterCollapsiblePanels(event, true, false);
         List<SolarEvent> relatedEvents = related.getAssociatedEvents(event);
@@ -66,7 +65,7 @@ final class SWEKEventInformationDialog extends JDialog {
         eventDescriptionConstraint.anchor = GridBagConstraints.LINE_START;
         eventDescriptionConstraint.fill = GridBagConstraints.BOTH;
 
-        add(new EventDescriptionPanel(session, related, event), eventDescriptionConstraint);
+        add(new EventDescriptionPanel(related, event), eventDescriptionConstraint);
 
         GridBagConstraints allTablePanelConstraint = new GridBagConstraints();
         allTablePanelConstraint.gridx = 0;
@@ -80,7 +79,7 @@ final class SWEKEventInformationDialog extends JDialog {
         add(allTablePanel, allTablePanelConstraint);
 
         int eventId = event.getUniqueID();
-        Task.submitBackground("event-info", () -> session.getEventDetails(eventId), this::onSuccessDatabase, this::onFailureDatabase);
+        Task.submitBackground("event-info", () -> SWEKLayer.SESSION.getEventDetails(eventId), this::onSuccessDatabase, this::onFailureDatabase);
     }
 
     private void onSuccessDatabase(@Nonnull SWEKSession.EventDetails details) {
@@ -148,7 +147,7 @@ final class SWEKEventInformationDialog extends JDialog {
         eventPanels.setLayout(new BoxLayout(eventPanels, BoxLayout.PAGE_AXIS));
         Colors.Data colors = new Colors.Data();
         for (SolarEvent relatedEvent : events) {
-            RelatedEvents relatedEvents = session.getRelatedEvents(relatedEvent.getUniqueID());
+            RelatedEvents relatedEvents = SWEKLayer.SESSION.getRelatedEvents(relatedEvent.getUniqueID());
             if (relatedEvents == null)
                 relatedEvents = new RelatedEvents(relatedEvent, colors.getNextColor());
             eventPanels.add(createEventPanel(relatedEvents, relatedEvent));
@@ -169,7 +168,7 @@ final class SWEKEventInformationDialog extends JDialog {
         c.anchor = GridBagConstraints.CENTER;
         c.weightx = 1;
         c.weighty = 1;
-        eventAndButtonPanel.add(new EventDescriptionPanel(session, related, event), c);
+        eventAndButtonPanel.add(new EventDescriptionPanel(related, event), c);
 
         c.gridy = 1;
         c.fill = GridBagConstraints.NONE;

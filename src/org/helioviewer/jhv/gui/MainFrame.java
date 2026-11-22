@@ -10,6 +10,7 @@ import java.awt.event.ActionEvent;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 
+import javax.annotation.Nullable;
 import javax.swing.JFrame;
 import javax.swing.JPanel;
 import javax.swing.TransferHandler;
@@ -29,12 +30,15 @@ import org.helioviewer.jhv.gui.status.PositionStatusPanel;
 import org.helioviewer.jhv.gui.status.ViewpointStatusPanel;
 import org.helioviewer.jhv.input.InputController;
 import org.helioviewer.jhv.layers.selector.LayersPanel;
+import org.helioviewer.jhv.layers.swek.swing.SWEKSwingUI;
 import org.helioviewer.jhv.movie.ExportMovie;
 import org.helioviewer.jhv.movie.Player;
 import org.helioviewer.jhv.opengl.AngleCanvas;
 import org.helioviewer.jhv.opengl.angle.AngleRenderer;
 import org.helioviewer.jhv.opengl.angle.MacAngleBridge;
 import org.helioviewer.jhv.thread.Task;
+import org.helioviewer.jhv.timelines.Timelines;
+import org.helioviewer.jhv.timelines.gui.TimelinesGUI;
 
 public final class MainFrame {
 
@@ -74,7 +78,8 @@ public final class MainFrame {
 
     private static LayersPanel layersPanel;
 
-    private static MenuBar menuBar;
+    @Nullable
+    private static TimelinesGUI timelinesGUI;
 
     public static JFrame prepare() {
         mainFrame = createFrame();
@@ -104,8 +109,7 @@ public final class MainFrame {
 
         ToolBar toolBar = new ToolBar(layersPanel, layersPanel.getInspector());
 
-        menuBar = new MenuBar(toolBar, statusPanel);
-        mainFrame.setJMenuBar(menuBar);
+        mainFrame.setJMenuBar(new MenuBar(toolBar, statusPanel));
 
         JPanel toolBarPanel = new JPanel(new BorderLayout());
         toolBarPanel.add(toolBar, BorderLayout.CENTER);
@@ -114,6 +118,10 @@ public final class MainFrame {
         mainFrame.getContentPane().add(toolBarPanel, BorderLayout.NORTH);
         mainFrame.getContentPane().add(centerPanel, BorderLayout.CENTER);
         mainFrame.getContentPane().add(statusPanel, BorderLayout.SOUTH);
+
+        if (Timelines.isInstalled())
+            timelinesGUI().install();
+        SWEKSwingUI.install();
 
         Player.resetToMaster(); //! for nullImageLayer
 
@@ -222,16 +230,24 @@ public final class MainFrame {
         renderHost.setSurfaceVisible(visible);
     }
 
-    public static MainContentPanel getMainContentPanel() {
-        return mainContentPanel;
+    private static TimelinesGUI timelinesGUI() {
+        if (timelinesGUI == null)
+            timelinesGUI = new TimelinesGUI(layersPanel, mainContentPanel);
+        return timelinesGUI;
     }
 
-    public static LayersPanel getLayersPanel() {
+    public static void toggleTimelines() {
+        if (Timelines.isInstalled()) {
+            timelinesGUI().uninstall();
+            Timelines.uninstall();
+        } else {
+            Timelines.install();
+            timelinesGUI().install();
+        }
+    }
+
+    static LayersPanel getLayersPanel() {
         return layersPanel;
-    }
-
-    public static MenuBar getMenuBar() {
-        return menuBar;
     }
 
     private MainFrame() {}

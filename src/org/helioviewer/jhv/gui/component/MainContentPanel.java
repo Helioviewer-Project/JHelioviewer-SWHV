@@ -32,7 +32,7 @@ public final class MainContentPanel extends JPanel {
 
     public MainContentPanel(Component mainComponent, Component transport) {
         timelineContainer = new JPanel(new BorderLayout());
-        collapsiblePane = new CollapsiblePane("Timelines", timelineContainer, !"false".equals(Settings.getProperty("display.plugins")));
+        collapsiblePane = new CollapsiblePane("Timelines", timelineContainer, !"false".equals(Settings.getProperty("display.timelines.expanded")));
         collapsiblePane.toggleButton.addActionListener(e -> updateLayout());
 
         maximizeButton = new CollapsiblePaneButton();
@@ -95,7 +95,7 @@ public final class MainContentPanel extends JPanel {
             add(lowerPanel, BorderLayout.PAGE_END);
         }
         maximizeButton.setVisible(isSelected);
-        Settings.setProperty("display.plugins", Boolean.toString(isSelected));
+        Settings.setProperty("display.timelines.expanded", Boolean.toString(isSelected));
 
         revalidate();
         repaint();
