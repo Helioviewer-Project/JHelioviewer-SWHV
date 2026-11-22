@@ -84,9 +84,9 @@ public final class TimelineDataTest {
         UIGlobals.TL_TICK_LINE_COLOR = Color.DARK_GRAY;
         Directories.createCacheDirs();
         // Timeline fetches run only while Timelines is shown.
-        Field installed = Timelines.class.getDeclaredField("installed");
-        installed.setAccessible(true);
-        installed.setBoolean(null, true);
+        Field shown = Timelines.class.getDeclaredField("shown");
+        shown.setAccessible(true);
+        shown.setBoolean(null, true);
         check(DrawController.isFollowMovie(), "Timelines do not start with Movie interval");
         checkEmpty();
         checkOrderingAndGaps();

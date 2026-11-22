@@ -447,7 +447,7 @@ public final class Band extends TimelineLayer {
     }
 
     private void updateData(long start, long end) {
-        if (!Timelines.isInstalled() || !BandDownloads.hasCatalog(this))
+        if (!Timelines.isShown() || !BandDownloads.hasCatalog(this))
             return;
 
         List<Interval> intervals = reserveDownloadIntervals(start, end);

@@ -209,29 +209,22 @@ public final class LayersPanel extends JPanel {
         return imageDialog;
     }
 
-    public void setTimelines(@Nullable TimelinesSection section) {
-        if (timelinesSection == section)
-            return;
-        TimelinesSection previous = timelinesSection;
+    public void setTimelines(TimelinesSection section) {
         timelinesSection = section;
-        timelines.setVisible(section != null);
-        mount(timelines, previous, section);
-        refreshSelection();
+        timelines.add(section.getList(), BorderLayout.CENTER);
+        section.setChangeListener(() -> {
+            if (timelines.isVisible())
+                sectionChanged(section);
+        });
     }
 
-    private void mount(JPanel host, @Nullable LayersSection previous, @Nullable LayersSection section) {
-        if (previous != null) {
-            previous.setChangeListener(() -> {});
-            host.remove(previous.getList());
-        }
-        if (section != null) {
-            if (selectionOutside(section) != null)
-                section.clearSelection();
-            host.add(section.getList(), BorderLayout.CENTER);
-            section.setChangeListener(() -> sectionChanged(section));
-        }
-        host.revalidate();
-        host.repaint();
+    public void setTimelinesVisible(boolean visible) {
+        if (visible && timelinesSection != null && selectionOutside(timelinesSection) != null)
+            timelinesSection.clearSelection();
+        timelines.setVisible(visible);
+        timelines.getParent().revalidate();
+        timelines.getParent().repaint();
+        refreshSelection();
     }
 
     public JComponent getInspector() {
@@ -239,7 +232,7 @@ public final class LayersPanel extends JPanel {
     }
 
     private LayersSection[] sections() {
-        return new LayersSection[]{images, overlays, models, timelinesSection};
+        return new LayersSection[]{images, overlays, models, timelines.isVisible() ? timelinesSection : null};
     }
 
     private void sectionChanged(LayersSection section) {

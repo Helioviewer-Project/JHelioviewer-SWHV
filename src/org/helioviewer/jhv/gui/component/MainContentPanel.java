@@ -5,7 +5,6 @@ import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.EventQueue;
 
-import javax.annotation.Nullable;
 import javax.swing.JComponent;
 import javax.swing.JPanel;
 import javax.swing.JSplitPane;
@@ -32,6 +31,7 @@ public final class MainContentPanel extends JPanel {
         // The Timelines panel stays in the split pane: hidden without Timelines, at its preferred height when collapsed.
         splitPane.setBorder(null);
         splitPane.setTopComponent(mainComponent);
+        timelineContainer.setVisible(false);
         splitPane.setBottomComponent(timelineContainer);
 
         setLayout(new BorderLayout());
@@ -41,11 +41,13 @@ public final class MainContentPanel extends JPanel {
         updateLayout();
     }
 
-    public void setTimelinesPanel(@Nullable JComponent panel) {
+    public void setTimelinesPanel(JComponent panel) {
+        timelineContainer.add(panel, BorderLayout.CENTER);
+    }
+
+    public void setTimelinesVisible(boolean visible) {
         saveDivider();
-        timelineContainer.removeAll();
-        if (panel != null)
-            timelineContainer.add(panel, BorderLayout.CENTER);
+        timelineContainer.setVisible(visible);
         updateLayout();
     }
 
@@ -61,9 +63,7 @@ public final class MainContentPanel extends JPanel {
     }
 
     private void updateLayout() {
-        boolean hasContent = timelineContainer.getComponentCount() != 0;
-        TimelinesSize shown = hasContent ? size : TimelinesSize.COLLAPSED;
-        timelineContainer.setVisible(hasContent);
+        TimelinesSize shown = timelineContainer.isVisible() ? size : TimelinesSize.COLLAPSED;
         setSurfaceHidden(shown == TimelinesSize.MAXIMIZED);
         switch (shown) {
             case MAXIMIZED -> {

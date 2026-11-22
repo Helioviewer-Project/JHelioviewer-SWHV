@@ -24,32 +24,37 @@ public final class Timelines {
     private static Listener listener;
     @Nullable
     private static BandReaderHapi.CatalogData catalog;
-    private static boolean installed;
+    private static boolean shown;
 
-    public static boolean isInstalled() {
-        return installed;
+    public static boolean isShown() {
+        return shown;
     }
 
-    // Adds the built-in rows and installs Timelines if it was shown when the program last ran.
     public static void init() {
         TimelineLayers.add(new RadioData(null));
         TimelineLayers.add(EventTimelineLayer.INSTANCE);
-        if (Boolean.parseBoolean(Settings.getProperty(VISIBLE)))
-            install();
     }
 
-    public static void install() {
+    // Shows Timelines if it was shown when the program last ran.
+    public static void restoreVisibility() {
+        if (Boolean.parseBoolean(Settings.getProperty(VISIBLE)))
+            show();
+    }
+
+    public static void show() {
+        // Player replays the current time and range before fetching starts.
         Player.addTimeListener(timeListener);
         Player.addTimeRangeListener(rangeListener);
-        installed = true;
+        shown = true;
         Settings.setProperty(VISIBLE, "true");
-        requestCatalog();
+        BandReaderHapi.requestCatalog(false, Timelines::catalogLoaded);
         TimelineLayers.fetchData(DrawController.selectedAxis);
         DrawController.drawRequest();
+        DrawController.restartLockedSync();
     }
 
-    public static void uninstall() {
-        installed = false;
+    public static void hide() {
+        shown = false;
         Settings.setProperty(VISIBLE, "false");
         Player.removeTimeRangeListener(rangeListener);
         Player.removeTimeListener(timeListener);
@@ -64,7 +69,7 @@ public final class Timelines {
     }
 
     public static void requestCatalog() {
-        BandReaderHapi.requestCatalog(Timelines::catalogLoaded);
+        BandReaderHapi.requestCatalog(true, Timelines::catalogLoaded);
     }
 
     private static void catalogLoaded(BandReaderHapi.CatalogData catalogData) {

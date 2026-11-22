@@ -81,10 +81,11 @@ public final class PlotPanel extends JPanel {
                 alignRow();
             }
         });
+        applySize();
     }
 
     // Collapsed, only the buttons remain.
-    public void applySize() {
+    private void applySize() {
         scrollPane.setVisible(expanded);
         intervalPane.setVisible(expanded);
         maximizeButton.setVisible(expanded);

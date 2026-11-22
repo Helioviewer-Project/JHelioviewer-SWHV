@@ -20,8 +20,10 @@ import javax.swing.AbstractButton;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
+import javax.swing.JPanel;
 import javax.swing.JRadioButton;
 import javax.swing.JSlider;
+import javax.swing.JSplitPane;
 import javax.swing.JSpinner;
 import javax.swing.JTable;
 import javax.swing.JTree;
@@ -36,6 +38,7 @@ import org.helioviewer.jhv.display.DisplayController;
 import org.helioviewer.jhv.gui.UIGlobals;
 import org.helioviewer.jhv.gui.component.Buttons;
 import org.helioviewer.jhv.gui.component.CollapsiblePane;
+import org.helioviewer.jhv.gui.component.MainContentPanel;
 import org.helioviewer.jhv.gui.component.MoviePanel;
 import org.helioviewer.jhv.gui.time.TimeSelectorPanel;
 import org.helioviewer.jhv.image.ImageProcessingSettings;
@@ -60,6 +63,7 @@ import org.helioviewer.jhv.timelines.EventTimelineLayer;
 import org.helioviewer.jhv.timelines.TimelineLayers;
 import org.helioviewer.jhv.timelines.band.Band;
 import org.helioviewer.jhv.timelines.band.BandType;
+import org.helioviewer.jhv.timelines.chart.PlotPanel;
 import org.helioviewer.jhv.timelines.gui.TimelinesGUI;
 import org.helioviewer.jhv.timelines.radio.RadioData;
 
@@ -117,10 +121,16 @@ public final class SidebarTest {
                 && !visibleIn(label(panel, "Timelines"), panel), "Sections before Timelines is mounted");
         RadioData radio = new RadioData(null);
         TimelineLayers.add(radio);
-        TimelinesSection timelinesSection = timelinesSection();
-        panel.setTimelines(timelinesSection);
-        check(visibleIn(label(panel, "Timelines"), panel) && SwingUtilities.isDescendingFrom(timelinesSection.getList(), panel), "Installed Timelines section missing");
-        JTable timelines = find(timelinesSection.getList(), JTable.class);
+        MainContentPanel content = new MainContentPanel(new JPanel(), new JPanel());
+        TimelinesGUI timelinesGUI = new TimelinesGUI(panel, content);
+        JComponent timelineList = timelinesSection(timelinesGUI).getList();
+        PlotPanel plot = find(content, PlotPanel.class);
+        JSplitPane split = find(content, JSplitPane.class);
+        check(!visibleIn(timelineList, panel) && !visibleIn(plot, content), "Timelines is visible before Show");
+        timelinesGUI.setVisible(true);
+        check(visibleIn(label(panel, "Timelines"), panel) && visibleIn(timelineList, panel) && visibleIn(plot, content),
+                "Show did not reveal Timelines");
+        JTable timelines = find(timelineList, JTable.class);
         tables.add(timelines);
         layout(panel);
 
@@ -260,24 +270,36 @@ public final class SidebarTest {
 
         checkTimelines(panel, tables, inspector);
         click(timelines, rowOf(timelines, radio), LayersTableModel.NAME_COL);
-        panel.setTimelines(null);
-        check(!visibleIn(label(panel, "Timelines"), panel) && timelinesSection.getList().getParent() == null,
-                "Timelines uninstall retained its section");
-        panel.setTimelines(timelinesSection);
-        click(timelines, rowOf(timelines, radio), LayersTableModel.NAME_COL);
-        check(visibleIn(timelinesSection.getList(), panel), "Timelines reinstall did not restore the section");
-        panel.setTimelines(null);
+        Container listParent = timelineList.getParent();
+        Container plotParent = plot.getParent();
+        split.setDividerLocation(160);
+        timelinesGUI.setVisible(false);
+        check(!visibleIn(label(panel, "Timelines"), panel) && !visibleIn(plot, content)
+                && timelineList.getParent() == listParent && plot.getParent() == plotParent && split.getDividerSize() == 0 && !card.isVisible(),
+                "Hide did not retain both components, collapse the split, and clear the Inspector");
+        timelinesGUI.setVisible(true);
+        check(visibleIn(timelineList, panel) && visibleIn(plot, content) && split.getDividerLocation() == 160
+                && hasCardTitle(card, radio.getName()), "Show did not restore the divider and timeline selection");
+
+        timelinesGUI.setVisible(false);
+        overlays.setRowSelectionInterval(0, 0);
+        timelines.clearSelection();
+        timelines.setRowSelectionInterval(rowOf(timelines, radio), rowOf(timelines, radio));
+        check(overlays.getSelectedRow() == 0, "A hidden timeline selection displaced the overlay selection");
+        timelinesGUI.setVisible(true);
+        check(overlays.getSelectedRow() == 0 && timelines.getSelectedRow() == -1, "Show did not preserve the overlay selection");
+        timelinesGUI.setVisible(false);
         TimelineLayers.remove(radio);
         checkRestoredViewpoint(panel);
         checkEventsRestore(overlays, inspector);
         checkMovieOptions();
     }
 
-    private static TimelinesSection timelinesSection() {
+    private static TimelinesSection timelinesSection(TimelinesGUI timelinesGUI) {
         try {
             Field panel = TimelinesGUI.class.getDeclaredField("panel");
             panel.setAccessible(true);
-            return (TimelinesSection) panel.get(new TimelinesGUI(null, null));
+            return (TimelinesSection) panel.get(timelinesGUI);
         } catch (ReflectiveOperationException e) {
             throw new AssertionError(e);
         }

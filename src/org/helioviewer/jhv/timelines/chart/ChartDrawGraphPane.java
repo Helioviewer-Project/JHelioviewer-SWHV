@@ -76,7 +76,6 @@ final class ChartDrawGraphPane extends JComponent implements MouseInputListener,
         super.addNotify();
         DrawController.addDrawListener(this);
         layoutChanged();
-        drawRequest();
     }
 
     @Override
@@ -88,6 +87,7 @@ final class ChartDrawGraphPane extends JComponent implements MouseInputListener,
     // draw and provide movie frames only while on screen
     private void showingChanged(boolean showing) {
         if (showing) {
+            drawRequest();
             ExportMovie.setTimelineFrameSource(recordingSource);
             DrawController.start();
         } else {

@@ -244,13 +244,17 @@ public final class DrawController {
         }
     }
 
+    public static void restartLockedSync() {
+        if (locked && Timelines.isShown())
+            layersUpdater.restart();
+    }
+
     public static void stopLockedSync() {
         layersUpdater.stop();
     }
 
     private static void timeRangeChanged() {
-        if (locked && Timelines.isInstalled())
-            layersUpdater.restart();
+        restartLockedSync();
 
         long diff = selectedAxis.end() - selectedAxis.start();
         long availableStart = selectedAxis.start() - diff;

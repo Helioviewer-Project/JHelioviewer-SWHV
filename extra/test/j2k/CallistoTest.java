@@ -75,9 +75,9 @@ public final class CallistoTest {
         AppInit.loadSpice();
         DataSources.initSources();
         // Radio fetches run only while Timelines is shown.
-        Field installed = Timelines.class.getDeclaredField("installed");
-        installed.setAccessible(true);
-        installed.setBoolean(null, true);
+        Field shown = Timelines.class.getDeclaredField("shown");
+        shown.setAccessible(true);
+        shown.setBoolean(null, true);
         RadioData[] holder = {null};
         EventQueue.invokeAndWait(() -> holder[0] = new RadioData(null));
         RadioData owner = holder[0];

@@ -81,7 +81,7 @@ public final class EventTimelineLayer extends TimelineLayer implements SWEKSessi
 
     @Override
     public void fetchData(TimeAxis selectedAxis) {
-        if (!eventsEnabled || !Timelines.isInstalled())
+        if (!eventsEnabled || !Timelines.isShown())
             return;
         visibleEvents = SWEKLayer.SESSION.getEvents(selectedAxis.start(), selectedAxis.end());
         SWEKLayer.SESSION.requestForInterval(selectedAxis.start(), selectedAxis.end());

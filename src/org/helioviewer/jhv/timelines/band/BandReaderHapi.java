@@ -17,6 +17,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Future;
 import java.util.function.Consumer;
 
+import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
 import org.helioviewer.jhv.app.Log;
@@ -55,13 +56,30 @@ public final class BandReaderHapi {
     private static final String hapiFormat = "binary";
     private static final LinkedHashMap<String, Catalog> catalogs = new LinkedHashMap<>();
     private static final LatestWorker<Map<String, Catalog>> catalogWorker = new LatestWorker<>("HAPI-Catalog");
+    private static boolean catalogLoading;
 
-    public static void requestCatalog(Consumer<CatalogData> listener) {
+    public static void requestCatalog(boolean reload, Consumer<CatalogData> listener) {
+        if (!reload && (catalogLoading || !catalogs.isEmpty()))
+            return;
+
         Map<String, String> servers = DataSources.getHapiServers();
-        catalogWorker.submit(() -> loadCatalogs(servers), (loaded, fresh) -> {
-            if (fresh)
-                onSuccessCatalogs(loaded, listener);
+        catalogWorker.submit(() -> loadCatalogs(servers), new LatestWorker.Callback<>() {
+            @Override
+            public void onSuccess(Map<String, Catalog> loaded, boolean fresh) {
+                if (fresh) {
+                    catalogLoading = false;
+                    onSuccessCatalogs(loaded, listener);
+                }
+            }
+
+            @Override
+            public void onFailure(@Nonnull Throwable t, boolean fresh) {
+                if (fresh)
+                    catalogLoading = false;
+                LatestWorker.Callback.super.onFailure(t, fresh);
+            }
         });
+        catalogLoading = true;
     }
 
     static boolean hasCatalog(String url) {

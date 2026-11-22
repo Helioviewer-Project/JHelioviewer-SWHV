@@ -40,8 +40,8 @@ public final class MenuBar extends JMenuBar {
         fileMenu.add(new Actions.OpenLocalFile());
         JMenuItem newTimeline = fileMenu.add(new TimelineActions.NewLayer());
         JMenuItem openTimeline = fileMenu.add(new TimelineActions.OpenLocalFile());
-        newTimeline.setEnabled(Timelines.isInstalled());
-        openTimeline.setEnabled(Timelines.isInstalled());
+        newTimeline.setEnabled(Timelines.isShown());
+        openTimeline.setEnabled(Timelines.isShown());
         fileMenu.add(new Actions.OpenModel());
         fileMenu.addSeparator();
         fileMenu.add(new Actions.LoadState());
@@ -102,12 +102,12 @@ public final class MenuBar extends JMenuBar {
         toolBar.addPropertyChangeListener("inspectorVisible", e -> showInspector.setText(toolBar.isInspectorVisible() ? "Hide Inspector" : "Show Inspector"));
         viewMenu.add(showInspector);
 
-        JMenuItem showTimelines = new JMenuItem(Timelines.isInstalled() ? "Hide Timelines" : "Show Timelines");
+        JMenuItem showTimelines = new JMenuItem(Timelines.isShown() ? "Hide Timelines" : "Show Timelines");
         showTimelines.addActionListener(e -> {
             MainFrame.toggleTimelines();
-            showTimelines.setText(Timelines.isInstalled() ? "Hide Timelines" : "Show Timelines");
-            newTimeline.setEnabled(Timelines.isInstalled());
-            openTimeline.setEnabled(Timelines.isInstalled());
+            showTimelines.setText(Timelines.isShown() ? "Hide Timelines" : "Show Timelines");
+            newTimeline.setEnabled(Timelines.isShown());
+            openTimeline.setEnabled(Timelines.isShown());
         });
         viewMenu.add(showTimelines);
 

@@ -94,6 +94,7 @@ public class JHelioviewer {
             Log.info("Start main window");
             UIGlobals.setLaf();
             Timelines.init();
+            Timelines.restoreVisibility();
             JFrame frame = MainFrame.prepare();
 
             frame.pack();

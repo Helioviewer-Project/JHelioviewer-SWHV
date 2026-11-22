@@ -10,7 +10,6 @@ import java.awt.event.ActionEvent;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 
-import javax.annotation.Nullable;
 import javax.swing.JFrame;
 import javax.swing.JPanel;
 import javax.swing.TransferHandler;
@@ -78,7 +77,6 @@ public final class MainFrame {
 
     private static LayersPanel layersPanel;
 
-    @Nullable
     private static TimelinesGUI timelinesGUI;
 
     public static JFrame prepare() {
@@ -119,8 +117,8 @@ public final class MainFrame {
         mainFrame.getContentPane().add(centerPanel, BorderLayout.CENTER);
         mainFrame.getContentPane().add(statusPanel, BorderLayout.SOUTH);
 
-        if (Timelines.isInstalled())
-            timelinesGUI().install();
+        timelinesGUI = new TimelinesGUI(layersPanel, mainContentPanel);
+        timelinesGUI.setVisible(Timelines.isShown());
         SWEKSwingUI.install();
 
         Player.resetToMaster(); //! for nullImageLayer
@@ -230,19 +228,13 @@ public final class MainFrame {
         renderHost.setSurfaceVisible(visible);
     }
 
-    private static TimelinesGUI timelinesGUI() {
-        if (timelinesGUI == null)
-            timelinesGUI = new TimelinesGUI(layersPanel, mainContentPanel);
-        return timelinesGUI;
-    }
-
     public static void toggleTimelines() {
-        if (Timelines.isInstalled()) {
-            timelinesGUI().uninstall();
-            Timelines.uninstall();
+        if (Timelines.isShown()) {
+            timelinesGUI.setVisible(false);
+            Timelines.hide();
         } else {
-            Timelines.install();
-            timelinesGUI().install();
+            Timelines.show();
+            timelinesGUI.setVisible(true);
         }
     }
 

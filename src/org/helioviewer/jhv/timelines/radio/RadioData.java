@@ -274,7 +274,7 @@ public final class RadioData extends TimelineLayer {
 
     @Override
     public void fetchData(TimeAxis selectedAxis) {
-        if (Timelines.isInstalled() && enabled && canShow(selectedAxis)) {
+        if (Timelines.isShown() && enabled && canShow(selectedAxis)) {
             requestAndOpenIntervals(selectedAxis);
             cache.values().forEach(data -> data.requestData(selectedAxis));
         }

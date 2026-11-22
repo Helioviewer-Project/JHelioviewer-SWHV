@@ -774,8 +774,10 @@ and `events`.
 Readers also accept historical `className` entries for these types. New saves
 write only `type`. Unknown layer and timeline types are logged and skipped.
 
-Plugin state uses the key `timelines`. Readers also accept the historical key
-`EVEPlugin`, with the new key taking precedence when both are present.
+The Timelines plot state (selected interval, Lock movie and Stack) is saved
+under `plugins.timelines`, a name kept from when Timelines was a plugin.
+Readers also accept the historical key `EVEPlugin` in place of `timelines`,
+with `timelines` taking precedence when both are present.
 
 `imageLayers` uses the same shape, plus optional `master`:
 
