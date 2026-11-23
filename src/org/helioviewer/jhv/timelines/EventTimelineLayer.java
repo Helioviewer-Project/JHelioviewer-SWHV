@@ -181,7 +181,7 @@ public final class EventTimelineLayer extends TimelineLayer implements SWEKSessi
         int x = mouseX + PADDING;
         if (x + width > graphArea.x + graphArea.width)
             x = Math.max(graphArea.x, mouseX - PADDING - width);
-        int y = Math.max(graphArea.y, Math.min(plot.y() - SWEKIconImages.MARKER_HIGHLIGHTED / 2, graphArea.y + graphArea.height - height));
+        @SuppressWarnings("MathClampMigration") int y = Math.max(graphArea.y, Math.min(plot.y() - SWEKIconImages.MARKER_HIGHLIGHTED / 2, graphArea.y + graphArea.height - height));
 
         g.setColor(UIGlobals.TL_TEXT_BACKGROUND_COLOR);
         g.fillRect(x, y, width, height);

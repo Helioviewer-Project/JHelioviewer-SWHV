@@ -73,7 +73,6 @@ public final class MainFrame {
 
     private static final RenderStartupHost renderHost = new RenderStartupHost();
     private static AwtInputAdapter awtInputAdapter;
-    private static MainContentPanel mainContentPanel;
 
     private static LayersPanel layersPanel;
 
@@ -88,7 +87,7 @@ public final class MainFrame {
 
         awtInputAdapter = new AwtInputAdapter();
 
-        mainContentPanel = new MainContentPanel(renderHost, MoviePanel.getInstance());
+        MainContentPanel mainContentPanel = new MainContentPanel(renderHost, MoviePanel.getInstance());
         JPanel centerPanel = new JPanel(new BorderLayout());
 
         centerPanel.add(layersPanel, BorderLayout.WEST);
