@@ -20,17 +20,16 @@ import javax.swing.JPanel;
 import javax.swing.JTable;
 import javax.swing.event.TableModelEvent;
 
-import org.helioviewer.jhv.gui.ComponentUtils;
 import org.helioviewer.jhv.gui.component.TableValue;
 import org.helioviewer.jhv.layers.selector.LayerTable;
-import org.helioviewer.jhv.layers.selector.TimelinesSection;
+import org.helioviewer.jhv.layers.selector.LayersSection;
 import org.helioviewer.jhv.timelines.TimelineLayer;
 import org.helioviewer.jhv.timelines.TimelineLayers;
 import org.helioviewer.jhv.timelines.band.Band;
 import org.helioviewer.jhv.timelines.band.BandType;
 
 @SuppressWarnings("serial")
-final class TimelinePanel extends JPanel implements TimelinesSection {
+final class TimelinePanel extends JPanel implements LayersSection {
 
     private static final String PREDEFINED_PLACEHOLDER = "Predefined plots";
 
@@ -161,20 +160,12 @@ final class TimelinePanel extends JPanel implements TimelinesSection {
         if (row < 0)
             return null;
         TimelineLayer layer = (TimelineLayer) grid.getValueAt(row, 0);
-        JComponent layerOptions = options.getOptionsPanel(layer);
-        if (layerOptions != null)
-            ComponentUtils.setEnabled(layerOptions, layer.isEnabled());
-        return new Selection(layer, layer.getName(), layerOptions);
+        return new Selection(layer, layer.getName(), options.getOptionsPanel(layer), layer.isEnabled());
     }
 
     @Override
     public void clearSelection() {
         grid.clearSelection();
-    }
-
-    @Override
-    public void newLayer() {
-        TimelineDialog.getInstance().showDialog();
     }
 
     @Override

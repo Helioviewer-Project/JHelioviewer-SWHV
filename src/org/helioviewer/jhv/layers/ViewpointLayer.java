@@ -3,6 +3,8 @@ package org.helioviewer.jhv.layers;
 import java.util.ArrayList;
 import java.util.List;
 
+import javax.annotation.Nullable;
+
 import org.helioviewer.jhv.astronomy.Position;
 import org.helioviewer.jhv.astronomy.PositionLoad;
 import org.helioviewer.jhv.astronomy.PositionResponse;
@@ -191,6 +193,13 @@ public class ViewpointLayer extends AbstractLayer {
     @Override
     public String getName() {
         return "Viewpoint";
+    }
+
+    // Shown at the top of the Layers pane instead of in a section.
+    @Nullable
+    @Override
+    public Section section() {
+        return null;
     }
 
     @Override

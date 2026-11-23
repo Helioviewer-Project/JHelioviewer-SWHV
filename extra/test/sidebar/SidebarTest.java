@@ -295,11 +295,11 @@ public final class SidebarTest {
         checkMovieOptions();
     }
 
-    private static TimelinesSection timelinesSection(TimelinesGUI timelinesGUI) {
+    private static LayersSection timelinesSection(TimelinesGUI timelinesGUI) {
         try {
             Field panel = TimelinesGUI.class.getDeclaredField("panel");
             panel.setAccessible(true);
-            return (TimelinesSection) panel.get(timelinesGUI);
+            return (LayersSection) panel.get(timelinesGUI);
         } catch (ReflectiveOperationException e) {
             throw new AssertionError(e);
         }
@@ -332,7 +332,7 @@ public final class SidebarTest {
             setPredefinedGroups(list, Map.of("Test preset", List.of(presetBand.getBandType())));
             timelines.clearSelection();
             presets.setSelectedItem("Test preset");
-            check(!hasRow(timelines, outsidePreset) && hasRow(timelines, presetBand) && ((TimelinesSection) list).getSelection().row() == presetBand
+            check(!hasRow(timelines, outsidePreset) && hasRow(timelines, presetBand) && ((LayersSection) list).getSelection().row() == presetBand
                             && hasRow(timelines, radio) && TimelineLayers.get().contains(events) && !hasRow(timelines, events),
                     "Choosing a preset in Layers must replace bands and select the first band while retaining non-band rows");
         } finally {

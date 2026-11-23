@@ -1,7 +1,6 @@
 package org.helioviewer.jhv.layers.selector;
 
 import java.awt.BorderLayout;
-import java.awt.Component;
 import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.FontMetrics;
@@ -27,7 +26,6 @@ import javax.swing.table.TableCellRenderer;
 import javax.swing.table.TableModel;
 
 import org.helioviewer.jhv.display.DisplayController;
-import org.helioviewer.jhv.gui.ComponentUtils;
 import org.helioviewer.jhv.gui.DesktopIntegration;
 import org.helioviewer.jhv.gui.TransferAccess;
 import org.helioviewer.jhv.gui.UIGlobals;
@@ -35,7 +33,6 @@ import org.helioviewer.jhv.gui.component.TableValue;
 import org.helioviewer.jhv.layers.ImageLayer;
 import org.helioviewer.jhv.layers.Layer;
 import org.helioviewer.jhv.layers.Layers;
-import org.helioviewer.jhv.layers.ViewpointLayer;
 
 @SuppressWarnings("serial")
 final class LayerListPanel extends JPanel implements LayersSection {
@@ -117,25 +114,14 @@ final class LayerListPanel extends JPanel implements LayersSection {
             return twoLine && p.y - getCellRect(row, 0, true).y >= getRowHeight() / 2;
         }
 
+        void repaintTime(int row) {
+            Rectangle area = timeArea(row).intersection(getVisibleRect());
+            if (!area.isEmpty())
+                repaint(area.x, area.y, area.width, area.height);
+        }
+
         @Override
         public void tableChanged(TableModelEvent e) {
-            if (e.getType() == TableModelEvent.UPDATE && e.getColumn() == LayersTableModel.TIME_COL) {
-                // Overlays show their time only in the name tooltip.
-                if (!twoLine)
-                    return;
-                Rectangle visible = getVisibleRect();
-                int lastRow = Math.min(e.getLastRow(), getModel().getRowCount() - 1);
-                for (int modelRow = e.getFirstRow(); modelRow <= lastRow; modelRow++) {
-                    int row = convertRowIndexToView(modelRow);
-                    if (row >= 0) {
-                        Rectangle area = timeArea(row).intersection(visible);
-                        if (!area.isEmpty())
-                            repaint(area.x, area.y, area.width, area.height);
-                    }
-                }
-                return;
-            }
-
             super.tableChanged(e);
             if (e.getType() != TableModelEvent.UPDATE || e.getLastRow() == Integer.MAX_VALUE)
                 LayerListPanel.this.revalidate();
@@ -144,7 +130,7 @@ final class LayerListPanel extends JPanel implements LayersSection {
                 if (row >= 0 && getValueAt(row, 0) instanceof ImageLayer)
                     setRowSelectionInterval(row, row);
             }
-            if (e.getType() == TableModelEvent.UPDATE && e.getColumn() != LayersTableModel.NAME_COL && e.getColumn() != LayersTableModel.TIME_COL) {
+            if (e.getType() == TableModelEvent.UPDATE && e.getColumn() != LayersTableModel.NAME_COL) {
                 int row = getSelectedRow();
                 if (row >= 0) {
                     int modelRow = convertRowIndexToModel(row);
@@ -165,7 +151,7 @@ final class LayerListPanel extends JPanel implements LayersSection {
         LayersTableModel model = new LayersTableModel();
 
         grid = new LayersTable(model);
-        grid.filterRows(value -> value instanceof Layer layer && !(layer instanceof ViewpointLayer) && layer.section() == section);
+        grid.filterRows(value -> value instanceof Layer layer && layer.section() == section);
 
         // Two-line rows need the full timestamp on their second line; names in every section are cut to the width left.
         rowWidth = twoLine ? LayerTable.CHECK_WIDTH + 2 * grid.timeInset + grid.getFontMetrics(UIGlobals.uiFontMonoSmall).stringWidth("2000-01-01T12:00:00.000") : 0;
@@ -242,7 +228,15 @@ final class LayerListPanel extends JPanel implements LayersSection {
         }
     }
 
-    // Cut off the last row's grid line; the next section header draws the line there.
+    void timeUpdated(Layer layer) {
+        for (int row = 0; row < grid.getRowCount(); row++) {
+            if (grid.getValueAt(row, 0) == layer) {
+                grid.repaintTime(row);
+                return;
+            }
+        }
+    }
+
     @Override
     public Dimension getPreferredSize() {
         return new Dimension(rowWidth, grid.getPreferredSize().height);
@@ -277,10 +271,7 @@ final class LayerListPanel extends JPanel implements LayersSection {
         Layer layer = selectedLayer();
         if (layer == null)
             return null;
-        Component panel = options.getOptionsPanel(layer);
-        if (panel != null)
-            ComponentUtils.setEnabled(panel, layer.isEnabled());
-        return new Selection(layer, layer.getName(), panel);
+        return new Selection(layer, layer.getName(), options.getOptionsPanel(layer), layer.isEnabled());
     }
 
     @Nullable

@@ -16,7 +16,7 @@ public final class TimelinesGUI implements Timelines.Listener {
     public TimelinesGUI(LayersPanel _layersPanel, MainContentPanel _mainContentPanel) {
         layersPanel = _layersPanel;
         mainContentPanel = _mainContentPanel;
-        layersPanel.setTimelines(panel);
+        layersPanel.setTimelines(panel, new TimelineActions.NewLayer());
         mainContentPanel.setTimelinesPanel(new PlotPanel(mainContentPanel::setTimelinesSize));
         Timelines.setListener(this);
     }

@@ -36,13 +36,13 @@ public final class Layers {
 
         default void layerUpdated(Layer layer) {}
 
-        default void timeUpdated(Layer layer) {}
-
         // Frames of the layer arrived or settled; the slider's completion colors are stale.
         default void completionUpdated(ImageLayer layer) {}
     }
 
     private static final ArrayList<Listener> listeners = new ArrayList<>();
+    // The Layers pane shows the timestamp of image and model layers.
+    private static Consumer<Layer> timeListener = _ -> {};
 
     private static final ImageLayer nullImageLayer = new ImageLayer(placeholderFrames(ImageRequestSettings.instance()));
     private static ImageLayer activeLayer = nullImageLayer;
@@ -116,6 +116,7 @@ public final class Layers {
 
     private static int imageLayersCount;
     private static final ArrayList<Layer> layers = new ArrayList<>();
+    private static final List<Layer> layersView = Collections.unmodifiableList(layers);
     private static final ArrayList<Layer> newLayers = new ArrayList<>();
     private static final ArrayList<Layer> removedLayers = new ArrayList<>();
 
@@ -254,7 +255,7 @@ public final class Layers {
     }
 
     static void fireTimeUpdated(Layer layer) {
-        listeners.forEach(listener -> listener.timeUpdated(layer));
+        timeListener.accept(layer);
     }
 
     static void fireNameUpdated(Layer layer) {
@@ -272,6 +273,10 @@ public final class Layers {
     public static void addListener(Listener listener) {
         if (!listeners.contains(listener))
             listeners.add(listener);
+    }
+
+    public static void setTimeListener(Consumer<Layer> listener) {
+        timeListener = listener;
     }
 
     public static void dispose() {
@@ -300,7 +305,7 @@ public final class Layers {
     }
 
     public static List<Layer> getLayers() {
-        return Collections.unmodifiableList(layers);
+        return layersView;
     }
 
     private static ArrayList<Layer> normalizeRestoreList(Collection<Layer> restoredLayers) {

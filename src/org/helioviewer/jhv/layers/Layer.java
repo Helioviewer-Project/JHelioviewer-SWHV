@@ -9,7 +9,7 @@ import org.json.JSONObject;
 
 public interface Layer {
 
-    // The Layers pane section that lists the layer.
+    // A Layers pane section.
     enum Section {
         Images, Overlays, Models
     }
@@ -29,6 +29,8 @@ public interface Layer {
 
     String getName();
 
+    // The section that lists the layer; null for a layer in no section.
+    @Nullable
     default Section section() {
         return Section.Overlays;
     }

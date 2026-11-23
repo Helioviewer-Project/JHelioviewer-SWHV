@@ -138,9 +138,7 @@ class CellRenderer {
                 boolean master = layer == Layers.getActiveImageLayer();
                 setText(layerName);
                 setFont(master ? UIGlobals.uiFontBold : UIGlobals.uiFont);
-                // Image and model rows show their time on the second line.
-                String time = layer.section() == Layer.Section.Overlays ? layer.getTimeString() : null;
-                setToolTipText(master ? layerName + " (master)" : time == null ? layerName : layerName + " " + time);
+                setToolTipText(master ? layerName + " (master)" : layerName);
             }
         }
 

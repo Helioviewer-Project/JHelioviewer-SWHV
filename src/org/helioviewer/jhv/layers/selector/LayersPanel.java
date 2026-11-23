@@ -6,6 +6,7 @@ import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
 import java.awt.Rectangle;
+import java.awt.event.ActionListener;
 
 import javax.annotation.Nullable;
 import javax.swing.BorderFactory;
@@ -21,6 +22,7 @@ import org.helioviewer.jhv.gui.UIGlobals;
 import org.helioviewer.jhv.gui.component.Buttons;
 import org.helioviewer.jhv.gui.dialog.ImageDialog;
 import org.helioviewer.jhv.layers.Layer;
+import org.helioviewer.jhv.layers.Layers;
 
 import com.jidesoft.swing.JideButton;
 
@@ -37,9 +39,10 @@ public final class LayersPanel extends JPanel {
     private final LayerListPanel models = new LayerListPanel(Layer.Section.Models, options, _ -> {});
     private final InspectorPanel inspector = new InspectorPanel();
     private final JScrollPane inspectorPane;
-    private final JPanel timelines;
+    private final JPanel timelines = new JPanel(new BorderLayout());
+    // Set once, before the Timelines section is first shown.
     @Nullable
-    private TimelinesSection timelinesSection;
+    private LayersSection timelinesSection;
 
     public LayersPanel() {
         super(new BorderLayout());
@@ -53,13 +56,7 @@ public final class LayersPanel extends JPanel {
         JideButton addModel = new JideButton(Buttons.add);
         addModel.setToolTipText("New model layer");
         addModel.addActionListener(new Actions.OpenModel());
-        JideButton addTimeline = new JideButton(Buttons.add);
-        addTimeline.setToolTipText("New timeline layer");
-        addTimeline.addActionListener(e -> {
-            if (timelinesSection != null)
-                timelinesSection.newLayer();
-        });
-        timelines = sectionSlot("Timelines", addTimeline);
+        timelines.setVisible(false);
 
         JPanel sections = new JPanel(new GridBagLayout());
         GridBagConstraints c = new GridBagConstraints();
@@ -87,13 +84,16 @@ public final class LayersPanel extends JPanel {
         add(scrollPane(new SectionsPane(), sections), BorderLayout.CENTER);
         // The Inspector opens with a card.
         overlays.selectExistingRow(0);
+        Layers.setTimeListener(this::timeUpdated);
     }
 
-    private static JPanel sectionSlot(String title, @Nullable JideButton action) {
-        JPanel slot = new JPanel(new BorderLayout());
-        slot.add(sectionHeader(sectionTitle(title), action), BorderLayout.PAGE_START);
-        slot.setVisible(false);
-        return slot;
+    // Only image and model rows show a timestamp.
+    private void timeUpdated(Layer layer) {
+        Layer.Section section = layer.section();
+        if (section == Layer.Section.Images)
+            images.timeUpdated(layer);
+        else if (section == Layer.Section.Models)
+            models.timeUpdated(layer);
     }
 
     private static JLabel sectionTitle(String title) {
@@ -209,8 +209,12 @@ public final class LayersPanel extends JPanel {
         return imageDialog;
     }
 
-    public void setTimelines(TimelinesSection section) {
+    public void setTimelines(LayersSection section, ActionListener newLayer) {
         timelinesSection = section;
+        JideButton addTimeline = new JideButton(Buttons.add);
+        addTimeline.setToolTipText("New timeline layer");
+        addTimeline.addActionListener(newLayer);
+        timelines.add(sectionHeader(sectionTitle("Timelines"), addTimeline), BorderLayout.PAGE_START);
         timelines.add(section.getList(), BorderLayout.CENTER);
         section.setChangeListener(() -> {
             if (timelines.isVisible())
@@ -219,7 +223,7 @@ public final class LayersPanel extends JPanel {
     }
 
     public void setTimelinesVisible(boolean visible) {
-        if (visible && timelinesSection != null && selectionOutside(timelinesSection) != null)
+        if (visible && selectionOutside(timelinesSection) != null)
             timelinesSection.clearSelection();
         timelines.setVisible(visible);
         timelines.getParent().revalidate();
@@ -231,8 +235,9 @@ public final class LayersPanel extends JPanel {
         return inspectorPane;
     }
 
+    // The sections on screen; a hidden Timelines section keeps its selection but does not take part.
     private LayersSection[] sections() {
-        return new LayersSection[]{images, overlays, models, timelines.isVisible() ? timelinesSection : null};
+        return timelines.isVisible() ? new LayersSection[]{images, overlays, models, timelinesSection} : new LayersSection[]{images, overlays, models};
     }
 
     private void sectionChanged(LayersSection section) {
@@ -241,7 +246,7 @@ public final class LayersPanel extends JPanel {
             refreshSelection();
         } else {
             for (LayersSection other : sections())
-                if (other != null && other != section)
+                if (other != section)
                     other.clearSelection();
             inspector.showSelection(selection);
         }
@@ -250,7 +255,7 @@ public final class LayersPanel extends JPanel {
     @Nullable
     private LayersSection.Selection selectionOutside(@Nullable LayersSection excluded) {
         for (LayersSection section : sections()) {
-            if (section == null || section == excluded)
+            if (section == excluded)
                 continue;
             LayersSection.Selection selection = section.getSelection();
             if (selection != null)

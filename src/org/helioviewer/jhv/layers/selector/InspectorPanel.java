@@ -9,6 +9,7 @@ import java.util.HashSet;
 import javax.annotation.Nullable;
 import javax.swing.JPanel;
 
+import org.helioviewer.jhv.gui.ComponentUtils;
 import org.helioviewer.jhv.gui.component.Buttons;
 import org.helioviewer.jhv.gui.component.CollapsiblePane;
 import org.helioviewer.jhv.gui.dialog.MetaDataDialog;
@@ -72,18 +73,15 @@ final class InspectorPanel extends JPanel implements Layers.Listener {
         });
     }
 
+    // A row without options has no card.
     void showSelection(@Nullable LayersSection.Selection selection) {
-        if (selection == null)
-            showLayer(null, "", null);
-        else
-            showLayer(selection.row(), selection.title(), selection.options());
-    }
-
-    private void showLayer(@Nullable Object layer, String title, @Nullable Component panel) {
-        if (panel != null)
-            card.setTitle(title, layer instanceof TimelineLayer);
+        Component panel = selection == null ? null : selection.options();
+        if (panel != null) {
+            ComponentUtils.setEnabled(panel, selection.enabled());
+            card.setTitle(selection.title(), selection.row() instanceof TimelineLayer);
+        }
         setContent(body, panel);
-        shown = panel == null ? null : layer;
+        shown = panel == null ? null : selection.row();
         if (shown != null)
             card.setExpanded(!collapsedLayers.contains(shown));
         metaButton.setVisible(shown instanceof ImageLayer);

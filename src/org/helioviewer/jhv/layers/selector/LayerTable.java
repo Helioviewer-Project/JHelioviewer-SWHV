@@ -47,6 +47,7 @@ public class LayerTable extends JTable {
         setIntercellSpacing(new Dimension(0, 0));
     }
 
+    // Cut off the last row's grid line; in the Layers pane the next section header draws the line there.
     @Override
     public Dimension getPreferredSize() {
         return new Dimension(0, Math.max(0, getRowHeight() * getRowCount() - 1));
@@ -78,7 +79,7 @@ public class LayerTable extends JTable {
         });
     }
 
-    public final TableRowSorter<TableModel> filterRows(Predicate<Object> include) {
+    public final void filterRows(Predicate<Object> include) {
         TableRowSorter<TableModel> sorter = new TableRowSorter<>(getModel());
         for (int col = 0; col < getColumnCount(); col++)
             sorter.setSortable(col, false);
@@ -89,7 +90,6 @@ public class LayerTable extends JTable {
             }
         });
         setRowSorter(sorter);
-        return sorter;
     }
 
     public final void setColumn(int index, TableCellRenderer renderer, int width) {
@@ -110,7 +110,6 @@ public class LayerTable extends JTable {
             return checkBox;
         };
     }
-
 
     // Image and timeline data can update faster than the sidebar needs to paint.
     public static class Deferred extends LayerTable implements Interfaces.LazyComponent {

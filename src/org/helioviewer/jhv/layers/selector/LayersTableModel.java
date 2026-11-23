@@ -13,8 +13,6 @@ final class LayersTableModel extends AbstractTableModel implements Layers.Listen
     static final int STATUS_COL = 2;
     static final int REMOVE_COL = 3;
     static final int NUMBER_COLUMNS = 4;
-    // Column of the events that report a new timestamp; the table paints the timestamp itself.
-    static final int TIME_COL = NUMBER_COLUMNS;
 
     LayersTableModel() {
         Layers.addListener(this);
@@ -67,13 +65,6 @@ final class LayersTableModel extends AbstractTableModel implements Layers.Listen
         int row = Layers.getLayers().indexOf(layer);
         if (row >= 0)
             fireTableRowsUpdated(row, row);
-    }
-
-    @Override
-    public void timeUpdated(Layer layer) {
-        int row = Layers.getLayers().indexOf(layer);
-        if (row >= 0)
-            fireTableCellUpdated(row, TIME_COL);
     }
 
     void updateCell(int row, int col) {
