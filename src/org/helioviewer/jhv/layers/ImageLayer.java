@@ -4,6 +4,7 @@ import java.net.URI;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Consumer;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -19,7 +20,6 @@ import org.helioviewer.jhv.image.ImageDisplaySettings.DifferenceMode;
 import org.helioviewer.jhv.image.ImageFilter;
 import org.helioviewer.jhv.image.ImageProcessingSettings;
 import org.helioviewer.jhv.io.APIRequest;
-import org.helioviewer.jhv.io.DownloadLayer;
 import org.helioviewer.jhv.math.Mat2;
 import org.helioviewer.jhv.metadata.MetaData;
 import org.helioviewer.jhv.opengl.GLSLImage;
@@ -423,13 +423,18 @@ public class ImageLayer extends AbstractLayer implements FrameDecoder.Target, Fr
         future.complete(!removed);
     }
 
-    public void cancelDownloadTask() {
-        loader.cancelDownload();
+    @Nullable
+    public Integer getDownloadPercent() {
+        return loader.getDownloadPercent();
     }
 
-    public void startDownload(DownloadLayer.Progress progress) {
-        if (request != null && baseName != null) // should not happen
-            loader.startDownload(request, baseName, progress, path -> load(List.of(path.toUri())));
+    public void toggleDownload(Runnable progressChanged, Consumer<String> fileReady) {
+        if (getDownloadPercent() != null) {
+            loader.cancelDownload();
+        } else if (request != null && baseName != null) {
+            loader.startDownload(request, baseName, progressChanged, fileReady, path -> load(List.of(path.toUri())));
+            progressChanged.run();
+        }
     }
 
 }

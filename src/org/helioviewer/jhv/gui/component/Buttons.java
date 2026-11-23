@@ -18,6 +18,7 @@ public class Buttons {
     public static final String record = MaterialDesign.RECORD.toString();
     public static final String settings = MaterialDesign.TUNE.toString();
     public static final String fileOutline = MaterialDesign.FILE_OUTLINE.toString();
+    public static final String downloadGlyph = MaterialDesign.DOWNLOAD.toString();
     public static final String chevronDownGlyph = MaterialDesign.CHEVRON_DOWN.toString();
     public static final String chevronRightGlyph = MaterialDesign.CHEVRON_RIGHT.toString();
     public static final String chevronUpGlyph = MaterialDesign.CHEVRON_UP.toString();

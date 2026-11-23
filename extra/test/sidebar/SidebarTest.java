@@ -198,6 +198,14 @@ public final class SidebarTest {
         check(images.getValueAt(0, 0) == second && images.getValueAt(1, 0) == first, "Filtered image reorder");
         images.setRowSelectionInterval(1, 1);
         check(Layers.getActiveImageLayer() == first, "Removal check needs the master selected");
+        check(images.getColumnCount() == LayersTableModel.NAME_COL + 2 && models.getColumnCount() == images.getColumnCount()
+                && overlays.getColumnCount() == images.getColumnCount(), "Layer name does not fill the space up to the remove column");
+        Rectangle actions = images.getCellRect(1, LayersTableModel.REMOVE_COL, false);
+        MouseEvent hover = new MouseEvent(images, MouseEvent.MOUSE_MOVED, 0, 0,
+                actions.x + actions.width / 2, actions.y + 3 * actions.height / 4, 0, false);
+        check("Local".equals(images.getToolTipText(hover)), "Local icon is missing below the remove glyph");
+        clickLine(images, 1, LayersTableModel.REMOVE_COL, 1);
+        check(images.getRowCount() == 2, "Clicking below the remove glyph removed an image");
         clickLine(images, 1, LayersTableModel.REMOVE_COL, 0);
         check(images.getRowCount() == 1 && images.getValueAt(0, 0) == second, "Filtered image deletion");
         check(Layers.getActiveImageLayer() == second && isMasterRow(images, second), "Removing the master did not promote the remaining layer in its row");
@@ -366,7 +374,7 @@ public final class SidebarTest {
             TimelineLayers.add(levels);
             timelines.setRowSelectionInterval(rowOf(timelines, band), rowOf(timelines, band));
             boolean multicolor = levels.isMulticolor();
-            click(timelines, rowOf(timelines, levels), LayersTableModel.STATUS_COL);
+            click(timelines, rowOf(timelines, levels), removeColumn - 1);
             check(levels.isMulticolor() != multicolor && timelines.getValueAt(timelines.getSelectedRow(), 0) == band, "Swatch click did not toggle multicolor or changed the selection");
             TimelineLayers.remove(levels);
             Component bandOptions = cardContent(card);

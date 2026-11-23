@@ -8,6 +8,7 @@ import java.nio.file.StandardCopyOption;
 import java.util.concurrent.Callable;
 import java.util.concurrent.Future;
 import java.util.function.Consumer;
+import java.util.function.IntConsumer;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -24,25 +25,26 @@ import okio.Okio;
 
 public final class DownloadLayer {
 
-    public interface Progress {
-        void progress(int percent);
-
-        void success(String result);
-
-        void done();
-    }
-
     // Owned by the EDT. Detaching the layer leaves the file download running.
     private final Future<Path> task;
+    private final Runnable progressChanged;
+    private final Consumer<String> fileReady;
     private @Nullable Consumer<Path> onDownloaded;
+    private @Nullable Integer percent = 0;
 
-    public DownloadLayer(@Nonnull APIRequest req, @Nonnull String baseName, @Nonnull Progress progress, @Nonnull Consumer<Path> _onDownloaded) {
+    public DownloadLayer(@Nonnull APIRequest req, @Nonnull String baseName, @Nonnull Runnable _progressChanged,
+                         @Nonnull Consumer<String> _fileReady, @Nonnull Consumer<Path> _onDownloaded) {
+        progressChanged = _progressChanged;
+        fileReady = _fileReady;
         onDownloaded = _onDownloaded;
         Path dstPath = Path.of(Directories.DOWNLOADS.getPath(), baseName);
         task = Task.submitBackground(
-                new LayerDownload(req, progress, dstPath),
-                result -> onSuccess(progress, result),
-                t -> onFailure(progress, t));
+                new LayerDownload(req, this::updateProgress, dstPath), this::onSuccess, this::onFailure);
+    }
+
+    @Nullable
+    public Integer getPercent() {
+        return percent;
     }
 
     public void detach() {
@@ -52,12 +54,27 @@ public final class DownloadLayer {
     public void cancel() {
         detach();
         task.cancel(true);
+        finish();
+    }
+
+    private void updateProgress(int _percent) {
+        if (percent != null) {
+            percent = _percent;
+            progressChanged.run();
+        }
+    }
+
+    private void finish() {
+        if (percent != null) {
+            percent = null;
+            progressChanged.run();
+        }
     }
 
     private static final int BUFSIZ = 1024 * 1024;
     private static final long PROGRESS_INTERVAL = 8L * BUFSIZ;
 
-    private record LayerDownload(APIRequest req, Progress progress, Path dstPath) implements Callable<Path> {
+    private record LayerDownload(APIRequest req, IntConsumer progress, Path dstPath) implements Callable<Path> {
         @Override
         public Path call() throws Exception {
             URI uri = new URI(req.toFileRequest());
@@ -75,7 +92,7 @@ public final class DownloadLayer {
                         if (totalRead - lastProgress >= PROGRESS_INTERVAL) {
                             lastProgress = totalRead;
                             int percent = contentLength > 0 ? (int) (100. / contentLength * totalRead + .5) : -1;
-                            UiThread.post(() -> progress.progress(percent));
+                            UiThread.post(() -> progress.accept(percent));
                         }
                     }
                 }
@@ -95,18 +112,18 @@ public final class DownloadLayer {
         }
     }
 
-    private void onSuccess(Progress progress, Path result) {
-        progress.done();
-        progress.success(result.toString());
+    private void onSuccess(Path result) {
+        finish();
+        fileReady.accept(result.toString());
         Consumer<Path> callback = onDownloaded;
         detach();
         if (callback != null)
             callback.accept(result);
     }
 
-    private void onFailure(Progress progress, Throwable t) {
+    private void onFailure(Throwable t) {
         detach();
-        progress.done();
+        finish();
         if (AppThread.isInterrupted(t)) {
             Log.warn(t);
             return;

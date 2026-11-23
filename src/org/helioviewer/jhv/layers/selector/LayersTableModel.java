@@ -13,9 +13,7 @@ final class LayersTableModel extends AbstractTableModel {
 
     static final int ENABLED_COL = 0;
     static final int NAME_COL = 1;
-    static final int STATUS_COL = 2;
-    static final int REMOVE_COL = 3;
-    static final int NUMBER_COLUMNS = 4;
+    static final int REMOVE_COL = 2;
 
     private final Layer.Section section;
     // The section's layers, in the order of Layers.
@@ -41,7 +39,7 @@ final class LayersTableModel extends AbstractTableModel {
 
     @Override
     public int getColumnCount() {
-        return NUMBER_COLUMNS;
+        return REMOVE_COL + 1;
     }
 
     @Override

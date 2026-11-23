@@ -95,9 +95,14 @@ final class ImageLayerLoader {
         return loadThread != null;
     }
 
-    void startDownload(APIRequest req, String baseName, DownloadLayer.Progress progress, Consumer<Path> onDownloaded) {
+    @Nullable
+    Integer getDownloadPercent() {
+        return download == null ? null : download.getPercent();
+    }
+
+    void startDownload(APIRequest req, String baseName, Runnable progressChanged, Consumer<String> fileReady, Consumer<Path> onDownloaded) {
         detachDownload();
-        download = new DownloadLayer(req, baseName, progress, onDownloaded);
+        download = new DownloadLayer(req, baseName, progressChanged, fileReady, onDownloaded);
         // The displayed movie may already be awaiting a replacement.
         if (isLoading())
             download.detach();

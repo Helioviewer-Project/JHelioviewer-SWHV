@@ -5,6 +5,7 @@ import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.FontMetrics;
 import java.awt.Graphics;
+import java.awt.Graphics2D;
 import java.awt.Point;
 import java.awt.Rectangle;
 import java.awt.event.ActionEvent;
@@ -19,12 +20,15 @@ import javax.swing.DropMode;
 import javax.swing.JComponent;
 import javax.swing.JPanel;
 import javax.swing.KeyStroke;
+import javax.swing.SwingConstants;
+import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 import javax.swing.border.Border;
 import javax.swing.table.TableCellRenderer;
 import javax.swing.table.TableModel;
 
 import org.helioviewer.jhv.display.DisplayController;
+import org.helioviewer.jhv.gui.CompletionNotifications;
 import org.helioviewer.jhv.gui.DesktopIntegration;
 import org.helioviewer.jhv.gui.TransferAccess;
 import org.helioviewer.jhv.gui.UIGlobals;
@@ -35,6 +39,8 @@ import org.helioviewer.jhv.layers.Layers;
 
 @SuppressWarnings("serial")
 final class LayerListPanel extends JPanel implements LayersSection {
+
+    private static final String TIMESTAMP_SAMPLE = "2000-01-01T12:00:00.000";
 
     private final LayersTableModel model;
     private final LayersTable grid;
@@ -57,38 +63,40 @@ final class LayerListPanel extends JPanel implements LayersSection {
             timeInset = cellBorder == null ? 1 : cellBorder.getBorderInsets(this).left;
         }
 
-        // Where the table paints an image row's timestamp: its second line, above the grid line.
+        // The timestamp occupies the second line, left of the status slot and above the grid line.
         private Rectangle timeArea(int row) {
-            int height = getRowHeight();
-            int x = getColumnModel().getColumn(LayersTableModel.ENABLED_COL).getWidth();
-            return new Rectangle(x, row * height + height / 2, getWidth() - x, height - height / 2 - 1);
+            Rectangle area = getCellRect(row, LayersTableModel.NAME_COL, true);
+            int firstLine = area.height / 2;
+            area.y += firstLine;
+            area.height -= firstLine + 1;
+            return area;
         }
 
         @Override
         protected void paintComponent(Graphics g) {
             Rectangle clip = g.getClipBounds();
+            if (!twoLine || clip == null) {
+                super.paintComponent(g);
+                return;
+            }
             int height = getRowHeight();
-            if (twoLine && clip != null) {
-                int row = clip.y / height;
-                int top = row * height + height / 2;
-                // A timestamp update dirties only a second line, which holds nothing else: skip the cell renderers.
-                if (row < getRowCount() && clip.y >= top && clip.x >= getColumnModel().getColumn(LayersTableModel.ENABLED_COL).getWidth()
-                        && clip.y + clip.height <= row * height + height - 1) {
-                    g.setColor(isRowSelected(row) ? getSelectionBackground() : getBackground());
-                    g.fillRect(clip.x, clip.y, clip.width, clip.height);
-                    paintTime(g, row);
-                    return;
-                }
+            int first = Math.max(0, clip.y / height);
+            Rectangle area = timeArea(first);
+            if (first < getRowCount() && area.contains(clip)) {
+                g.setColor(isRowSelected(first) ? getSelectionBackground() : getBackground());
+                g.fillRect(clip.x, clip.y, clip.width, clip.height);
+                paintTime(g, first, area);
+                return;
             }
             super.paintComponent(g);
-            if (!twoLine || clip == null)
-                return;
             int last = Math.min(getRowCount() - 1, (clip.y + clip.height - 1) / height);
-            for (int row = Math.max(0, clip.y / height); row <= last; row++)
-                paintTime(g, row);
+            for (int row = first; row <= last; row++) {
+                paintTime(g, row, area);
+                area.y += height;
+            }
         }
 
-        private void paintTime(Graphics g, int row) {
+        private void paintTime(Graphics g, int row, Rectangle area) {
             if (!(getValueAt(row, 0) instanceof Layer layer))
                 return;
             String time = layer.getTimeString();
@@ -96,18 +104,32 @@ final class LayerListPanel extends JPanel implements LayersSection {
                 return;
             g.setFont(UIGlobals.uiFontMonoSmall);
             FontMetrics metrics = g.getFontMetrics();
-            int height = getRowHeight();
-            int x = getColumnModel().getColumn(LayersTableModel.ENABLED_COL).getWidth() + timeInset;
-            int top = row * height + height / 2;
-            int lineHeight = height - height / 2 - 1;
+            int x = area.x + timeInset;
+            int baseline = area.y + (area.height - metrics.getHeight()) / 2 + metrics.getAscent();
             g.setColor(isRowSelected(row) ? getSelectionForeground() : getForeground());
-            g.drawString(time, x, top + (lineHeight - metrics.getHeight()) / 2 + metrics.getAscent());
+            int room = area.width - timeInset;
+            if (room <= 0)
+                return;
+            if (room < rowWidth - x || time.length() != TIMESTAMP_SAMPLE.length()) {
+                int width = metrics.stringWidth(time);
+                if (width > room) {
+                    Graphics2D text = (Graphics2D) g.create();
+                    text.clipRect(x, area.y, room, area.height);
+                    text.translate(x, baseline);
+                    text.scale((double) room / width, 1);
+                    text.drawString(time, 0, 0);
+                    text.dispose();
+                    return;
+                }
+            }
+            g.drawString(time, x, baseline);
         }
 
         @Override
         protected boolean isControl(int row, int col, Point p) {
             return super.isControl(row, col, p)
-                    || col == LayersTableModel.REMOVE_COL && !secondLine(row, p) && getValueAt(row, 0) instanceof Layer layer && layer.isDeletable();
+                    || col == LayersTableModel.REMOVE_COL && getValueAt(row, 0) instanceof Layer layer
+                            && (secondLine(row, p) ? remoteImage(layer) != null : layer.isDeletable());
         }
 
         // Image and model rows: whether p is on the timestamp line.
@@ -133,7 +155,7 @@ final class LayerListPanel extends JPanel implements LayersSection {
         grid = new LayersTable(model);
 
         // Two-line rows need the full timestamp on their second line; names in every section are cut to the width left.
-        rowWidth = twoLine ? LayerTable.CHECK_WIDTH + 2 * grid.timeInset + grid.getFontMetrics(UIGlobals.uiFontMonoSmall).stringWidth("2000-01-01T12:00:00.000") : 0;
+        rowWidth = twoLine ? LayerTable.CHECK_WIDTH + 2 * grid.timeInset + grid.getFontMetrics(UIGlobals.uiFontMonoSmall).stringWidth(TIMESTAMP_SAMPLE) : 0;
         add(grid, BorderLayout.CENTER);
 
         if (twoLine)
@@ -141,8 +163,13 @@ final class LayerListPanel extends JPanel implements LayersSection {
         TableCellRenderer visibility = LayerTable.visibilityRenderer(value -> value instanceof Layer layer && layer.isEnabled());
         grid.setColumn(LayersTableModel.ENABLED_COL, images ? new CellRenderer.EnabledMaster() : firstLine(visibility, twoLine), LayerTable.CHECK_WIDTH);
         grid.setColumn(LayersTableModel.NAME_COL, firstLine(new CellRenderer.Name(), twoLine), -1);
-        grid.setColumn(LayersTableModel.STATUS_COL, firstLine(new CellRenderer.Status(), twoLine), LayerTable.STATUS_WIDTH);
-        grid.setColumn(LayersTableModel.REMOVE_COL, firstLine(new CellRenderer.Remove(), twoLine), LayerTable.REMOVE_WIDTH);
+        CellRenderer.Remove remove = new CellRenderer.Remove();
+        if (twoLine) {
+            remove.setHorizontalAlignment(SwingConstants.CENTER);
+            grid.setColumn(LayersTableModel.REMOVE_COL, new CellRenderer.TwoLines(remove, new CellRenderer.Status()), LayerTable.REMOVE_WIDTH);
+        } else {
+            grid.setColumn(LayersTableModel.REMOVE_COL, remove, LayerTable.REMOVE_WIDTH);
+        }
 
         grid.onSelectionChanged(() -> changeListener.run());
 
@@ -153,7 +180,13 @@ final class LayerListPanel extends JPanel implements LayersSection {
                 if (v == null || !(v.value instanceof Layer layer))
                     return;
                 boolean secondLine = grid.secondLine(v.row, e.getPoint());
-                boolean body = v.col == LayersTableModel.NAME_COL || v.col == LayersTableModel.STATUS_COL || (v.col == LayersTableModel.REMOVE_COL && secondLine);
+                ImageLayer download = v.col == LayersTableModel.REMOVE_COL && secondLine ? remoteImage(layer) : null;
+                if (download != null) {
+                    if (e.getClickCount() == 1 && SwingUtilities.isLeftMouseButton(e))
+                        download.toggleDownload(() -> repaintDownload(download), CompletionNotifications::fileReady);
+                    return;
+                }
+                boolean body = v.col == LayersTableModel.NAME_COL || (v.col == LayersTableModel.REMOVE_COL && secondLine);
 
                 if (body && layer instanceof ImageLayer il && e.getClickCount() == 2) {
                     changeDataset.accept(il);
@@ -247,6 +280,19 @@ final class LayerListPanel extends JPanel implements LayersSection {
             grid.repaintTime(row);
     }
 
+    private void repaintDownload(ImageLayer layer) {
+        int row = model.rowOf(layer);
+        if (row >= 0) {
+            Rectangle cell = grid.getCellRect(row, LayersTableModel.REMOVE_COL, false);
+            grid.repaint(cell.x, cell.y, cell.width, cell.height);
+        }
+    }
+
+    @Nullable
+    private static ImageLayer remoteImage(Layer layer) {
+        return layer instanceof ImageLayer image && !image.isLocal() ? image : null;
+    }
+
     void selectFirstRow() {
         grid.selectRowOrLast(0);
     }
@@ -261,7 +307,7 @@ final class LayerListPanel extends JPanel implements LayersSection {
     }
 
     private static TableCellRenderer firstLine(TableCellRenderer renderer, boolean twoLine) {
-        return twoLine ? new CellRenderer.FirstLine(renderer) : renderer;
+        return twoLine ? new CellRenderer.TwoLines(renderer) : renderer;
     }
 
     @Override

@@ -1,7 +1,6 @@
 package org.helioviewer.jhv.layers.selector;
 
 import java.awt.Component;
-import java.awt.Dimension;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
@@ -10,12 +9,8 @@ import java.awt.event.HierarchyEvent;
 import javax.swing.BorderFactory;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
-import javax.swing.JProgressBar;
 
-import org.helioviewer.jhv.gui.CompletionNotifications;
 import org.helioviewer.jhv.gui.component.Buttons;
-import org.helioviewer.jhv.gui.component.CircularProgressUI;
-import org.helioviewer.jhv.io.DownloadLayer;
 import org.helioviewer.jhv.layers.ImageLayer;
 import org.helioviewer.jhv.layers.filters.ChannelMixerPanel;
 import org.helioviewer.jhv.layers.filters.DifferencePanel;
@@ -39,10 +34,6 @@ public final class ImageLayerOptions extends JPanel {
     private final JPanel adjustmentsPanel = new JPanel(new GridBagLayout());
     private final JideToggleButton adjButton = new JideToggleButton(Buttons.adjustmentsRight);
     private final LUTPanel lutPanel;
-
-    private final JideToggleButton downloadButton = new JideToggleButton(Buttons.download);
-    private final JProgressBar progressBar = new JProgressBar();
-    private DownloadProgress downloadProgress;
 
     ImageLayerOptions(ImageLayer layer) {
         super(new GridBagLayout());
@@ -104,45 +95,14 @@ public final class ImageLayerOptions extends JPanel {
             applyDisclosures();
         });
 
-        downloadButton.setToolTipText("Download selected layer");
-        downloadButton.addActionListener(e -> {
-            if (downloadButton.isSelected()) {
-                Insets margin = downloadButton.getMargin();
-                if (margin == null) // satisfy coverity
-                    margin = new Insets(0, 0, 0, 0);
-                Dimension size = downloadButton.getSize(null);
-                progressBar.setPreferredSize(new Dimension(size.width - margin.left - margin.right, size.height - margin.top - margin.bottom));
-
-                downloadButton.setText(null);
-                downloadButton.add(progressBar);
-                downloadButton.setToolTipText("Stop download");
-
-                downloadProgress = new DownloadProgress();
-                layer.startDownload(downloadProgress);
-            } else {
-                layer.cancelDownloadTask();
-                if (downloadProgress != null)
-                    downloadProgress.done();
-            }
-        });
-
-        progressBar.setUI(new CircularProgressUI());
-        progressBar.setForeground(downloadButton.getForeground());
-
-        // A row of its own, so the disclosure does not widen the name column.
-        JPanel adjustmentsRow = new JPanel(new GridBagLayout());
-        GridBagConstraints rowConstraints = new GridBagConstraints();
-        rowConstraints.weightx = 1;
-        rowConstraints.anchor = GridBagConstraints.LINE_START;
-        adjustmentsRow.add(adjButton, rowConstraints);
-        rowConstraints.weightx = 0;
-        adjustmentsRow.add(downloadButton, rowConstraints);
         c.gridx = 0;
         c.gridwidth = 2;
         c.weightx = 1;
-        c.fill = GridBagConstraints.HORIZONTAL;
-        add(adjustmentsRow, c);
+        c.anchor = GridBagConstraints.LINE_START;
+        c.fill = GridBagConstraints.NONE;
+        add(adjButton, c);
         c.gridy++;
+        c.fill = GridBagConstraints.HORIZONTAL;
         add(adjustmentsPanel, c);
         fitsButton.addActionListener(e -> {
             fitsExpanded = fitsButton.isSelected();
@@ -231,50 +191,10 @@ public final class ImageLayerOptions extends JPanel {
     }
 
     void refresh(ImageLayer imageLayer) {
-        downloadButton.setVisible(!imageLayer.isLocal());
         fitsButton.setVisible(imageLayer.frames().hasFITS());
         applyDisclosures();
         fitsSettings.fitsParametersChanged();
         lutPanel.refresh();
-    }
-
-    private void downloadProgress(int value) {
-        if (value < 0) {
-            progressBar.setIndeterminate(true);
-        } else {
-            progressBar.setIndeterminate(false);
-            progressBar.setValue(value);
-        }
-    }
-
-    private void downloadDone() {
-        downloadButton.remove(progressBar);
-        progressBar.setIndeterminate(false);
-        progressBar.setValue(0);
-        downloadButton.setToolTipText("Download selected layer");
-        downloadButton.setText(Buttons.download);
-        downloadButton.setSelected(false);
-    }
-
-    private final class DownloadProgress implements DownloadLayer.Progress {
-        @Override
-        public void progress(int percent) {
-            if (downloadProgress == this)
-                downloadProgress(percent);
-        }
-
-        @Override
-        public void success(String result) {
-            CompletionNotifications.fileReady(result);
-        }
-
-        @Override
-        public void done() {
-            if (downloadProgress != this)
-                return;
-            downloadProgress = null;
-            downloadDone();
-        }
     }
 
 }
