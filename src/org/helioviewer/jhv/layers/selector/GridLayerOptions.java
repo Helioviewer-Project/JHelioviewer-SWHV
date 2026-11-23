@@ -1,5 +1,6 @@
 package org.helioviewer.jhv.layers.selector;
 
+import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.FlowLayout;
@@ -30,26 +31,28 @@ final class GridLayerOptions extends FormPanel {
 
     GridLayerOptions(GridLayer layer) {
         super(GroupLayout.Alignment.LEADING);
-        // The last slider pads itself 4 below.
-        setBorder(BorderFactory.createEmptyBorder(2, 2, 0, 2));
+        setBorder(BorderFactory.createEmptyBorder(2, 2, 2, 2));
 
-        addRow("Grid type", createGridTypeBox(layer));
+        JCheckBox radial = new JCheckBox("Radial", layer.isShowRadial());
+        radial.addActionListener(e -> layer.setShowRadial(radial.isSelected()));
+        JPanel typeHeading = new JPanel(new BorderLayout());
+        typeHeading.add(new JLabel("Type"), BorderLayout.LINE_START);
+        typeHeading.add(radial, BorderLayout.LINE_END);
+        addWideRow("", typeHeading);
+        addWideRow("", createGridTypeBox(layer));
         addGridSpacingSlider("Longitude spacing", layer.getLonStep(), layer::setLonStep);
         addGridSpacingSlider("Latitude spacing", layer.getLatStep(), layer::setLatStep);
-        JCheckBox radial = new JCheckBox("Radial grid", layer.isShowRadial());
-        radial.addActionListener(e -> layer.setShowRadial(radial.isSelected()));
-        JCheckBox axis = new JCheckBox("Solar axis", layer.isShowAxis());
-        axis.addActionListener(e -> layer.setShowAxis(axis.isSelected()));
-        JPanel checks = new JPanel(new FlowLayout(FlowLayout.LEADING, 0, 0));
-        checks.add(axis);
-        checks.add(radial);
-        addWideRow("", checks);
         addWideRow("Color", createColorBox(layer));
         addWideSliderRow("Line width", createLineWidthSlider(layer), step -> String.format("%.1f×", step / 10.));
         addWideSliderRow("Line opacity", createOpacitySlider(layer.getGridAlpha(), layer::setGridAlpha), step -> step + "%");
         addWideSliderRow("Label opacity", createOpacitySlider(layer.getLabelAlpha(), layer::setLabelAlpha), step -> step + "%");
         addWideSliderRow("Label size", createLabelSizeSlider(layer), Integer::toString);
         addWideSliderRow("Ring label angle", createLabelAngleSlider(layer), step -> step + "°");
+        JCheckBox axis = new JCheckBox("Solar axis", layer.isShowAxis());
+        axis.addActionListener(e -> layer.setShowAxis(axis.isSelected()));
+        JPanel axisRow = new JPanel(new FlowLayout(FlowLayout.LEADING, 0, 0));
+        axisRow.add(axis);
+        addWideRow("", axisRow);
     }
 
     private static JComboBox<Colors> createColorBox(GridLayer layer) {
