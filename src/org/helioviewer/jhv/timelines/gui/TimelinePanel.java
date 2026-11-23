@@ -18,7 +18,9 @@ import javax.swing.JLabel;
 import javax.swing.JList;
 import javax.swing.JPanel;
 import javax.swing.JTable;
+import javax.swing.RowFilter;
 import javax.swing.event.TableModelEvent;
+import javax.swing.table.TableRowSorter;
 
 import org.helioviewer.jhv.gui.component.TableValue;
 import org.helioviewer.jhv.layers.selector.LayerTable;
@@ -75,7 +77,16 @@ final class TimelinePanel extends JPanel implements LayersSection {
         setLayout(new BorderLayout());
 
         grid = new TimelineTable(model);
-        grid.filterRows(value -> value instanceof TimelineLayer layer && layer.isListedInTimelines());
+        TableRowSorter<TimelineTableModel> sorter = new TableRowSorter<>(model);
+        for (int col = 0; col < model.getColumnCount(); col++)
+            sorter.setSortable(col, false);
+        sorter.setRowFilter(new RowFilter<>() {
+            @Override
+            public boolean include(Entry<? extends TimelineTableModel, ? extends Integer> entry) {
+                return entry.getValue(0) instanceof TimelineLayer layer && layer.isListedInTimelines();
+            }
+        });
+        grid.setRowSorter(sorter);
 
         predefinedCombo = new JComboBox<>();
         predefinedCombo.setToolTipText("Replace the current timeline bands with a predefined plot");
@@ -142,7 +153,7 @@ final class TimelinePanel extends JPanel implements LayersSection {
                     boolean selected = grid.getSelectedRow() == v.row;
                     TimelineLayers.remove(timeline);
                     if (selected)
-                        selectExistingRow(v.row);
+                        grid.selectRowOrLast(v.row);
                 }
             }
         });
@@ -173,17 +184,6 @@ final class TimelinePanel extends JPanel implements LayersSection {
         changeListener = listener;
     }
 
-    private void selectExistingRow(int preferredRow) {
-        int rowCount = grid.getRowCount();
-        if (rowCount == 0) {
-            changeListener.run();
-            return;
-        }
-        int row = Math.min(preferredRow, rowCount - 1);
-        grid.getSelectionModel().setSelectionInterval(row, row);
-        changeListener.run();
-    }
-
     private void loadPredefinedGroup(String groupName) {
         List<BandType> bandTypes = predefinedGroups.get(groupName);
         if (bandTypes == null)
@@ -196,11 +196,11 @@ final class TimelinePanel extends JPanel implements LayersSection {
     private void selectFirstBand() {
         for (int row = 0; row < grid.getRowCount(); row++) {
             if (grid.getValueAt(row, 0) instanceof Band) {
-                selectExistingRow(row);
+                grid.selectRowOrLast(row);
                 return;
             }
         }
-        selectExistingRow(0);
+        grid.selectRowOrLast(0);
     }
 
     void setPredefinedGroups(Map<String, List<BandType>> groups) {

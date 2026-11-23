@@ -26,23 +26,22 @@ import org.helioviewer.jhv.time.TimeUtils;
 public final class Layers {
 
     public interface Listener {
-        default void layerAdded(int index) {}
+        default void layerAdded(Layer layer) {}
 
-        default void layerRemoved(int index, Layer layer) {}
+        default void layerRemoved(Layer layer) {}
 
         default void layersCleared() {}
 
         default void nameUpdated(Layer layer) {}
 
         default void layerUpdated(Layer layer) {}
-
-        // Frames of the layer arrived or settled; the slider's completion colors are stale.
-        default void completionUpdated(ImageLayer layer) {}
     }
 
     private static final ArrayList<Listener> listeners = new ArrayList<>();
     // The Layers pane shows the timestamp of image and model layers.
     private static Consumer<Layer> timeListener = _ -> {};
+    // Frames of the master arrived or settled; the slider's completion colors are stale.
+    private static Runnable completionListener = () -> {};
 
     private static final ImageLayer nullImageLayer = new ImageLayer(placeholderFrames(ImageRequestSettings.instance()));
     private static ImageLayer activeLayer = nullImageLayer;
@@ -161,8 +160,7 @@ public final class Layers {
         newLayers.add(layer);
         cacheLayer(layer);
 
-        int row = layers.indexOf(layer);
-        listeners.forEach(listener -> listener.layerAdded(row));
+        listeners.forEach(listener -> listener.layerAdded(layer));
         DisplayController.display(); // e.g., a loaded model
     }
 
@@ -188,7 +186,7 @@ public final class Layers {
         }
         detach(layer);
 
-        listeners.forEach(listener -> listener.layerRemoved(row, layer));
+        listeners.forEach(listener -> listener.layerRemoved(layer));
         // After the removal is known, so the promotion's update refers to the remaining rows.
         if (layer == activeLayer) {
             setActiveImageLayer(imageLayersCount == 0 ? null : (ImageLayer) layers.get(imageLayersCount - 1));
@@ -267,7 +265,8 @@ public final class Layers {
     }
 
     static void fireCompletionUpdated(ImageLayer layer) {
-        listeners.forEach(listener -> listener.completionUpdated(layer));
+        if (layer == activeLayer)
+            completionListener.run();
     }
 
     public static void addListener(Listener listener) {
@@ -277,6 +276,10 @@ public final class Layers {
 
     public static void setTimeListener(Consumer<Layer> listener) {
         timeListener = listener;
+    }
+
+    public static void setCompletionListener(Runnable listener) {
+        completionListener = listener;
     }
 
     public static void dispose() {

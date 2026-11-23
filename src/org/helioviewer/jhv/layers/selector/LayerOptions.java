@@ -10,7 +10,6 @@ import org.helioviewer.jhv.layers.FOVLayer;
 import org.helioviewer.jhv.layers.GridLayer;
 import org.helioviewer.jhv.layers.ImageLayer;
 import org.helioviewer.jhv.layers.Layer;
-import org.helioviewer.jhv.layers.Layers;
 import org.helioviewer.jhv.layers.MiniviewLayer;
 import org.helioviewer.jhv.layers.PfssLayer;
 import org.helioviewer.jhv.layers.SWEKLayer;
@@ -18,13 +17,9 @@ import org.helioviewer.jhv.layers.TimestampLayer;
 import org.helioviewer.jhv.layers.swek.swing.SWEKLayerOptions;
 
 // Options panels per layer, created on demand and dropped with the layer.
-final class LayerOptions implements Layers.Listener {
+final class LayerOptions {
 
     private final IdentityHashMap<Layer, Component> panels = new IdentityHashMap<>();
-
-    LayerOptions() {
-        Layers.addListener(this);
-    }
 
     @Nullable
     Component getOptionsPanel(Layer layer) {
@@ -46,18 +41,15 @@ final class LayerOptions implements Layers.Listener {
         };
     }
 
-    @Override
-    public void layerRemoved(int index, Layer layer) {
+    void layerRemoved(Layer layer) {
         panels.remove(layer);
     }
 
-    @Override
-    public void layersCleared() {
+    void layersCleared() {
         panels.clear();
     }
 
-    @Override
-    public void layerUpdated(Layer layer) {
+    void layerUpdated(Layer layer) {
         if (layer instanceof ImageLayer imageLayer && panels.get(layer) instanceof ImageLayerOptions panel)
             panel.refresh(imageLayer);
     }

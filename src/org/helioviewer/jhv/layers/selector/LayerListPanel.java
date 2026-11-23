@@ -21,7 +21,6 @@ import javax.swing.JPanel;
 import javax.swing.KeyStroke;
 import javax.swing.UIManager;
 import javax.swing.border.Border;
-import javax.swing.event.TableModelEvent;
 import javax.swing.table.TableCellRenderer;
 import javax.swing.table.TableModel;
 
@@ -37,11 +36,13 @@ import org.helioviewer.jhv.layers.Layers;
 @SuppressWarnings("serial")
 final class LayerListPanel extends JPanel implements LayersSection {
 
+    private final LayersTableModel model;
     private final LayersTable grid;
     private final LayerOptions options;
-    private Runnable changeListener = () -> {};
     // A double-click on an image row.
     private final Consumer<ImageLayer> changeDataset;
+    // The selected row or its state changed.
+    private Runnable changeListener = () -> {};
     // Image and model rows have a second line with the timestamp; image rows also with the master radio.
     private final boolean twoLine;
     private final int rowWidth;
@@ -120,26 +121,6 @@ final class LayerListPanel extends JPanel implements LayersSection {
                 repaint(area.x, area.y, area.width, area.height);
         }
 
-        @Override
-        public void tableChanged(TableModelEvent e) {
-            super.tableChanged(e);
-            if (e.getType() != TableModelEvent.UPDATE || e.getLastRow() == Integer.MAX_VALUE)
-                LayerListPanel.this.revalidate();
-            if (e.getType() == TableModelEvent.INSERT) {
-                int row = convertRowIndexToView(e.getLastRow());
-                if (row >= 0 && getValueAt(row, 0) instanceof ImageLayer)
-                    setRowSelectionInterval(row, row);
-            }
-            if (e.getType() == TableModelEvent.UPDATE && e.getColumn() != LayersTableModel.NAME_COL) {
-                int row = getSelectedRow();
-                if (row >= 0) {
-                    int modelRow = convertRowIndexToModel(row);
-                    if (e.getFirstRow() <= modelRow && modelRow <= e.getLastRow())
-                        changeListener.run();
-                }
-            }
-        }
-
     }
 
     LayerListPanel(Layer.Section section, LayerOptions _options, Consumer<ImageLayer> _changeDataset) {
@@ -148,10 +129,8 @@ final class LayerListPanel extends JPanel implements LayersSection {
         boolean images = section == Layer.Section.Images;
         twoLine = section != Layer.Section.Overlays;
         setLayout(new BorderLayout());
-        LayersTableModel model = new LayersTableModel();
-
+        model = new LayersTableModel(section);
         grid = new LayersTable(model);
-        grid.filterRows(value -> value instanceof Layer layer && layer.section() == section);
 
         // Two-line rows need the full timestamp on their second line; names in every section are cut to the width left.
         rowWidth = twoLine ? LayerTable.CHECK_WIDTH + 2 * grid.timeInset + grid.getFontMetrics(UIGlobals.uiFontMonoSmall).stringWidth("2000-01-01T12:00:00.000") : 0;
@@ -186,13 +165,13 @@ final class LayerListPanel extends JPanel implements LayersSection {
                         Layers.setActiveImageLayer(il);
                 } else if (v.col == LayersTableModel.ENABLED_COL) {
                     layer.setEnabled(!layer.isEnabled());
-                    model.updateCell(grid.convertRowIndexToModel(v.row), v.col);
+                    layerUpdated(layer);
                     DisplayController.render();
                 } else if (v.col == LayersTableModel.REMOVE_COL && !secondLine && layer.isDeletable()) {
-                    boolean selected = selectedLayer() == layer;
+                    boolean selected = v.row == grid.getSelectedRow();
                     Layers.remove(layer);
                     if (selected)
-                        selectExistingRow(v.row);
+                        grid.selectRowOrLast(v.row);
                 }
             }
         });
@@ -228,13 +207,48 @@ final class LayerListPanel extends JPanel implements LayersSection {
         }
     }
 
+    void layerAdded(Layer layer) {
+        int row = model.add(layer);
+        revalidate();
+        // A new image layer takes the selection.
+        if (layer instanceof ImageLayer)
+            grid.setRowSelectionInterval(row, row);
+    }
+
+    void layerRemoved(Layer layer) {
+        model.remove(layer);
+        revalidate();
+    }
+
+    void layersCleared() {
+        model.reload();
+        revalidate();
+    }
+
+    // The updates below can name a layer without a row: one being restored, the placeholder master, a removed master.
+    void nameUpdated(Layer layer) {
+        int row = model.rowOf(layer);
+        if (row >= 0)
+            model.fireTableCellUpdated(row, LayersTableModel.NAME_COL);
+    }
+
+    void layerUpdated(Layer layer) {
+        int row = model.rowOf(layer);
+        if (row < 0)
+            return;
+        model.fireTableRowsUpdated(row, row);
+        if (row == grid.getSelectedRow())
+            changeListener.run();
+    }
+
     void timeUpdated(Layer layer) {
-        for (int row = 0; row < grid.getRowCount(); row++) {
-            if (grid.getValueAt(row, 0) == layer) {
-                grid.repaintTime(row);
-                return;
-            }
-        }
+        int row = model.rowOf(layer);
+        if (row >= 0)
+            grid.repaintTime(row);
+    }
+
+    void selectFirstRow() {
+        grid.selectRowOrLast(0);
     }
 
     @Override
@@ -277,19 +291,7 @@ final class LayerListPanel extends JPanel implements LayersSection {
     @Nullable
     private Layer selectedLayer() {
         int row = grid.getSelectedRow();
-        if (row < 0)
-            return null;
-        return grid.getValueAt(row, 0) instanceof Layer layer ? layer : null;
-    }
-
-    void selectExistingRow(int preferredRow) {
-        int rowCount = grid.getRowCount();
-        if (rowCount == 0) {
-            changeListener.run();
-            return;
-        }
-        int row = Math.min(preferredRow, rowCount - 1);
-        grid.getSelectionModel().setSelectionInterval(row, row);
+        return row < 0 ? null : model.getValueAt(row, 0);
     }
 
 }

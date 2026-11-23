@@ -20,7 +20,6 @@ import org.helioviewer.jhv.app.Log;
 import org.helioviewer.jhv.display.DisplayController;
 import org.helioviewer.jhv.layers.ImageLayer;
 import org.helioviewer.jhv.layers.Layer;
-import org.helioviewer.jhv.layers.Layers;
 
 // Handles DnD row reordering
 @SuppressWarnings("serial")
@@ -97,10 +96,10 @@ class TableRowTransferHandler extends TransferHandler {
                 Object obj = info.getTransferable().getTransferData(DataFlavor.stringFlavor);
                 int rowFrom = Integer.parseInt((String) obj);
                 if (rowFrom != -1 && rowFrom != index) {
-                    Layer moved = (Layer) grid.getValueAt(rowFrom, 0);
-                    int target = index == grid.getRowCount() ? Layers.getImageLayers().size() : grid.convertRowIndexToModel(index);
-                    ((LayersTableModel) grid.getModel()).reorder(grid.convertRowIndexToModel(rowFrom), target);
-                    int row = grid.convertRowIndexToView(Layers.getLayers().indexOf(moved));
+                    LayersTableModel model = (LayersTableModel) grid.getModel();
+                    Layer moved = model.getValueAt(rowFrom, 0);
+                    model.reorder(rowFrom, index);
+                    int row = model.rowOf(moved);
                     grid.setRowSelectionInterval(row, row); // the model change cleared the selection
                     grid.repaint(); // multiple rows involved
                     return true;

@@ -248,12 +248,9 @@ public final class FramesTest {
         int[] notifiedSelection = {-1};
         try {
             EventQueue.invokeAndWait(() -> {
-                Layers.addListener(new Layers.Listener() {
-                    @Override public void completionUpdated(ImageLayer changed) {
-                        if (changed == layer)
-                            notifiedSelection[0] = changed.frames().current();
-                    }
-                });
+                // Completion is reported for the master only.
+                Layers.setActiveImageLayer(layer);
+                Layers.setCompletionListener(() -> notifiedSelection[0] = layer.frames().current());
                 layer.setVisible(0);
                 layer.decode(metadata.getViewpoint(), Double.POSITIVE_INFINITY, false);
             });
@@ -284,7 +281,11 @@ public final class FramesTest {
             if (!shown[2].await(5, TimeUnit.SECONDS))
                 throw new AssertionError("Re-shown layer did not deliver its current frame");
         } finally {
-            EventQueue.invokeAndWait(layer::detach);
+            EventQueue.invokeAndWait(() -> {
+                Layers.setCompletionListener(() -> {});
+                Layers.setActiveImageLayer(null);
+                layer.detach();
+            });
         }
         System.out.println("PASS: arrivals publish catch-up before notification; hidden layers settle without decoding and resume when shown");
     }

@@ -27,7 +27,7 @@ import org.helioviewer.jhv.layers.Layers;
 import com.jidesoft.swing.JideButton;
 
 @SuppressWarnings("serial")
-public final class LayersPanel extends JPanel {
+public final class LayersPanel extends JPanel implements Layers.Listener {
 
     // Each pane is at least this wide; the Inspector grows to its widest card.
     public static final int PANE_WIDTH = 200;
@@ -46,6 +46,8 @@ public final class LayersPanel extends JPanel {
 
     public LayersPanel() {
         super(new BorderLayout());
+        Layers.addListener(this);
+        Layers.setTimeListener(this::timeUpdated);
         images.setChangeListener(() -> sectionChanged(images));
         overlays.setChangeListener(() -> sectionChanged(overlays));
         models.setChangeListener(() -> sectionChanged(models));
@@ -83,8 +85,61 @@ public final class LayersPanel extends JPanel {
         inspectorPane = scrollPane(new InspectorPane(), inspector);
         add(scrollPane(new SectionsPane(), sections), BorderLayout.CENTER);
         // The Inspector opens with a card.
-        overlays.selectExistingRow(0);
-        Layers.setTimeListener(this::timeUpdated);
+        overlays.selectFirstRow();
+    }
+
+    // The list of the layer's section; none for the viewpoint layer.
+    @Nullable
+    private LayerListPanel listOf(Layer layer) {
+        Layer.Section section = layer.section();
+        if (section == null)
+            return null;
+        return switch (section) {
+            case Images -> images;
+            case Overlays -> overlays;
+            case Models -> models;
+        };
+    }
+
+    @Override
+    public void layerAdded(Layer layer) {
+        LayerListPanel list = listOf(layer);
+        if (list != null)
+            list.layerAdded(layer);
+    }
+
+    @Override
+    public void layerRemoved(Layer layer) {
+        options.layerRemoved(layer);
+        LayerListPanel list = listOf(layer);
+        if (list != null)
+            list.layerRemoved(layer);
+        inspector.layerRemoved(layer);
+    }
+
+    @Override
+    public void layersCleared() {
+        options.layersCleared();
+        images.layersCleared();
+        overlays.layersCleared();
+        models.layersCleared();
+        inspector.layersCleared();
+    }
+
+    @Override
+    public void nameUpdated(Layer layer) {
+        LayerListPanel list = listOf(layer);
+        if (list != null)
+            list.nameUpdated(layer);
+        inspector.nameUpdated(layer);
+    }
+
+    @Override
+    public void layerUpdated(Layer layer) {
+        options.layerUpdated(layer);
+        LayerListPanel list = listOf(layer);
+        if (list != null)
+            list.layerUpdated(layer);
     }
 
     // Only image and model rows show a timestamp.

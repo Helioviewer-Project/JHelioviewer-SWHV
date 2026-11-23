@@ -15,7 +15,6 @@ import org.helioviewer.jhv.gui.component.CollapsiblePane;
 import org.helioviewer.jhv.gui.dialog.MetaDataDialog;
 import org.helioviewer.jhv.layers.ImageLayer;
 import org.helioviewer.jhv.layers.Layer;
-import org.helioviewer.jhv.layers.Layers;
 import org.helioviewer.jhv.timelines.TimelineLayer;
 import org.helioviewer.jhv.timelines.TimelineLayers;
 
@@ -23,7 +22,7 @@ import com.jidesoft.swing.JideButton;
 
 // Right pane content: one card with the options of the Layers pane's selection.
 @SuppressWarnings("serial")
-final class InspectorPanel extends JPanel implements Layers.Listener {
+final class InspectorPanel extends JPanel {
 
     private final JPanel body = new JPanel(new BorderLayout());
     private final CollapsiblePane card = new CollapsiblePane("", body, true, true);
@@ -59,7 +58,6 @@ final class InspectorPanel extends JPanel implements Layers.Listener {
         c.weightx = 1;
         c.gridy = 0;
         add(card, c);
-        Layers.addListener(this);
         TimelineLayers.addListener(new TimelineLayers.Listener() {
             @Override
             public void layerRemoved(int row, TimelineLayer layer) {
@@ -99,18 +97,15 @@ final class InspectorPanel extends JPanel implements Layers.Listener {
         }
     }
 
-    @Override
-    public void layerRemoved(int index, Layer layer) {
+    void layerRemoved(Layer layer) {
         collapsedLayers.remove(layer);
     }
 
-    @Override
-    public void layersCleared() {
+    void layersCleared() {
         collapsedLayers.clear();
     }
 
-    @Override
-    public void nameUpdated(Layer layer) {
+    void nameUpdated(Layer layer) {
         if (layer == shown)
             card.setTitle(layer.getName());
     }

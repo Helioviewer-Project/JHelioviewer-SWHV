@@ -31,7 +31,6 @@ import org.helioviewer.jhv.gui.Interfaces;
 import org.helioviewer.jhv.gui.UIGlobals;
 import org.helioviewer.jhv.gui.UITimer;
 import org.helioviewer.jhv.layers.Frames;
-import org.helioviewer.jhv.layers.ImageLayer;
 import org.helioviewer.jhv.layers.Layers;
 import org.helioviewer.jhv.movie.Player;
 
@@ -39,7 +38,7 @@ import org.helioviewer.jhv.movie.Player;
 // This element provides its own look and feel. Therefore, it is independent
 // of the global look and feel.
 @SuppressWarnings("serial")
-public final class TimeSlider extends JSlider implements Interfaces.LazyComponent, Layers.Listener, MouseListener, MouseMotionListener, MouseWheelListener, Player.Listener, Player.StatusListener, Player.PlaybackRangeListener {
+public final class TimeSlider extends JSlider implements Interfaces.LazyComponent, MouseListener, MouseMotionListener, MouseWheelListener, Player.Listener, Player.StatusListener, Player.PlaybackRangeListener {
 
     private enum DragMode {
         Frame, Range, RangeStart, RangeEnd
@@ -77,7 +76,7 @@ public final class TimeSlider extends JSlider implements Interfaces.LazyComponen
         Player.addFrameListener(this);
         Player.addStatusListener(this);
         UITimer.register(this);
-        Layers.addListener(this);
+        Layers.setCompletionListener(this::completionUpdated);
         Player.addPlaybackRangeListener(this);
         setToolTipText(Platform.isMacOS()
                 ? "Drag: scrub • ⌥-drag: trim • ⌘-drag: move"
@@ -253,12 +252,9 @@ public final class TimeSlider extends JSlider implements Interfaces.LazyComponen
         repaint();
     }
 
-    @Override
-    public void completionUpdated(ImageLayer layer) {
-        if (layer == Layers.getActiveImageLayer()) {
-            super.setValue(layer.frames().current());
-            repaint();
-        }
+    private void completionUpdated() {
+        super.setValue(Layers.getActiveImageLayer().frames().current());
+        repaint();
     }
 
     @Override

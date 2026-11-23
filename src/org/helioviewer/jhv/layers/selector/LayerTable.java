@@ -10,12 +10,10 @@ import javax.annotation.Nullable;
 import javax.swing.JCheckBox;
 import javax.swing.JTable;
 import javax.swing.ListSelectionModel;
-import javax.swing.RowFilter;
 import javax.swing.UIManager;
 import javax.swing.table.TableCellRenderer;
 import javax.swing.table.TableColumn;
 import javax.swing.table.TableModel;
-import javax.swing.table.TableRowSorter;
 
 import org.helioviewer.jhv.gui.Interfaces;
 import org.helioviewer.jhv.gui.UITimer;
@@ -79,17 +77,11 @@ public class LayerTable extends JTable {
         });
     }
 
-    public final void filterRows(Predicate<Object> include) {
-        TableRowSorter<TableModel> sorter = new TableRowSorter<>(getModel());
-        for (int col = 0; col < getColumnCount(); col++)
-            sorter.setSortable(col, false);
-        sorter.setRowFilter(new RowFilter<>() {
-            @Override
-            public boolean include(Entry<? extends TableModel, ? extends Integer> entry) {
-                return include.test(entry.getValue(0));
-            }
-        });
-        setRowSorter(sorter);
+    // Selects the row, or the last one when the table ends before it.
+    public final void selectRowOrLast(int row) {
+        int last = getRowCount() - 1;
+        if (last >= 0)
+            getSelectionModel().setSelectionInterval(Math.min(row, last), Math.min(row, last));
     }
 
     public final void setColumn(int index, TableCellRenderer renderer, int width) {

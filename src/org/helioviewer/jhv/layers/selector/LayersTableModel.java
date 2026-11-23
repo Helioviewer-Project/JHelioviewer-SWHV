@@ -1,12 +1,15 @@
 package org.helioviewer.jhv.layers.selector;
 
+import java.util.ArrayList;
+
 import javax.swing.table.AbstractTableModel;
 
 import org.helioviewer.jhv.layers.Layer;
 import org.helioviewer.jhv.layers.Layers;
 
+// The rows of one Layers pane section.
 @SuppressWarnings("serial")
-final class LayersTableModel extends AbstractTableModel implements Layers.Listener {
+final class LayersTableModel extends AbstractTableModel {
 
     static final int ENABLED_COL = 0;
     static final int NAME_COL = 1;
@@ -14,13 +17,26 @@ final class LayersTableModel extends AbstractTableModel implements Layers.Listen
     static final int REMOVE_COL = 3;
     static final int NUMBER_COLUMNS = 4;
 
-    LayersTableModel() {
-        Layers.addListener(this);
+    private final Layer.Section section;
+    // The section's layers, in the order of Layers.
+    private final ArrayList<Layer> rows = new ArrayList<>();
+
+    LayersTableModel(Layer.Section _section) {
+        section = _section;
+        load();
+    }
+
+    private void load() {
+        rows.clear();
+        for (Layer layer : Layers.getLayers()) {
+            if (layer.section() == section)
+                rows.add(layer);
+        }
     }
 
     @Override
     public int getRowCount() {
-        return Layers.getLayers().size();
+        return rows.size();
     }
 
     @Override
@@ -29,47 +45,38 @@ final class LayersTableModel extends AbstractTableModel implements Layers.Listen
     }
 
     @Override
-    public Object getValueAt(int row, int col) {
-        return Layers.getLayers().get(row);
+    public Layer getValueAt(int row, int col) {
+        return rows.get(row);
     }
 
-    void reorder(int fromIndex, int toIndex) {
-        Layers.reorderImageLayer(fromIndex, toIndex);
+    // -1 for a layer the section does not list.
+    int rowOf(Layer layer) {
+        return rows.indexOf(layer);
+    }
+
+    // Returns the row of the added layer.
+    int add(Layer layer) {
+        load();
+        int row = rows.indexOf(layer);
+        fireTableRowsInserted(row, row);
+        return row;
+    }
+
+    void remove(Layer layer) {
+        int row = rows.indexOf(layer);
+        rows.remove(row);
+        fireTableRowsDeleted(row, row);
+    }
+
+    void reload() {
+        load();
         fireTableDataChanged();
     }
 
-    @Override
-    public void layerAdded(int index) {
-        fireTableRowsInserted(index, index);
-    }
-
-    @Override
-    public void layerRemoved(int index, Layer layer) {
-        fireTableRowsDeleted(index, index);
-    }
-
-    @Override
-    public void layersCleared() {
-        fireTableDataChanged();
-    }
-
-    @Override
-    public void nameUpdated(Layer layer) {
-        int row = Layers.getLayers().indexOf(layer);
-        if (row >= 0)
-            fireTableCellUpdated(row, NAME_COL);
-    }
-
-    @Override
-    public void layerUpdated(Layer layer) {
-        int row = Layers.getLayers().indexOf(layer);
-        if (row >= 0)
-            fireTableRowsUpdated(row, row);
-    }
-
-    void updateCell(int row, int col) {
-        if (row >= 0)
-            fireTableCellUpdated(row, col);
+    // Image rows are the first layers of Layers, so the rows are its indices.
+    void reorder(int fromRow, int toRow) {
+        Layers.reorderImageLayer(fromRow, toRow);
+        reload();
     }
 
 }
