@@ -9,12 +9,8 @@ import javax.swing.JPanel;
 import javax.swing.JRadioButton;
 
 import org.helioviewer.jhv.display.DisplayController;
-import org.helioviewer.jhv.gui.component.Buttons;
 import org.helioviewer.jhv.image.ImageDisplaySettings;
 import org.helioviewer.jhv.layers.ImageLayer;
-import org.helioviewer.jhv.layers.ImageLayers;
-
-import com.jidesoft.swing.JideButton;
 
 public final class DifferencePanel {
 
@@ -24,8 +20,6 @@ public final class DifferencePanel {
         JPanel modePanel = new JPanel(new FlowLayout(FlowLayout.LEADING, 0, 0));
         // The gap a slider leaves below itself, so the next row starts as the others do.
         modePanel.setBorder(BorderFactory.createEmptyBorder(0, 0, 6, 0));
-        JideButton syncButton = new JideButton(Buttons.sync);
-        JLabel title = new JLabel("Difference ", JLabel.RIGHT);
         ImageDisplaySettings settings = layer.getDisplaySettings();
         ButtonGroup modeGroup = new ButtonGroup();
         for (ImageDisplaySettings.DifferenceMode mode : ImageDisplaySettings.DifferenceMode.values()) {
@@ -40,9 +34,7 @@ public final class DifferencePanel {
             modePanel.add(item);
         }
 
-        syncButton.setToolTipText("Apply this time range to all layers");
-        syncButton.addActionListener(e -> ImageLayers.syncLayersSpan(layer.getStartTime(), layer.getEndTime()));
-        return new FilterRow(title, modePanel, syncButton);
+        return new FilterRow(new JLabel("Difference"), modePanel, null);
     }
 
 }

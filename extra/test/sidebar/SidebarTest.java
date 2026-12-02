@@ -744,12 +744,17 @@ public final class SidebarTest {
         ImageLayer layer = UiThread.postAndWait(ImageLayer::create);
         ImageLayerOptions editor = UiThread.postAndWait(() -> find(inspector, ImageLayerOptions.class));
         try {
+            UiThread.postAndWait(() -> check(label(editor, "Loading…") != null && label(editor, "1 frame") == null,
+                    "Image Options showed the placeholder as a loaded time range"));
             CompletableFuture<Boolean> finished = UiThread.postAndWait(() -> {
                 layer.load(List.of(cube.toUri()));
                 return layer.whenLoadFinished();
             });
             check(finished.get(30, TimeUnit.SECONDS), "Cube fixture failed to load");
             UiThread.postAndWait(() -> {
+                check(label(editor, "1 frame") != null && label(editor, "Loading…") == null
+                                && label(editor, TimeUtils.format(layer.getStartTime())) != null,
+                        "Image Options did not refresh the time range and frame count after loading");
                 editor.refresh(layer);
                 findButton(editor, Buttons.fitsRight).doClick();
                 FITSSettings fits = find(editor, FITSSettings.class);

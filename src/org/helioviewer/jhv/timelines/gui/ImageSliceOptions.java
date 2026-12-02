@@ -30,7 +30,6 @@ final class ImageSliceOptions extends JPanel {
         GridBagConstraints hc = new GridBagConstraints();
         hc.gridy = 0;
         ImageLayerOptions.addFilterRow(height, hc, SliderFilterPanel.sector(slice::getPositionAngle, slice::getWidth, slice::setSector));
-        hc.gridy++;
         JButton clear = new JButton("Clear points");
         clear.setToolTipText("Hold Shift and click to draw a line of points, release Shift to end it; Alt+click a point to delete it; each segment shows its speed");
         clear.addActionListener(e -> slice.clearMarks());

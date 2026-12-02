@@ -141,7 +141,6 @@ public final class FITSSettings extends JPanel implements ImageProcessingSetting
         GridBagConstraints c = new GridBagConstraints();
         c.gridy = 0;
         ImageLayerOptions.addFilterRow(this, c, hduLabel, hduChoice, planeChoice);
-        c.gridy = 2;
         c.gridx = 0;
         c.weightx = 1;
         c.gridwidth = 1;
@@ -216,9 +215,7 @@ public final class FITSSettings extends JPanel implements ImageProcessingSetting
         add(scalingLabel, c);
         c.gridy++;
         ImageLayerOptions.addFilterRow(this, c, gammaButton, gammaSlider, gammaLabel);
-        c.gridy++;
         ImageLayerOptions.addFilterRow(this, c, betaButton, betaSlider, betaLabel);
-        c.gridy++;
         ImageLayerOptions.addFilterRow(this, c, alphaButton, alphaSlider, alphaLabel);
 
         fitsParametersChanged();
