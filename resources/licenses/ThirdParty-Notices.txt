@@ -439,6 +439,11 @@ lib/jhv/linux-arm64/libjhvj2k_kdu.so
 
 Supplemental notices: esajpip.txt.
 
+lib/jhv/linux-arm64/libjhvj2k_opj.so
+------------------------------------
+
+Supplemental notices: OpenJPEG-Notices.txt, esajpip.txt.
+
 lib/jhv/linux-arm64/libkdu_jni.so
 ---------------------------------
 
