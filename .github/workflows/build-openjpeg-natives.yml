@@ -13,6 +13,7 @@ on:
           - macos-arm64
           - macos-x64
           - linux-x64
+          - linux-arm64
           - windows-x64
       jhv_commit:
         description: Full JHelioviewer-SWHV commit SHA
@@ -31,8 +32,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: ${{ fromJSON(inputs.target == 'all' && '["macos-arm64","macos-x64","linux-x64","windows-x64"]' || format('["{0}"]', inputs.target)) }}
-    runs-on: ${{ fromJSON('{"macos-arm64":"macos-15","macos-x64":"macos-15-intel","linux-x64":"ubuntu-24.04","windows-x64":"windows-2022"}')[matrix.target] }}
+        target: ${{ fromJSON(inputs.target == 'all' && '["macos-arm64","macos-x64","linux-x64","linux-arm64","windows-x64"]' || format('["{0}"]', inputs.target)) }}
+    runs-on: ${{ fromJSON('{"macos-arm64":"macos-15","macos-x64":"macos-15-intel","linux-x64":"ubuntu-24.04","linux-arm64":"ubuntu-24.04-arm","windows-x64":"windows-2022"}')[matrix.target] }}
     timeout-minutes: 45
     env:
       ESAJPIP_SOURCE: ${{ github.workspace }}/esajpip
@@ -64,20 +65,30 @@ jobs:
         with:
           python-version: '3.13'
       - name: Build macOS or Windows bridge
-        if: matrix.target != 'linux-x64'
+        if: ${{ !startsWith(matrix.target, 'linux-') }}
         shell: bash
         run: python jhv/extra/jpeg2000/build_openjpeg.py "$TARGET" --esajpip "$ESAJPIP_SOURCE" --output "$OUTPUT_DIR"
       - name: Build Linux bridge with glibc 2.17
-        if: matrix.target == 'linux-x64'
+        if: startsWith(matrix.target, 'linux-')
         shell: bash
         run: |
+          case "$TARGET" in
+            linux-x64)
+              platform=linux/amd64
+              image=quay.io/pypa/manylinux2014_x86_64@sha256:296069bc05d85275248f168f6e3b34ba8aa06181b67e40cd7447c64d56d3a851
+              ;;
+            linux-arm64)
+              platform=linux/arm64
+              image=quay.io/pypa/manylinux2014_aarch64@sha256:fea7d0d1d7be3e1390df8a2b446fcd8c2a5af987fe3e10bdde0d898ba65511e1
+              ;;
+          esac
           mkdir -p "$OUTPUT_DIR"
-          docker run --rm --platform linux/amd64 --user "$(id -u):$(id -g)" \
+          docker run --rm --platform "$platform" --user "$(id -u):$(id -g)" \
             -v "$GITHUB_WORKSPACE/jhv:/jhv:ro" \
             -v "$ESAJPIP_SOURCE:/esajpip:ro" \
             -v "$OUTPUT_DIR:/output" \
-            quay.io/pypa/manylinux2014_x86_64@sha256:296069bc05d85275248f168f6e3b34ba8aa06181b67e40cd7447c64d56d3a851 \
-            /opt/python/cp313-cp313/bin/python3 /jhv/extra/jpeg2000/build_openjpeg.py linux-x64 --esajpip /esajpip --output /output
+            "$image" /opt/python/cp313-cp313/bin/python3 /jhv/extra/jpeg2000/build_openjpeg.py "$TARGET" \
+            --esajpip /esajpip --output /output
       - name: Check FFM loading and decoded pixels
         shell: bash
         run: |
@@ -85,6 +96,7 @@ jobs:
             macos-arm64) reference=macos-arm64; names=(libkdu_jni.dylib) ;;
             macos-x64) reference=macos-amd64; names=(libkdu_jni.dylib) ;;
             linux-x64) reference=linux-amd64; names=(libkdu_jni.so) ;;
+            linux-arm64) reference=linux-arm64; names=(libkdu_jni.so) ;;
             windows-x64) reference=windows-amd64; names=(kdu_v7AR.dll kdu_jni.dll) ;;
           esac
           for name in "${names[@]}"; do

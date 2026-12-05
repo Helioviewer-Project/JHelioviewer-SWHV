@@ -8,17 +8,18 @@ esajpip client and needs no Kakadu files. Both libraries can be packaged togethe
 GLib, llhttp and zlib are not required.
 
 The manually triggered `build-openjpeg-natives.yml` GitHub Actions workflow in
-this repository builds OPJ for macOS arm64, macOS x64, Linux x64 and Windows x64.
+this repository builds OpenJPEG for macOS ARM64 and x64, Linux ARM64 and x64, and
+Windows x64. Select `all` to build all five targets.
 It takes full JHV and esajpip commit SHAs that must already be available on GitHub.
 The workflow checks out those revisions, builds `jhvj2k_opj`, validates it with
 Java 25 against the bundled Kakadu reference, and uploads `jhv-openjpeg-<platform>`
 artifacts. The artifacts contain only the OPJ bridge and `build-info.txt`; Kakadu
 is used for validation and is removed before upload.
 
-Run the private `kdu` workflow with target `linux-arm64` for the ARM64 build.
-It builds the Kakadu JNI reference and runs the same Java 25 comparison on ARM64.
-Download `jhv-openjpeg-linux-arm64` and stage the OpenJPEG bridge with
-`prepare_natives.py --platform linux-arm64`.
+For each target, the selected JHV commit supplies the Kakadu libraries used in
+the comparison. When updating those libraries, stage the build with
+`prepare_natives.py` and use the JHV commit containing the updated libraries as
+`jhv_commit`.
 
 The local counterpart is `extra/jpeg2000/build_openjpeg.py`, for example:
 
@@ -33,7 +34,6 @@ requirements and links GNU runtimes statically. Windows uses the MinGW toolchain
 in `C:\mingw64` by default, overridable through `MINGW_ROOT`. Mac builds target
 macOS 13.0. Each artifact records source revisions, local changes, CMake/compiler
 versions and a SHA-256 checksum. Local builds do not trigger validation automatically.
-KDU builds remain in the separate native-build repository's existing workflow.
 
 JHV loads only the selected bridge: OpenJPEG by default, or Kakadu with the JVM
 option `-Djhv.j2k.decoder=kdu`. The accepted values are `kdu` and `openjpeg`.
@@ -117,6 +117,7 @@ Collect the validated libraries into a directory named for each platform:
 builds/macos-arm64/
 builds/macos-x64/
 builds/linux-x64/
+builds/linux-arm64/
 builds/windows-x64/
 ```
 

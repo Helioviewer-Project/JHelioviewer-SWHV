@@ -532,6 +532,32 @@
       ]
     },
     {
+      "path": "lib/jhv/linux-arm64/libjhvj2k_kdu.so",
+      "sha256": "3adf4abac502761b32e34a2f48ecdc10b9bca246a0c2b8ad524adbef919c4988",
+      "embedded_notices": [],
+      "declarations": [],
+      "supplemental_notices": [
+        "extra/licenses/esajpip.txt"
+      ],
+      "external_notices": [],
+      "native_members": [
+        "lib/jhv/linux-arm64/libjhvj2k_kdu.so"
+      ]
+    },
+    {
+      "path": "lib/jhv/linux-arm64/libkdu_jni.so",
+      "sha256": "eea878776cf1b4cac071517eb4f28ef2f65b2a9fc48becd693bdfbb0d64e92aa",
+      "embedded_notices": [],
+      "declarations": [],
+      "supplemental_notices": [],
+      "external_notices": [
+        "resources/licenses/Kakadu.txt"
+      ],
+      "native_members": [
+        "lib/jhv/linux-arm64/libkdu_jni.so"
+      ]
+    },
+    {
       "path": "lib/jhv/macos-amd64/ffmpeg",
       "sha256": "bd74c78f153044e53b529071453f7c1e9f62abf28f2e8f3bdba3e6cc60ec7dc6",
       "embedded_notices": [],

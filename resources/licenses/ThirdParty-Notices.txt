@@ -434,6 +434,16 @@ lib/jhv/linux-arm64/libGLESv2.so
 
 Supplemental notices: ANGLE.txt.
 
+lib/jhv/linux-arm64/libjhvj2k_kdu.so
+------------------------------------
+
+Supplemental notices: esajpip.txt.
+
+lib/jhv/linux-arm64/libkdu_jni.so
+---------------------------------
+
+Separately maintained notices: Kakadu.txt.
+
 lib/jhv/macos-amd64/ffmpeg
 --------------------------
 
