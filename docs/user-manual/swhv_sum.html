@@ -63,20 +63,13 @@
 <h3 id="linux">Linux</h3>
 
 <ul>
-<li>Download either the DEB or RPM package from <a href="https://swhv.oma.be/download">https://swhv.oma.be/download</a>.</li>
-<li>Install the package with <code>dpkg -i JHelioviewer_*_amd64.deb</code> or <code>rpm --install JHelioviewer_*_amd64.rpm</code> with supervisor privileges.</li>
-<li>Run the program by typing <code>jhelioviewer</code> in a terminal window. For correct UI scaling on HiDPI displays use <code>jhelioviewer -J-Dsun.java2d.uiScale=2</code> and replace 2 with the scaling factor of your display.</li>
+<li>Download the Linux x64 or ARM64 <code>.tar.gz</code> archive for your system from <a href="https://swhv.oma.be/download">https://swhv.oma.be/download</a>.</li>
+<li>If you previously installed a DEB or RPM, remove it with your package manager. Your JHelioviewer settings are stored in your home directory.</li>
+<li>Extract the archive and run <code>bin/JHelioviewer</code> from the extracted directory. The archive includes Java.</li>
+<li>On HiDPI displays, you can pass <code>-J-Dsun.java2d.uiScale=2</code> to the launcher. Replace <code>2</code> with the scaling factor for your display.</li>
 </ul>
 
-<h3 id="manualinstallation">Manual installation</h3>
-
-<ul>
-<li>Download and extract the TAR.GZ archive from <a href="https://swhv.oma.be/download">https://swhv.oma.be/download</a>.</li>
-<li>Make sure the appropriate Java Runtime Environment 19 or higher from <a href="https://adoptopenjdk.net">https://adoptopenjdk.net</a> is in the PATH.</li>
-<li>Run the program by typing <code>java --add-exports java.desktop/sun.awt=ALL-UNNAMED --add-exports java.desktop/sun.swing=ALL-UNNAMED -cp JHelioviewer.jar:natives-linux.jar:natives-macos.jar:natives-windows.jar org.helioviewer.jhv.JHelioviewer</code> in a terminal window.</li>
-</ul>
-
-<p>This procedure works for Windows, macOS and Linux.</p>
+<h3 id="command-line-arguments">Command-line arguments</h3>
 
 <p>The program accepts command line arguments. This is implemented using JSON documents specifying requests to the default server in a simple manner as in the example below. Natural language specification of time is supported (as is the case for the state file) and, besides the “dataset” field, all fields are optional with sensible defaults.</p>
 

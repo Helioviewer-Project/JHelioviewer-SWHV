@@ -56,17 +56,12 @@ Compiled releases are available for Windows, macOS and Linux from <https://swhv.
 
 ## Linux
 
-* Download either the DEB or RPM package from <https://swhv.oma.be/download>.
-* Install the package with ```dpkg -i JHelioviewer_*_amd64.deb``` or ```rpm --install JHelioviewer_*_amd64.rpm``` with supervisor privileges.
-* Run the program by typing ```jhelioviewer``` in a terminal window. For correct UI scaling on HiDPI displays use ```jhelioviewer -J-Dsun.java2d.uiScale=2``` and replace 2 with the scaling factor of your display.
+* Download the Linux x64 or ARM64 `.tar.gz` archive for your system from <https://swhv.oma.be/download>.
+* If you previously installed a DEB or RPM, remove it with your package manager. Your JHelioviewer settings are stored in your home directory.
+* Extract the archive and run `bin/JHelioviewer` from the extracted directory. The archive includes Java.
+* On HiDPI displays, you can pass `-J-Dsun.java2d.uiScale=2` to the launcher. Replace `2` with the scaling factor for your display.
 
-## Manual installation
-
-* Download and extract the TAR.GZ archive from <https://swhv.oma.be/download>.
-* Make sure the appropriate Java Runtime Environment 19 or higher from <https://adoptopenjdk.net> is in the PATH.
-* Run the program by typing ```java --add-exports java.desktop/sun.awt=ALL-UNNAMED --add-exports java.desktop/sun.swing=ALL-UNNAMED -cp JHelioviewer.jar:natives-linux.jar:natives-macos.jar:natives-windows.jar org.helioviewer.jhv.JHelioviewer``` in a terminal window.
-
-This procedure works for Windows, macOS and Linux.
+## Command-line arguments
 
 The program accepts command line arguments. This is implemented using JSON documents specifying requests to the default server in a simple manner as in the example below. Natural language specification of time is supported (as is the case for the state file) and, besides the “dataset” field, all fields are optional with sensible defaults.
 

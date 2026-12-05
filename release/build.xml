@@ -1,27 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
-<project default="all">
+<project default="all" xmlns:if="ant:if" xmlns:unless="ant:unless">
     <property name="bin" location="bin"/>
     <property name="lib" location="../lib"/>
+    <property name="application.jar" location="${bin}/jhv-application.jar"/>
     <property name="jarfile" location="${bin}/JHelioviewer.jar"/>
+    <property name="install4j.home" location="/Applications/install4j.app/Contents/Resources/app"/>
+    <property name="installers.dir" location="install4j/builds"/>
+    <property name="unsigned" value="false"/>
 
     <target name="clean">
         <delete dir="${bin}"/>
     </target>
 
     <target name="build">
-        <ant antfile="../build.xml" target="all" inheritAll="false"/>
+        <ant antfile="../build.xml" target="jar" inheritAll="false">
+            <property name="bin" location="${bin}/classes"/>
+            <property name="jarfile" location="${application.jar}"/>
+        </ant>
         <loadproperties>
-            <zipentry zipfile="../JHelioviewer.jar" name="version.properties"/>
+            <zipentry zipfile="${application.jar}" name="version.properties"/>
         </loadproperties>
-        <property name="pkg.name" value="jhv-${jhv.version}.${jhv.revision}"/>
     </target>
 
     <target name="init" depends="build">
         <mkdir dir="${bin}"/>
-        <copy todir="${bin}">
-            <file file="../README.md"/>
-            <file file="../LICENSE"/>
-        </copy>
         <echo message="${jhv.version}.${jhv.revision}" file="${bin}/VERSION"/>
     </target>
 
@@ -45,9 +47,30 @@
     </target>
 
     <target name="vendor-natives" depends="init">
-        <native-bundle platform="linux"/>
         <native-bundle platform="macos"/>
         <native-bundle platform="windows"/>
+    </target>
+
+    <!-- LWJGL ships one JAR per architecture; SQLite ships both Linux libraries in one JAR -->
+    <macrodef name="linux-bundle">
+        <attribute name="arch"/>
+        <attribute name="lwjgl"/>
+        <attribute name="sqlite"/>
+        <sequential>
+            <delete file="${bin}/natives-linux-@{arch}.jar"/>
+            <jar destfile="${bin}/natives-linux-@{arch}.jar">
+                <zipgroupfileset dir="${lib}/lwjgl" includes="*-@{lwjgl}.jar"/>
+                <zipfileset src="${sqlite.linux}" includes="org/sqlite/native/Linux/@{sqlite}/"/>
+            </jar>
+        </sequential>
+    </macrodef>
+
+    <target name="linux-natives" depends="init">
+        <pathconvert property="sqlite.linux">
+            <fileset dir="${lib}/sqlite" includes="*-natives-linux.jar"/>
+        </pathconvert>
+        <linux-bundle arch="amd64" lwjgl="natives-linux" sqlite="x86_64"/>
+        <linux-bundle arch="arm64" lwjgl="natives-linux-arm64" sqlite="aarch64"/>
     </target>
 
     <target name="jar-bundle" depends="init">
@@ -57,21 +80,33 @@
                 <attribute name="Automatic-Module-Name" value="org.helioviewer.jhv"/>
                 <attribute name="Add-Exports" value="java.desktop/sun.awt java.desktop/sun.swing"/>
                 <attribute name="Main-Class" value="org.helioviewer.jhv.JHelioviewer"/>
-                <attribute name="Class-Path" value=". natives-linux.jar natives-macos.jar natives-windows.jar"/>
+                <attribute name="Class-Path" value=". natives-macos.jar natives-windows.jar"/>
                 <attribute name="version" value="${jhv.version}"/>
                 <attribute name="revision" value="${jhv.revision}"/>
             </manifest>
             <zipgroupfileset dir="${lib}" includes="**/*.jar" excludes="**/*linux*.jar,**/*macos*.jar,**/*windows*.jar"/>
-            <zipfileset src="../JHelioviewer.jar"/>
+            <zipfileset src="${application.jar}"/>
         </jar>
     </target>
 
-    <target name="release-tar" depends="jar-bundle,jhv-natives,vendor-natives">
-        <tar destfile="${bin}/${pkg.name}.bin.tar.gz" compression="gzip">
-            <zipfileset dir="${bin}" includes="JHelioviewer.jar, natives-linux.jar, natives-macos.jar, natives-windows.jar, jhv/**, README.md, LICENSE" prefix="${pkg.name}"/>
-        </tar>
+    <target name="all" depends="jar-bundle,jhv-natives,vendor-natives,linux-natives"/>
+
+    <target name="signing-password" unless="${unsigned}">
+        <property environment="env"/>
+        <input message="Enter the macOS keystore password" addproperty="env.JHV_MAC_KEYSTORE_PASSWORD">
+            <handler type="secure"/>
+        </input>
     </target>
 
-    <target name="all" depends="release-tar"/>
+    <target name="installers" depends="signing-password,all">
+        <exec executable="${install4j.home}/bin/install4jc" failonerror="true">
+            <arg value="--disable-signing" if:true="${unsigned}"/>
+            <arg value="--disable-notarization" if:true="${unsigned}"/>
+            <arg value="--mac-keystore-password=${env.JHV_MAC_KEYSTORE_PASSWORD}" unless:true="${unsigned}"/>
+            <arg value="--release=${jhv.version}"/>
+            <arg value="--destination=${installers.dir}"/>
+            <arg file="install4j/JHelioviewer-build.install4j"/>
+        </exec>
+    </target>
 
 </project>

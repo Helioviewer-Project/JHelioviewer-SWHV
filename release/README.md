@@ -1,0 +1,31 @@
+# Release packaging
+
+`ant -f release/build.xml installers` builds the application, stages it in
+`release/bin` and runs `install4jc` once on
+[JHelioviewer-build.install4j](install4j/JHelioviewer-build.install4j). It
+writes five media files, `updates.xml` and checksums to `release/install4j/builds`:
+
+- macOS x64 and ARM64 DMGs
+- Windows x64 installer
+- Linux x64 and ARM64 `.tar.gz` archives with a bundled JBR. Extract the archive
+  and run `JHelioviewer/bin/JHelioviewer`.
+
+Each package filename includes its OS and architecture before the extension.
+
+Build on macOS with JDK 25, Ant, the Xcode command-line tools, and install4j.
+Release packaging copies the checked-in Metal host library.
+Ant prompts for the macOS keystore password before a signed build. For an
+unattended build, set `JHV_MAC_KEYSTORE_PASSWORD` in the environment.
+
+Optional properties
+
+- `-Dunsigned=true` skips macOS signing and notarization, for test builds.
+- `-Dinstallers.dir=DIR` directs the media files to a different directory.
+- `-Dinstall4j.home=DIR` selects another install4j installation.
+
+An isolated test build:
+
+```sh
+ant -f release/build.xml installers -Dunsigned=true \
+    -Dinstallers.dir=/absolute/path/to/test-media
+```
