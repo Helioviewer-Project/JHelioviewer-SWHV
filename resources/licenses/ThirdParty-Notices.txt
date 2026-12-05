@@ -424,6 +424,16 @@ lib/jhv/linux-arm64/ffmpeg
 
 Separately maintained notices: FFmpeg-Notices.txt.
 
+lib/jhv/linux-arm64/libEGL.so
+-----------------------------
+
+Supplemental notices: ANGLE.txt.
+
+lib/jhv/linux-arm64/libGLESv2.so
+--------------------------------
+
+Supplemental notices: ANGLE.txt.
+
 lib/jhv/macos-amd64/ffmpeg
 --------------------------
 

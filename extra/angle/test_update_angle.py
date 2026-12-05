@@ -19,19 +19,27 @@ class UpdateAngleTest(unittest.TestCase):
     def test_install_changes_only_selected_files(self):
         library = self.root / "lib/jhv/linux-amd64/libEGL.so"
         library.parent.mkdir(parents=True)
+        new_library = self.root / "lib/jhv/linux-arm64/libEGL.so"
         library.write_bytes(b"old egl")
         other = library.with_name("libkdu_jni.so")
         other.write_bytes(b"untouched")
         output = self.root / "staged"
-        for name, data in {"candidate/jhv/linux-amd64/libEGL.so": b"new egl", "angle.json": b"manifest", "ANGLE.txt": b"notice"}.items():
+        for name, data in {
+            "candidate/jhv/linux-amd64/libEGL.so": b"new egl",
+            "candidate/jhv/linux-arm64/libEGL.so": b"arm64 egl",
+            "angle.json": b"manifest",
+            "ANGLE.txt": b"notice",
+        }.items():
             path = output / name
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(data)
         (self.root / "extra/angle").mkdir(parents=True)
         (self.root / "extra/licenses").mkdir(parents=True)
+        hashes = {"jhv/linux-amd64/libEGL.so": updater.digest(library), "jhv/linux-arm64/libEGL.so": None}
         with patch.object(updater.subprocess, "run"):
-            updater.install(self.root, output, {"jhv/linux-amd64/libEGL.so": updater.digest(library)})
+            updater.install(self.root, output, hashes)
         self.assertEqual(library.read_bytes(), b"new egl")
+        self.assertEqual(new_library.read_bytes(), b"arm64 egl")
         self.assertEqual(other.read_bytes(), b"untouched")
 
     def test_install_restores_all_files_after_sync_failure(self):
@@ -47,25 +55,28 @@ class UpdateAngleTest(unittest.TestCase):
             path = self.root / name
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(content)
-        for name in ("candidate/jhv/linux-amd64/libEGL.so", "angle.json", "ANGLE.txt"):
+        for name in ("candidate/jhv/linux-amd64/libEGL.so", "candidate/jhv/linux-arm64/libEGL.so", "angle.json", "ANGLE.txt"):
             path = output / name
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(b"new")
 
         def fail_sync(*args, **kwargs):
             self.assertEqual((self.root / "extra/angle/angle.json").read_bytes(), b"new")
+            self.assertTrue((self.root / "lib/jhv/linux-arm64/libEGL.so").is_file())
             (self.root / "resources/licenses/ANGLE.txt").unlink()
             (self.root / "resources/licenses/New.txt").write_bytes(b"new notice")
             (self.root / "extra/licenses/licenses.json").write_bytes(b"new inventory")
             raise subprocess.CalledProcessError(1, "sync")
 
         hashes = {"jhv/linux-amd64/libEGL.so": updater.digest(self.root / "lib/jhv/linux-amd64/libEGL.so")}
+        hashes["jhv/linux-arm64/libEGL.so"] = None
         with patch.object(updater.subprocess, "run", side_effect=fail_sync):
             with self.assertRaises(subprocess.CalledProcessError):
                 updater.install(self.root, output, hashes)
         for name, content in originals.items():
             self.assertEqual((self.root / name).read_bytes(), content)
         self.assertFalse((self.root / "resources/licenses/New.txt").exists())
+        self.assertFalse((self.root / "lib/jhv/linux-arm64/libEGL.so").exists())
 
     def test_checksum_corruption_rejected_before_metadata(self):
         (self.root / "libEGL.so").write_bytes(b"bad")

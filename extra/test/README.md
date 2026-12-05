@@ -102,6 +102,7 @@ claim that a suite validates every behavior in those files.
 | `gui/dialog/CatalogDialog`, `gui/dialog/SoarDialog`, `gui/dialog/PunchDialog`, `gui/dialog/SynopticDialog`, `io/SoarClient`, `io/PunchClient` | No automated archive-dialog coverage | Verify the delayed search after query edits, overlapping searches and late results, PUNCH level/product changes with responses arriving out of order, CAM/first-product selection and one coverage request after product installation, empty product lists, coverage defaults versus manually edited time ranges, and Add/Cancel. Remote archive availability is separate. |
 | Repository-root `native/fits/`, `extra/cfitsio/`, `extra/wcs/`, `.github/workflows/build-native-libraries.yml` | Build each target, then run its `check_build.py OUTPUT --platform TARGET`. FITS checks independent reference pixels, subsets, bands, concurrency and native errors. WCS runs fresh candidate-only `WcsLibraryTest` geometry and ownership checks. | The shared workflow runs both libraries on four platforms and packages only passed candidates. Native FITS validation uses Python. Both libraries also have candidate-only Java binding checks requiring JDK 25; the FITS workflow step runs `uri/check_fits_reader.py`. |
 | Repository-root `extra/licenses/`, `extra/ffmpeg/` | `maintenance`: license and FFmpeg updater unit tests, including rejection of a release missing the Linux ARM64 archive | Downloads are mocked. These checks do not run an installed FFmpeg encoder. ANGLE updates have their own [validation workflow](../angle/README.md). |
+| Repository-root `extra/angle/` | [ANGLE updater tests](../angle/README.md#install-after-validation) check artifact checksums, image comparison tolerance, and installation and rollback for both existing libraries and a new architecture | The [ANGLE update workflow](../angle/README.md#stage-and-compare) validates the actual artifacts and compares rendering on the host. |
 
 The execution lists in [run_tests.py](run_tests.py) and its delegated runners are
 authoritative for what a command runs. Update this table in the same patch when
@@ -127,6 +128,10 @@ python3 extra/test/run_tests.py wcs
 JHV native platform and a working ANGLE graphics backend. It renders offscreen
 but still exercises the graphics driver. A pass on one backend does not establish
 behavior on every platform or verify the interactive GUI.
+
+On Linux, also exercise the canvas on X11 and under XWayland with
+`WAYLAND_DISPLAY` set. With a build of ANGLE that supports both display systems,
+the canvas must create its surface using X11 and keep rendering after a resize.
 
 `wcs` needs NumPy, Astropy, Pillow, and `glslangValidator`. Use a Python environment
 containing these dependencies. Its detailed runner

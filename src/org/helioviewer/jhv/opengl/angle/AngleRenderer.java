@@ -11,6 +11,7 @@ import org.helioviewer.jhv.opengl.GLRenderer;
 import org.lwjgl.PointerBuffer;
 import org.lwjgl.egl.EGL;
 import org.lwjgl.egl.EGL15;
+import org.lwjgl.egl.EXTPlatformX11;
 import org.lwjgl.opengles.GLES;
 import org.lwjgl.system.JNI;
 import org.lwjgl.system.MemoryStack;
@@ -75,6 +76,7 @@ public final class AngleRenderer {
     private static final int[] DEPTH_PREFERENCES = {32, 24};
     private static final int EGL_OPENGL_ES3_BIT = 0x00000040;
     private static final int EGL_PLATFORM_ANGLE_ANGLE = 0x3202;
+    private static final int EGL_PLATFORM_ANGLE_NATIVE_PLATFORM_TYPE_ANGLE = 0x348F;
     private static final int EGL_PLATFORM_ANGLE_TYPE_ANGLE = 0x3203;
     private static final int EGL_PLATFORM_ANGLE_TYPE_D3D11_ANGLE = 0x3208;
     private static final int EGL_PLATFORM_ANGLE_TYPE_METAL_ANGLE = 0x3489;
@@ -112,7 +114,12 @@ public final class AngleRenderer {
         long newSurface = EGL15.EGL_NO_SURFACE;
         boolean glesInitialized = false;
         try (MemoryStack stack = MemoryStack.stackPush()) {
-            PointerBuffer displayAttrs = stack.pointers(EGL_PLATFORM_ANGLE_TYPE_ANGLE, backend.eglType, EGL15.EGL_NONE);
+            // JAWT supplies an X11 drawable on Linux, including under XWayland.
+            PointerBuffer displayAttrs = Platform.isLinux()
+                    ? stack.pointers(EGL_PLATFORM_ANGLE_TYPE_ANGLE, backend.eglType,
+                            EGL_PLATFORM_ANGLE_NATIVE_PLATFORM_TYPE_ANGLE, EXTPlatformX11.EGL_PLATFORM_X11_EXT,
+                            EGL15.EGL_NONE)
+                    : stack.pointers(EGL_PLATFORM_ANGLE_TYPE_ANGLE, backend.eglType, EGL15.EGL_NONE);
             // LWJGL's checked wrappers reject native_display == 0 here, so call the function pointer directly.
             // display = org.lwjgl.egl.EGL15.eglGetPlatformDisplay(EGL_PLATFORM_ANGLE_ANGLE, 0L, displayAttrs);
             newDisplay = JNI.callPPP(EGL_PLATFORM_ANGLE_ANGLE, 0L, MemoryUtil.memAddressSafe(displayAttrs), EGL.getCapabilities().eglGetPlatformDisplay);

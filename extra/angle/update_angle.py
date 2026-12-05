@@ -19,6 +19,7 @@ PLATFORMS = {
     "macos-arm64": ("macos-arm64", "dylib"),
     "macos-x64": ("macos-amd64", "dylib"),
     "linux-x64": ("linux-amd64", "so"),
+    "linux-arm64": ("linux-arm64", "so"),
     "windows-x64": ("windows-amd64", "dll"),
 }
 
@@ -44,7 +45,10 @@ def artifact(directory, platform, version):
     if f"PLATFORM={platform}" not in (directory / "build-info.txt").read_text().splitlines():
         raise ValueError(f"Wrong platform: {directory}")
     suffix = PLATFORMS[platform][1]
-    for name in ("build-config.sh", "build-info.txt", "binary-report.txt", "ANGLE-LICENSE.txt", "libEGL." + suffix, "libGLESv2." + suffix):
+    required = ["build-config.sh", "build-info.txt", "binary-report.txt", "ANGLE-LICENSE.txt", "libEGL." + suffix, "libGLESv2." + suffix]
+    if platform.startswith("linux-"):
+        required.append("Wayland-LICENSE.txt")
+    for name in required:
         if name not in sums:
             raise ValueError(f"Missing checksummed file: {name}")
     return config
@@ -62,7 +66,9 @@ def license_notice(directory, revision):
 
 def install(root, output, original_hashes):
     for name, checksum in original_hashes.items():
-        if digest(root / "lib" / name) != checksum:
+        path = root / "lib" / name
+        current = digest(path) if path.exists() else None
+        if current != checksum:
             raise RuntimeError("Repository native libraries changed during testing")
     replacements = {Path("lib") / name: output / "candidate" / name for name in original_hashes}
     replacements[Path("extra/angle/angle.json")] = output / "angle.json"
@@ -79,6 +85,7 @@ def install(root, output, original_hashes):
         shutil.copyfile(root / path, backups / path)
     try:
         for path, source in replacements.items():
+            (root / path).parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(source, root / path)
         subprocess.run([sys.executable, str(root / "extra/licenses/sync_licenses.py")], cwd=root, check=True)
     except BaseException:
@@ -209,6 +216,7 @@ def main():
     staged.mkdir()
     configs = []
     notices = []
+    wayland_notices = []
     baseline_ref = subprocess.check_output(["git", "rev-parse", "--verify", args.baseline_ref + "^{commit}"], cwd=ROOT, text=True).strip()
     (output / "baseline.txt").write_text(baseline_ref + "\n")
     manifest = dict(electron_version=args.version, binaries={})
@@ -217,20 +225,37 @@ def main():
         directory = artifacts / ("angle-" + platform)
         configs.append(artifact(directory, platform, args.version))
         notices.append(license_notice(directory, configs[-1].get("ANGLE_SHA", "")))
-        for library in ("libEGL." + suffix, "libGLESv2." + suffix):
-            name = f"jhv/{resource}/{library}"
-            original_hashes[name] = digest(ROOT / "lib" / name)
-            previous = subprocess.check_output(["git", "show", baseline_ref + ":lib/" + name], cwd=ROOT)
-            for destination, data in ((baseline, previous), (staged, (directory / library).read_bytes())):
-                path = destination / name
+        if platform.startswith("linux-"):
+            wayland_notices.append((directory / "Wayland-LICENSE.txt").read_text(encoding="utf-8").strip())
+        libraries = ("libEGL." + suffix, "libGLESv2." + suffix)
+        names = [f"jhv/{resource}/{library}" for library in libraries]
+        previous_files = subprocess.check_output(
+            ["git", "ls-tree", "--name-only", baseline_ref, "--", *("lib/" + name for name in names)],
+            cwd=ROOT, text=True).splitlines()
+        if len(previous_files) != len(names):
+            on_linux_arm64 = sys.platform == "linux" and host_platform.machine() in ("arm64", "aarch64")
+            if previous_files or platform != "linux-arm64" or on_linux_arm64:
+                raise ValueError(f"Missing ANGLE baseline libraries for {platform} at {baseline_ref}")
+        for library, name in zip(libraries, names):
+            installed = ROOT / "lib" / name
+            original_hashes[name] = digest(installed) if installed.exists() else None
+            path = staged / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(directory / library, path)
+            if previous_files:
+                path = baseline / name
                 path.parent.mkdir(parents=True, exist_ok=True)
-                path.write_bytes(data)
-        manifest["binaries"][platform] = {lib: digest(directory / lib) for lib in ("libEGL." + suffix, "libGLESv2." + suffix)}
+                path.write_bytes(subprocess.check_output(["git", "show", baseline_ref + ":lib/" + name], cwd=ROOT))
+        manifest["binaries"][platform] = {lib: digest(directory / lib) for lib in libraries}
     if any(config != configs[0] for config in configs[1:]):
         raise ValueError("Artifacts have different source/build pins")
     if any(notice != notices[0] for notice in notices[1:]):
         raise ValueError("Artifacts have different ANGLE licenses")
-    (output / "ANGLE.txt").write_text(notices[0], encoding="utf-8")
+    if not wayland_notices[0] or any(notice != wayland_notices[0] for notice in wayland_notices[1:]):
+        raise ValueError("Linux artifacts have empty or different Wayland licenses")
+    (output / "ANGLE.txt").write_text(
+        notices[0] + "\nWayland (bundled in Linux ANGLE builds)\n======================================\n\n"
+        + wayland_notices[0] + "\n", encoding="utf-8")
     manifest["build"] = configs[0]
     (output / "angle.json").write_text(json.dumps(manifest, indent=2) + "\n")
     subprocess.run(["ant", "compile"], cwd=ROOT, check=True)

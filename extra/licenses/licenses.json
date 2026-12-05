@@ -389,7 +389,7 @@
     },
     {
       "path": "lib/jhv/linux-amd64/libEGL.so",
-      "sha256": "d81961dc27f4f4c4d711d8459dbf2d84697f4e9e090aee575b52159a78df553e",
+      "sha256": "f432c09f339c96c0f970c575c09467a4e525d4ab379ac49c3dd32de60a934c1b",
       "embedded_notices": [],
       "declarations": [],
       "supplemental_notices": [
@@ -402,7 +402,7 @@
     },
     {
       "path": "lib/jhv/linux-amd64/libGLESv2.so",
-      "sha256": "2b9f66e77af39342c4fd5c647ae68cc3183b0e82e59a25d560ad3a3cbb758c76",
+      "sha256": "3c9b271eb050e8c0af1f187d3d60f9555418befc9a22c340a1c7b685c1058468",
       "embedded_notices": [],
       "declarations": [],
       "supplemental_notices": [
@@ -506,6 +506,32 @@
       ]
     },
     {
+      "path": "lib/jhv/linux-arm64/libEGL.so",
+      "sha256": "94c6c8ff1f92461cf0dbed4eab56a14e366d24d20b1cb671fa2444cd2a4ed481",
+      "embedded_notices": [],
+      "declarations": [],
+      "supplemental_notices": [
+        "extra/licenses/ANGLE.txt"
+      ],
+      "external_notices": [],
+      "native_members": [
+        "lib/jhv/linux-arm64/libEGL.so"
+      ]
+    },
+    {
+      "path": "lib/jhv/linux-arm64/libGLESv2.so",
+      "sha256": "22095f863ff2b3415dd1abcaec674747b1af017540c8d4acef10e161ba1d9199",
+      "embedded_notices": [],
+      "declarations": [],
+      "supplemental_notices": [
+        "extra/licenses/ANGLE.txt"
+      ],
+      "external_notices": [],
+      "native_members": [
+        "lib/jhv/linux-arm64/libGLESv2.so"
+      ]
+    },
+    {
       "path": "lib/jhv/macos-amd64/ffmpeg",
       "sha256": "bd74c78f153044e53b529071453f7c1e9f62abf28f2e8f3bdba3e6cc60ec7dc6",
       "embedded_notices": [],
@@ -520,7 +546,7 @@
     },
     {
       "path": "lib/jhv/macos-amd64/libEGL.dylib",
-      "sha256": "d10427dc4d24e9e8fc5e5e17b0b2b5c8b36c0ae97209c383daaa7e08e9f82efa",
+      "sha256": "4126c378b0d2bb127a11f32f4ce4dcc53194b82b780ee9bd5e35317898fa7af8",
       "embedded_notices": [],
       "declarations": [],
       "supplemental_notices": [
@@ -533,7 +559,7 @@
     },
     {
       "path": "lib/jhv/macos-amd64/libGLESv2.dylib",
-      "sha256": "edfaa533c696f16b83dea3e8d62f22f6282aefc634054f396e989f4b20e54128",
+      "sha256": "af17c688e98414f9ac07bf336248d69bce698beae2085c4e8add85ec8834f5c9",
       "embedded_notices": [],
       "declarations": [],
       "supplemental_notices": [
@@ -638,7 +664,7 @@
     },
     {
       "path": "lib/jhv/macos-arm64/libEGL.dylib",
-      "sha256": "6fba1a2d1cb3c1d3be7628fda81392cc025d169c157ae663f9dd69f02c3a147b",
+      "sha256": "a8ae6a0afceffdc9b6d9376a13c58fb4cc85b703a55a146a2d757dd63c9c977a",
       "embedded_notices": [],
       "declarations": [],
       "supplemental_notices": [
@@ -651,7 +677,7 @@
     },
     {
       "path": "lib/jhv/macos-arm64/libGLESv2.dylib",
-      "sha256": "47286731bfb95378bd85d7698ac6e9983d8001b287ac03e85479be5555ffbed1",
+      "sha256": "fd2fe19e4bc7cd14a89d436c2d435ed25dd34152df9e4b1c6839471139034cb9",
       "embedded_notices": [],
       "declarations": [],
       "supplemental_notices": [
@@ -848,7 +874,7 @@
     },
     {
       "path": "lib/jhv/windows-amd64/libEGL.dll",
-      "sha256": "f9845093b9a883ea69ca6c8c255bcc40bf755555de7b39e23ff4a1cbde1350e2",
+      "sha256": "6c27384e172c3bd81b24e9519380ff2de69cfb48f41e12c7e1a9efb8d4e22cb1",
       "embedded_notices": [],
       "declarations": [],
       "supplemental_notices": [
@@ -861,7 +887,7 @@
     },
     {
       "path": "lib/jhv/windows-amd64/libGLESv2.dll",
-      "sha256": "efc567c86046e939318f672c2d133592b113769f0edf02c703a590f10451116f",
+      "sha256": "d7c687b7510928ca0d468e0ce4c3b66a7179aaacd0e7540d597692134de8d488",
       "embedded_notices": [],
       "declarations": [],
       "supplemental_notices": [

@@ -7,14 +7,18 @@ The optional Electron reference tests also require Astropy.
 
 ## Stage and compare
 
-With the four extracted build artifacts in Downloads:
+With all five extracted build artifacts in Downloads:
 
 ```sh
-python3 extra/angle/update_angle.py 44.3.0 \
+python3 extra/angle/update_angle.py 44.12.1 \
   --artifacts ~/Downloads --output /tmp/angle-44-review
 ```
 
-Alternatively, `--release TAG` downloads the four archives from a published
+For an unpublished workflow run, use
+`gh run download RUN_ID --repo bogdanni/angle-builds --pattern 'angle-*' --dir ~/Downloads`
+and unpack each inner archive into its `angle-PLATFORM` directory.
+
+Alternatively, `--release TAG` downloads the five archives from a published
 `bogdanni/angle-builds` GitHub release using `gh`. This does not start builds or
 publish releases. Run the build workflow separately, selecting all platforms.
 Individual-platform artifacts can also be collected under the same directory;
@@ -23,13 +27,14 @@ the updater requires their source/build pins to match.
 The updater verifies artifact checksums and platform/version metadata, then stages
 only EGL/GLES files under `baseline/jhv/<platform>/` and `candidate/jhv/<platform>/`.
 Other native libraries come from the current `lib/jhv` tree. The checksummed ANGLE
-license must agree across all four builds; its text and source revision are staged
-as `ANGLE.txt`. `d3dcompiler_47.dll` is not added: JHV's native loader extracts the
-EGL/GLES pair, so another DLL alone would not be available to the Windows loader.
+license must agree across all five builds. The Linux builds must also agree on the
+checksummed Wayland notice. Both license texts are staged in `ANGLE.txt` with the
+ANGLE source revision. On Windows, JHV's native loader extracts only the EGL/GLES pair.
 
 Previous EGL/GLES files come from `HEAD` by default. Use `--baseline-ref COMMIT`
-to compare another committed version containing the loose libraries. Both sets run
-with identical current JHV code in separate JVMs and fresh native caches. The
+to compare another committed version containing the loose libraries. A baseline
+that predates the Linux ARM64 libraries can be used on another platform. Both sets
+run with identical current JHV code in separate JVMs and fresh native caches. The
 resolved baseline commit, hashes, logs and staged files remain in the output directory.
 
 `report.html` shows previous/candidate/difference images. `comparison.json`
