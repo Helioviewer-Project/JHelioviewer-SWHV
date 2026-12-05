@@ -532,6 +532,32 @@
       ]
     },
     {
+      "path": "lib/jhv/linux-arm64/libJNISpice.so",
+      "sha256": "1be4b4fc58f5e9625b29dd47eb4913a8499754b01c3a047ba8f12ebf052f949e",
+      "embedded_notices": [],
+      "declarations": [],
+      "supplemental_notices": [
+        "extra/licenses/SPICE.txt"
+      ],
+      "external_notices": [],
+      "native_members": [
+        "lib/jhv/linux-arm64/libJNISpice.so"
+      ]
+    },
+    {
+      "path": "lib/jhv/linux-arm64/libjhvfits.so",
+      "sha256": "57c9e3ebbc95be9e92ac4e38ebbfe0a766641c752be047ae88e114f4ab0f6170",
+      "embedded_notices": [],
+      "declarations": [],
+      "supplemental_notices": [
+        "extra/licenses/CFITSIO.txt"
+      ],
+      "external_notices": [],
+      "native_members": [
+        "lib/jhv/linux-arm64/libjhvfits.so"
+      ]
+    },
+    {
       "path": "lib/jhv/linux-arm64/libjhvj2k_kdu.so",
       "sha256": "3adf4abac502761b32e34a2f48ecdc10b9bca246a0c2b8ad524adbef919c4988",
       "embedded_notices": [],
@@ -556,6 +582,19 @@
       "external_notices": [],
       "native_members": [
         "lib/jhv/linux-arm64/libjhvj2k_opj.so"
+      ]
+    },
+    {
+      "path": "lib/jhv/linux-arm64/libjhvwcs.so",
+      "sha256": "b9a094bf78a1c3531aec7ae3e78fbffdfd5a6d4161f711d7c55a1b3ce8baf70e",
+      "embedded_notices": [],
+      "declarations": [],
+      "supplemental_notices": [
+        "extra/licenses/WCSLIB.txt"
+      ],
+      "external_notices": [],
+      "native_members": [
+        "lib/jhv/linux-arm64/libjhvwcs.so"
       ]
     },
     {

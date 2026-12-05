@@ -434,6 +434,16 @@ lib/jhv/linux-arm64/libGLESv2.so
 
 Supplemental notices: ANGLE.txt.
 
+lib/jhv/linux-arm64/libJNISpice.so
+----------------------------------
+
+Supplemental notices: SPICE.txt.
+
+lib/jhv/linux-arm64/libjhvfits.so
+---------------------------------
+
+Supplemental notices: CFITSIO.txt.
+
 lib/jhv/linux-arm64/libjhvj2k_kdu.so
 ------------------------------------
 
@@ -443,6 +453,11 @@ lib/jhv/linux-arm64/libjhvj2k_opj.so
 ------------------------------------
 
 Supplemental notices: OpenJPEG-Notices.txt, esajpip.txt.
+
+lib/jhv/linux-arm64/libjhvwcs.so
+--------------------------------
+
+Supplemental notices: WCSLIB.txt.
 
 lib/jhv/linux-arm64/libkdu_jni.so
 ---------------------------------
