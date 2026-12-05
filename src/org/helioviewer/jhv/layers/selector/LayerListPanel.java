@@ -51,9 +51,10 @@ final class LayerListPanel extends JPanel implements LayersSection {
     private final Consumer<ImageLayer> changeDataset;
     // The selected row or its state changed.
     private Runnable changeListener = () -> {};
-    // Image and model rows have a second line with the timestamp; image rows also with the master radio.
+    // Image and model rows have a second line with the timestamp; image rows also with the master clock.
     private final boolean twoLine;
     private final int rowWidth;
+    private int hoveredRow = -1;
 
     private final class LayersTable extends LayerTable.Deferred {
 
@@ -163,7 +164,7 @@ final class LayerListPanel extends JPanel implements LayersSection {
         if (twoLine)
             grid.setRowHeight(2 * grid.getRowHeight());
         TableCellRenderer visibility = LayerTable.visibilityRenderer(value -> value instanceof Layer layer && layer.isEnabled());
-        grid.setColumn(LayersTableModel.ENABLED_COL, images ? new CellRenderer.EnabledMaster() : firstLine(visibility, twoLine), LayerTable.CHECK_WIDTH);
+        grid.setColumn(LayersTableModel.ENABLED_COL, images ? new CellRenderer.TwoLines(visibility, new CellRenderer.Master(() -> hoveredRow)) : firstLine(visibility, twoLine), LayerTable.CHECK_WIDTH);
         grid.setColumn(LayersTableModel.NAME_COL, firstLine(new CellRenderer.Name(), twoLine), -1);
         CellRenderer.Remove remove = new CellRenderer.Remove();
         if (twoLine) {
@@ -207,11 +208,18 @@ final class LayerListPanel extends JPanel implements LayersSection {
                         grid.selectRowOrLast(v.row);
                 }
             }
+            @Override
+            public void mouseExited(MouseEvent e) {
+                if (images)
+                    setHoveredRow(-1);
+            }
         });
         grid.addMouseMotionListener(new MouseAdapter() {
             @Override
             public void mouseMoved(MouseEvent e) {
                 int row = grid.rowAtPoint(e.getPoint());
+                if (images)
+                    setHoveredRow(row);
                 if (row >= 0 && grid.getValueAt(row, 0) instanceof ImageLayer) {
                     grid.setCursor(UIGlobals.openHandCursor);
                 } else {
@@ -249,11 +257,13 @@ final class LayerListPanel extends JPanel implements LayersSection {
     }
 
     void layerRemoved(Layer layer) {
+        setHoveredRow(-1);
         model.remove(layer);
         revalidate();
     }
 
     void layersCleared() {
+        setHoveredRow(-1);
         model.reload();
         revalidate();
     }
@@ -278,6 +288,22 @@ final class LayerListPanel extends JPanel implements LayersSection {
         int row = model.rowOf(layer);
         if (row >= 0)
             grid.repaintTime(row);
+    }
+
+    private void setHoveredRow(int row) {
+        if (hoveredRow == row)
+            return;
+        int previous = hoveredRow;
+        hoveredRow = row;
+        repaintEnabledCell(previous);
+        repaintEnabledCell(row);
+    }
+
+    private void repaintEnabledCell(int row) {
+        if (row >= 0 && row < grid.getRowCount()) {
+            Rectangle cell = grid.getCellRect(row, LayersTableModel.ENABLED_COL, false);
+            grid.repaint(cell.x, cell.y, cell.width, cell.height);
+        }
     }
 
     private void repaintDownload(ImageLayer layer) {

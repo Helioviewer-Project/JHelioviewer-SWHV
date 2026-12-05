@@ -1,5 +1,6 @@
 package org.helioviewer.jhv.layers.selector;
 
+import java.awt.Color;
 import java.awt.Component;
 import java.awt.Font;
 import java.awt.FontMetrics;
@@ -7,16 +8,16 @@ import java.awt.Graphics;
 import java.awt.GridLayout;
 import java.awt.Rectangle;
 import java.awt.event.MouseEvent;
+import java.util.function.IntSupplier;
 
 import javax.annotation.Nullable;
 import javax.swing.Icon;
-import javax.swing.JCheckBox;
 import javax.swing.JComponent;
 import javax.swing.JPanel;
 import javax.swing.JProgressBar;
-import javax.swing.JRadioButton;
 import javax.swing.JTable;
 import javax.swing.SwingConstants;
+import javax.swing.UIManager;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.TableCellRenderer;
 
@@ -31,39 +32,42 @@ import org.helioviewer.jhv.layers.Layers;
 @SuppressWarnings("serial")
 class CellRenderer {
 
-    // Visibility on the first line, master on the second, for the two-line image rows.
-    static final class EnabledMaster extends JPanel implements TableCellRenderer {
+    // Master clock on the second line below the visibility checkbox; shown muted on hover for other rows.
+    static final class Master extends DefaultTableCellRenderer {
 
-        private final JCheckBox checkBox = new JCheckBox();
-        private final JRadioButton radio = new JRadioButton();
-        private int secondLine;
+        private final Font font = Buttons.getMaterialFont(UIGlobals.uiFont.getSize2D());
+        private final IntSupplier hoveredRow;
 
-        EnabledMaster() {
-            super(new GridLayout(2, 1));
-            checkBox.setOpaque(false);
-            radio.setOpaque(false);
-            add(checkBox);
-            add(radio);
+        Master(IntSupplier _hoveredRow) {
+            hoveredRow = _hoveredRow;
+            setHorizontalAlignment(SwingConstants.CENTER);
         }
 
         @Override
         public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int column) {
-            if (value instanceof Layer layer) {
-                checkBox.setSelected(layer.isEnabled());
-                radio.setSelected(layer == Layers.getActiveImageLayer());
+            Component component = super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
+            setBorder(null);
+            setOpaque(false);
+            boolean master = value instanceof Layer layer && layer == Layers.getActiveImageLayer();
+            boolean hovered = !master && row == hoveredRow.getAsInt();
+            if (master || hovered) {
+                setFont(font);
+                setText(Buttons.clock);
+                Color fg;
+                if (master) {
+                    fg = isSelected ? table.getSelectionForeground() : table.getForeground();
+                } else if (isSelected) {
+                    Color sel = table.getSelectionForeground();
+                    fg = sel == null ? null : new Color(sel.getRed(), sel.getGreen(), sel.getBlue(), 128);
+                } else {
+                    fg = UIManager.getColor("Label.disabledForeground");
+                }
+                setForeground(fg);
+            } else {
+                setText(null);
             }
-            // Opaque only when selected, as DefaultTableCellRenderer, so the grid line of other rows stays visible.
-            setOpaque(isSelected);
-            setBackground(table.getSelectionBackground());
-            secondLine = table.getRowHeight() / 2;
-            return this;
-        }
-
-        @Override
-        public String getToolTipText(MouseEvent e) {
-            if (e.getY() < secondLine)
-                return null;
-            return radio.isSelected() ? "Master layer (drives time ticks and Observer viewpoint)" : "Set as master layer";
+            setToolTipText(master ? "Master layer (drives time ticks and Observer viewpoint)" : "Set as master layer");
+            return component;
         }
 
     }

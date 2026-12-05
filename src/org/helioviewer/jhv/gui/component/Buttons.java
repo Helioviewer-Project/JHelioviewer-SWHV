@@ -10,6 +10,7 @@ public class Buttons {
         return UIGlobals.uiFontMDI.deriveFont(size);
     }
 
+    public static final String clock = MaterialDesign.CLOCK.toString();
     public static final String close = MaterialDesign.CLOSE.toString();
     public static final String play = MaterialDesign.PLAY.toString();
     public static final String pause = MaterialDesign.PAUSE.toString();

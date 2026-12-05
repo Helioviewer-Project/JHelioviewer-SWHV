@@ -24,7 +24,6 @@ import javax.swing.JLabel;
 import javax.swing.JMenu;
 import javax.swing.JMenuItem;
 import javax.swing.JPanel;
-import javax.swing.JRadioButton;
 import javax.swing.JSlider;
 import javax.swing.JSpinner;
 import javax.swing.JSplitPane;
@@ -573,7 +572,7 @@ public final class SidebarTest {
         }
     }
 
-    // The master changes only through the row radio.
+    // The master changes only through the row clock.
     private static void checkMaster(JTable images, InspectorPanel card, ImageLayer selected, ImageLayer other) {
         ImageLayer master = Layers.getActiveImageLayer();
         check(master != selected, "Master check needs a selected non-master layer");
@@ -582,12 +581,28 @@ public final class SidebarTest {
                 "Row click did not show the other card or changed the master");
         clickLine(images, rowOf(images, selected), LayersTableModel.NAME_COL, 0);
         check(images.getValueAt(images.getSelectedRow(), 0) == selected && Layers.getActiveImageLayer() == master, "Row click changed the master");
+        check(!isMasterRow(images, selected) && !isMasterRow(images, other), "Non-hovered non-master row showed clock");
+        Rectangle hoverCell = images.getCellRect(rowOf(images, selected), LayersTableModel.ENABLED_COL, false);
+        images.dispatchEvent(new MouseEvent(images, MouseEvent.MOUSE_MOVED, System.currentTimeMillis(), 0,
+                hoverCell.x + hoverCell.width / 2, hoverCell.y + 3 * hoverCell.height / 4, 0, false));
+        check(isMasterRow(images, selected), "Hovering a non-master row did not reveal the clock");
+        images.dispatchEvent(new MouseEvent(images, MouseEvent.MOUSE_EXITED, System.currentTimeMillis(), 0, -1, -1, 0, false));
+        check(!isMasterRow(images, selected), "Exiting the image table left the hover clock visible");
         clickLine(images, rowOf(images, selected), LayersTableModel.ENABLED_COL, 1);
-        check(Layers.getActiveImageLayer() == selected && isMasterRow(images, selected) && !isMasterRow(images, other), "Master radio did not set the master");
-        check(images.getValueAt(images.getSelectedRow(), 0) == selected && hasCardTitle(card, selected.getName()), "Master radio changed the selection or the card");
+        check(Layers.getActiveImageLayer() == selected && isMasterRow(images, selected) && !isMasterRow(images, other), "Master clock did not set the master");
+        check(images.getValueAt(images.getSelectedRow(), 0) == selected && hasCardTitle(card, selected.getName()), "Master clock changed the selection or the card");
         clickLine(images, rowOf(images, other), LayersTableModel.ENABLED_COL, 1);
         check(Layers.getActiveImageLayer() == other && isMasterRow(images, other) && !isMasterRow(images, selected)
-                && images.getValueAt(images.getSelectedRow(), 0) == selected, "Radio of an unselected row did not set the master or changed the selection");
+                && images.getValueAt(images.getSelectedRow(), 0) == selected, "Clock of an unselected row did not set the master or changed the selection");
+        // Verify hovering a non-master row does not taint the unselected master clock foreground.
+        images.dispatchEvent(new MouseEvent(images, MouseEvent.MOUSE_MOVED, System.currentTimeMillis(), 0,
+                hoverCell.x + hoverCell.width / 2, hoverCell.y + 3 * hoverCell.height / 4, 0, false));
+        isMasterRow(images, selected);
+        Component masterCell = images.prepareRenderer(images.getCellRenderer(rowOf(images, other), LayersTableModel.ENABLED_COL),
+                rowOf(images, other), LayersTableModel.ENABLED_COL);
+        check(images.getForeground().equals(find(masterCell, JLabel.class).getForeground()),
+                "Hovering a non-master row dimmed the unselected master clock");
+        images.dispatchEvent(new MouseEvent(images, MouseEvent.MOUSE_EXITED, System.currentTimeMillis(), 0, -1, -1, 0, false));
         Layers.setActiveImageLayer(selected);
         check(isMasterRow(images, selected) && !isMasterRow(images, other), "A master set outside the list, as by a state restore, is not shown");
         boolean enabled = other.isEnabled();
@@ -600,7 +615,7 @@ public final class SidebarTest {
     private static boolean isMasterRow(JTable images, ImageLayer layer) {
         int row = rowOf(images, layer);
         Component enabled = images.prepareRenderer(images.getCellRenderer(row, LayersTableModel.ENABLED_COL), row, LayersTableModel.ENABLED_COL);
-        return find(enabled, JRadioButton.class).isSelected();
+        return Buttons.clock.equals(find(enabled, JLabel.class).getText());
     }
 
     private static void clickLine(JTable table, int row, int column, int line) {

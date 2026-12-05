@@ -13,6 +13,7 @@ enum MaterialDesign {
     CHEVRON_DOWN("mdi-chevron-down", '\uf140'),
     CHEVRON_RIGHT("mdi-chevron-right", '\uf142'),
     CHEVRON_UP("mdi-chevron-up", '\uf143'),
+    CLOCK("mdi-clock", '\uf150'),
     CLOSE("mdi-close", '\uf156'),
     CROP_LANDSCAPE("mdi-crop-landscape", '\uf1a0'),
     CROSSHAIRS_GPS("mdi-crosshairs-gps", '\uf1a4'),
