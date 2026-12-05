@@ -15,6 +15,11 @@ Java 25 against the bundled Kakadu reference, and uploads `jhv-openjpeg-<platfor
 artifacts. The artifacts contain only the OPJ bridge and `build-info.txt`; Kakadu
 is used for validation and is removed before upload.
 
+Run the private `kdu` workflow with target `linux-arm64` for the ARM64 build.
+It builds the Kakadu JNI reference and runs the same Java 25 comparison on ARM64.
+Download `jhv-openjpeg-linux-arm64` and stage the OpenJPEG bridge with
+`prepare_natives.py --platform linux-arm64`.
+
 The local counterpart is `extra/jpeg2000/build_openjpeg.py`, for example:
 
 ```sh
@@ -22,7 +27,7 @@ python3 extra/jpeg2000/build_openjpeg.py macos-arm64 \
     --esajpip ../esajpip-SWHV --output /path/to/openjpeg-builds
 ```
 
-Linux release builds use the workflow's digest-pinned manylinux2014 container,
+Linux release builds use architecture-specific, digest-pinned manylinux2014 containers,
 with a newer compiler on the glibc 2.17 baseline. The builder rejects newer glibc
 requirements and links GNU runtimes statically. Windows uses the MinGW toolchain
 in `C:\mingw64` by default, overridable through `MINGW_ROOT`. Mac builds target

@@ -17,7 +17,7 @@ def output(*command):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("target", choices=("macos-arm64", "macos-x64", "linux-x64", "windows-x64"))
+    parser.add_argument("target", choices=("macos-arm64", "macos-x64", "linux-x64", "linux-arm64", "windows-x64"))
     parser.add_argument("--esajpip", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True, help="parent of platform artifact directories")
     args = parser.parse_args()
@@ -33,9 +33,12 @@ def main():
         architecture = "arm64" if args.target == "macos-arm64" else "x86_64"
         options = ["-DCMAKE_OSX_ARCHITECTURES=" + architecture, "-DCMAKE_OSX_DEPLOYMENT_TARGET=13.0"]
         name = "libjhvj2k_opj.dylib"
-    elif args.target == "linux-x64":
-        if platform.system() != "Linux" or platform.machine().lower() not in ("x86_64", "amd64"):
-            parser.error("Linux x64 builds require Linux x64")
+    elif args.target.startswith("linux-"):
+        linux_arm64 = args.target == "linux-arm64"
+        machines = ("aarch64", "arm64") if linux_arm64 else ("x86_64", "amd64")
+        if platform.system() != "Linux" or platform.machine().lower() not in machines:
+            parser.error(f"{args.target} builds require a matching Linux host")
+        elf_architecture = "ARM aarch64" if linux_arm64 else "x86-64"
         options = ["-DCMAKE_SHARED_LINKER_FLAGS=-static-libgcc -static-libstdc++"]
         name = "libjhvj2k_opj.so"
     else:
@@ -59,9 +62,9 @@ def main():
         headers = output("otool", "-l", str(library))
         if not re.search(r"\bminos\s+13\.0\b", headers):
             raise ValueError("bridge must target macOS 13.0")
-    elif args.target == "linux-x64":
-        if not re.search(r"ELF 64-bit.*x86-64", output("file", str(library))):
-            raise ValueError("bridge is not Linux x64")
+    elif args.target.startswith("linux-"):
+        if not re.search(r"ELF 64-bit.*" + elf_architecture, output("file", str(library))):
+            raise ValueError(f"bridge is not {args.target}")
         versions = re.findall(r"\bGLIBC_(\d+)\.(\d+)(?:\.(\d+))?", output("readelf", "--version-info", str(library)))
         if any(tuple(int(value or 0) for value in version) > (2, 17, 0) for version in versions):
             raise ValueError("bridge requires a glibc newer than 2.17")

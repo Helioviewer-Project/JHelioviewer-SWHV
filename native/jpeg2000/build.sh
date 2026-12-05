@@ -5,14 +5,15 @@ set -eu
 cd "$(dirname "$0")/../.."
 root=$PWD
 : "${ESAJPIP:=$root/../esajpip-SWHV}"
-: "${JHV_J2K_DECODER:=kdu}"
 : "${BUILD:=$root/tmp/j2k-native}"
 case "$(uname -s)-$(uname -m)" in
     Darwin-arm64) resource=macos-arm64; suffix=dylib ;;
     Darwin-x86_64) resource=macos-amd64; suffix=dylib ;;
     Linux-x86_64) resource=linux-amd64; suffix=so ;;
+    Linux-aarch64|Linux-arm64) resource=linux-arm64; suffix=so; : "${JHV_J2K_DECODER:=openjpeg}" ;;
     *) echo "Unsupported host: build native/jpeg2000 with CMake." >&2; exit 1 ;;
 esac
+: "${JHV_J2K_DECODER:=kdu}"
 mkdir -p "$BUILD"
 options=(-DJHV_J2K_DECODER="$JHV_J2K_DECODER")
 bridge_name=jhvj2k_opj

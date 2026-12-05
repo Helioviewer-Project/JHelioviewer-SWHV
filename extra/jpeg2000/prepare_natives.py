@@ -11,6 +11,7 @@ PLATFORMS = {
     "macos-arm64": ("macos-arm64", ("libkdu_jni.dylib", "libjhvj2k_kdu.dylib"), "libjhvj2k_opj.dylib"),
     "macos-x64": ("macos-amd64", ("libkdu_jni.dylib", "libjhvj2k_kdu.dylib"), "libjhvj2k_opj.dylib"),
     "linux-x64": ("linux-amd64", ("libkdu_jni.so", "libjhvj2k_kdu.so"), "libjhvj2k_opj.so"),
+    "linux-arm64": ("linux-arm64", (), "libjhvj2k_opj.so"),
     "windows-x64": ("windows-amd64", ("kdu_v7AR.dll", "kdu_jni.dll", "jhvj2k_kdu.dll"), "jhvj2k_opj.dll"),
 }
 
@@ -41,7 +42,7 @@ def prepare(root, builds, output, platform):
     candidate.mkdir(parents=True, exist_ok=True)
     for name, data in replacements.items():
         (candidate / name).write_bytes(data)
-    backend = "kdu" if kdu_names[-1] in replacements else "openjpeg"
+    backend = "kdu" if kdu_names and kdu_names[-1] in replacements else "openjpeg"
     if backend == "kdu" and opj_name in replacements:
         backend = "both"
     (output / f"{platform}-{backend}-build-info.txt").write_text(info, encoding="utf-8")
@@ -50,13 +51,15 @@ def prepare(root, builds, output, platform):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("builds", type=Path, help="parent of the four platform build directories")
+    parser.add_argument("builds", type=Path, help="parent of the platform build directories")
     parser.add_argument("output", type=Path, help="directory for staged libraries and build records")
     parser.add_argument("--platform", choices=PLATFORMS, action="append", help="stage only this platform (repeatable)")
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[2]
     args.output.mkdir(parents=True, exist_ok=True)
     for platform in args.platform or PLATFORMS:
+        if not args.platform and platform == "linux-arm64" and not (args.builds / platform / "build-info.txt").is_file():
+            continue
         prepare(root, args.builds, args.output, platform)
 
 
