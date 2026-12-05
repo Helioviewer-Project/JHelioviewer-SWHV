@@ -142,7 +142,8 @@ def main():
         build = work / "build"
         prefix = work / "install"
         run(["cmake", "-S", HERE, "-B", build, "-DCMAKE_BUILD_TYPE=Release",
-             "-DJNISPICE_SOURCE=" + str(source_root), "-DJNISPICE_JDK_INCLUDE=" + str(jdk),
+             "-DJNISPICE_SOURCE:PATH=" + source_root.as_posix(),
+             "-DJNISPICE_JDK_INCLUDE:PATH=" + jdk.as_posix(),
              "-DJNISPICE_JDK_PLATFORM=" + jdk_platform, *options])
         run(["cmake", "--build", build, "--config", "Release", "--parallel",
              os.environ.get("CMAKE_BUILD_PARALLEL_LEVEL", str(min(os.cpu_count() or 1, 8)))])
