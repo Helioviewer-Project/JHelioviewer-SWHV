@@ -14,12 +14,12 @@ FFmpeg is supplied without warranty, including any implied warranty of
 merchantability or fitness for a particular purpose.
 
 Provider: Jellyfin
-Version: 8.1.3-1
-Release: https://github.com/jellyfin/jellyfin-ffmpeg/releases/tag/v8.1.3-1
+Version: 8.1.3-2
+Release: https://github.com/jellyfin/jellyfin-ffmpeg/releases/tag/v8.1.3-2
 Corresponding FFmpeg source, including Jellyfin's patches:
-  https://github.com/jellyfin/jellyfin-ffmpeg/tree/253db2a7b0a8045c54ce68ce33d7f601229b1822
+  https://github.com/jellyfin/jellyfin-ffmpeg/tree/7250de8375a4959ac1c25c139ce9789fdac199fb
 Build recipes and dependency versions:
-  https://github.com/jellyfin/jellyfin-ffmpeg/tree/253db2a7b0a8045c54ce68ce33d7f601229b1822/builder
+  https://github.com/jellyfin/jellyfin-ffmpeg/tree/7250de8375a4959ac1c25c139ce9789fdac199fb/builder
 
 JHelioviewer's H.264 and H.265 exports use:
   x264: https://www.videolan.org/developers/x264.html
@@ -28,35 +28,44 @@ JHelioviewer's H.264 and H.265 exports use:
 macos-arm64
 -----------
 Binary archive:
-  https://github.com/jellyfin/jellyfin-ffmpeg/releases/download/v8.1.3-1/jellyfin-ffmpeg_8.1.3-1_portable_macarm64-gpl.tar.xz
+  https://github.com/jellyfin/jellyfin-ffmpeg/releases/download/v8.1.3-2/jellyfin-ffmpeg_8.1.3-2_portable_macarm64-gpl.tar.xz
 Archive SHA-256:
-  22445d7299742749ad2eeb9ce87963d50def0357e45b3e6c7b69987c8365dbf6
+  d898cc819e7c4e9219d6410ddbdaada0838f14bec6ff89e283639915394cb43f
 Executable SHA-256:
-  f043b55df439a90743faf539ce88b723c84eb8baa0ae3323a894c87b459b85ef
+  e953803964c1281b3821aedca2fb0e486c61aef107f950d3ffc24f632d994677
 
 macos-amd64
 -----------
 Binary archive:
-  https://github.com/jellyfin/jellyfin-ffmpeg/releases/download/v8.1.3-1/jellyfin-ffmpeg_8.1.3-1_portable_mac64-gpl.tar.xz
+  https://github.com/jellyfin/jellyfin-ffmpeg/releases/download/v8.1.3-2/jellyfin-ffmpeg_8.1.3-2_portable_mac64-gpl.tar.xz
 Archive SHA-256:
-  cb2b5c154d49a6b6bfe29fa6c16510e85dcbf60b805764121a167b093d4bb6fb
+  d394180f1155f84857544a48a99869f5741ccc50c5a1f73d2797429a2b326448
 Executable SHA-256:
-  7fac408456170601ca9a68457e783e954ca87f434ae5c36f8103b599df06ed90
+  bd74c78f153044e53b529071453f7c1e9f62abf28f2e8f3bdba3e6cc60ec7dc6
 
 linux-amd64
 -----------
 Binary archive:
-  https://github.com/jellyfin/jellyfin-ffmpeg/releases/download/v8.1.3-1/jellyfin-ffmpeg_8.1.3-1_portable_linux64-gpl.tar.xz
+  https://github.com/jellyfin/jellyfin-ffmpeg/releases/download/v8.1.3-2/jellyfin-ffmpeg_8.1.3-2_portable_linux64-gpl.tar.xz
 Archive SHA-256:
-  b86dc023c64a5a9a410e6e3a938a970460214fae78f31c1553c9f88f1c289b6a
+  1df84d04c4322902dba81c290508cdf3d89524d210b9fe03154bea6c4e3bfbb6
 Executable SHA-256:
-  79a8d05b3d26859cc5267966a5c7b711f28104c8fd4fa53db8b89e9db00106b5
+  c03a86655431dd0bc2412f0c98c9712445b63c17daee3a9a6e4008c962a56ad1
+
+linux-arm64
+-----------
+Binary archive:
+  https://github.com/jellyfin/jellyfin-ffmpeg/releases/download/v8.1.3-2/jellyfin-ffmpeg_8.1.3-2_portable_linuxarm64-gpl.tar.xz
+Archive SHA-256:
+  6522585818059cc886363fb1dee86ac9b8579fec3b914337fb92974ef9eb9884
+Executable SHA-256:
+  1e36156ebd51d5f81b325ad8ef1d6edb9af4cf056f28b01929e971f58c8d2a6b
 
 windows-amd64
 -------------
 Binary archive:
-  https://github.com/jellyfin/jellyfin-ffmpeg/releases/download/v8.1.3-1/jellyfin-ffmpeg_8.1.3-1_portable_win64-clang-gpl.zip
+  https://github.com/jellyfin/jellyfin-ffmpeg/releases/download/v8.1.3-2/jellyfin-ffmpeg_8.1.3-2_portable_win64-clang-gpl.zip
 Archive SHA-256:
-  3691f8b2d4c39c511b5faff1c8c4687bd782dac823e63ba69f0755f7ce1af9ce
+  b65dd5011a80b5abec08bd559489cf188217238c8e38b5bf553504c974f5694d
 Executable SHA-256:
-  47495334f74912826bc474d246fe69fb4c01cd0d3c612d24b6a06000fe4c1483
+  90a67fc4bf07bbf4a996d890bd94ba09f38550abacb3b425c3bb0b7ba9933421

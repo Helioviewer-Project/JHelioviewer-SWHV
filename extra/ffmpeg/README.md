@@ -21,9 +21,9 @@ python3 extra/ffmpeg/update_ffmpeg.py --list
 python3 extra/ffmpeg/update_ffmpeg.py --check
 ```
 
-All four platforms use the same release from
+All platforms use the same release from
 [Jellyfin](https://github.com/jellyfin/jellyfin-ffmpeg/releases): GPL portable builds
-for macOS ARM64 and AMD64, Linux AMD64, and Windows AMD64 (Clang). The archives
+for macOS and Linux on ARM64 and AMD64, and Windows AMD64 (Clang). The archives
 contain standalone executables without companion codec libraries. The current
 builds require macOS 12 or later and glibc 2.28 or later on Linux. An incomplete
 release or a version older than the installed record is rejected.

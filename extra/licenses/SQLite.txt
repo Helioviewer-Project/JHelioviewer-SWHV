@@ -1,4 +1,4 @@
-SQLite JDBC 3.53.0.0
+SQLite JDBC 3.54.1.0
 ===================
 
 The Java driver and its native JNI libraries use the Apache License,
@@ -8,7 +8,7 @@ notice for the original Zentus driver.
 Zentus SQLite JDBC
 ==================
 
-Source: lib/sqlite/sqlite-jdbc-3.53.0.0-without-natives.jar!META-INF/maven/org.xerial/sqlite-jdbc/LICENSE.zentus
+Source: lib/sqlite/sqlite-jdbc-3.54.1.0-without-natives.jar!META-INF/maven/org.xerial/sqlite-jdbc/LICENSE.zentus
 
 Copyright (c) 2006, David Crawshaw.  All rights reserved.
 

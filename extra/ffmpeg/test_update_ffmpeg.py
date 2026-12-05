@@ -98,7 +98,7 @@ class UpdateFFmpegTest(unittest.TestCase):
 
     def test_updates_zip_and_tar_preserving_other_files(self):
         updater.update(self.root, self.manifest)
-        self.assertEqual(self.urlopen.call_count, 4)
+        self.assertEqual(self.urlopen.call_count, len(updater.PLATFORMS))
         for platform in updater.PLATFORMS:
             directory = self.root / "lib/jhv" / platform
             self.assertEqual((directory / "ffmpeg").read_bytes(), self.binaries[platform])
@@ -204,7 +204,7 @@ class UpdateFFmpegTest(unittest.TestCase):
         self.archives[build["url"]] += b"corruption"
         with self.assertRaisesRegex(ValueError, "Archive SHA-256 mismatch"):
             updater.update(self.root, self.manifest)
-        self.assertEqual(self.urlopen.call_count, 4)
+        self.assertEqual(self.urlopen.call_count, len(updater.PLATFORMS))
         self.assert_unchanged()
 
     def test_binary_checksum_failure_changes_nothing(self):
@@ -274,7 +274,7 @@ class UpdateFFmpegTest(unittest.TestCase):
                 updater.load_manifest(path)
         del self.manifest["builds"]["macos-arm64"]
         path.write_text(json.dumps(self.manifest))
-        with self.assertRaisesRegex(ValueError, "exactly the four"):
+        with self.assertRaisesRegex(ValueError, "exactly the supported platforms"):
             updater.load_manifest(path)
 
 
@@ -313,8 +313,10 @@ class DiscoveryTest(unittest.TestCase):
             self.assertNotIn("binary_sha256", build)
 
     def test_missing_platform_is_rejected(self):
-        self.release["assets"].pop()
-        with self.assertRaisesRegex(ValueError, "missing a platform"):
+        self.release["assets"] = [
+            asset for asset in self.release["assets"] if "linuxarm64" not in asset["name"]
+        ]
+        with self.assertRaisesRegex(ValueError, "missing a platform: .*linuxarm64"):
             self.discover()
 
     def test_missing_or_invalid_checksum_is_rejected(self):

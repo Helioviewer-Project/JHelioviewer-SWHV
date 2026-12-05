@@ -26,6 +26,7 @@ PLATFORMS = {
     "macos-arm64": "macarm64",
     "macos-amd64": "mac64",
     "linux-amd64": "linux64",
+    "linux-arm64": "linuxarm64",
     "windows-amd64": "win64-clang",
 }
 
@@ -107,7 +108,7 @@ def reuse_recorded_hashes(discovered, previous):
 def load_manifest(path):
     manifest = json.loads(path.read_text(encoding="utf-8"))
     if set(manifest["builds"]) != set(PLATFORMS):
-        raise ValueError("Manifest must contain exactly the four supported platforms")
+        raise ValueError("Manifest must contain exactly the supported platforms")
     version_key(manifest["version"])
     if not re.fullmatch(r"[0-9a-f]{40}", manifest["source_revision"]):
         raise ValueError("Invalid Jellyfin source revision")

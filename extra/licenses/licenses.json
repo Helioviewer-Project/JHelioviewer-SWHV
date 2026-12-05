@@ -376,7 +376,7 @@
     },
     {
       "path": "lib/jhv/linux-amd64/ffmpeg",
-      "sha256": "79a8d05b3d26859cc5267966a5c7b711f28104c8fd4fa53db8b89e9db00106b5",
+      "sha256": "c03a86655431dd0bc2412f0c98c9712445b63c17daee3a9a6e4008c962a56ad1",
       "embedded_notices": [],
       "declarations": [],
       "supplemental_notices": [],
@@ -493,8 +493,21 @@
       ]
     },
     {
+      "path": "lib/jhv/linux-arm64/ffmpeg",
+      "sha256": "1e36156ebd51d5f81b325ad8ef1d6edb9af4cf056f28b01929e971f58c8d2a6b",
+      "embedded_notices": [],
+      "declarations": [],
+      "supplemental_notices": [],
+      "external_notices": [
+        "resources/licenses/FFmpeg-Notices.txt"
+      ],
+      "native_members": [
+        "lib/jhv/linux-arm64/ffmpeg"
+      ]
+    },
+    {
       "path": "lib/jhv/macos-amd64/ffmpeg",
-      "sha256": "7fac408456170601ca9a68457e783e954ca87f434ae5c36f8103b599df06ed90",
+      "sha256": "bd74c78f153044e53b529071453f7c1e9f62abf28f2e8f3bdba3e6cc60ec7dc6",
       "embedded_notices": [],
       "declarations": [],
       "supplemental_notices": [],
@@ -612,7 +625,7 @@
     },
     {
       "path": "lib/jhv/macos-arm64/ffmpeg",
-      "sha256": "f043b55df439a90743faf539ce88b723c84eb8baa0ae3323a894c87b459b85ef",
+      "sha256": "e953803964c1281b3821aedca2fb0e486c61aef107f950d3ffc24f632d994677",
       "embedded_notices": [],
       "declarations": [],
       "supplemental_notices": [],
@@ -743,7 +756,7 @@
     },
     {
       "path": "lib/jhv/windows-amd64/ffmpeg",
-      "sha256": "47495334f74912826bc474d246fe69fb4c01cd0d3c612d24b6a06000fe4c1483",
+      "sha256": "90a67fc4bf07bbf4a996d890bd94ba09f38550abacb3b425c3bb0b7ba9933421",
       "embedded_notices": [],
       "declarations": [],
       "supplemental_notices": [],
@@ -936,6 +949,20 @@
       "native_members": []
     },
     {
+      "path": "lib/lwjgl/lwjgl-3.4.3-natives-linux-arm64.jar",
+      "sha256": "80a500dfb39fdea719a6bb2458235756e9b1e488fcbd7345aee9fd2cdaced6ff",
+      "embedded_notices": [],
+      "declarations": [],
+      "supplemental_notices": [
+        "extra/licenses/LWJGL.txt",
+        "extra/licenses/libffi.txt"
+      ],
+      "external_notices": [],
+      "native_members": [
+        "lib/lwjgl/lwjgl-3.4.3-natives-linux-arm64.jar!linux/arm64/org/lwjgl/liblwjgl.so"
+      ]
+    },
+    {
       "path": "lib/lwjgl/lwjgl-3.4.3-natives-linux.jar",
       "sha256": "d719e545a6db4ea87eb64d55630ba628755572bb5b56d51a1548347b5354cadb",
       "embedded_notices": [],
@@ -1001,6 +1028,22 @@
       ],
       "external_notices": [],
       "native_members": []
+    },
+    {
+      "path": "lib/lwjgl/lwjgl-assimp-3.4.3-natives-linux-arm64.jar",
+      "sha256": "61abb8b377923b60a32c8a1102c1ee94828df6f478c0167c2602c572714b7dfa",
+      "embedded_notices": [],
+      "declarations": [],
+      "supplemental_notices": [
+        "extra/licenses/Assimp.txt",
+        "extra/licenses/Draco.txt",
+        "extra/licenses/LWJGL.txt"
+      ],
+      "external_notices": [],
+      "native_members": [
+        "lib/lwjgl/lwjgl-assimp-3.4.3-natives-linux-arm64.jar!linux/arm64/org/lwjgl/assimp/libassimp.so",
+        "lib/lwjgl/lwjgl-assimp-3.4.3-natives-linux-arm64.jar!linux/arm64/org/lwjgl/assimp/libdraco.so"
+      ]
     },
     {
       "path": "lib/lwjgl/lwjgl-assimp-3.4.3-natives-linux.jar",
@@ -1100,6 +1143,19 @@
       "native_members": []
     },
     {
+      "path": "lib/lwjgl/lwjgl-opengles-3.4.3-natives-linux-arm64.jar",
+      "sha256": "bbed79d6578e8eeb6decc5aa1bd50777a4a4f86f4c5702b6939cb4449506bf19",
+      "embedded_notices": [],
+      "declarations": [],
+      "supplemental_notices": [
+        "extra/licenses/LWJGL.txt"
+      ],
+      "external_notices": [],
+      "native_members": [
+        "lib/lwjgl/lwjgl-opengles-3.4.3-natives-linux-arm64.jar!linux/arm64/org/lwjgl/opengles/liblwjgl_opengles.so"
+      ]
+    },
+    {
       "path": "lib/lwjgl/lwjgl-opengles-3.4.3-natives-linux.jar",
       "sha256": "90430b8e22535f24744bad907c9dbaa86ac1122daa43d642c7bcb32e18ea8255",
       "embedded_notices": [],
@@ -1161,6 +1217,20 @@
       ],
       "external_notices": [],
       "native_members": []
+    },
+    {
+      "path": "lib/lwjgl/lwjgl-stb-3.4.3-natives-linux-arm64.jar",
+      "sha256": "1b8ac3ca18850a967cad194587c5b6c51016f9ff2f8a4c442c2b9c38ccc22345",
+      "embedded_notices": [],
+      "declarations": [],
+      "supplemental_notices": [
+        "extra/licenses/LWJGL.txt",
+        "extra/licenses/stb.txt"
+      ],
+      "external_notices": [],
+      "native_members": [
+        "lib/lwjgl/lwjgl-stb-3.4.3-natives-linux-arm64.jar!linux/arm64/org/lwjgl/stb/liblwjgl_stb.so"
+      ]
     },
     {
       "path": "lib/lwjgl/lwjgl-stb-3.4.3-natives-linux.jar",
@@ -1230,12 +1300,12 @@
       "native_members": []
     },
     {
-      "path": "lib/sqlite/sqlite-jdbc-3.53.0.0-natives-linux.jar",
-      "sha256": "f9f8ea7d00b93d45ff71bcca752579518043533cad99aa9dc281f7b7f7e7cbb7",
+      "path": "lib/sqlite/sqlite-jdbc-3.54.1.0-natives-linux.jar",
+      "sha256": "3d23251791aab92757b2b9508448405b48c7daf8c0434140492cd2f2e0263ead",
       "embedded_notices": [],
       "declarations": [
         {
-          "source": "lib/sqlite/sqlite-jdbc-3.53.0.0-natives-linux.jar!META-INF/maven/org.xerial/sqlite-jdbc/pom.xml",
+          "source": "lib/sqlite/sqlite-jdbc-3.54.1.0-natives-linux.jar!META-INF/maven/org.xerial/sqlite-jdbc/pom.xml",
           "name": "The Apache Software License, Version 2.0",
           "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
         }
@@ -1245,16 +1315,17 @@
       ],
       "external_notices": [],
       "native_members": [
-        "lib/sqlite/sqlite-jdbc-3.53.0.0-natives-linux.jar!org/sqlite/native/Linux/x86_64/libsqlitejdbc.so"
+        "lib/sqlite/sqlite-jdbc-3.54.1.0-natives-linux.jar!org/sqlite/native/Linux/aarch64/libsqlitejdbc.so",
+        "lib/sqlite/sqlite-jdbc-3.54.1.0-natives-linux.jar!org/sqlite/native/Linux/x86_64/libsqlitejdbc.so"
       ]
     },
     {
-      "path": "lib/sqlite/sqlite-jdbc-3.53.0.0-natives-macos.jar",
-      "sha256": "739db1a8557b45444a17446848030f67e05f5e1e33d9f9a104a32a7ea982cbd8",
+      "path": "lib/sqlite/sqlite-jdbc-3.54.1.0-natives-macos.jar",
+      "sha256": "bad441132e6efaf7874a7cbe38d0ca48492464a4203f87fa546bb473da15bdff",
       "embedded_notices": [],
       "declarations": [
         {
-          "source": "lib/sqlite/sqlite-jdbc-3.53.0.0-natives-macos.jar!META-INF/maven/org.xerial/sqlite-jdbc/pom.xml",
+          "source": "lib/sqlite/sqlite-jdbc-3.54.1.0-natives-macos.jar!META-INF/maven/org.xerial/sqlite-jdbc/pom.xml",
           "name": "The Apache Software License, Version 2.0",
           "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
         }
@@ -1264,17 +1335,17 @@
       ],
       "external_notices": [],
       "native_members": [
-        "lib/sqlite/sqlite-jdbc-3.53.0.0-natives-macos.jar!org/sqlite/native/Mac/aarch64/libsqlitejdbc.dylib",
-        "lib/sqlite/sqlite-jdbc-3.53.0.0-natives-macos.jar!org/sqlite/native/Mac/x86_64/libsqlitejdbc.dylib"
+        "lib/sqlite/sqlite-jdbc-3.54.1.0-natives-macos.jar!org/sqlite/native/Mac/aarch64/libsqlitejdbc.dylib",
+        "lib/sqlite/sqlite-jdbc-3.54.1.0-natives-macos.jar!org/sqlite/native/Mac/x86_64/libsqlitejdbc.dylib"
       ]
     },
     {
-      "path": "lib/sqlite/sqlite-jdbc-3.53.0.0-natives-windows.jar",
-      "sha256": "e2d146773f9cacbf92d1d1ef89df9142e425ab7d35864d2ef88b8f92033ebb93",
+      "path": "lib/sqlite/sqlite-jdbc-3.54.1.0-natives-windows.jar",
+      "sha256": "18de92adb6c9e3ffee3bfd73cc4c81533b193e47e2b19993b297ee973cb06ab5",
       "embedded_notices": [],
       "declarations": [
         {
-          "source": "lib/sqlite/sqlite-jdbc-3.53.0.0-natives-windows.jar!META-INF/maven/org.xerial/sqlite-jdbc/pom.xml",
+          "source": "lib/sqlite/sqlite-jdbc-3.54.1.0-natives-windows.jar!META-INF/maven/org.xerial/sqlite-jdbc/pom.xml",
           "name": "The Apache Software License, Version 2.0",
           "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
         }
@@ -1284,19 +1355,19 @@
       ],
       "external_notices": [],
       "native_members": [
-        "lib/sqlite/sqlite-jdbc-3.53.0.0-natives-windows.jar!org/sqlite/native/Windows/x86_64/sqlitejdbc.dll"
+        "lib/sqlite/sqlite-jdbc-3.54.1.0-natives-windows.jar!org/sqlite/native/Windows/x86_64/sqlitejdbc.dll"
       ]
     },
     {
-      "path": "lib/sqlite/sqlite-jdbc-3.53.0.0-without-natives.jar",
-      "sha256": "8098b34191dd832a112934e12087e0d430b7e9ae93aee7c155e06f82866b1b2b",
+      "path": "lib/sqlite/sqlite-jdbc-3.54.1.0-without-natives.jar",
+      "sha256": "40b49da8194ea8ca9329f8cd3aaa50a10eff926366443a5a0077004f2c528da1",
       "embedded_notices": [
-        "lib/sqlite/sqlite-jdbc-3.53.0.0-without-natives.jar!META-INF/maven/org.xerial/sqlite-jdbc/LICENSE",
-        "lib/sqlite/sqlite-jdbc-3.53.0.0-without-natives.jar!META-INF/maven/org.xerial/sqlite-jdbc/LICENSE.zentus"
+        "lib/sqlite/sqlite-jdbc-3.54.1.0-without-natives.jar!META-INF/maven/org.xerial/sqlite-jdbc/LICENSE",
+        "lib/sqlite/sqlite-jdbc-3.54.1.0-without-natives.jar!META-INF/maven/org.xerial/sqlite-jdbc/LICENSE.zentus"
       ],
       "declarations": [
         {
-          "source": "lib/sqlite/sqlite-jdbc-3.53.0.0-without-natives.jar!META-INF/maven/org.xerial/sqlite-jdbc/pom.xml",
+          "source": "lib/sqlite/sqlite-jdbc-3.54.1.0-without-natives.jar!META-INF/maven/org.xerial/sqlite-jdbc/pom.xml",
           "name": "The Apache Software License, Version 2.0",
           "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
         }

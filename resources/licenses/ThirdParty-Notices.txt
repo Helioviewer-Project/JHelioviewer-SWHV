@@ -419,6 +419,11 @@ lib/jhv/linux-amd64/libkdu_jni.so
 
 Separately maintained notices: Kakadu.txt.
 
+lib/jhv/linux-arm64/ffmpeg
+--------------------------
+
+Separately maintained notices: FFmpeg-Notices.txt.
+
 lib/jhv/macos-amd64/ffmpeg
 --------------------------
 
@@ -596,6 +601,11 @@ lib/log/slf4j-jdk14-1.7.36.jar
 
 Supplemental notices: SLF4J.txt.
 
+lib/lwjgl/lwjgl-3.4.3-natives-linux-arm64.jar
+---------------------------------------------
+
+Supplemental notices: LWJGL.txt, libffi.txt.
+
 lib/lwjgl/lwjgl-3.4.3-natives-linux.jar
 ---------------------------------------
 
@@ -620,6 +630,11 @@ lib/lwjgl/lwjgl-3.4.3.jar
 -------------------------
 
 Supplemental notices: LWJGL.txt.
+
+lib/lwjgl/lwjgl-assimp-3.4.3-natives-linux-arm64.jar
+----------------------------------------------------
+
+Supplemental notices: Assimp.txt, Draco.txt, LWJGL.txt.
 
 lib/lwjgl/lwjgl-assimp-3.4.3-natives-linux.jar
 ----------------------------------------------
@@ -656,6 +671,11 @@ lib/lwjgl/lwjgl-jawt-3.4.3.jar
 
 Supplemental notices: LWJGL.txt.
 
+lib/lwjgl/lwjgl-opengles-3.4.3-natives-linux-arm64.jar
+------------------------------------------------------
+
+Supplemental notices: LWJGL.txt.
+
 lib/lwjgl/lwjgl-opengles-3.4.3-natives-linux.jar
 ------------------------------------------------
 
@@ -680,6 +700,11 @@ lib/lwjgl/lwjgl-opengles-3.4.3.jar
 ----------------------------------
 
 Supplemental notices: LWJGL.txt.
+
+lib/lwjgl/lwjgl-stb-3.4.3-natives-linux-arm64.jar
+-------------------------------------------------
+
+Supplemental notices: LWJGL.txt, stb.txt.
 
 lib/lwjgl/lwjgl-stb-3.4.3-natives-linux.jar
 -------------------------------------------
@@ -706,44 +731,44 @@ lib/lwjgl/lwjgl-stb-3.4.3.jar
 
 Supplemental notices: LWJGL.txt.
 
-lib/sqlite/sqlite-jdbc-3.53.0.0-natives-linux.jar
+lib/sqlite/sqlite-jdbc-3.54.1.0-natives-linux.jar
 -------------------------------------------------
 
-Declared in lib/sqlite/sqlite-jdbc-3.53.0.0-natives-linux.jar!META-INF/maven/org.xerial/sqlite-jdbc/pom.xml:
+Declared in lib/sqlite/sqlite-jdbc-3.54.1.0-natives-linux.jar!META-INF/maven/org.xerial/sqlite-jdbc/pom.xml:
 The Apache Software License, Version 2.0
 https://www.apache.org/licenses/LICENSE-2.0.txt
 License terms are included in Apache-2.0.txt.
 
 Supplemental notices: SQLite.txt.
 
-lib/sqlite/sqlite-jdbc-3.53.0.0-natives-macos.jar
+lib/sqlite/sqlite-jdbc-3.54.1.0-natives-macos.jar
 -------------------------------------------------
 
-Declared in lib/sqlite/sqlite-jdbc-3.53.0.0-natives-macos.jar!META-INF/maven/org.xerial/sqlite-jdbc/pom.xml:
+Declared in lib/sqlite/sqlite-jdbc-3.54.1.0-natives-macos.jar!META-INF/maven/org.xerial/sqlite-jdbc/pom.xml:
 The Apache Software License, Version 2.0
 https://www.apache.org/licenses/LICENSE-2.0.txt
 License terms are included in Apache-2.0.txt.
 
 Supplemental notices: SQLite.txt.
 
-lib/sqlite/sqlite-jdbc-3.53.0.0-natives-windows.jar
+lib/sqlite/sqlite-jdbc-3.54.1.0-natives-windows.jar
 ---------------------------------------------------
 
-Declared in lib/sqlite/sqlite-jdbc-3.53.0.0-natives-windows.jar!META-INF/maven/org.xerial/sqlite-jdbc/pom.xml:
+Declared in lib/sqlite/sqlite-jdbc-3.54.1.0-natives-windows.jar!META-INF/maven/org.xerial/sqlite-jdbc/pom.xml:
 The Apache Software License, Version 2.0
 https://www.apache.org/licenses/LICENSE-2.0.txt
 License terms are included in Apache-2.0.txt.
 
 Supplemental notices: SQLite.txt.
 
-lib/sqlite/sqlite-jdbc-3.53.0.0-without-natives.jar
+lib/sqlite/sqlite-jdbc-3.54.1.0-without-natives.jar
 ---------------------------------------------------
 
-Source: lib/sqlite/sqlite-jdbc-3.53.0.0-without-natives.jar!META-INF/maven/org.xerial/sqlite-jdbc/LICENSE
+Source: lib/sqlite/sqlite-jdbc-3.54.1.0-without-natives.jar!META-INF/maven/org.xerial/sqlite-jdbc/LICENSE
 
 License terms are included in Apache-2.0.txt.
 
-Source: lib/sqlite/sqlite-jdbc-3.53.0.0-without-natives.jar!META-INF/maven/org.xerial/sqlite-jdbc/LICENSE.zentus
+Source: lib/sqlite/sqlite-jdbc-3.54.1.0-without-natives.jar!META-INF/maven/org.xerial/sqlite-jdbc/LICENSE.zentus
 
 Copyright (c) 2006, David Crawshaw.  All rights reserved.
 
@@ -769,7 +794,7 @@ LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY
 OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF
 SUCH DAMAGE.
 
-Declared in lib/sqlite/sqlite-jdbc-3.53.0.0-without-natives.jar!META-INF/maven/org.xerial/sqlite-jdbc/pom.xml:
+Declared in lib/sqlite/sqlite-jdbc-3.54.1.0-without-natives.jar!META-INF/maven/org.xerial/sqlite-jdbc/pom.xml:
 The Apache Software License, Version 2.0
 https://www.apache.org/licenses/LICENSE-2.0.txt
 License terms are included in Apache-2.0.txt.
