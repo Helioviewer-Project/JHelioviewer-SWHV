@@ -415,7 +415,7 @@
     },
     {
       "path": "lib/jhv/linux-amd64/libJNISpice.so",
-      "sha256": "7986888a6bd7d95849b6fcd248faddcdc45de32e9abd8af15a82216269e3abd6",
+      "sha256": "4e059d5978776c16502056122d6e28175ed2c94cae02237c2d0e93ec8766eea6",
       "embedded_notices": [],
       "declarations": [],
       "supplemental_notices": [
@@ -651,7 +651,7 @@
     },
     {
       "path": "lib/jhv/macos-amd64/libJNISpice.dylib",
-      "sha256": "4d1a4eb87c143a519996575ea8e83479baede44fce71efd5c6afe284b0278350",
+      "sha256": "cd4bf9790d66f1f4bf2503c0e5da39f2acc5f53d36913f881d0326a95dc822bc",
       "embedded_notices": [],
       "declarations": [],
       "supplemental_notices": [
@@ -769,7 +769,7 @@
     },
     {
       "path": "lib/jhv/macos-arm64/libJNISpice.dylib",
-      "sha256": "4e47f3ff9e96427c9cd4257f5f50c6d0c62f47a68f5ac20b19142065880b8a59",
+      "sha256": "e8837bd8b85522358016eae0ff02e9c781eba001614e69a7ed3eab173e4f1129",
       "embedded_notices": [],
       "declarations": [],
       "supplemental_notices": [
@@ -848,7 +848,7 @@
     },
     {
       "path": "lib/jhv/windows-amd64/JNISpice.dll",
-      "sha256": "56f5e2533ac82bf5f3eb76c2d1af1c56a7c62dfb40d2af58e2b00f2cb8afe096",
+      "sha256": "351f2e17ff51268ea651d0e6f8958d1af9ba2a76e18c85f32e0a540f033513ff",
       "embedded_notices": [],
       "declarations": [],
       "supplemental_notices": [
