@@ -35,6 +35,7 @@ import org.helioviewer.jhv.timelines.band.BandType;
 final class TimelinePanel extends JPanel implements LayersSection {
 
     private static final String PREDEFINED_PLACEHOLDER = "Predefined plots";
+    private static final int SWATCH_WIDTH = 20;
 
     private final TimelineTable grid;
     private final TimelineOptions options = new TimelineOptions();
@@ -134,8 +135,9 @@ final class TimelinePanel extends JPanel implements LayersSection {
         grid.setColumn(TimelineTableModel.ENABLED_COLUMN,
                 LayerTable.visibilityRenderer(value -> value instanceof TimelineLayer layer && layer.isEnabled()), LayerTable.CHECK_WIDTH);
         grid.setColumn(TimelineTableModel.TITLE_COLUMN, new CellRenderer.Name(), -1);
-        grid.setColumn(TimelineTableModel.APPEARANCE_COLUMN, new CellRenderer.LineColor(), LayerTable.STATUS_WIDTH);
-        grid.setColumn(TimelineTableModel.REMOVE_COLUMN, new CellRenderer.Remove(), LayerTable.REMOVE_WIDTH);
+        grid.setColumn(TimelineTableModel.APPEARANCE_COLUMN, new CellRenderer.LineColor(), SWATCH_WIDTH);
+        grid.setColumn(TimelineTableModel.REMOVE_COLUMN,
+                LayerTable.removeRenderer(value -> value instanceof TimelineLayer layer && layer.isDeletable()), LayerTable.REMOVE_WIDTH);
 
         grid.onSelectionChanged(() -> changeListener.run());
 

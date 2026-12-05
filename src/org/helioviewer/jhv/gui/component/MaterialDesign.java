@@ -26,8 +26,6 @@ enum MaterialDesign {
     INFORMATION_VARIANT("mdi-information-variant", '\uf64e'),
     INSPECTOR("jhv-inspector", '\ue001'), // Mirror of SIDEBAR, added to the bundled icon font.
     INVERT_COLORS("mdi-invert-colors", '\uf301'),
-    LOCK("mdi-lock", '\uf33e'),
-    LOCK_OPEN("mdi-lock-open", '\uf33f'),
     MAGNIFY_MINUS("mdi-magnify-minus", '\uf34a'),
     MAGNIFY_PLUS("mdi-magnify-plus", '\uf34b'),
     NUMERIC_1_BOX_OUTLINE("mdi-numeric-1-box-outline", '\uf3a6'),

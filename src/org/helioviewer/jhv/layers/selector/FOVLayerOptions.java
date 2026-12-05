@@ -24,7 +24,6 @@ import org.helioviewer.jhv.layers.fov.FOVPlatform;
 final class FOVLayerOptions extends FormPanel {
 
     FOVLayerOptions(FOVLayer layer) {
-        super(GroupLayout.Alignment.LEADING);
         setBorder(BorderFactory.createEmptyBorder(2, 2, 1, 2));
         int gap = 0;
         for (FOVPlatform platform : layer.getCatalog().platforms()) {

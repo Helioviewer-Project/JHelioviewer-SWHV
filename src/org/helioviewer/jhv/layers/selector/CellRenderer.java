@@ -223,20 +223,4 @@ class CellRenderer {
 
     }
 
-    static final class Remove extends DefaultTableCellRenderer {
-
-        private final Font font = Buttons.getMaterialFont(getFont().getSize2D());
-
-        @Override
-        public void setValue(Object value) {
-            setBorder(null); //!
-            if (value instanceof Layer layer && layer.isDeletable()) {
-                setFont(font);
-                setText(Buttons.close);
-            } else
-                setText(null);
-        }
-
-    }
-
 }

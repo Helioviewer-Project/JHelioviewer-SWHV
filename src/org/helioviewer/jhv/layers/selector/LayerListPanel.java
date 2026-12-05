@@ -26,6 +26,7 @@ import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 import javax.swing.border.Border;
+import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.TableCellRenderer;
 import javax.swing.table.TableModel;
 
@@ -166,7 +167,7 @@ final class LayerListPanel extends JPanel implements LayersSection {
         TableCellRenderer visibility = LayerTable.visibilityRenderer(value -> value instanceof Layer layer && layer.isEnabled());
         grid.setColumn(LayersTableModel.ENABLED_COL, images ? new CellRenderer.TwoLines(visibility, new CellRenderer.Master(() -> hoveredRow)) : firstLine(visibility, twoLine), LayerTable.CHECK_WIDTH);
         grid.setColumn(LayersTableModel.NAME_COL, firstLine(new CellRenderer.Name(), twoLine), -1);
-        CellRenderer.Remove remove = new CellRenderer.Remove();
+        DefaultTableCellRenderer remove = LayerTable.removeRenderer(value -> value instanceof Layer layer && layer.isDeletable());
         if (twoLine) {
             remove.setHorizontalAlignment(SwingConstants.CENTER);
             grid.setColumn(LayersTableModel.REMOVE_COL, new CellRenderer.TwoLines(remove, new CellRenderer.Status()), LayerTable.REMOVE_WIDTH);

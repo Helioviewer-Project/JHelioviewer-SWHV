@@ -11,7 +11,6 @@ import java.util.function.IntConsumer;
 
 import javax.swing.BorderFactory;
 import javax.swing.DefaultListCellRenderer;
-import javax.swing.GroupLayout;
 import javax.swing.Icon;
 import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
@@ -30,7 +29,6 @@ import org.helioviewer.jhv.layers.GridLayer;
 final class GridLayerOptions extends FormPanel {
 
     GridLayerOptions(GridLayer layer) {
-        super(GroupLayout.Alignment.LEADING);
         setBorder(BorderFactory.createEmptyBorder(2, 2, 2, 2));
 
         JCheckBox radial = new JCheckBox("Radial", layer.isShowRadial());

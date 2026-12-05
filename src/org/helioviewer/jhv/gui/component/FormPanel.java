@@ -10,22 +10,17 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.LayoutStyle;
 
-// Labels beside their controls, rows stacked without gaps: right-aligned in dialogs, left-aligned in Inspector cards.
+// Labels beside their controls, rows stacked without gaps.
 @SuppressWarnings({"serial", "this-escape"})
 public class FormPanel extends JPanel {
 
     private final GroupLayout layout = new GroupLayout(this);
-    private final GroupLayout.ParallelGroup labels;
+    private final GroupLayout.ParallelGroup labels = layout.createParallelGroup(GroupLayout.Alignment.TRAILING);
     private final GroupLayout.ParallelGroup controls = layout.createParallelGroup(GroupLayout.Alignment.LEADING);
     private final GroupLayout.SequentialGroup rows = layout.createSequentialGroup();
     private final GroupLayout.ParallelGroup wide = layout.createParallelGroup(GroupLayout.Alignment.LEADING);
 
     public FormPanel() {
-        this(GroupLayout.Alignment.TRAILING);
-    }
-
-    public FormPanel(GroupLayout.Alignment labelAlignment) {
-        labels = layout.createParallelGroup(labelAlignment);
         setLayout(layout);
         layout.setHorizontalGroup(wide.addGroup(layout.createSequentialGroup()
                 .addGroup(labels)

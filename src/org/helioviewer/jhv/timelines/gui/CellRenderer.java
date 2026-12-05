@@ -2,7 +2,6 @@ package org.helioviewer.jhv.timelines.gui;
 
 import java.awt.Color;
 import java.awt.Component;
-import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Insets;
 import java.awt.Rectangle;
@@ -13,7 +12,6 @@ import javax.swing.UIManager;
 import javax.swing.table.DefaultTableCellRenderer;
 
 import org.helioviewer.jhv.gui.component.BusyIndicator;
-import org.helioviewer.jhv.gui.component.Buttons;
 import org.helioviewer.jhv.gui.component.TextEllipsis;
 import org.helioviewer.jhv.timelines.TimelineLayer;
 import org.helioviewer.jhv.timelines.band.Band;
@@ -97,22 +95,6 @@ class CellRenderer {
                 label.getAccessibleContext().setAccessibleName(layerName);
             }
             return label;
-        }
-
-    }
-
-    static final class Remove extends DefaultTableCellRenderer {
-
-        private final Font font = Buttons.getMaterialFont(getFont().getSize2D());
-
-        @Override
-        public void setValue(Object value) {
-            setBorder(null); //!
-            if (value instanceof TimelineLayer layer && layer.isDeletable()) {
-                setFont(font);
-                setText(Buttons.close);
-            } else
-                setText(null);
         }
 
     }

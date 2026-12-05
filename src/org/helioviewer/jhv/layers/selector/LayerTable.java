@@ -1,6 +1,7 @@
 package org.helioviewer.jhv.layers.selector;
 
 import java.awt.Dimension;
+import java.awt.Font;
 import java.awt.Point;
 import java.awt.Rectangle;
 import java.awt.event.MouseEvent;
@@ -11,12 +12,14 @@ import javax.swing.JCheckBox;
 import javax.swing.JTable;
 import javax.swing.ListSelectionModel;
 import javax.swing.UIManager;
+import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.TableCellRenderer;
 import javax.swing.table.TableColumn;
 import javax.swing.table.TableModel;
 
 import org.helioviewer.jhv.gui.Interfaces;
 import org.helioviewer.jhv.gui.UITimer;
+import org.helioviewer.jhv.gui.component.Buttons;
 
 import com.formdev.flatlaf.FlatClientProperties;
 
@@ -24,7 +27,6 @@ import com.formdev.flatlaf.FlatClientProperties;
 public class LayerTable extends JTable {
 
     public static final int CHECK_WIDTH = 20;
-    public static final int STATUS_WIDTH = 20;
     public static final int REMOVE_WIDTH = 14;
 
     // Where the mouse button went down or up, while the table handles that event.
@@ -100,6 +102,22 @@ public class LayerTable extends JTable {
             checkBox.setSelected(visible.test(value));
             checkBox.setBackground(selected ? table.getSelectionBackground() : table.getBackground());
             return checkBox;
+        };
+    }
+
+    public static DefaultTableCellRenderer removeRenderer(Predicate<Object> deletable) {
+        return new DefaultTableCellRenderer() {
+            private final Font font = Buttons.getMaterialFont(getFont().getSize2D());
+
+            @Override
+            public void setValue(Object value) {
+                setBorder(null); //!
+                if (deletable.test(value)) {
+                    setFont(font);
+                    setText(Buttons.close);
+                } else
+                    setText(null);
+            }
         };
     }
 
