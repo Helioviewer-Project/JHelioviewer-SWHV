@@ -13,13 +13,13 @@ import javax.swing.SwingConstants;
 import org.helioviewer.jhv.gui.UIGlobals;
 
 @SuppressWarnings("serial")
-public final class CollapsiblePaneButton extends JToggleButton {
+final class CollapsiblePaneButton extends JToggleButton {
 
     private static final Color bright = brighter(UIGlobals.backColor, 0.85);
     private static final Color dark = darker(UIGlobals.backColor, 0.9);
     private static final int THICKNESS = 14;
 
-    public CollapsiblePaneButton() {
+    CollapsiblePaneButton() {
         setBorder(BorderFactory.createEmptyBorder());
         setContentAreaFilled(false);
         setFocusPainted(false);

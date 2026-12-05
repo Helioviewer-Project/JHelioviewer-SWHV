@@ -104,17 +104,20 @@ public final class LayersPanel extends JPanel implements Layers.Listener {
     @Override
     public void layerAdded(Layer layer) {
         LayerListPanel list = listOf(layer);
-        if (list != null)
+        if (list != null) {
             list.layerAdded(layer);
+            inspector.refreshSwitchable(list);
+        }
     }
 
     @Override
     public void layerRemoved(Layer layer) {
         options.layerRemoved(layer);
         LayerListPanel list = listOf(layer);
-        if (list != null)
+        if (list != null) {
             list.layerRemoved(layer);
-        inspector.layerRemoved(layer);
+            inspector.refreshSwitchable(list);
+        }
     }
 
     @Override
@@ -123,7 +126,6 @@ public final class LayersPanel extends JPanel implements Layers.Listener {
         images.layersCleared();
         overlays.layersCleared();
         models.layersCleared();
-        inspector.layersCleared();
     }
 
     @Override
@@ -278,7 +280,7 @@ public final class LayersPanel extends JPanel implements Layers.Listener {
     }
 
     public void setTimelinesVisible(boolean visible) {
-        if (visible && selectionOutside(timelinesSection) != null)
+        if (visible && hasSelectionOutside(timelinesSection))
             timelinesSection.clearSelection();
         timelines.setVisible(visible);
         timelines.getParent().revalidate();
@@ -303,24 +305,27 @@ public final class LayersPanel extends JPanel implements Layers.Listener {
             for (LayersSection other : sections())
                 if (other != section)
                     other.clearSelection();
-            inspector.showSelection(selection);
+            inspector.showSelection(section, selection);
         }
     }
 
-    @Nullable
-    private LayersSection.Selection selectionOutside(@Nullable LayersSection excluded) {
+    private boolean hasSelectionOutside(LayersSection excluded) {
         for (LayersSection section : sections()) {
-            if (section == excluded)
-                continue;
-            LayersSection.Selection selection = section.getSelection();
-            if (selection != null)
-                return selection;
+            if (section != excluded && section.getSelection() != null)
+                return true;
         }
-        return null;
+        return false;
     }
 
     private void refreshSelection() {
-        inspector.showSelection(selectionOutside(null));
+        for (LayersSection section : sections()) {
+            LayersSection.Selection selection = section.getSelection();
+            if (selection != null) {
+                inspector.showSelection(section, selection);
+                return;
+            }
+        }
+        inspector.showSelection(null, null);
     }
 
 }

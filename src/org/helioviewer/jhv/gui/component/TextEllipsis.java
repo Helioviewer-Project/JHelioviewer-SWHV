@@ -30,4 +30,23 @@ public final class TextEllipsis {
         }
     }
 
+    public static String end(String text, FontMetrics metrics, int width) {
+        if (metrics.stringWidth(text) <= width)
+            return text;
+        String ellipsis = "…";
+        if (metrics.stringWidth(ellipsis) > width)
+            return "";
+
+        BreakIterator characters = BreakIterator.getCharacterInstance();
+        characters.setText(text);
+        int end = characters.last();
+        while (end > 0) {
+            end = characters.previous();
+            String clipped = text.substring(0, end).stripTrailing() + ellipsis;
+            if (metrics.stringWidth(clipped) <= width)
+                return clipped;
+        }
+        return ellipsis;
+    }
+
 }

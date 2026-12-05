@@ -6,6 +6,7 @@ import java.awt.Component;
 import java.awt.Point;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -42,7 +43,7 @@ final class TimelinePanel extends JPanel implements LayersSection {
     private Map<String, List<BandType>> predefinedGroups = Map.of();
     private boolean updatingPredefinedGroup;
 
-    private static class TimelineTable extends LayerTable.Deferred {
+    private final class TimelineTable extends LayerTable.Deferred {
 
         TimelineTable(TimelineTableModel tm) {
             super(tm);
@@ -64,10 +65,12 @@ final class TimelinePanel extends JPanel implements LayersSection {
                     int row = convertRowIndexToView(index);
                     if (row >= 0) {
                         setRowSelectionInterval(row, row);
-                        break;
+                        return;
                     }
                 }
             }
+            if (e.getType() != TableModelEvent.UPDATE && getSelectedRow() >= 0)
+                changeListener.run();
         }
 
     }
@@ -144,9 +147,7 @@ final class TimelinePanel extends JPanel implements LayersSection {
                     return;
 
                 if (v.col == TimelineTableModel.ENABLED_COLUMN) {
-                    TimelineLayers.setEnabled(timeline, !timeline.isEnabled());
-                    if (grid.getSelectedRow() == v.row)
-                        changeListener.run();
+                    setRowEnabled(timeline, !timeline.isEnabled());
                 } else if (v.col == TimelineTableModel.APPEARANCE_COLUMN && timeline instanceof Band band && band.hasLevelColors()) {
                     band.setMulticolor(!band.isMulticolor());
                 } else if (v.col == TimelineTableModel.REMOVE_COLUMN && timeline.isDeletable()) {
@@ -167,11 +168,45 @@ final class TimelinePanel extends JPanel implements LayersSection {
     @Nullable
     @Override
     public Selection getSelection() {
-        int row = grid.getSelectedRow();
-        if (row < 0)
+        TimelineLayer layer = selectedLayer();
+        if (layer == null)
             return null;
-        TimelineLayer layer = (TimelineLayer) grid.getValueAt(row, 0);
         return new Selection(layer, layer.getName(), options.getOptionsPanel(layer), layer.isEnabled());
+    }
+
+    @Override
+    public List<Item> getItems() {
+        ArrayList<Item> items = new ArrayList<>(grid.getRowCount());
+        for (int row = 0; row < grid.getRowCount(); row++) {
+            TimelineLayer layer = (TimelineLayer) grid.getValueAt(row, 0);
+            items.add(new Item(layer, layer.getName()));
+        }
+        return items;
+    }
+
+    @Override
+    public void selectRow(Object row) {
+        for (int index = 0; index < grid.getRowCount(); index++) {
+            if (grid.getValueAt(index, 0) == row) {
+                grid.setRowSelectionInterval(index, index);
+                return;
+            }
+        }
+    }
+
+    @Override
+    public void setRowEnabled(Object row, boolean enabled) {
+        if (row instanceof TimelineLayer timeline && timeline.isEnabled() != enabled) {
+            TimelineLayers.setEnabled(timeline, enabled);
+            if (selectedLayer() == timeline)
+                changeListener.run();
+        }
+    }
+
+    @Nullable
+    private TimelineLayer selectedLayer() {
+        int row = grid.getSelectedRow();
+        return row < 0 ? null : (TimelineLayer) grid.getValueAt(row, 0);
     }
 
     @Override

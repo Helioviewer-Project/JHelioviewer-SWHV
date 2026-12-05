@@ -12,6 +12,8 @@ import java.awt.event.ActionEvent;
 import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.Consumer;
 
 import javax.annotation.Nullable;
@@ -197,9 +199,7 @@ final class LayerListPanel extends JPanel implements LayersSection {
                     if (layer instanceof ImageLayer il)
                         Layers.setActiveImageLayer(il);
                 } else if (v.col == LayersTableModel.ENABLED_COL) {
-                    layer.setEnabled(!layer.isEnabled());
-                    layerUpdated(layer);
-                    DisplayController.render();
+                    setRowEnabled(layer, !layer.isEnabled());
                 } else if (v.col == LayersTableModel.REMOVE_COL && !secondLine && layer.isDeletable()) {
                     boolean selected = v.row == grid.getSelectedRow();
                     Layers.remove(layer);
@@ -332,6 +332,34 @@ final class LayerListPanel extends JPanel implements LayersSection {
         if (layer == null)
             return null;
         return new Selection(layer, layer.getName(), options.getOptionsPanel(layer), layer.isEnabled());
+    }
+
+    @Override
+    public List<Item> getItems() {
+        ArrayList<Item> items = new ArrayList<>(model.getRowCount());
+        for (int row = 0; row < model.getRowCount(); row++) {
+            Layer layer = model.getValueAt(row, 0);
+            items.add(new Item(layer, layer.getName()));
+        }
+        return items;
+    }
+
+    @Override
+    public void selectRow(Object row) {
+        if (row instanceof Layer layer) {
+            int index = model.rowOf(layer);
+            if (index >= 0)
+                grid.setRowSelectionInterval(index, index);
+        }
+    }
+
+    @Override
+    public void setRowEnabled(Object row, boolean enabled) {
+        if (row instanceof Layer layer && layer.isEnabled() != enabled) {
+            layer.setEnabled(enabled);
+            layerUpdated(layer);
+            DisplayController.render();
+        }
     }
 
     @Nullable

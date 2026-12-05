@@ -17,16 +17,20 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 
 import javax.swing.AbstractButton;
+import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
+import javax.swing.JMenu;
+import javax.swing.JMenuItem;
 import javax.swing.JPanel;
 import javax.swing.JRadioButton;
 import javax.swing.JSlider;
-import javax.swing.JSplitPane;
 import javax.swing.JSpinner;
+import javax.swing.JSplitPane;
 import javax.swing.JTable;
 import javax.swing.JTree;
+import javax.swing.MenuSelectionManager;
 import javax.swing.SwingUtilities;
 
 import org.helioviewer.jhv.app.AppInit;
@@ -37,7 +41,6 @@ import org.helioviewer.jhv.astronomy.UpdateViewpoint;
 import org.helioviewer.jhv.display.DisplayController;
 import org.helioviewer.jhv.gui.UIGlobals;
 import org.helioviewer.jhv.gui.component.Buttons;
-import org.helioviewer.jhv.gui.component.CollapsiblePane;
 import org.helioviewer.jhv.gui.component.MainContentPanel;
 import org.helioviewer.jhv.gui.component.MoviePanel;
 import org.helioviewer.jhv.gui.time.TimeSelectorPanel;
@@ -49,6 +52,7 @@ import org.helioviewer.jhv.layers.ImageLayer;
 import org.helioviewer.jhv.layers.Layer;
 import org.helioviewer.jhv.layers.Layers;
 import org.helioviewer.jhv.layers.SWEKLayer;
+import org.helioviewer.jhv.layers.TimestampLayer;
 import org.helioviewer.jhv.layers.ViewpointLayer;
 import org.helioviewer.jhv.layers.swek.swing.SWEKLayerOptions;
 import org.helioviewer.jhv.layers.viewpoint.SpaceObjectElement;
@@ -109,9 +113,7 @@ public final class SidebarTest {
         JTable images = tables.get(0);
         JTable overlays = tables.get(1);
         JTable models = tables.get(2);
-        List<CollapsiblePane> cards = cardsOf(inspector);
-        CollapsiblePane card = cards.getLast();
-        check(cards.size() == 1, "Inspector holds more than the selection card");
+        InspectorPanel card = find(inspector, InspectorPanel.class);
         check(card.isVisible() && overlays.getSelectedRow() == 0, "Inspector does not open on the first overlay");
         check(images.getRowCount() == 0 && models.getRowCount() == 2 && models.getValueAt(0, 0) == Layers.getConnectionLayer()
                 && overlays.getRowCount() == 5 && !hasRow(overlays, Layers.getConnectionLayer()), "Default category filtering");
@@ -157,21 +159,25 @@ public final class SidebarTest {
         ImageLayerOptions firstOptions = find(inspector, ImageLayerOptions.class);
         check(firstOptions != secondOptions && hasCardTitle(card, first.getName()), "Selecting a non-master image did not show its adjustments");
         checkMaster(images, card, first, second);
-        checkPerLayerCards(inspector, images, card, first, second);
+        checkInspectorHeader(inspector, images, overlays, card, first, second, grid);
         overlays.setRowSelectionInterval(gridRow, gridRow);
         check(images.getSelectedRow() == -1 && highlighted(tables) == 1, "Selecting an overlay kept the image highlighted");
         GridLayerOptions gridOptions = find(inspector, GridLayerOptions.class);
         check(hasCardTitle(card, "Grid") && findOrNull(inspector, ImageLayerOptions.class) == null, "Inspector did not show the selected overlay");
         grid.setEnabled(false);
         fireLayerUpdated(grid);
-        check(!gridOptions.isEnabled() && !find(gridOptions, JSlider.class).isEnabled(), "Hidden overlay settings enabled");
+        check(!gridOptions.isEnabled() && !find(gridOptions, JSlider.class).isEnabled() && !headerCheckBox(card).isSelected(),
+                "Hidden overlay settings enabled");
         click(overlays, rowNamed(overlays, "Grid"), LayersTableModel.ENABLED_COL);
-        check(grid.isEnabled(), "Filtered visibility checkbox targeted the wrong layer");
+        check(grid.isEnabled() && headerCheckBox(card).isSelected(), "Filtered visibility checkbox targeted the wrong layer");
         check(gridOptions.isEnabled() && find(gridOptions, JSlider.class).isEnabled(), "Visible overlay settings disabled");
         check(Layers.getActiveImageLayer() == first, "Overlay checkbox changed active image");
         click(overlays, rowNamed(overlays, "Grid"), LayersTableModel.ENABLED_COL);
-        check(overlays.getValueAt(overlays.getSelectedRow(), 0) == grid && !gridOptions.isEnabled(), "Visibility checkbox changed the selection or kept the card enabled");
-        click(overlays, rowNamed(overlays, "Grid"), LayersTableModel.ENABLED_COL);
+        check(overlays.getValueAt(overlays.getSelectedRow(), 0) == grid && !gridOptions.isEnabled() && !headerCheckBox(card).isSelected(),
+                "Visibility checkbox changed the selection or kept the card enabled");
+        headerCheckBox(card).doClick();
+        check(grid.isEnabled() && gridOptions.isEnabled() && headerCheckBox(card).isSelected(),
+                "Inspector header checkbox did not enable the selected overlay");
         click(overlays, rowNamed(overlays, "Miniview"), LayersTableModel.ENABLED_COL);
         click(overlays, rowNamed(overlays, "Miniview"), LayersTableModel.ENABLED_COL);
         check(overlays.getValueAt(overlays.getSelectedRow(), 0) == grid && find(inspector, GridLayerOptions.class) == gridOptions && gridOptions.isEnabled(),
@@ -211,12 +217,26 @@ public final class SidebarTest {
         check(Layers.getActiveImageLayer() == second && isMasterRow(images, second), "Removing the master did not promote the remaining layer in its row");
         check(images.getValueAt(images.getSelectedRow(), 0) == second && overlays.getSelectedRow() == -1 && highlighted(tables) == 1,
                 "Removing the selected image did not select its neighbor alone");
-        check(find(inspector, ImageLayerOptions.class) == secondOptions && hasCardTitle(card, second.getName()), "Removing the selected image did not move the card");
+        check(find(inspector, ImageLayerOptions.class) == secondOptions && hasCardTitle(card, second.getName())
+                        && headerMenu(card) == null,
+                "Removing the selected image did not move the card or switch back to a plain header label");
 
         int pfssRow = rowNamed(models, "PFSS");
         check(pfssRow == 1, "PFSS row not in Models");
         models.setRowSelectionInterval(pfssRow, pfssRow);
-        check(card.isVisible() && hasCardTitle(card, "PFSS"), "PFSS card not shown");
+        JMenu modelsMenu = headerMenu(card);
+        check(card.isVisible() && hasCardTitle(card, "PFSS") && modelsMenu != null, "PFSS card not shown");
+        modelsMenu.doClick();
+        check(MenuSelectionManager.defaultManager().getSelectedPath().length > 0
+                        && modelsMenu.getItemCount() == 2 && menuItem(modelsMenu, "PFSS").isSelected(),
+                "Models dropdown did not open or list both model rows");
+        JMenuItem connectionItem = menuItem(modelsMenu, "Connection");
+        MenuSelectionManager.defaultManager().clearSelectedPath();
+        connectionItem.doClick(0);
+        check(models.getValueAt(models.getSelectedRow(), 0) == Layers.getConnectionLayer() && hasCardTitle(card, "Connection")
+                        && modelsMenu.getItemCount() == 0,
+                "Models dropdown did not switch to Connection or clear its menu items");
+        models.setRowSelectionInterval(pfssRow, pfssRow);
         models.clearSelection();
         check(!card.isVisible(), "Clearing the PFSS selection left its card");
         checkEventsEditor(panel, overlays);
@@ -318,7 +338,7 @@ public final class SidebarTest {
         JComponent list = (JComponent) timelines.getParent();
         int enabledColumn = 0;
         int removeColumn = timelines.getColumnCount() - 1;
-        CollapsiblePane card = cardsOf(inspector).getLast();
+        InspectorPanel card = find(inspector, InspectorPanel.class);
         layout(panel);
         AbstractButton stack = findButton(list, "Stack");
         check(visibleIn(stack, panel) && visibleIn(findButton(list, "Lock movie"), panel), "Plot options missing under the predefined plots");
@@ -387,18 +407,53 @@ public final class SidebarTest {
             timelines.setRowSelectionInterval(bandRow, bandRow);
             check(cardContent(card) == bandOptions && bandOptions.isEnabled(), "Band card not restored on reselection");
             click(timelines, bandRow, enabledColumn);
-            check(!band.isEnabled() && !bandOptions.isEnabled() && timelines.getValueAt(timelines.getSelectedRow(), 0) == band,
+            check(!band.isEnabled() && !bandOptions.isEnabled() && !headerCheckBox(card).isSelected() && timelines.getValueAt(timelines.getSelectedRow(), 0) == band,
                     "Timeline checkbox changed the selection or kept the card enabled");
-            click(timelines, bandRow, enabledColumn);
-            check(band.isEnabled() && bandOptions.isEnabled(), "Timeline checkbox did not enable the card again");
+            headerCheckBox(card).doClick();
+            check(band.isEnabled() && bandOptions.isEnabled() && headerCheckBox(card).isSelected(),
+                    "Inspector header checkbox did not enable the timeline card again");
 
-            headerToggle(card).doClick();
-            timelines.setRowSelectionInterval(rowOf(timelines, radio), rowOf(timelines, radio));
-            check(card.isExpanded(), "Collapsing one timeline card collapsed another's");
-            timelines.setRowSelectionInterval(bandRow, bandRow);
-            check(!card.isExpanded(), "Timeline card lost its collapsed state");
-            headerToggle(card).doClick();
+            JMenu timelineMenu = headerMenu(card);
+            check(timelineMenu != null, "Timeline header menu missing with two timeline layers");
+            timelineMenu.doClick();
+            check(MenuSelectionManager.defaultManager().getSelectedPath().length > 0 && timelineMenu.getItemCount() == 2,
+                    "Timeline header dropdown did not list both timeline layers");
+            JMenuItem radioItem = menuItem(timelineMenu, radio.getName());
+            MenuSelectionManager.defaultManager().clearSelectedPath();
+            radioItem.doClick(0);
+            check(timelines.getValueAt(timelines.getSelectedRow(), 0) == radio && hasCardTitle(card, radio.getName())
+                            && timelineMenu.getItemCount() == 0,
+                    "Timeline header dropdown did not switch the selected timeline layer or clear on close");
 
+            // Removing an unselected timeline row while the menu is open dismisses it and collapses back to a plain label.
+            timelineMenu.doClick();
+            check(MenuSelectionManager.defaultManager().getSelectedPath().length > 0, "Timeline menu did not open before row removal");
+            click(timelines, rowOf(timelines, band), removeColumn);
+            check(!TimelineLayers.get().contains(band) && timelines.getValueAt(timelines.getSelectedRow(), 0) == radio
+                            && hasCardTitle(card, radio.getName()) && headerMenu(card) == null
+                            && MenuSelectionManager.defaultManager().getSelectedPath().length == 0 && timelineMenu.getItemCount() == 0,
+                    "Removing an unselected timeline row did not dismiss the open menu and switch back to a plain label");
+
+            // Verify immediate title fitting (middle ellipsis) when shrinking and growing the Inspector.
+            Band longBand = savedBand("GOES-18 XRS-B Long Wavelength 1-Minute Averages");
+            try {
+                TimelineLayers.add(longBand);
+                timelines.setRowSelectionInterval(rowOf(timelines, longBand), rowOf(timelines, longBand));
+                JMenu longMenu = headerMenu(card);
+                check(longMenu != null, "Long timeline header menu missing");
+                layoutInspectorWidth(card, 200);
+                String narrow = longMenu.getText();
+                check(narrow.contains("…") && !narrow.equals(longBand.getName()), "Long timeline title was not middle-ellipsized on first narrow layout");
+                layoutInspectorWidth(card, 380);
+                String wide = longMenu.getText();
+                check(wide.length() > narrow.length(), "Growing the Inspector left the timeline title clipped to the old width");
+                layoutInspectorWidth(card, 200);
+                check(longMenu.getText().equals(narrow), "Shrinking the Inspector did not re-clip the timeline title immediately");
+            } finally {
+                TimelineLayers.remove(longBand);
+            }
+
+            TimelineLayers.add(band);
             timelines.setRowSelectionInterval(rowOf(timelines, band), rowOf(timelines, band));
             click(timelines, rowOf(timelines, band), removeColumn);
             check(!TimelineLayers.get().contains(band) && !hasCardTitle(card, "Test band") && card.isVisible() == (cardContent(card) != null),
@@ -417,33 +472,34 @@ public final class SidebarTest {
         }
     }
 
-    private static Component cardContent(CollapsiblePane card) {
+    private static Component cardContent(InspectorPanel card) {
         Container body = (Container) card.getComponent(1);
         return body.getComponentCount() == 0 ? null : body.getComponent(0);
     }
 
-    private static boolean hasRow(JTable table, Object value) {
-        for (int row = 0; row < table.getRowCount(); row++) {
-            if (table.getValueAt(row, 0) == value)
-                return true;
+    private static JCheckBox headerCheckBox(InspectorPanel card) {
+        return find(card.getComponent(0), JCheckBox.class);
+    }
+
+    private static JMenu headerMenu(InspectorPanel card) {
+        return findOrNull(card.getComponent(0), JMenu.class);
+    }
+
+    private static boolean hasCardTitle(InspectorPanel card, String title) {
+        JMenu menu = headerMenu(card);
+        if (menu != null)
+            return title.equals(menu.getText());
+        JLabel label = findOrNull(card.getComponent(0), JLabel.class);
+        return label != null && title.equals(label.getText());
+    }
+
+    private static JMenuItem menuItem(JMenu menu, String text) {
+        for (int index = 0; index < menu.getItemCount(); index++) {
+            JMenuItem item = menu.getItem(index);
+            if (item != null && text.equals(item.getText()))
+                return item;
         }
-        return false;
-    }
-
-    private static int rowOf(JTable table, Object value) {
-        for (int row = 0; row < table.getRowCount(); row++) {
-            if (table.getValueAt(row, 0) == value)
-                return row;
-        }
-        throw new AssertionError("Missing row: " + value);
-    }
-
-    private static AbstractButton headerToggle(CollapsiblePane card) {
-        return find(card.getComponent(0), AbstractButton.class);
-    }
-
-    private static boolean hasCardTitle(CollapsiblePane card, String title) {
-        return headerToggle(card).getText().equals(title);
+        throw new AssertionError("Missing menu item: " + text);
     }
 
     private static SWEKLayer swekLayer() {
@@ -517,16 +573,8 @@ public final class SidebarTest {
         }
     }
 
-    private static CollapsiblePane cardTitled(Component inspector, String title) {
-        for (CollapsiblePane card : cardsOf(inspector)) {
-            if (hasCardTitle(card, title))
-                return card;
-        }
-        throw new AssertionError("Missing card: " + title);
-    }
-
     // The master changes only through the row radio.
-    private static void checkMaster(JTable images, CollapsiblePane card, ImageLayer selected, ImageLayer other) {
+    private static void checkMaster(JTable images, InspectorPanel card, ImageLayer selected, ImageLayer other) {
         ImageLayer master = Layers.getActiveImageLayer();
         check(master != selected, "Master check needs a selected non-master layer");
         clickLine(images, rowOf(images, other), LayersTableModel.NAME_COL, 0);
@@ -586,10 +634,20 @@ public final class SidebarTest {
         header.dispatchEvent(new MouseEvent(header, MouseEvent.MOUSE_CLICKED, System.currentTimeMillis(), 0, 5, 5, 1, false, MouseEvent.BUTTON1));
     }
 
-    private static List<CollapsiblePane> cardsOf(Component inspector) {
-        List<CollapsiblePane> cards = new ArrayList<>();
-        collect(inspector, CollapsiblePane.class, cards);
-        return cards;
+    private static boolean hasRow(JTable table, Object value) {
+        for (int row = 0; row < table.getRowCount(); row++) {
+            if (table.getValueAt(row, 0) == value)
+                return true;
+        }
+        return false;
+    }
+
+    private static int rowOf(JTable table, Object value) {
+        for (int row = 0; row < table.getRowCount(); row++) {
+            if (table.getValueAt(row, 0) == value)
+                return row;
+        }
+        throw new AssertionError("Missing row: " + value);
     }
 
     private static boolean visibleIn(Component component, Component root) {
@@ -669,7 +727,8 @@ public final class SidebarTest {
         }
     }
 
-    private static void checkPerLayerCards(JComponent inspector, JTable images, CollapsiblePane card, ImageLayer first, ImageLayer second) {
+    private static void checkInspectorHeader(JComponent inspector, JTable images, JTable overlays, InspectorPanel card,
+                                             ImageLayer first, ImageLayer second, Layer grid) {
         second.setEnabled(true);
         fireLayerUpdated(second);
         selectLayer(images, first);
@@ -684,14 +743,67 @@ public final class SidebarTest {
         check(findButton(firstEditor, Buttons.adjustmentsRight) != null && !visibleIn(controlNamed(firstEditor, "Slit"), inspector),
                 "More Adjustments closed on one layer is open on the other");
 
-        headerToggle(card).doClick();
-        check(!card.isExpanded(), "Layer card did not collapse");
-        selectLayer(images, second);
-        check(card.isExpanded() && visibleIn(secondEditor, inspector), "Collapsing one layer's card collapsed another's");
+        JCheckBox headerBox = headerCheckBox(card);
+        check(headerBox.isSelected() && first.isEnabled()
+                        && ("Show " + first.getName()).equals(headerBox.getAccessibleContext().getAccessibleName()),
+                "Inspector header checkbox out of sync with enabled image");
+        headerBox.doClick();
+        check(!first.isEnabled() && !headerBox.isSelected() && !firstEditor.isEnabled(),
+                "Inspector header checkbox did not disable the selected image");
+        headerBox.doClick();
+        check(first.isEnabled() && headerBox.isSelected() && firstEditor.isEnabled(),
+                "Inspector header checkbox did not re-enable the selected image");
+
+        JMenu imageMenu = headerMenu(card);
+        check(imageMenu != null, "Multi-image section missing header switcher menu");
+        imageMenu.doClick();
+        check(imageMenu.getItemCount() == 2 && imageMenu.getItem(0).isSelected() && !imageMenu.getItem(1).isSelected(),
+                "Image switcher menu did not match the current section and selection");
+        JMenuItem secondItem = imageMenu.getItem(1);
+        MenuSelectionManager.defaultManager().clearSelectedPath();
+        secondItem.doClick(0);
+        check(images.getValueAt(images.getSelectedRow(), 0) == second && find(inspector, ImageLayerOptions.class) == secondEditor
+                        && imageMenu.getItemCount() == 0,
+                "Image switcher menu did not move selection and Inspector to the chosen image or clear its items");
+
+        // Verify non-timeline end ellipsis in JMenu mode fits before the chevron on narrow widths.
+        String longTitle = "solo_L2_eui-fsi174-image_20261122T120009_very_long_name";
+        layoutInspectorWidth(card, 200);
+        card.showSelection(new LayersSection() {
+            @Override
+            public JComponent getList() { return images; }
+            @Override
+            public Selection getSelection() { return new Selection(second, longTitle, secondEditor, true); }
+            @Override
+            public List<Item> getItems() { return List.of(new Item(first, first.getName()), new Item(second, longTitle)); }
+            @Override
+            public void selectRow(Object row) {}
+            @Override
+            public void setRowEnabled(Object row, boolean enabled) {}
+            @Override
+            public void clearSelection() {}
+            @Override
+            public void setChangeListener(Runnable listener) {}
+        }, new LayersSection.Selection(second, longTitle, secondEditor, true));
+        layoutInspectorWidth(card, 200);
+        String clippedImage = headerMenu(card).getText();
+        check(clippedImage.endsWith("…") && !clippedImage.equals(longTitle),
+                "Long non-timeline title was not end-ellipsized in menu mode");
+
+        selectLayer(overlays, grid);
+        JMenu overlayMenu = headerMenu(card);
+        check(overlayMenu != null, "Overlays section missing header switcher menu");
+        overlayMenu.doClick();
+        check(overlayMenu.getItemCount() == overlays.getRowCount() && menuItem(overlayMenu, "Grid").isSelected(),
+                "Switching to Overlays did not update the Inspector dropdown to Overlays");
+        JMenuItem timestampItem = menuItem(overlayMenu, "Timestamp");
+        MenuSelectionManager.defaultManager().clearSelectedPath();
+        timestampItem.doClick(0);
+        check(overlays.getValueAt(overlays.getSelectedRow(), 0) instanceof TimestampLayer
+                        && hasCardTitle(card, "Timestamp"),
+                "Overlay switcher menu did not switch selection to Timestamp");
+
         selectLayer(images, first);
-        check(!card.isExpanded() && !visibleIn(firstEditor, inspector), "Layer card lost its collapsed state");
-        headerToggle(card).doClick();
-        check(card.isExpanded(), "Layer card did not expand");
         second.setEnabled(false);
         fireLayerUpdated(second);
     }
@@ -855,6 +967,11 @@ public final class SidebarTest {
     private static void layout(JComponent component) {
         component.setSize(LayersPanel.PANE_WIDTH, component.getPreferredSize().height);
         layoutTree(component);
+    }
+
+    private static void layoutInspectorWidth(InspectorPanel card, int width) {
+        card.setSize(width, card.getPreferredSize().height);
+        layoutTree(card);
     }
 
     private static void layoutTree(Component component) {
