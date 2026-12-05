@@ -62,8 +62,11 @@ public class Platform {
                 return prefix + "macos-arm64/";
         } else if (isWindows && "amd64".equals(jhvArch)) {
             return prefix + "windows-amd64/";
-        } else if (isLinux && "amd64".equals(jhvArch)) {
-            return prefix + "linux-amd64/";
+        } else if (isLinux) {
+            if ("amd64".equals(jhvArch))
+                return prefix + "linux-amd64/";
+            else if ("aarch64".equals(jhvArch))
+                return prefix + "linux-arm64/";
         }
         throw new IllegalStateException("JHelioviewer does not provide native libraries for "
                 + System.getProperty("os.name") + " " + System.getProperty("os.arch"));

@@ -14,6 +14,7 @@ PLATFORMS = {
     "macos-arm64": ("macos-arm64", "libjhvfits.dylib"),
     "macos-x64": ("macos-amd64", "libjhvfits.dylib"),
     "linux-x64": ("linux-amd64", "libjhvfits.so"),
+    "linux-arm64": ("linux-arm64", "libjhvfits.so"),
     "windows-x64": ("windows-amd64", "jhvfits.dll"),
 }
 

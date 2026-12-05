@@ -30,17 +30,22 @@ JAVA_TESTS = {
 }
 
 
-def run_java_suite(suite, native_resources=None, render_output=None):
+def run_java_suite(suite, native_resources=None, render_output=None, *, candidate_only=False):
     native_resources = native_resources.resolve() if native_resources else ROOT / "lib"
     render_output = render_output.resolve() if render_output else None
     if not (native_resources / "jhv").is_dir():
         raise FileNotFoundError(native_resources / "jhv")
     jars = sorted((ROOT / "lib").rglob("*.jar"))
-    directories = list(dict.fromkeys([ROOT / "bin", ROOT / "resources", native_resources, ROOT / "lib"]))
+    if candidate_only:
+        directories = [native_resources, ROOT / "resources"]
+        compile_options = ["--release", "25", "-encoding", "UTF-8", "-sourcepath", str(ROOT / "src")]
+    else:
+        directories = list(dict.fromkeys([ROOT / "bin", ROOT / "resources", native_resources, ROOT / "lib"]))
+        compile_options = []
     classpath = os.pathsep.join(map(str, [*directories, *jars]))
     with tempfile.TemporaryDirectory(prefix="jhv-" + suite + "-tests-") as temporary:
         sources = [TESTS / suite / (name.rsplit(".", 1)[-1] + ".java") for name in JAVA_TESTS[suite]]
-        subprocess.run(["javac", "-cp", classpath, "-d", temporary, *map(str, sources)],
+        subprocess.run(["javac", *compile_options, "-cp", classpath, "-d", temporary, *map(str, sources)],
                        cwd=ROOT, check=True, timeout=60)
         for name in JAVA_TESTS[suite]:
             home = Path(temporary) / name
@@ -65,9 +70,12 @@ def main():
                         default=DEFAULT_SUITES, help="suites to run (default: %(default)s)")
     parser.add_argument("--no-build", action="store_true", help="skip the initial ant compile")
     parser.add_argument("--native-resources", type=Path, help="use a staged resource directory containing jhv/<platform>")
+    parser.add_argument("--candidate-only", action="store_true", help="compile Java suites from source using only staged natives")
     parser.add_argument("--render-output", type=Path, help="save OpenGL regression images")
     args = parser.parse_args()
-    if not args.no_build and any(suite != "maintenance" and suite != "shaders" for suite in args.suites):
+    if args.candidate_only and (not args.native_resources or not set(args.suites) <= JAVA_TESTS.keys()):
+        parser.error("--candidate-only requires --native-resources and Java suites")
+    if not args.no_build and not args.candidate_only and any(suite != "maintenance" and suite != "shaders" for suite in args.suites):
         subprocess.run(["ant", "compile"], cwd=ROOT, check=True)
     failed = []
     for suite in dict.fromkeys(args.suites):
@@ -75,7 +83,7 @@ def main():
         start = time.monotonic()
         try:
             if suite in JAVA_TESTS:
-                run_java_suite(suite, args.native_resources, args.render_output)
+                run_java_suite(suite, args.native_resources, args.render_output, candidate_only=args.candidate_only)
             elif suite == "maintenance":
                 for directory in (ROOT / "extra/licenses", ROOT / "extra/ffmpeg"):
                     subprocess.run([sys.executable, "-m", "unittest", "discover", "-s", str(directory), "-v"],

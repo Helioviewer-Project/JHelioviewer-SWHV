@@ -18,6 +18,7 @@ PLATFORMS = {
     "macos-arm64": ("macos-arm64", "libjhvfits.dylib"),
     "macos-x64": ("macos-amd64", "libjhvfits.dylib"),
     "linux-x64": ("linux-amd64", "libjhvfits.so"),
+    "linux-arm64": ("linux-arm64", "libjhvfits.so"),
     "windows-x64": ("windows-amd64", "jhvfits.dll"),
 }
 
@@ -43,9 +44,10 @@ def main():
             parser.error("macOS builds require macOS")
         architecture = "arm64" if args.target == "macos-arm64" else "x86_64"
         options = ["-DCMAKE_OSX_ARCHITECTURES=" + architecture, "-DCMAKE_OSX_DEPLOYMENT_TARGET=13.0"]
-    elif args.target == "linux-x64":
-        if platform.system() != "Linux" or platform.machine().lower() not in ("x86_64", "amd64"):
-            parser.error("Linux x64 builds require Linux x64")
+    elif args.target.startswith("linux-"):
+        machines = ("x86_64", "amd64") if args.target == "linux-x64" else ("aarch64", "arm64")
+        if platform.system() != "Linux" or platform.machine().lower() not in machines:
+            parser.error(f"{args.target} builds require a matching Linux host")
     else:
         if platform.system() != "Windows" or platform.machine().lower() not in ("amd64", "x86_64"):
             parser.error("Windows x64 builds require Windows x64")
@@ -100,9 +102,10 @@ def main():
             raise ValueError("Reader must target macOS 13.0")
         if re.search(r"lib(?:cfitsio|z)\.", output("otool", "-L", str(library))):
             raise ValueError("CFITSIO and zlib must be linked statically")
-    elif args.target == "linux-x64":
-        if not re.search(r"ELF 64-bit.*x86-64", output("file", str(library))):
-            raise ValueError("Reader is not Linux x64")
+    elif args.target.startswith("linux-"):
+        architecture = "x86-64" if args.target == "linux-x64" else "aarch64"
+        if not re.search(rf"ELF 64-bit.*{architecture}", output("file", str(library))):
+            raise ValueError(f"Reader architecture does not match {args.target}")
         versions = re.findall(r"\bGLIBC_(\d+)\.(\d+)(?:\.(\d+))?", output("readelf", "--version-info", str(library)))
         if any(tuple(int(v or 0) for v in version) > (2, 17, 0) for version in versions):
             raise ValueError("Reader requires a glibc newer than 2.17; use the JPIP manylinux2014 image")

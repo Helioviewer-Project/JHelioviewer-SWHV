@@ -13,7 +13,7 @@ by the adapter in `native/fits`, without a manually maintained source-file list.
 python3 extra/cfitsio/build.py macos-arm64 --output /path/to/output
 ```
 
-Choose `macos-arm64`, `macos-x64`, `linux-x64` or `windows-x64`. As with the native
+Choose `macos-arm64`, `macos-x64`, `linux-x64`, `linux-arm64` or `windows-x64`. As with the native
 JPIP client, builds use CMake Release with Apple Clang on macOS, GCC on Linux and
 MinGW-w64 on Windows (`MINGW_ROOT`, default `C:\mingw64`). The platform baselines
 match JPIP: macOS 13.0, Linux glibc 2.17 and Windows PE subsystem 5.2. Linux release
@@ -59,7 +59,7 @@ gh workflow run build-native-libraries.yml -f library=cfitsio -f target=all -f j
 ```
 
 Each job builds with the same script, then runs the independent validation on
-macOS ARM64, macOS Intel, Linux x64 or Windows x64. A separate step compiles fresh
+macOS ARM64, macOS Intel, Linux x64, Linux ARM64 or Windows x64. A separate step compiles fresh
 Java classes and checks the application's FITS reader against only that candidate
 library. The workflow requires Python 3.13 and JDK 25. CI requires a clean checkout
 matching the requested source SHA.
@@ -68,7 +68,7 @@ Successful checks produce `jhv-cfitsio-TARGET` artifacts containing the library,
 `builds.json`, `validation.json`, notices, test logs and `SHA256SUMS`. Validation
 records the source revision, host architecture, workflow revision and Actions
 run URL. Failed checks upload diagnostics. Artifacts are retained for seven days.
-Verify all four artifacts' checksums, matching source revisions and passed
+Verify the artifacts' checksums, matching source revisions and passed
 validation records before copying the libraries into `lib/jhv` and regenerating
 licenses. The workflow does not commit or publish a release.
 

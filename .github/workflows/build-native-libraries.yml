@@ -1,4 +1,4 @@
-name: Build FITS and WCS native libraries
+name: Build native libraries
 
 on:
   workflow_dispatch:
@@ -12,6 +12,7 @@ on:
           - all
           - cfitsio
           - wcs
+          - jnispice
       target:
         description: Platform to build
         required: true
@@ -22,6 +23,7 @@ on:
           - macos-arm64
           - macos-x64
           - linux-x64
+          - linux-arm64
           - windows-x64
       jhv_commit:
         description: Full source commit SHA
@@ -36,9 +38,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        library: ${{ fromJSON(inputs.library == 'all' && '["cfitsio","wcs"]' || format('["{0}"]', inputs.library)) }}
-        target: ${{ fromJSON(inputs.target == 'all' && '["macos-arm64","macos-x64","linux-x64","windows-x64"]' || format('["{0}"]', inputs.target)) }}
-    runs-on: ${{ fromJSON('{"macos-arm64":"macos-15","macos-x64":"macos-15-intel","linux-x64":"ubuntu-24.04","windows-x64":"windows-2022"}')[matrix.target] }}
+        library: ${{ fromJSON(inputs.library == 'all' && '["cfitsio","wcs","jnispice"]' || format('["{0}"]', inputs.library)) }}
+        target: ${{ fromJSON(inputs.target == 'all' && '["macos-arm64","macos-x64","linux-x64","linux-arm64","windows-x64"]' || format('["{0}"]', inputs.target)) }}
+    runs-on: ${{ fromJSON('{"macos-arm64":"macos-15","macos-x64":"macos-15-intel","linux-x64":"ubuntu-24.04","linux-arm64":"ubuntu-24.04-arm","windows-x64":"windows-2022"}')[matrix.target] }}
     timeout-minutes: 45
     env:
       OUTPUT_DIR: ${{ github.workspace }}/build/native-libraries/${{ matrix.library }}
@@ -64,20 +66,34 @@ jobs:
         with:
           distribution: temurin
           java-version: '25'
-          architecture: ${{ matrix.target == 'macos-arm64' && 'aarch64' || 'x64' }}
+          architecture: ${{ endsWith(matrix.target, '-arm64') && 'aarch64' || 'x64' }}
       - name: Build macOS or Windows library
-        if: matrix.target != 'linux-x64'
+        if: ${{ !startsWith(matrix.target, 'linux-') }}
         shell: bash
         run: python "jhv/extra/$LIBRARY/build.py" "$TARGET" --output "$OUTPUT_DIR"
       - name: Build Linux library with glibc 2.17
-        if: matrix.target == 'linux-x64'
+        if: startsWith(matrix.target, 'linux-')
         shell: bash
         run: |
+          case "$TARGET" in
+            linux-x64)
+              platform=linux/amd64
+              image=quay.io/pypa/manylinux2014_x86_64@sha256:296069bc05d85275248f168f6e3b34ba8aa06181b67e40cd7447c64d56d3a851
+              ;;
+            linux-arm64)
+              platform=linux/arm64
+              image=quay.io/pypa/manylinux2014_aarch64@sha256:fea7d0d1d7be3e1390df8a2b446fcd8c2a5af987fe3e10bdde0d898ba65511e1
+              ;;
+          esac
+          jdk=()
+          if [[ "$LIBRARY" == jnispice ]]; then
+            jdk=(-v "$JAVA_HOME/include:/jdk/include:ro" --env JAVA_HOME=/jdk)
+          fi
           mkdir -p "$OUTPUT_DIR"
-          docker run --rm --platform linux/amd64 --user "$(id -u):$(id -g)" \
+          docker run --rm --platform "$platform" --user "$(id -u):$(id -g)" \
             -v "$GITHUB_WORKSPACE/jhv:/jhv:ro" \
             -v "$OUTPUT_DIR:/output" \
-            quay.io/pypa/manylinux2014_x86_64@sha256:296069bc05d85275248f168f6e3b34ba8aa06181b67e40cd7447c64d56d3a851 \
+            "${jdk[@]}" "$image" \
             /opt/python/cp313-cp313/bin/python3 "/jhv/extra/$LIBRARY/build.py" "$TARGET" --output /output
       - name: Validate the candidate library
         shell: bash

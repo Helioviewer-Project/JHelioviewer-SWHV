@@ -17,7 +17,7 @@ Build with Python 3, CMake and the platform compiler, as for FITS and JPIP:
 python3 extra/wcs/build.py macos-arm64 --output /path/to/build-output
 ```
 
-Choose `macos-arm64`, `macos-x64`, `linux-x64` or `windows-x64`. Builds use CMake
+Choose `macos-arm64`, `macos-x64`, `linux-x64`, `linux-arm64` or `windows-x64`. Builds use CMake
 Release with Apple Clang on macOS, GCC on Linux and MinGW-w64 on Windows
 (`MINGW_ROOT`, default `C:\mingw64`). The platform baselines match JPIP and FITS:
 macOS 13.0, Linux glibc 2.17 and Windows PE subsystem 5.2. Linux release builds
@@ -36,7 +36,7 @@ or run the native library.
 
 
 The same [native-library workflow](../../.github/workflows/build-native-libraries.yml)
-builds FITS and WCS on the four platform runners:
+builds FITS and WCS on five platforms.
 
 ```sh
 gh workflow run build-native-libraries.yml -f library=wcs -f target=all -f jhv_commit=FULL_COMMIT_SHA
@@ -50,7 +50,7 @@ runtimes; the FITS application integration is not required.
 
 Successful jobs upload `jhv-wcs-TARGET` artifacts with the library, notices, build
 and validation records, logs and checksums. CI requires a clean checkout matching
-the requested source SHA. Validate all four platforms before ingesting binaries.
+the requested source SHA. Verify the artifacts before installing the libraries.
 
 The C11 build enables WCSLIB's thread-local diagnostics and atomic error handling.
 The adapter retains only the primary two-axis affine celestial WCS, supports

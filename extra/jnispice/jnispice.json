@@ -1,0 +1,26 @@
+{
+  "version": "N0067",
+  "archive_sha256": "00b4095b8240990bfa2007089aac17059bf148cf2569750a226811063011f0da",
+  "upstream": {
+    "linux": {
+      "file": "linux.tar.Z",
+      "url": "https://naif.jpl.nasa.gov/pub/naif/misc/JNISpice/PC_Linux_GCC_Java1.8_64bit/packages/JNISpice.tar.Z",
+      "sha256": "521658cff36e81d9625c42a6ba09965d828b637df3ce9b3750f960ee7e8a5fb0"
+    },
+    "macos-x64": {
+      "file": "macos.tar.Z",
+      "url": "https://naif.jpl.nasa.gov/pub/naif/misc/JNISpice/MacIntel_OSX_AppleC_Java1.8_64bit/packages/JNISpice.tar.Z",
+      "sha256": "76c04b8f047fdaaa3c4c4a12ae9478a9c00cb71d5d227a98ec76e9bbce443473"
+    },
+    "macos-arm64": {
+      "file": "macos-arm64.tar.Z",
+      "url": "https://naif.jpl.nasa.gov/pub/naif/misc/toolkit_N0067/C/MacM1_OSX_clang_64bit/packages/cspice.tar.Z",
+      "sha256": "0deae048443e11ca4d093cac651d9785d4f2594631a183d85a3d58949f4d0aa9"
+    },
+    "windows-x64": {
+      "file": "windows.zip",
+      "url": "https://naif.jpl.nasa.gov/pub/naif/misc/JNISpice/PC_Windows_VisualC_Java1.8_64bit/packages/JNISpice.zip",
+      "sha256": "db132a0121fc8db0ee04178c1f5eea3d0764b9275a52293955c702303ffda75b"
+    }
+  }
+}
