@@ -14,10 +14,10 @@ License terms are included in Apache-2.0.txt.
 
 Supplemental notices: Annotations.txt.
 
-lib/caffeine-3.3.0.jar
+lib/caffeine-3.3.1.jar
 ----------------------
 
-Source: lib/caffeine-3.3.0.jar!META-INF/LICENSE
+Source: lib/caffeine-3.3.1.jar!META-INF/LICENSE
 
 License terms are included in Apache-2.0.txt.
 
@@ -76,10 +76,10 @@ License terms are included in Apache-2.0.txt.
 
 Supplemental notices: Ehcache.txt.
 
-lib/error_prone_annotations-2.50.0.jar
+lib/error_prone_annotations-2.53.0.jar
 --------------------------------------
 
-Declared in lib/error_prone_annotations-2.50.0.jar!META-INF/maven/com.google.errorprone/error_prone_annotations/pom.xml:
+Declared in lib/error_prone_annotations-2.53.0.jar!META-INF/maven/com.google.errorprone/error_prone_annotations/pom.xml:
 Apache 2.0
 http://www.apache.org/licenses/LICENSE-2.0.txt
 License terms are included in Apache-2.0.txt.
@@ -121,6 +121,21 @@ Copyright 2002-2026 The Apache Software Foundation
 This product includes software developed at
 The Apache Software Foundation (https://www.apache.org/).
 
+lib/formats/commons-secure-xml-1.1.0.jar
+----------------------------------------
+
+Source: lib/formats/commons-secure-xml-1.1.0.jar!META-INF/LICENSE.txt
+
+License terms are included in Apache-2.0.txt.
+
+Source: lib/formats/commons-secure-xml-1.1.0.jar!META-INF/NOTICE.txt
+
+Apache Commons Secure XML
+Copyright 2026-2026 The Apache Software Foundation
+
+This product includes software developed at
+The Apache Software Foundation (https://www.apache.org/).
+
 lib/formats/commons-validator-1.11.0.jar
 ----------------------------------------
 
@@ -144,10 +159,10 @@ Apache License, Version 2.0
 http://www.apache.org/licenses/LICENSE-2.0.txt
 License terms are included in Apache-2.0.txt.
 
-lib/formats/fastjson2-2.0.61.jar
+lib/formats/fastjson2-2.0.66.jar
 --------------------------------
 
-Declared in lib/formats/fastjson2-2.0.61.jar!META-INF/maven/com.alibaba.fastjson2/fastjson2/pom.xml:
+Declared in lib/formats/fastjson2-2.0.66.jar!META-INF/maven/com.alibaba.fastjson2/fastjson2/pom.xml:
 Apache 2
 https://www.apache.org/licenses/LICENSE-2.0.txt
 License terms are included in Apache-2.0.txt.
@@ -293,10 +308,10 @@ lib/formats/stil/votable.jar
 
 Supplemental notices: STIL.txt.
 
-lib/formats/tika-core-4.0.0.jar
+lib/formats/tika-core-4.2.0.jar
 -------------------------------
 
-Source: lib/formats/tika-core-4.0.0.jar!META-INF/LICENSE
+Source: lib/formats/tika-core-4.2.0.jar!META-INF/LICENSE
 
 License terms are included in Apache-2.0.txt.
 APACHE TIKA SUBCOMPONENTS
@@ -358,7 +373,7 @@ Council.
   15. This Specifications License Agreement may only be modified in writing signed by an authorized representative of the IPTC.
   16. This Specifications License Agreement is governed by the law of United Kingdom, as such law is applied to contracts made and fully performed in the United Kingdom. Any disputes arising from or relating to this Specifications License Agreement will be resolved in the courts of the United Kingdom. You consent to the jurisdiction of such courts over you and covenant not to assert before such courts any objection to proceeding in such forums.
 
-Source: lib/formats/tika-core-4.0.0.jar!META-INF/NOTICE
+Source: lib/formats/tika-core-4.2.0.jar!META-INF/NOTICE
 
 Apache Tika core
 Copyright 2007-2026 The Apache Software Foundation
@@ -367,10 +382,10 @@ Copyright 2007-2026 The Apache Software Foundation
 This product includes software developed at
 The Apache Software Foundation (http://www.apache.org/).
 
-lib/guava-33.7.1-jre.jar
+lib/guava-33.8.0-jre.jar
 ------------------------
 
-Source: lib/guava-33.7.1-jre.jar!META-INF/LICENSE
+Source: lib/guava-33.8.0-jre.jar!META-INF/LICENSE
 
 License terms are included in Apache-2.0.txt.
 
@@ -614,10 +629,10 @@ lib/joml-1.10.9.jar
 
 Supplemental notices: JOML.txt.
 
-lib/jsamp-1.3.9.jar
--------------------
+lib/jsamp-1.3.10.jar
+--------------------
 
-Declared in lib/jsamp-1.3.9.jar!META-INF/maven/uk.ac.starlink/jsamp/pom.xml:
+Declared in lib/jsamp-1.3.10.jar!META-INF/maven/uk.ac.starlink/jsamp/pom.xml:
 The Apache License, Version 2.0
 http://www.apache.org/licenses/LICENSE-2.0.txt
 License terms are included in Apache-2.0.txt.
@@ -839,17 +854,17 @@ The Apache Software License, Version 2.0
 https://www.apache.org/licenses/LICENSE-2.0.txt
 License terms are included in Apache-2.0.txt.
 
-lib/square/kotlin-stdlib-2.4.20.jar
------------------------------------
+lib/square/kotlin-stdlib-2.5.0.jar
+----------------------------------
 
 Supplemental notices: Kotlin.txt.
 
-lib/square/logging-interceptor-5.5.0.jar
+lib/square/logging-interceptor-5.5.1.jar
 ----------------------------------------
 
 Supplemental notices: OkHttp.txt.
 
-lib/square/okhttp-jvm-5.5.0.jar
+lib/square/okhttp-jvm-5.5.1.jar
 -------------------------------
 
 Supplemental notices: OkHttp.txt.
@@ -859,31 +874,31 @@ lib/square/okio-jvm-3.18.2.jar
 
 Supplemental notices: Okio.txt.
 
-lib/ui/flatlaf-3.7.2.jar
-------------------------
+lib/ui/flatlaf-3.8.jar
+----------------------
 
-Source: lib/ui/flatlaf-3.7.2.jar!META-INF/LICENSE
-
-License terms are included in Apache-2.0.txt.
-
-lib/ui/flatlaf-intellij-themes-3.7.2.jar
-----------------------------------------
-
-Source: lib/ui/flatlaf-intellij-themes-3.7.2.jar!META-INF/LICENSE
+Source: lib/ui/flatlaf-3.8.jar!META-INF/LICENSE
 
 License terms are included in Apache-2.0.txt.
 
-Source: lib/ui/flatlaf-intellij-themes-3.7.2.jar!com/formdev/flatlaf/intellijthemes/themes/Carbon.LICENSE.txt
+lib/ui/flatlaf-intellij-themes-3.8.jar
+--------------------------------------
+
+Source: lib/ui/flatlaf-intellij-themes-3.8.jar!META-INF/LICENSE
 
 License terms are included in Apache-2.0.txt.
 
-Source: lib/ui/flatlaf-intellij-themes-3.7.2.jar!com/formdev/flatlaf/intellijthemes/themes/Cobalt_2.LICENSE.txt
+Source: lib/ui/flatlaf-intellij-themes-3.8.jar!com/formdev/flatlaf/intellijthemes/themes/Carbon.LICENSE.txt
+
+License terms are included in Apache-2.0.txt.
+
+Source: lib/ui/flatlaf-intellij-themes-3.8.jar!com/formdev/flatlaf/intellijthemes/themes/Cobalt_2.LICENSE.txt
 
 Copyright 2020 Nicolas Gehlert
 
 License terms are included in MIT.txt.
 
-Source: lib/ui/flatlaf-intellij-themes-3.7.2.jar!com/formdev/flatlaf/intellijthemes/themes/Cyan.LICENSE.txt
+Source: lib/ui/flatlaf-intellij-themes-3.8.jar!com/formdev/flatlaf/intellijthemes/themes/Cyan.LICENSE.txt
 
 The MIT License (MIT)
 
@@ -891,7 +906,7 @@ Copyright (c) 2016 CloudCannon
 
 License terms are included in MIT.txt.
 
-Source: lib/ui/flatlaf-intellij-themes-3.7.2.jar!com/formdev/flatlaf/intellijthemes/themes/DarkFlatTheme.LICENSE.txt
+Source: lib/ui/flatlaf-intellij-themes-3.8.jar!com/formdev/flatlaf/intellijthemes/themes/DarkFlatTheme.LICENSE.txt
 
 MIT License
 
@@ -899,7 +914,7 @@ Copyright (c) 2019 Artem Bukhonov
 
 License terms are included in MIT.txt.
 
-Source: lib/ui/flatlaf-intellij-themes-3.7.2.jar!com/formdev/flatlaf/intellijthemes/themes/DarkPurple.LICENSE.txt
+Source: lib/ui/flatlaf-intellij-themes-3.8.jar!com/formdev/flatlaf/intellijthemes/themes/DarkPurple.LICENSE.txt
 
 The MIT License (MIT)
 
@@ -907,7 +922,7 @@ Copyright (c) 2016 CloudCannon
 
 License terms are included in MIT.txt.
 
-Source: lib/ui/flatlaf-intellij-themes-3.7.2.jar!com/formdev/flatlaf/intellijthemes/themes/Dracula.LICENSE.txt
+Source: lib/ui/flatlaf-intellij-themes-3.8.jar!com/formdev/flatlaf/intellijthemes/themes/Dracula.LICENSE.txt
 
 The MIT License (MIT)
 
@@ -915,7 +930,7 @@ Copyright (c) 2019-Present Dracula Theme
 
 License terms are included in MIT.txt.
 
-Source: lib/ui/flatlaf-intellij-themes-3.7.2.jar!com/formdev/flatlaf/intellijthemes/themes/Gradianto.LICENSE.txt
+Source: lib/ui/flatlaf-intellij-themes-3.8.jar!com/formdev/flatlaf/intellijthemes/themes/Gradianto.LICENSE.txt
 
 MIT License
 
@@ -923,7 +938,7 @@ Copyright (c) 2019 thvardhan
 
 License terms are included in MIT.txt.
 
-Source: lib/ui/flatlaf-intellij-themes-3.7.2.jar!com/formdev/flatlaf/intellijthemes/themes/Gray.LICENSE.txt
+Source: lib/ui/flatlaf-intellij-themes-3.8.jar!com/formdev/flatlaf/intellijthemes/themes/Gray.LICENSE.txt
 
 The MIT License (MIT)
 
@@ -931,7 +946,7 @@ Copyright (c) 2016 CloudCannon
 
 License terms are included in MIT.txt.
 
-Source: lib/ui/flatlaf-intellij-themes-3.7.2.jar!com/formdev/flatlaf/intellijthemes/themes/Hiberbee.LICENSE.txt
+Source: lib/ui/flatlaf-intellij-themes-3.8.jar!com/formdev/flatlaf/intellijthemes/themes/Hiberbee.LICENSE.txt
 
 The MIT License
 
@@ -939,11 +954,11 @@ Copyright (c) 2019 Vlad Volkov https://hiberbee.github.io/intellij-theme
 
 License terms are included in MIT.txt.
 
-Source: lib/ui/flatlaf-intellij-themes-3.7.2.jar!com/formdev/flatlaf/intellijthemes/themes/HighContrast.LICENSE.txt
+Source: lib/ui/flatlaf-intellij-themes-3.8.jar!com/formdev/flatlaf/intellijthemes/themes/HighContrast.LICENSE.txt
 
 License terms are included in Apache-2.0.txt.
 
-Source: lib/ui/flatlaf-intellij-themes-3.7.2.jar!com/formdev/flatlaf/intellijthemes/themes/LightFlatTheme.LICENSE.txt
+Source: lib/ui/flatlaf-intellij-themes-3.8.jar!com/formdev/flatlaf/intellijthemes/themes/LightFlatTheme.LICENSE.txt
 
 MIT License
 
@@ -951,7 +966,7 @@ Copyright (c) 2019 Artem Bukhonov
 
 License terms are included in MIT.txt.
 
-Source: lib/ui/flatlaf-intellij-themes-3.7.2.jar!com/formdev/flatlaf/intellijthemes/themes/MaterialTheme.LICENSE.txt
+Source: lib/ui/flatlaf-intellij-themes-3.8.jar!com/formdev/flatlaf/intellijthemes/themes/MaterialTheme.LICENSE.txt
 
 The MIT License (MIT)
 
@@ -959,7 +974,7 @@ Copyright (c) 2019 Xinkun Zhang
 
 License terms are included in MIT.txt.
 
-Source: lib/ui/flatlaf-intellij-themes-3.7.2.jar!com/formdev/flatlaf/intellijthemes/themes/Monocai.LICENSE.txt
+Source: lib/ui/flatlaf-intellij-themes-3.8.jar!com/formdev/flatlaf/intellijthemes/themes/Monocai.LICENSE.txt
 
 The MIT License (MIT)
 
@@ -967,13 +982,13 @@ Copyright (c) 2019 Berzan Yildiz
 
 License terms are included in MIT.txt.
 
-Source: lib/ui/flatlaf-intellij-themes-3.7.2.jar!com/formdev/flatlaf/intellijthemes/themes/Monokai_Pro.LICENSE.txt
+Source: lib/ui/flatlaf-intellij-themes-3.8.jar!com/formdev/flatlaf/intellijthemes/themes/Monokai_Pro.LICENSE.txt
 
 The MIT License (MIT)
 
 License terms are included in MIT.txt.
 
-Source: lib/ui/flatlaf-intellij-themes-3.7.2.jar!com/formdev/flatlaf/intellijthemes/themes/Solarized.LICENSE.txt
+Source: lib/ui/flatlaf-intellij-themes-3.8.jar!com/formdev/flatlaf/intellijthemes/themes/Solarized.LICENSE.txt
 
 This is free and unencumbered software released into the public domain.
 
@@ -1000,7 +1015,7 @@ OTHER DEALINGS IN THE SOFTWARE.
 
 For more information, please refer to <https://unlicense.org>
 
-Source: lib/ui/flatlaf-intellij-themes-3.7.2.jar!com/formdev/flatlaf/intellijthemes/themes/Spacegray.LICENSE.txt
+Source: lib/ui/flatlaf-intellij-themes-3.8.jar!com/formdev/flatlaf/intellijthemes/themes/Spacegray.LICENSE.txt
 
 MIT License
 
@@ -1008,7 +1023,7 @@ Copyright (c) 2019 Maciej Turlo
 
 License terms are included in MIT.txt.
 
-Source: lib/ui/flatlaf-intellij-themes-3.7.2.jar!com/formdev/flatlaf/intellijthemes/themes/Xcode-Dark.LICENSE.txt
+Source: lib/ui/flatlaf-intellij-themes-3.8.jar!com/formdev/flatlaf/intellijthemes/themes/Xcode-Dark.LICENSE.txt
 
 MIT License
 
@@ -1016,7 +1031,7 @@ Copyright (c) 2019 Antelle
 
 License terms are included in MIT.txt.
 
-Source: lib/ui/flatlaf-intellij-themes-3.7.2.jar!com/formdev/flatlaf/intellijthemes/themes/arc-themes.LICENSE.txt
+Source: lib/ui/flatlaf-intellij-themes-3.8.jar!com/formdev/flatlaf/intellijthemes/themes/arc-themes.LICENSE.txt
 
 MIT License
 
@@ -1024,7 +1039,7 @@ Copyright (c) 2019 Pavel Zlámal
 
 License terms are included in MIT.txt.
 
-Source: lib/ui/flatlaf-intellij-themes-3.7.2.jar!com/formdev/flatlaf/intellijthemes/themes/gruvbox_theme.LICENSE.txt
+Source: lib/ui/flatlaf-intellij-themes-3.8.jar!com/formdev/flatlaf/intellijthemes/themes/gruvbox_theme.LICENSE.txt
 
 MIT License
 
@@ -1032,7 +1047,7 @@ Copyright (c) 2019 Vincent Parizet
 
 License terms are included in MIT.txt.
 
-Source: lib/ui/flatlaf-intellij-themes-3.7.2.jar!com/formdev/flatlaf/intellijthemes/themes/material-theme-ui-lite/Material Theme UI Lite.LICENSE.txt
+Source: lib/ui/flatlaf-intellij-themes-3.8.jar!com/formdev/flatlaf/intellijthemes/themes/material-theme-ui-lite/Material Theme UI Lite.LICENSE.txt
 
 The MIT License (MIT)
 
@@ -1040,7 +1055,7 @@ Copyright (c) 2015-2019 Chris Magnussen and Elior Boukhobza
 
 License terms are included in MIT.txt.
 
-Source: lib/ui/flatlaf-intellij-themes-3.7.2.jar!com/formdev/flatlaf/intellijthemes/themes/nord.LICENSE.txt
+Source: lib/ui/flatlaf-intellij-themes-3.8.jar!com/formdev/flatlaf/intellijthemes/themes/nord.LICENSE.txt
 
 MIT License (MIT)
 
@@ -1049,7 +1064,7 @@ Copyright (C) 2016-present Sven Greb <development@svengreb.de> (https://www.sven
 
 License terms are included in MIT.txt.
 
-Source: lib/ui/flatlaf-intellij-themes-3.7.2.jar!com/formdev/flatlaf/intellijthemes/themes/one_dark.LICENSE.txt
+Source: lib/ui/flatlaf-intellij-themes-3.8.jar!com/formdev/flatlaf/intellijthemes/themes/one_dark.LICENSE.txt
 
 MIT License
 
@@ -1057,7 +1072,7 @@ Copyright (c) 2019 Mark Skelton
 
 License terms are included in MIT.txt.
 
-Source: lib/ui/flatlaf-intellij-themes-3.7.2.jar!com/formdev/flatlaf/intellijthemes/themes/vuesion_theme.LICENSE.txt
+Source: lib/ui/flatlaf-intellij-themes-3.8.jar!com/formdev/flatlaf/intellijthemes/themes/vuesion_theme.LICENSE.txt
 
 MIT License
 
@@ -1065,10 +1080,10 @@ Copyright (c) 2019 Johannes Werner
 
 License terms are included in MIT.txt.
 
-lib/ui/flatlaf-jide-oss-3.7.2.jar
----------------------------------
+lib/ui/flatlaf-jide-oss-3.8.jar
+-------------------------------
 
-Source: lib/ui/flatlaf-jide-oss-3.7.2.jar!META-INF/LICENSE
+Source: lib/ui/flatlaf-jide-oss-3.8.jar!META-INF/LICENSE
 
 License terms are included in Apache-2.0.txt.
 
