@@ -9,7 +9,7 @@ GLib, llhttp and zlib are not required.
 
 The manually triggered `build-openjpeg-natives.yml` GitHub Actions workflow in
 this repository builds OpenJPEG for macOS ARM64 and x64, Linux ARM64 and x64, and
-Windows x64. Select `all` to build all five targets.
+Windows ARM64 and x64. Select `all` to build all six targets.
 It takes full JHV and esajpip commit SHAs that must already be available on GitHub.
 The workflow checks out those revisions, builds `jhvj2k_opj`, validates it with
 Java 25 against the bundled Kakadu reference, and uploads `jhv-openjpeg-<platform>`
@@ -30,8 +30,8 @@ python3 extra/jpeg2000/build_openjpeg.py macos-arm64 \
 
 Linux release builds use architecture-specific, digest-pinned manylinux2014 containers,
 with a newer compiler on the glibc 2.17 baseline. The builder rejects newer glibc
-requirements and links GNU runtimes statically. Windows uses the MinGW toolchain
-in `C:\mingw64` by default, overridable through `MINGW_ROOT`. Mac builds target
+requirements and links GNU runtimes statically. Both Windows builds use Ninja
+and LLVM-MinGW UCRT. Set `LLVM_MINGW_ROOT` to the unpacked toolchain. Mac builds target
 macOS 13.0. Each artifact records source revisions, local changes, CMake/compiler
 versions and a SHA-256 checksum. Local builds do not trigger validation automatically.
 
@@ -119,6 +119,7 @@ builds/macos-x64/
 builds/linux-x64/
 builds/linux-arm64/
 builds/windows-x64/
+builds/windows-arm64/
 ```
 
 From the JHV root, stage the updated libraries:

@@ -619,6 +619,31 @@ lib/jhv/windows-amd64/libGLESv2.dll
 
 Supplemental notices: ANGLE.txt.
 
+lib/jhv/windows-arm64/jhvj2k_kdu.dll
+------------------------------------
+
+Supplemental notices: esajpip.txt.
+
+lib/jhv/windows-arm64/kdu_jni.dll
+---------------------------------
+
+Separately maintained notices: Kakadu.txt.
+
+lib/jhv/windows-arm64/kdu_v7AR.dll
+----------------------------------
+
+Separately maintained notices: Kakadu.txt.
+
+lib/jhv/windows-arm64/libEGL.dll
+--------------------------------
+
+Supplemental notices: ANGLE.txt.
+
+lib/jhv/windows-arm64/libGLESv2.dll
+-----------------------------------
+
+Supplemental notices: ANGLE.txt.
+
 lib/jnispice.jar
 ----------------
 

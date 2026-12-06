@@ -637,7 +637,7 @@
     },
     {
       "path": "lib/jhv/macos-amd64/libEGL.dylib",
-      "sha256": "4126c378b0d2bb127a11f32f4ce4dcc53194b82b780ee9bd5e35317898fa7af8",
+      "sha256": "16d31328176d5f20cfb1e51e195e286685817bc5351262d4845a922d3ccf4886",
       "embedded_notices": [],
       "declarations": [],
       "supplemental_notices": [
@@ -650,7 +650,7 @@
     },
     {
       "path": "lib/jhv/macos-amd64/libGLESv2.dylib",
-      "sha256": "af17c688e98414f9ac07bf336248d69bce698beae2085c4e8add85ec8834f5c9",
+      "sha256": "556fba0e1f8921d980fd025a83b2ad10f682e0485f26c89e5c9056384277445b",
       "embedded_notices": [],
       "declarations": [],
       "supplemental_notices": [
@@ -755,7 +755,7 @@
     },
     {
       "path": "lib/jhv/macos-arm64/libEGL.dylib",
-      "sha256": "a8ae6a0afceffdc9b6d9376a13c58fb4cc85b703a55a146a2d757dd63c9c977a",
+      "sha256": "f1369a0ef76bfec77f8c5a880385a9e2f7eef84d88aa3f94d60c2b71930daa21",
       "embedded_notices": [],
       "declarations": [],
       "supplemental_notices": [
@@ -768,7 +768,7 @@
     },
     {
       "path": "lib/jhv/macos-arm64/libGLESv2.dylib",
-      "sha256": "fd2fe19e4bc7cd14a89d436c2d435ed25dd34152df9e4b1c6839471139034cb9",
+      "sha256": "2265620f7ea135a3c18057f303ca876ad14f52a486465832878dac7e66476086",
       "embedded_notices": [],
       "declarations": [],
       "supplemental_notices": [
@@ -899,7 +899,7 @@
     },
     {
       "path": "lib/jhv/windows-amd64/jhvj2k_kdu.dll",
-      "sha256": "131ced35c30c35e985b1cf5b7aea35df9d057223332fdd0be6e7d1cf67d8d0aa",
+      "sha256": "23c9faef6fca5d32c9df6172b408106f1def3b0c9c14229b09e268c10a97622e",
       "embedded_notices": [],
       "declarations": [],
       "supplemental_notices": [
@@ -939,7 +939,7 @@
     },
     {
       "path": "lib/jhv/windows-amd64/kdu_jni.dll",
-      "sha256": "731d3664f878357e464c346316183c1df6f58d5df96e5ea7a3cace059758bca8",
+      "sha256": "b6a4d16d4dadfec685dcb8e3109817188f0daf1fc878efc344f1438f27592520",
       "embedded_notices": [],
       "declarations": [],
       "supplemental_notices": [],
@@ -952,7 +952,7 @@
     },
     {
       "path": "lib/jhv/windows-amd64/kdu_v7AR.dll",
-      "sha256": "8dcc6d815d580b5e29d55f9174305cb42144e512acdfbbd86051aed1b7804b62",
+      "sha256": "f4b9c4957b081fcb354154c462f51a6b7075b780332c7461b286831b655402d6",
       "embedded_notices": [],
       "declarations": [],
       "supplemental_notices": [],
@@ -987,6 +987,71 @@
       "external_notices": [],
       "native_members": [
         "lib/jhv/windows-amd64/libGLESv2.dll"
+      ]
+    },
+    {
+      "path": "lib/jhv/windows-arm64/jhvj2k_kdu.dll",
+      "sha256": "269689cb4a2580b4a41604319227f2f7b5a487a1eb576d797cf0550f119756d3",
+      "embedded_notices": [],
+      "declarations": [],
+      "supplemental_notices": [
+        "extra/licenses/esajpip.txt"
+      ],
+      "external_notices": [],
+      "native_members": [
+        "lib/jhv/windows-arm64/jhvj2k_kdu.dll"
+      ]
+    },
+    {
+      "path": "lib/jhv/windows-arm64/kdu_jni.dll",
+      "sha256": "0c7c84f22cf770b049784b4c7bf26690bb52ee490345250913a51b267b890411",
+      "embedded_notices": [],
+      "declarations": [],
+      "supplemental_notices": [],
+      "external_notices": [
+        "resources/licenses/Kakadu.txt"
+      ],
+      "native_members": [
+        "lib/jhv/windows-arm64/kdu_jni.dll"
+      ]
+    },
+    {
+      "path": "lib/jhv/windows-arm64/kdu_v7AR.dll",
+      "sha256": "12df31647a4431b99524693bd5ed830ed3eb713de11c5626610343a569d0c223",
+      "embedded_notices": [],
+      "declarations": [],
+      "supplemental_notices": [],
+      "external_notices": [
+        "resources/licenses/Kakadu.txt"
+      ],
+      "native_members": [
+        "lib/jhv/windows-arm64/kdu_v7AR.dll"
+      ]
+    },
+    {
+      "path": "lib/jhv/windows-arm64/libEGL.dll",
+      "sha256": "1826016fb1947958347cade2b39e3289444a3e08c7d2df6e2119994abc8958a2",
+      "embedded_notices": [],
+      "declarations": [],
+      "supplemental_notices": [
+        "extra/licenses/ANGLE.txt"
+      ],
+      "external_notices": [],
+      "native_members": [
+        "lib/jhv/windows-arm64/libEGL.dll"
+      ]
+    },
+    {
+      "path": "lib/jhv/windows-arm64/libGLESv2.dll",
+      "sha256": "4cc588b203ff70d7feeaa761353a5e422beb02c902cac6f1978e34e9977cfa8f",
+      "embedded_notices": [],
+      "declarations": [],
+      "supplemental_notices": [
+        "extra/licenses/ANGLE.txt"
+      ],
+      "external_notices": [],
+      "native_members": [
+        "lib/jhv/windows-arm64/libGLESv2.dll"
       ]
     },
     {

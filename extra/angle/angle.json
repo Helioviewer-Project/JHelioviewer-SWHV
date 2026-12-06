@@ -2,12 +2,12 @@
   "electron_version": "44.12.1",
   "binaries": {
     "macos-arm64": {
-      "libEGL.dylib": "a8ae6a0afceffdc9b6d9376a13c58fb4cc85b703a55a146a2d757dd63c9c977a",
-      "libGLESv2.dylib": "fd2fe19e4bc7cd14a89d436c2d435ed25dd34152df9e4b1c6839471139034cb9"
+      "libEGL.dylib": "f1369a0ef76bfec77f8c5a880385a9e2f7eef84d88aa3f94d60c2b71930daa21",
+      "libGLESv2.dylib": "2265620f7ea135a3c18057f303ca876ad14f52a486465832878dac7e66476086"
     },
     "macos-x64": {
-      "libEGL.dylib": "4126c378b0d2bb127a11f32f4ce4dcc53194b82b780ee9bd5e35317898fa7af8",
-      "libGLESv2.dylib": "af17c688e98414f9ac07bf336248d69bce698beae2085c4e8add85ec8834f5c9"
+      "libEGL.dylib": "16d31328176d5f20cfb1e51e195e286685817bc5351262d4845a922d3ccf4886",
+      "libGLESv2.dylib": "556fba0e1f8921d980fd025a83b2ad10f682e0485f26c89e5c9056384277445b"
     },
     "linux-x64": {
       "libEGL.so": "f432c09f339c96c0f970c575c09467a4e525d4ab379ac49c3dd32de60a934c1b",
@@ -20,6 +20,10 @@
     "windows-x64": {
       "libEGL.dll": "6c27384e172c3bd81b24e9519380ff2de69cfb48f41e12c7e1a9efb8d4e22cb1",
       "libGLESv2.dll": "d7c687b7510928ca0d468e0ce4c3b66a7179aaacd0e7540d597692134de8d488"
+    },
+    "windows-arm64": {
+      "libEGL.dll": "1826016fb1947958347cade2b39e3289444a3e08c7d2df6e2119994abc8958a2",
+      "libGLESv2.dll": "4cc588b203ff70d7feeaa761353a5e422beb02c902cac6f1978e34e9977cfa8f"
     }
   },
   "build": {

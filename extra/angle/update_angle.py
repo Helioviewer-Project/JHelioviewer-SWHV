@@ -21,6 +21,7 @@ PLATFORMS = {
     "linux-x64": ("linux-amd64", "so"),
     "linux-arm64": ("linux-arm64", "so"),
     "windows-x64": ("windows-amd64", "dll"),
+    "windows-arm64": ("windows-arm64", "dll"),
 }
 
 
@@ -201,7 +202,7 @@ def main():
         for platform in PLATFORMS:
             destination = artifacts / ("angle-" + platform)
             destination.mkdir()
-            if platform == "windows-x64":
+            if platform.startswith("windows-"):
                 with zipfile.ZipFile(artifacts / ("angle-" + platform + ".zip")) as archive:
                     for name in archive.namelist():
                         if not (destination / name).resolve().is_relative_to(destination.resolve()):
@@ -233,8 +234,9 @@ def main():
             ["git", "ls-tree", "--name-only", baseline_ref, "--", *("lib/" + name for name in names)],
             cwd=ROOT, text=True).splitlines()
         if len(previous_files) != len(names):
-            on_linux_arm64 = sys.platform == "linux" and host_platform.machine() in ("arm64", "aarch64")
-            if previous_files or platform != "linux-arm64" or on_linux_arm64:
+            new_platform = {"linux-arm64": "linux", "windows-arm64": "win32"}.get(platform)
+            on_new_platform = sys.platform == new_platform and host_platform.machine().lower() in ("arm64", "aarch64")
+            if previous_files or new_platform is None or on_new_platform:
                 raise ValueError(f"Missing ANGLE baseline libraries for {platform} at {baseline_ref}")
         for library, name in zip(libraries, names):
             installed = ROOT / "lib" / name

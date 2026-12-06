@@ -15,6 +15,7 @@ on:
           - linux-x64
           - linux-arm64
           - windows-x64
+          - windows-arm64
       jhv_commit:
         description: Full JHelioviewer-SWHV commit SHA
         required: true
@@ -32,8 +33,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: ${{ fromJSON(inputs.target == 'all' && '["macos-arm64","macos-x64","linux-x64","linux-arm64","windows-x64"]' || format('["{0}"]', inputs.target)) }}
-    runs-on: ${{ fromJSON('{"macos-arm64":"macos-15","macos-x64":"macos-15-intel","linux-x64":"ubuntu-24.04","linux-arm64":"ubuntu-24.04-arm","windows-x64":"windows-2022"}')[matrix.target] }}
+        target: ${{ fromJSON(inputs.target == 'all' && '["macos-arm64","macos-x64","linux-x64","linux-arm64","windows-x64","windows-arm64"]' || format('["{0}"]', inputs.target)) }}
+    runs-on: ${{ fromJSON('{"macos-arm64":"macos-15","macos-x64":"macos-15-intel","linux-x64":"ubuntu-24.04","linux-arm64":"ubuntu-24.04-arm","windows-x64":"windows-2022","windows-arm64":"windows-11-arm"}')[matrix.target] }}
     timeout-minutes: 45
     env:
       ESAJPIP_SOURCE: ${{ github.workspace }}/esajpip
@@ -59,11 +60,30 @@ jobs:
           path: esajpip
       - uses: actions/setup-java@v6
         with:
-          distribution: temurin
+          distribution: ${{ runner.os == 'Windows' && 'microsoft' || 'temurin' }}
           java-version: '25'
       - uses: actions/setup-python@v6
         with:
           python-version: '3.13'
+      - name: Set up Windows LLVM-MinGW
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $Version = '20261202'
+          $Arch, $Hash = if ('${{ runner.arch }}' -eq 'ARM64') {
+              'aarch64', 'cd0f47fbc4ce22b9b584fc57e0b9a0107fca4230c462c26302415834fa880d0a'
+          } else {
+              'x86_64', '89853ceeae5863c9e69b13576d0da910b586aff5b250a3a4c2951cd71b497158'
+          }
+          $Name = "llvm-mingw-$Version-ucrt-$Arch"
+          $Archive = Join-Path $env:RUNNER_TEMP "$Name.zip"
+          Invoke-WebRequest "https://github.com/mstorsjo/llvm-mingw/releases/download/$Version/$Name.zip" -OutFile $Archive
+          if ((Get-FileHash $Archive -Algorithm SHA256).Hash -ne $Hash) {
+              throw "LLVM-MinGW archive checksum mismatch"
+          }
+          tar.exe -xf $Archive -C $env:RUNNER_TEMP
+          if ($LASTEXITCODE -ne 0) { throw "LLVM-MinGW extraction failed" }
+          "LLVM_MINGW_ROOT=$(Join-Path $env:RUNNER_TEMP $Name)" >> $env:GITHUB_ENV
       - name: Build macOS or Windows bridge
         if: ${{ !startsWith(matrix.target, 'linux-') }}
         shell: bash
@@ -98,6 +118,7 @@ jobs:
             linux-x64) reference=linux-amd64; names=(libkdu_jni.so) ;;
             linux-arm64) reference=linux-arm64; names=(libkdu_jni.so) ;;
             windows-x64) reference=windows-amd64; names=(kdu_v7AR.dll kdu_jni.dll) ;;
+            windows-arm64) reference=windows-arm64; names=(kdu_v7AR.dll kdu_jni.dll) ;;
           esac
           for name in "${names[@]}"; do
             cp "jhv/lib/jhv/$reference/$name" "$OUTPUT_DIR/$TARGET/"

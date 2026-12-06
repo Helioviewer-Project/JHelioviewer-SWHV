@@ -13,6 +13,7 @@ PLATFORMS = {
     "linux-x64": ("linux-amd64", ("libkdu_jni.so", "libjhvj2k_kdu.so"), "libjhvj2k_opj.so"),
     "linux-arm64": ("linux-arm64", ("libkdu_jni.so", "libjhvj2k_kdu.so"), "libjhvj2k_opj.so"),
     "windows-x64": ("windows-amd64", ("kdu_v7AR.dll", "kdu_jni.dll", "jhvj2k_kdu.dll"), "jhvj2k_opj.dll"),
+    "windows-arm64": ("windows-arm64", ("kdu_v7AR.dll", "kdu_jni.dll", "jhvj2k_kdu.dll"), "jhvj2k_opj.dll"),
 }
 
 
@@ -58,7 +59,8 @@ def main():
     root = Path(__file__).resolve().parents[2]
     args.output.mkdir(parents=True, exist_ok=True)
     for platform in args.platform or PLATFORMS:
-        if not args.platform and platform == "linux-arm64" and not (args.builds / platform / "build-info.txt").is_file():
+        if (not args.platform and platform in ("linux-arm64", "windows-arm64")
+                and not (args.builds / platform / "build-info.txt").is_file()):
             continue
         prepare(root, args.builds, args.output, platform)
 
