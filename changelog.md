@@ -1,83 +1,90 @@
 # Revision history for JHelioviewer
 
-## JHelioviewer 5.11.0 (pending)
+## JHelioviewer 5.15.0 (pending)
 
 ### Display and rendering
-- Add annotation color and line-thickness controls, and draw the active annotation thicker instead of red (fixes #156)
-- Improve thick-line joins, rectangle corners, annotation loops, and field-of-view outlines
-- Improve grid stability and longitude labels, and add grid color, opacity, line-width, and label-size controls
-- Make trajectory colors readable against a white background (fixes #260)
-- Add the RHEF radial histogram equalizing filter with an Upsilon midtone control (by @GillySpace27)
 - Add RadialWarp and RectWarp wide-field views with adjustable outer-corona compression while keeping the solar disk linear, replacing Polar and LogPolar (by @GillySpace27)
-- Add image-layer controls for outer-radius masking and sector direction and opening
-- Improve image-canvas positioning and resizing on macOS
-- Add GOES-R SUVI to the Earth-orbit field-of-view catalog
+- Add the RHEF radial histogram equalizing filter with an Upsilon midtone control (by @GillySpace27)
 - Add glTF/GLB 3D model layers with surfaces, lines, points, textures, transparency, and lighting
 - Show planets and stars at their apparent positions in the Location viewpoint, with names on hover, in Orthographic and HPC views
 - Include Gaia DR3 stars and bright stars from Hipparcos, and update STEREO-A trajectory data
+- Always display Heliosphere object names with collision-avoiding labels, and emphasize the reference object and spiral arm
+- Add image-layer controls for outer-radius masking and sector masking with a position-angle knob and angular width
+- Add annotation color and line-thickness controls, and draw the active annotation thicker instead of red (fixes #156)
+- Improve grid stability and longitude labels, and add grid color, opacity, line-width, label-size, and ring-angle controls
+- Improve thick-line joins, rectangle corners, annotation loops, and field-of-view outlines
+- Make trajectory colors readable against a white background (fixes #260)
+- Add GOES-R SUVI to the Earth-orbit field-of-view catalog
 - Improve FITS image positioning and coordinate interpretation with WCSLIB, including angular units, rotated or skewed images, and CAR/CEA surface maps
-- Fix surface-map sampling in HPC and warp views, image rotation, and alignment of reduced-resolution JPEG 2000 images
+- Correct Helioviewer LASCO C2 and C3 JPEG 2000 geometry from 2011 onward to improve star and coordinate alignment
+- Unify canvas text sizing on screen and in exports, and fit timestamps to the available space
+- Improve image-canvas positioning and resizing on macOS
+- Support CAR/CEA surface maps in HPC and warp views, and fix alignment of reduced-resolution JPEG 2000 images
 - Fix annotation visibility in projected views and restore zoom limits when zooming multiview panels separately
 - Fix numerical artifacts in the MGN filter and refresh images when changing filters, including difference images
 
 ### Image loading and data
 - Add a New PUNCH Layer source for FITS images from the PUNCH archive (by @GillySpace27)
+- Add Proba-3 datasets to image-server browsing
+- Read FITS images with CFITSIO, replacing the custom compressed-image reader, and recognize additional FITS extensions (`.fit`, `.fit.gz`, `.fts.gz`)
 - Allow selecting an image extension (HDU) and a cube plane in FITS layer options
-- Read FITS images with CFITSIO, replacing the custom compressed-image reader
 - Move FITS clipping and scaling controls into each image layer's options
 - Use a shared percentile clipping range across FITS sequences to reduce brightness flicker, and remove ZScale clipping
 - Use OpenJPEG as the default JPEG 2000 decoder, with Kakadu available as an alternative
 - Improve JPIP movie loading, reconnection, cancellation, and disk-cache restoration, and reduce image-cache memory use
 - Use the same proxy settings for HTTP and JPIP connections
-- Add Proba-3 datasets to image-server browsing
 - Preserve image-layer settings and the movie interval while replacement data loads
 - Improve Callisto image loading, refresh, and saved-state restoration
 
 ### Interaction and UI
+- Reorganize the main window into a left Sidebar (with Time & Viewpoint and grouped Layers sections) and a right Inspector for the selected layer's options, with a visibility toggle and layer switcher in the Inspector header
+- Remove the plugin framework: PFSS and Events are now built-in layers, and Timelines is toggled directly from the View menu
+- Add controls to hide or show the sidebar, inspector, timelines, status bar, toolbar, and toolbar text
+- Unify image time selection across intervals, Carrington rotations, and Proba-3 orbits, showing start and end dates
 - Add frame-count sampling alongside time-step sampling when adding, replacing, and synchronizing image layers
-- Add controls to collapse the sidebar and hide the status bar, toolbar, or toolbar text
-- Show the original image URI in the Image Information dialog
-- Show dataset time coverage in the New Image Layer dialog and distinguish short EUI exposures in layer names
-- Improve layer-list updates when names or metadata change, and keep moved layers selected after reordering
-- Improve download progress reporting and show Carrington rotation ranges in calendar tooltips
-- Reorganize the sidebar and keep playback and navigation controls visible while scrolling through layer options
 - Allow multiple dataset selections in the New Image Layer and New Timeline Layer dialogs
-- Keep image request settings consistent when selecting datasets, replacing layers, and changing the movie interval
-- Add a Show Annotations menu item to hide drawings without deleting them
+- Show dataset time coverage in the New Image Layer dialog, distinguish short EUI exposures in layer names, and show each image layer's time range and frame count
+- Indicate and switch the master image layer with a hoverable clock icon, unify layer status and download progress display, improve layer-list updates, and keep moved layers selected after reordering
+- Keep image request settings consistent when selecting or changing datasets, replacing layers, and changing the movie interval
+- Show the original image URI in the Image Information dialog
+- Add a Show Annotations option in the Annotation menu to hide drawings without deleting them
 - Change the background-color menu item to alternate between Use White Background and Use Black Background
 - Allow holding X, Y, or Z to choose the rotation axis in Rotate Axis mode
 - Keep mouse gestures tied to their starting view and finish them when the application loses focus
 - Add general and timeline interaction guides to the Help menu
-- Fix canvas positioning after display-scale changes on Windows and improve recovery after a graphics-context loss
+- Fix canvas positioning after Windows display-scale changes, fix Linux startup UI scaling, and improve recovery after a graphics-context loss
 
 ### Timelines and events
+- Add an Image Slice timeline row with TimeHeight (sampling a position-angle sector over height, with Shift-click speed tracks and a sector wedge on the image view) and TimeLatitude (central-meridian) modes
 - Add stacked timelines with independent vertical scales, scrolling, and a maximize/restore control
 - Browse HAPI datasets from multiple catalogs and groups, and load predefined plots supplied by the server
 - Support HAPI bar plots, value-level colors, warning thresholds, and a choice of multicolor or single-color rendering
-- Improve timeline panning, zooming, and plotting of irregular data and gaps
-- Improve HEK event handling for Flare Trigger events (fixes #105) and CACTus events (fixes #190)
-- Disable the COMESEP event source
 - Allow HAPI timelines to load at full time resolution, and preserve that choice in saved states and exports
 - Allow additional HAPI servers to be configured in `sources.json`
+- Improve timeline panning, zooming, and plotting of irregular data and gaps, and keep Movie-interval zoom following the movie range
 - Improve timeline loading and drawing, including clearer lines on high-resolution displays and more legible overview dates
+- Redraw HEK event icons at higher resolution and render them crisply at device pixel size, with improved timeline row packing and hit-testing
+- Improve HEK event handling for Flare Trigger events (fixes #105) and CACTus events (fixes #190), and fix picking of CME arc events across viewpoints
 - Improve SWEK event loading, supplier filtering, cancellation, highlighting, related-event details, and updates after changing filters
 - Preserve events with missing optional information and gaps between related observations
-- Fix event-icon positioning across projections and clean up event controls when disabling the plugin
+- Fix event-icon positioning across projections
+- Disable the COMESEP event source
 
 ### Playback, export, and integration
-- Add a Movie menu command and Cmd-R shortcut to start or stop recording
-- Fix timeline export when the timeline panel is maximized
+- Add a Movie menu command and Command/Ctrl-R shortcut to start or stop recording
 - Keep playback and loop recording within the selected time range, including solar-time playback
-- Improve saved-state loading, including refresh-enabled states and restored plugin layers
 - Fix recording-speed rounding and improve reporting of frame-capture and video-encoding failures
 - Improve H.265 export quality and support for video sizes, and correct video color-transfer metadata
-- Supply FITS settings through per-layer SAMP `imageParams` instead of the global FITS command
+- Write settings, saved states, and exported metadata safely through temporary files, and improve saved-state loading, including refresh-enabled states and restored layers
+- Supply FITS settings through per-layer SAMP `imageParams` instead of the global FITS command, and derive SDO/AIA cutout and SAMP regions from WCS image bounds
 - Document the heliocentric 3D data interface and add a COCONUT conversion example
 
 ### Performance and maintenance
-- Prepare spacecraft orbit trails and PFSS field lines in the background to reduce interruptions while viewing
-- Reduce memory use and unnecessary redraws during image playback and timeline interaction
-- Update bundled libraries, FFmpeg, native FITS and WCS libraries, SPICE kernels, and supporting build tools
+- Add Linux ARM64 as a supported platform, bundling native libraries and shipping Linux x64 and ARM64 archives with a bundled JetBrains Runtime
+- Replace the non-redistributable FFmpeg build with redistributable GPL builds and bundle third-party license notices (fixes #352)
+- Drop failed PFSS files instead of retrying on every render
+- Reduce memory use and unnecessary redraws during image playback and timeline interaction, and compute FITS clipping percentiles without sorting
+- Update bundled libraries, native OpenJPEG, CFITSIO, WCSLIB, and JNISpice builds, SPICE kernels, and release packaging tools
 - Expand regression coverage for image loading, rendering, coordinates, timelines, events, playback, and recording
 - Various bug fixes, cleanups, and internal refactoring
 
