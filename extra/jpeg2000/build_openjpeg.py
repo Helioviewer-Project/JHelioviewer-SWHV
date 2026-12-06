@@ -50,9 +50,11 @@ def main():
         processor = "aarch64" if args.target == "windows-arm64" else "x86_64"
         machine = "ARM64" if args.target == "windows-arm64" else "AMD64"
         triplet = f"{processor}-w64-mingw32"
+        # Strip before LLD generates the PE build ID from ThinLTO's path-dependent symbols.
         options = ["-G", "Ninja", "-DCMAKE_SYSTEM_NAME=Windows", "-DCMAKE_SYSTEM_PROCESSOR=" + processor,
                    "-DCMAKE_C_COMPILER=" + str(tools / f"{triplet}-clang.exe"),
-                   "-DCMAKE_CXX_COMPILER=" + str(tools / f"{triplet}-clang++.exe")]
+                   "-DCMAKE_CXX_COMPILER=" + str(tools / f"{triplet}-clang++.exe"),
+                   "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--strip-all"]
         name = "jhvj2k_opj.dll"
 
     subprocess.run(["cmake", "-S", str(root / "native/jpeg2000"), "-B", str(build),
@@ -77,12 +79,15 @@ def main():
         if "libstdc++" in dynamic or "libgcc_s" in dynamic:
             raise ValueError("GNU runtimes must be linked statically")
     else:
-        subprocess.run([str(tools / "llvm-strip.exe"), "--strip-unneeded", "--preserve-dates", str(library)], check=True)
         headers = output(str(tools / "llvm-readobj.exe"), "--file-headers", "--coff-imports", str(library))
         if (not re.search(rf"\bMachine: IMAGE_FILE_MACHINE_{machine}\b", headers)
                 or not re.search(r"MajorSubsystemVersion:\s+5\b", headers)
                 or not re.search(r"MinorSubsystemVersion:\s+2\b", headers)):
             raise ValueError(f"bridge must be a {args.target} DLL with subsystem version 5.2")
+        if (not re.search(r"(?m)^\s*SymbolCount: 0$", headers)
+                or not re.search(r"(?m)^\s*DebugRVA: 0x0$", headers)
+                or not re.search(r"(?m)^\s*DebugSize: 0x0$", headers)):
+            raise ValueError("bridge must be stripped at link time")
         if re.search(r"(?im)^\s*Name: (?:libgcc|libstdc\+\+|libwinpthread|libc\+\+|libunwind|kdu).*\.dll$", headers):
             raise ValueError("unexpected Windows runtime or Kakadu dependency")
 
