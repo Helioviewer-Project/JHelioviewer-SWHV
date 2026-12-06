@@ -26,7 +26,7 @@ public final class TimeTicks {
     public record Step(long millis, int months, DateTimeFormatter format, DateTimeFormatter dayFormat) {
 
         private long minDuration() {
-            return months == 0 ? millis : months * 28 * TimeUtils.DAY_IN_MILLIS;
+            return months == 0 ? millis : months * 28L * TimeUtils.DAY_IN_MILLIS;
         }
 
         public long first(long start) {

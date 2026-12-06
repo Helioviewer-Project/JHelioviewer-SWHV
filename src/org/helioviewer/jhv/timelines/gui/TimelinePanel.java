@@ -54,8 +54,8 @@ final class TimelinePanel extends JPanel implements LayersSection {
         protected boolean isControl(int row, int col, Point p) {
             Object value = getValueAt(row, 0);
             return super.isControl(row, col, p)
-                    || col == TimelineTableModel.APPEARANCE_COLUMN && value instanceof Band band && band.hasLevelColors()
-                    || col == TimelineTableModel.REMOVE_COLUMN && value instanceof TimelineLayer layer && layer.isDeletable();
+                    || (col == TimelineTableModel.APPEARANCE_COLUMN && value instanceof Band band && band.hasLevelColors())
+                    || (col == TimelineTableModel.REMOVE_COLUMN && value instanceof TimelineLayer layer && layer.isDeletable());
         }
 
         @Override

@@ -49,8 +49,8 @@ final class SampHandlers {
         for (String key : keys) {
             String value = optionalString(msg, key);
             if (value != null)
-                parameters.put(key, "true".equalsIgnoreCase(value) ? Boolean.TRUE :
-                        "false".equalsIgnoreCase(value) ? Boolean.FALSE : value);
+                parameters.put(key, "true".equalsIgnoreCase(value) ? true :
+                        "false".equalsIgnoreCase(value) ? false : value);
         }
         return parameters;
     }

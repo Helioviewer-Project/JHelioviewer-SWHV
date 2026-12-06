@@ -3,6 +3,7 @@ package org.helioviewer.jhv.astronomy;
 import java.io.BufferedInputStream;
 import java.io.DataInputStream;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 
 import org.helioviewer.jhv.io.FileUtils;
@@ -27,7 +28,7 @@ public final class Stars {
         try (DataInputStream in = new DataInputStream(new BufferedInputStream(FileUtils.getResource(RESOURCE)))) {
             byte[] magic = new byte[8];
             in.readFully(magic);
-            if (!Arrays.equals(magic, "JHVSTARS".getBytes()) || in.readInt() != 1)
+            if (!Arrays.equals(magic, "JHVSTARS".getBytes(StandardCharsets.US_ASCII)) || in.readInt() != 1)
                 throw new IOException("Unknown star catalogue format");
             double epoch = in.readDouble();
             Star[] stars = new Star[in.readInt()];

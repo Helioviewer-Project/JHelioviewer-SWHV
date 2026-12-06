@@ -217,7 +217,7 @@ public final class J2KSource implements Source {
         if (completion.completeFrames == sets.length())
             return true;
         ResolutionSet set = sets.get(frame);
-        return set != null && set.isDisplayable() ? set.getComplete(level) : null;
+        return (set != null && set.isDisplayable()) ? set.getComplete(level) : null;
     }
 
     @Nullable

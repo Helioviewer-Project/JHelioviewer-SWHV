@@ -149,7 +149,7 @@ final class LUTReader {
     }
 
     private static void parseDataLine(String line, List<Integer> data, int lineNo) throws IOException {
-        String[] parts = line.split(",");
+        String[] parts = line.split(",", -1);
         for (String part : parts) {
             String value = part.trim();
             if (value.isEmpty())

@@ -132,8 +132,8 @@ final class LayerListPanel extends JPanel implements LayersSection {
         @Override
         protected boolean isControl(int row, int col, Point p) {
             return super.isControl(row, col, p)
-                    || col == LayersTableModel.REMOVE_COL && getValueAt(row, 0) instanceof Layer layer
-                            && (secondLine(row, p) ? remoteImage(layer) != null : layer.isDeletable());
+                    || (col == LayersTableModel.REMOVE_COL && getValueAt(row, 0) instanceof Layer layer
+                            && (secondLine(row, p) ? remoteImage(layer) != null : layer.isDeletable()));
         }
 
         // Image and model rows: whether p is on the timestamp line.

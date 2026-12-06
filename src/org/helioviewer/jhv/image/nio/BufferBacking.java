@@ -18,6 +18,7 @@ import org.helioviewer.jhv.io.Directories;
 final class BufferBacking {
 
     private final Buffer buffer;
+    // The factories transfer the arena on success and close it on failure.
     private Arena arena;
     private final Path tempPath;
 
@@ -31,6 +32,7 @@ final class BufferBacking {
         int componentSize = DataBuffer.getDataTypeSize(type) / 8;
         long length = ((long) size) * componentSize;
 
+        @SuppressWarnings("MustBeClosedChecker")
         Arena arena = Arena.ofShared();
         try {
             MemorySegment segment = arena.allocate(length, componentSize);
@@ -46,6 +48,7 @@ final class BufferBacking {
         long length = ((long) size) * componentSize;
 
         Path tempPath = Files.createTempFile(Directories.exportCacheDir.toPath(), "mbuf", null);
+        @SuppressWarnings("MustBeClosedChecker")
         Arena arena = Arena.ofShared();
         try (RandomAccessFile file = new RandomAccessFile(tempPath.toFile(), "rw")) {
             file.setLength(length);
