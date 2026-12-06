@@ -912,7 +912,7 @@
     },
     {
       "path": "lib/jhv/windows-amd64/jhvj2k_opj.dll",
-      "sha256": "125df4912d099b71e5bdf0cbdf197a416cf15edb067e2258b0d9d0be11a9a2bc",
+      "sha256": "defc76a330bc54c142d44d35858ad788e640bb8c51d29af6b824f1f4edfe8d32",
       "embedded_notices": [],
       "declarations": [],
       "supplemental_notices": [
@@ -1000,6 +1000,20 @@
       "external_notices": [],
       "native_members": [
         "lib/jhv/windows-arm64/jhvj2k_kdu.dll"
+      ]
+    },
+    {
+      "path": "lib/jhv/windows-arm64/jhvj2k_opj.dll",
+      "sha256": "6a4c17812486a33c386767f7f54bda71fa3054117945d5ebba71d6428089f3b4",
+      "embedded_notices": [],
+      "declarations": [],
+      "supplemental_notices": [
+        "extra/licenses/OpenJPEG-Notices.txt",
+        "extra/licenses/esajpip.txt"
+      ],
+      "external_notices": [],
+      "native_members": [
+        "lib/jhv/windows-arm64/jhvj2k_opj.dll"
       ]
     },
     {
