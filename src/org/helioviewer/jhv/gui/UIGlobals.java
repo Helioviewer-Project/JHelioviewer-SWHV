@@ -50,8 +50,6 @@ public final class UIGlobals {
         foreColor = UIManager.getColor("Label.foreground");
         backColor = UIManager.getColor("Label.background");
 
-        if (Platform.isLinux())
-            UIManager.getLookAndFeelDefaults().put("defaultFont", UIManager.getFont("small.font"));
         if (Platform.isMacOS()) {
             UIManager.getLookAndFeelDefaults().put("defaultFont", UIManager.getFont("medium.font")); // smaller, FlatLaf 2
             ImageIcon cursor = IconBank.getIcon(JHVIcon.CLOSED_HAND_MAC);

@@ -11,6 +11,7 @@ import javax.swing.JFrame;
 import org.helioviewer.jhv.app.AppInfo;
 import org.helioviewer.jhv.app.AppInit;
 import org.helioviewer.jhv.app.JHVUncaughtExceptionHandler;
+import org.helioviewer.jhv.app.LinuxUiScale;
 import org.helioviewer.jhv.app.Log;
 import org.helioviewer.jhv.app.Message;
 import org.helioviewer.jhv.app.Platform;
@@ -91,6 +92,8 @@ public class JHelioviewer {
 
     private static void startGUI() {
         EventQueue.invokeLater(() -> {
+            if (Platform.isLinux())
+                LinuxUiScale.applyGdkFallback();
             Log.info("Start main window");
             UIGlobals.setLaf();
             Timelines.init();

@@ -73,6 +73,7 @@ claim that a suite validates every behavior in those files.
 
 | Changed production area | Existing checks | Additional verification or limit |
 | --- | --- | --- |
+| `app/LinuxUiScale`, `gui/UIGlobals` | [Linux desktop checks](#graphics-and-wcs) | Check startup scaling, control and toolbar text sizing, and live scale changes in a GNOME session. |
 | `thread/UiTimer` | `commands`: [UiTimerTest](commands/UiTimerTest.java) forces an in-flight scheduler tick across restart with a JDI breakpoint, checks the restarted one-shot delay, queued restart/stop and repeating-tick coalescing | Uses a local debug JVM and controlled UI queue. Requires the JDK's `jdk.jdi` module and loopback debugging. Does not exercise toolkit event delivery or exhaust every interleaving. |
 | `math/Vec3`, `display/Camera`, `display/ViewportMath` | `astronomy` and `commands` exercise coordinate and camera consumers; `opengl`: [EclipseRenderingTest](opengl/EclipseRenderingTest.java) and [ModelRenderingTest](opengl/ModelRenderingTest.java) exercise rotations of the shared basis vectors | These are consumer checks, not comprehensive vector arithmetic tests. Verify basis-vector coordinates, lengths and singleton identity directly when changing the axis constants. Interactive trackball and status-bar behavior need application checks. |
 | `io/Directories` | `j2k`: [JPIPCacheManagerTest](j2k/JPIPCacheManagerTest.java) checks isolated cache placement and initialization, including the Windows path branch selected on the host JVM; `event` and `commands` exercise directory consumers | These suites do not cover every directory path, the home snapshot after initialization, Windows fallback directories, or actual Windows filesystem behavior. Verify those directly when changing path resolution. |
@@ -133,6 +134,10 @@ behavior on every platform or verify the interactive GUI.
 On Linux, also exercise the canvas on X11 and under XWayland with
 `WAYLAND_DISPLAY` set. With a build of ANGLE that supports both display systems,
 the canvas must create its surface using X11 and keep rendering after a resize.
+For startup scaling, check JHV under XWayland with `GDK_SCALE=2`, no X resource
+`Xft.dpi`, and no desktop base scale. Compare the Swing controls, canvas and
+logical screen bounds with an explicit 2× JVM override. Check a session with a
+valid `Xft.dpi` X resource as well.
 
 `wcs` needs NumPy, Astropy, Pillow, and `glslangValidator`. Use a Python environment
 containing these dependencies. Its detailed runner
