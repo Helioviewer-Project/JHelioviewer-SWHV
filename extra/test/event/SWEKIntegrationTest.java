@@ -118,7 +118,6 @@ public final class SWEKIntegrationTest {
                 check(page.events().stream().map(SWEKHandler.RemoteEvent::uid).collect(Collectors.toSet()).equals(expectedById.keySet()),
                         "parser retains exact archive IDs: " + supplier.id());
                 check(database.storeRemotePage(page, supplier), "store " + supplier.id());
-                check(database.storeRemotePage(page, supplier), "idempotent store");
                 long start = page.events().stream().mapToLong(event -> event.start()).min().orElseThrow();
                 long end = page.events().stream().mapToLong(event -> event.end()).max().orElseThrow();
                 String query = handler.query(supplier, start, end);

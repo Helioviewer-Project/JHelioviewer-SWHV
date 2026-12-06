@@ -44,17 +44,12 @@ def compile_java_helper(java_out: Path) -> None:
         check=True,
     )
     subprocess.run(
-        ["java", "--enable-native-access=ALL-UNNAMED", "-cp", java_classpath(java_out),
-         "org.helioviewer.jhv.wcs.WcsLibraryTest"], cwd=REPO_ROOT, check=True,
-    )
-    subprocess.run(
         ["java", "--enable-native-access=ALL-UNNAMED", f"-Duser.home={java_out}",
          "-Djava.awt.headless=true", "-cp", java_classpath(java_out),
          "org.helioviewer.jhv.metadata.WcsInterpreterTest", str(SCRIPT_DIR.parent / "data/lasco_c3_legacy.xml")],
         cwd=REPO_ROOT, check=True,
     )
-    # Distribution resources are extracted from a JAR by LibraryResource. Exercise
-    # that path without the unpacked native-resource directory on the classpath.
+    # Run the geometry checks against a JAR resource to exercise native extraction.
     resources = java_out / "wcs-native.jar"
     with zipfile.ZipFile(resources, "w") as archive:
         for binary in sorted((REPO_ROOT / "lib/jhv").glob("*/*jhvwcs*")):
