@@ -16,6 +16,7 @@ PLATFORMS = {
     "linux-x64": ("linux-amd64", "libjhvfits.so"),
     "linux-arm64": ("linux-arm64", "libjhvfits.so"),
     "windows-x64": ("windows-amd64", "jhvfits.dll"),
+    "windows-arm64": ("windows-arm64", "jhvfits.dll"),
 }
 
 

@@ -12,29 +12,33 @@ public class Platform {
         os = os.toLowerCase();
         arch = arch.toLowerCase();
 
+        String archDir;
         if (arch.contains("x86_64") || arch.contains("amd64"))
-            jhvArch = "amd64";
+            archDir = "amd64";
         else if (arch.contains("aarch64"))
-            jhvArch = "aarch64";
+            archDir = "arm64";
         else
             throw new IllegalStateException("Please install Java 64-bit to run JHelioviewer.");
 
-        if (os.contains("windows"))
+        String osDir;
+        if (os.contains("windows")) {
             isWindows = true;
-        else if (os.contains("mac os"))
+            osDir = "windows";
+        } else if (os.contains("mac os")) {
             isMacOS = true;
-        else if (os.contains("linux"))
+            osDir = "macos";
+        } else if (os.contains("linux")) {
             isLinux = true;
-        else
+            osDir = "linux";
+        } else
             throw new IllegalStateException("Could not determine platform. OS: " + os + " - arch: " + arch);
 
-        resourceDir = buildResourceDir();
+        resourceDir = "/jhv/" + osDir + '-' + archDir + '/';
     }
 
     private static boolean isLinux = false;
     private static boolean isMacOS = false;
     private static boolean isWindows = false;
-    private static String jhvArch;
     private static String resourceDir;
 
     public static boolean isLinux() {
@@ -51,25 +55,6 @@ public class Platform {
 
     public static String getResourceDir() {
         return resourceDir;
-    }
-
-    private static String buildResourceDir() {
-        String prefix = "/jhv/";
-        if (isMacOS) {
-            if ("amd64".equals(jhvArch))
-                return prefix + "macos-amd64/";
-            else if ("aarch64".equals(jhvArch))
-                return prefix + "macos-arm64/";
-        } else if (isWindows && "amd64".equals(jhvArch)) {
-            return prefix + "windows-amd64/";
-        } else if (isLinux) {
-            if ("amd64".equals(jhvArch))
-                return prefix + "linux-amd64/";
-            else if ("aarch64".equals(jhvArch))
-                return prefix + "linux-arm64/";
-        }
-        throw new IllegalStateException("JHelioviewer does not provide native libraries for "
-                + System.getProperty("os.name") + " " + System.getProperty("os.arch"));
     }
 
 }

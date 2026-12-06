@@ -13,12 +13,13 @@ by the adapter in `native/fits`, without a manually maintained source-file list.
 python3 extra/cfitsio/build.py macos-arm64 --output /path/to/output
 ```
 
-Choose `macos-arm64`, `macos-x64`, `linux-x64`, `linux-arm64` or `windows-x64`. As with the native
-JPIP client, builds use CMake Release with Apple Clang on macOS, GCC on Linux and
-MinGW-w64 on Windows (`MINGW_ROOT`, default `C:\mingw64`). The platform baselines
-match JPIP: macOS 13.0, Linux glibc 2.17 and Windows PE subsystem 5.2. Linux release
-builds use the same digest-pinned manylinux2014 container. Windows links its GNU
-runtimes statically. CFITSIO and zlib are linked statically on every platform.
+Choose `macos-arm64`, `macos-x64`, `linux-x64`, `linux-arm64`, `windows-x64` or
+`windows-arm64`. Builds use CMake Release with Apple Clang on macOS and GCC on
+Linux. Windows uses Ninja and LLVM-MinGW UCRT. Set `LLVM_MINGW_ROOT` to the unpacked
+toolchain. The build targets macOS 13.0, glibc 2.17 on Linux, and PE subsystem 5.2
+on Windows. Linux release builds use the same digest-pinned manylinux2014
+container as JPIP. Windows links the
+compiler runtimes statically. CFITSIO and zlib are linked statically on every platform.
 No Fortran compiler or CFITSIO networking is used.
 
 The builder verifies both archives and the resulting binary's architecture,
@@ -59,7 +60,7 @@ gh workflow run build-native-libraries.yml -f library=cfitsio -f target=all -f j
 ```
 
 Each job builds with the same script, then runs the independent validation on
-macOS ARM64, macOS Intel, Linux x64, Linux ARM64 or Windows x64. A separate step compiles fresh
+macOS, Linux, and Windows on x64 and ARM64. A separate step compiles fresh
 Java classes and checks the application's FITS reader against only that candidate
 library. The workflow requires Python 3.13 and JDK 25. CI requires a clean checkout
 matching the requested source SHA.

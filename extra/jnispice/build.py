@@ -23,6 +23,7 @@ PLATFORMS = {
     "linux-x64": ("linux-amd64", "libJNISpice.so"),
     "linux-arm64": ("linux-arm64", "libJNISpice.so"),
     "windows-x64": ("windows-amd64", "JNISpice.dll"),
+    "windows-arm64": ("windows-arm64", "JNISpice.dll"),
 }
 MACOS_MINIMUM = {"macos-arm64": "13.0", "macos-x64": "10.15"}
 
@@ -63,17 +64,21 @@ def check_library(library, target):
         exports = ("nm", "-gUj")
         pattern = r"^_(Java_\w+)$"
     else:
-        objdump = Path(os.environ.get("MINGW_ROOT", r"C:\mingw64")) / "bin/objdump.exe"
-        headers = output(str(objdump), "-p", str(library))
-        if ("pei-x86-64" not in headers
-                or not re.search(r"MajorSubsystemVersion\s+6\b", headers)
-                or not re.search(r"MinorSubsystemVersion\s+0\b", headers)):
-            raise ValueError("JNISpice must be an x64 DLL with subsystem version 6.0")
-        if re.search(r"DLL Name:\s+(?:VCRUNTIME|MSVCP|MSVCRT|ucrtbase|api-ms-win-crt-|libgcc).*\.dll",
+        if not os.environ.get("LLVM_MINGW_ROOT"):
+            raise ValueError("Set LLVM_MINGW_ROOT to an unpacked LLVM-MinGW toolchain for PE inspection")
+        readobj = Path(os.environ["LLVM_MINGW_ROOT"]) / "bin/llvm-readobj.exe"
+        machine, minor = ("ARM64", 2) if target == "windows-arm64" else ("AMD64", 0)
+        headers = output(str(readobj), "--file-headers", "--coff-imports", str(library))
+        if (not re.search(rf"\bMachine: IMAGE_FILE_MACHINE_{machine}\b", headers)
+                or not re.search(r"MajorSubsystemVersion:\s+6\b", headers)
+                or not re.search(rf"MinorSubsystemVersion:\s+{minor}\b", headers)):
+            raise ValueError(f"JNISpice must be a {target} DLL with subsystem version 6.{minor}")
+        if re.search(r"(?m)^\s*Name: (?:VCRUNTIME|MSVCP|MSVCRT|ucrtbase|api-ms-win-crt-|libgcc).*\.dll$",
                      headers, re.IGNORECASE):
             raise ValueError("JNISpice must link the Windows compiler runtime statically")
-        exports = (str(objdump), "-p")
-        pattern = r"^[ \t]*\[[ \t]*\d+\][ \t]+(?:\+base\[[ \t]*\d+\][ \t]+[0-9a-fA-F]+[ \t]+)?(Java_\w+)[ \t]*$"
+        exports = (str(readobj), "--coff-exports")
+        pattern = r"^[ \t]*Name: (Java_\w+)$"
+        reference = ROOT / "lib/jhv/windows-amd64" / name
     actual = set(re.findall(pattern, output(*exports, str(library)), re.MULTILINE))
     expected = set(re.findall(pattern, output(*exports, str(reference)), re.MULTILINE))
     if not expected or actual != expected:
@@ -102,10 +107,11 @@ def main():
             parser.error(f"{target} builds require a matching Linux host")
         jdk_platform = "linux"
     else:
-        if platform.system() != "Windows" or machine not in ("x86_64", "amd64"):
-            parser.error("Windows x64 builds require Windows x64")
+        if platform.system() != "Windows":
+            parser.error("Windows builds require Windows")
         jdk_platform = "win32"
-        options = ["-G", "Visual Studio 17 2022", "-A", "x64"]
+        architecture = "ARM64" if target == "windows-arm64" else "x64"
+        options = ["-G", "Visual Studio 18 2026", "-A", architecture]
     java_home = Path(os.environ.get("JAVA_HOME", ""))
     jdk = java_home / "include"
     if not java_home.is_absolute() or not (jdk / "jni.h").is_file() or not (jdk / jdk_platform / "jni_md.h").is_file():
@@ -128,10 +134,10 @@ def main():
         with tarfile.open(archive) as source:
             source.extractall(work, filter="data")
         source_root = work / "JNISpice"
-        overrides = work / "overrides" / target
+        overrides = work / "overrides" / ("windows-x64" if target.startswith("windows-") else target)
         if overrides.is_dir():
             shutil.copytree(overrides, source_root, dirs_exist_ok=True)
-        if target == "windows-x64":
+        if target.startswith("windows-"):
             # Keep the isatty declaration from the Microsoft CRT headers.
             for path in (source_root / "include/fio.h", source_root / "src/cspice/fio.h"):
                 before = "extern int isatty(int);"

@@ -20,6 +20,7 @@ PLATFORMS = {
     "linux-x64": ("linux-amd64", "libjhvwcs.so"),
     "linux-arm64": ("linux-arm64", "libjhvwcs.so"),
     "windows-x64": ("windows-amd64", "jhvwcs.dll"),
+    "windows-arm64": ("windows-arm64", "jhvwcs.dll"),
 }
 
 
@@ -38,7 +39,6 @@ def main():
     build = destination / (args.target + "-build")
     manifest = json.loads((HERE / "wcslib.json").read_text())
     options = []
-    tools = None
     if args.target.startswith("macos"):
         if platform.system() != "Darwin":
             parser.error("macOS builds require macOS")
@@ -49,12 +49,18 @@ def main():
         if platform.system() != "Linux" or platform.machine().lower() not in machines:
             parser.error(f"{args.target} builds require a matching Linux host")
     else:
-        if platform.system() != "Windows" or platform.machine().lower() not in ("amd64", "x86_64"):
-            parser.error("Windows x64 builds require Windows x64")
-        tools = Path(os.environ.get("MINGW_ROOT", r"C:\mingw64")) / "bin"
-        options = ["-G", "MinGW Makefiles", "-DCMAKE_C_COMPILER=" + str(tools / "gcc.exe"),
-                   "-DCMAKE_CXX_COMPILER=" + str(tools / "g++.exe"),
-                   "-DCMAKE_MAKE_PROGRAM=" + str(tools / "make.exe")]
+        if platform.system() != "Windows":
+            parser.error("Windows builds require Windows")
+        if not os.environ.get("LLVM_MINGW_ROOT"):
+            parser.error("Set LLVM_MINGW_ROOT to an unpacked LLVM-MinGW UCRT toolchain")
+        tools = Path(os.environ["LLVM_MINGW_ROOT"]).resolve() / "bin"
+        processor = "aarch64" if args.target == "windows-arm64" else "x86_64"
+        machine = "ARM64" if args.target == "windows-arm64" else "AMD64"
+        triplet = f"{processor}-w64-mingw32"
+        # WCSLIB includes __FILE__ in its error messages.
+        options = ["-G", "Ninja", "-DCMAKE_SYSTEM_NAME=Windows", "-DCMAKE_SYSTEM_PROCESSOR=" + processor,
+                   "-DCMAKE_C_COMPILER=" + (tools / f"{triplet}-clang.exe").as_posix(),
+                   f'-DCMAKE_C_FLAGS=-ffile-prefix-map="{ROOT.as_posix()}=." -ffile-prefix-map="{build.as_posix()}=."']
     commands = []
 
     def configure(source, folder, extra):
@@ -93,12 +99,13 @@ def main():
         if re.search(r"lib(?:stdc\+\+|gcc_s)\.", output("readelf", "-d", str(library))):
             raise ValueError("Unexpected dynamic dependency")
     else:
-        subprocess.run([str(tools / "strip.exe"), "--strip-unneeded", "--preserve-dates", str(library)], check=True)
-        headers = output(str(tools / "objdump.exe"), "-p", str(library))
-        if ("pei-x86-64" not in headers or not re.search(r"MajorSubsystemVersion\s+5\b", headers)
-                or not re.search(r"MinorSubsystemVersion\s+2\b", headers)):
-            raise ValueError("WCS library must be an x64 DLL with subsystem version 5.2")
-        if re.search(r"DLL Name:.*(?:libgcc|libstdc\+\+|libwinpthread|MSVCP|VCRUNTIME).*\.dll", headers, re.IGNORECASE):
+        subprocess.run([str(tools / "llvm-strip.exe"), "--strip-unneeded", "--preserve-dates", str(library)], check=True)
+        headers = output(str(tools / "llvm-readobj.exe"), "--file-headers", "--coff-imports", str(library))
+        if (not re.search(rf"\bMachine: IMAGE_FILE_MACHINE_{machine}\b", headers)
+                or not re.search(r"MajorSubsystemVersion:\s+5\b", headers)
+                or not re.search(r"MinorSubsystemVersion:\s+2\b", headers)):
+            raise ValueError(f"WCS library must be a {args.target} DLL with subsystem version 5.2")
+        if re.search(r"(?im)^\s*Name: (?:libgcc|libstdc\+\+|libwinpthread|libc\+\+|libunwind|MSVCP|VCRUNTIME).*\.dll$", headers):
             raise ValueError("Unexpected Windows runtime dependency")
     installed = destination / resource / name
     installed.parent.mkdir(parents=True, exist_ok=True)

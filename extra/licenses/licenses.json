@@ -1201,6 +1201,20 @@
       ]
     },
     {
+      "path": "lib/lwjgl/lwjgl-3.4.3-natives-windows-arm64.jar",
+      "sha256": "f04a803b8516b97e61eac1a66bb74bba483a684713d5462ee5f107dd63443d4f",
+      "embedded_notices": [],
+      "declarations": [],
+      "supplemental_notices": [
+        "extra/licenses/LWJGL.txt",
+        "extra/licenses/libffi.txt"
+      ],
+      "external_notices": [],
+      "native_members": [
+        "lib/lwjgl/lwjgl-3.4.3-natives-windows-arm64.jar!windows/arm64/org/lwjgl/lwjgl.dll"
+      ]
+    },
+    {
       "path": "lib/lwjgl/lwjgl-3.4.3-natives-windows.jar",
       "sha256": "19949bca7b780f55e5d2db12ac061a7657a4c1b7c860c30607f5406e7017aa2b",
       "embedded_notices": [],

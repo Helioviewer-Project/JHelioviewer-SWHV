@@ -9,14 +9,14 @@ gh workflow run build-native-libraries.yml -f library=jnispice -f target=all -f 
 ```
 
 The workflow builds for `macos-arm64`, `macos-x64`, `linux-arm64`, `linux-x64`,
-and `windows-x64`. With `library=all` and `target=all`, it builds all three
-native libraries for each of the five targets.
+`windows-x64`, and `windows-arm64`. With `library=all` and `target=all`, it
+builds all three native libraries for each of the six targets.
 
 JNISpice uses the JDK's platform JNI headers and the platform C compiler.
 Linux builds use pinned manylinux2014 images with glibc 2.17. macOS builds use
-Apple Clang and preserve the bundled deployment targets. Windows x64 builds use
-Visual Studio 2022 with a static C runtime. The Windows check uses MinGW's
-`objdump.exe` from `MINGW_ROOT`, which defaults to `C:\mingw64`.
+Apple Clang and preserve the bundled deployment targets. Both Windows targets use
+Visual Studio 2026 and link the C runtime statically. Set `LLVM_MINGW_ROOT` to
+the unpacked LLVM-MinGW toolchain for `llvm-readobj` to inspect the Windows DLLs.
 
 The builder checks the binary architecture, minimum system requirements, and
 JNI exports. Validation uses JDK 25 to compile and run `astronomy` with the
@@ -39,6 +39,7 @@ bundle includes C sources and headers for CSPICE, support and test utilities, an
 the JNI wrapper. The Linux JNISpice package supplies the common source files.
 The NAIF macOS and Windows packages supply their platform differences. macOS
 ARM64 uses the Intel JNI wrapper with the NAIF ARM64 CSPICE platform files.
+Windows ARM64 uses the same NAIF Windows platform sources as Windows x64.
 The distribution rules are in [SPICE.txt](../../resources/licenses/SPICE.txt).
 
 Save the four upstream archives under the names in `jnispice.json`, then run

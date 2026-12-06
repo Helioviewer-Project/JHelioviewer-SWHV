@@ -706,6 +706,11 @@ lib/lwjgl/lwjgl-3.4.3-natives-macos.jar
 
 Supplemental notices: LWJGL.txt, libffi.txt.
 
+lib/lwjgl/lwjgl-3.4.3-natives-windows-arm64.jar
+-----------------------------------------------
+
+Supplemental notices: LWJGL.txt, libffi.txt.
+
 lib/lwjgl/lwjgl-3.4.3-natives-windows.jar
 -----------------------------------------
 

@@ -10,6 +10,7 @@ import platform
 import shutil
 import subprocess
 import tempfile
+import time
 
 from build import HERE, PLATFORMS, ROOT
 
@@ -59,8 +60,9 @@ def main():
     if os.environ.get("GITHUB_ACTIONS") == "true":
         if revision.lower() != os.environ["JHV_COMMIT"].lower() or dirty:
             raise ValueError("CI validation requires a clean checkout of the requested commit")
-    with tempfile.TemporaryDirectory(prefix="jhv-wcs-check-") as temporary:
-        work = Path(temporary)
+    temporary = tempfile.TemporaryDirectory(prefix="jhv-wcs-check-")
+    try:
+        work = Path(temporary.name)
         classes = work / "classes"
         classes.mkdir()
         natives = work / "resources/jhv" / PLATFORMS[args.platform][0]
@@ -75,8 +77,17 @@ def main():
         run(["java", "-version"], logs / "java-version.log")
         run(["java", "--enable-native-access=ALL-UNNAMED", "-Djava.awt.headless=true", "-Duser.timezone=UTC",
              "-Duser.language=en", "-Duser.country=US", "-Duser.home=" + str(work),
-             "-Djava.io.tmpdir=" + str(work), "-cp", classpath, "org.helioviewer.jhv.wcs.WcsLibraryTest"],
+             "-cp", classpath, "org.helioviewer.jhv.wcs.WcsLibraryTest"],
             logs / "geometry.log")
+    finally:
+        try:
+            temporary.cleanup()
+        except PermissionError:
+            if os.name != "nt":
+                raise
+            # Windows can hold the native DLL briefly after the JVM exits.
+            time.sleep(1)
+            temporary.cleanup()
 
     artifact.mkdir(parents=True, exist_ok=True)
     shutil.copy2(library, artifact / library.name)

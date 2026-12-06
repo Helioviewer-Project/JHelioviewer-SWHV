@@ -17,10 +17,11 @@ Build with Python 3, CMake and the platform compiler, as for FITS and JPIP:
 python3 extra/wcs/build.py macos-arm64 --output /path/to/build-output
 ```
 
-Choose `macos-arm64`, `macos-x64`, `linux-x64`, `linux-arm64` or `windows-x64`. Builds use CMake
-Release with Apple Clang on macOS, GCC on Linux and MinGW-w64 on Windows
-(`MINGW_ROOT`, default `C:\mingw64`). The platform baselines match JPIP and FITS:
-macOS 13.0, Linux glibc 2.17 and Windows PE subsystem 5.2. Linux release builds
+Choose `macos-arm64`, `macos-x64`, `linux-x64`, `linux-arm64`, `windows-x64` or
+`windows-arm64`. Builds use CMake Release with Apple Clang on macOS and GCC on
+Linux. Windows uses Ninja and LLVM-MinGW UCRT. Set `LLVM_MINGW_ROOT` to the unpacked
+toolchain. The build targets macOS 13.0, glibc 2.17 on Linux, and PE subsystem 5.2
+on Windows. Linux release builds
 require the same pinned manylinux2014 environment used by JPIP.
 
 `native/wcs/CMakeLists.txt` owns the source list, generated configuration, compiler
@@ -30,13 +31,14 @@ The vendored Astropy source subset contains no upstream build system.
 
 `--install` atomically installs the result into its `lib/jhv/` resource directory.
 Build records contain the commands, source pins, compiler versions and checksums.
-The four adapter entrypoints remain exported. GNU runtimes are linked statically.
+The four adapter entrypoints remain exported. Windows and Linux link compiler
+runtimes statically.
 No Python scientific packages, CFITSIO or Fortran runtime are required to build
 or run the native library.
 
 
 The same [native-library workflow](../../.github/workflows/build-native-libraries.yml)
-builds FITS and WCS on five platforms.
+builds FITS and WCS on six platforms.
 
 ```sh
 gh workflow run build-native-libraries.yml -f library=wcs -f target=all -f jhv_commit=FULL_COMMIT_SHA
