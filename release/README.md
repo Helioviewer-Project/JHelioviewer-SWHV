@@ -3,14 +3,17 @@
 `ant -f release/build.xml installers` builds the application, stages it in
 `release/bin` and runs `install4jc` once on
 [JHelioviewer-build.install4j](install4j/JHelioviewer-build.install4j). It
-writes five media files, `updates.xml` and checksums to `release/install4j/builds`:
+writes six media files, `updates.xml`, and checksums to `release/install4j/builds`.
 
 - macOS x64 and ARM64 DMGs
-- Windows x64 installer
+- Windows x64 and ARM64 installers with a bundled JBR 25
 - Linux x64 and ARM64 `.tar.gz` archives with a bundled JBR. Extract the archive
   and run `JHelioviewer/bin/JHelioviewer`.
 
 Each package filename includes its OS and architecture before the extension.
+The Windows x64 and ARM64 installers use distinct media IDs in `updates.xml`
+(`150` and `1007`). For a manual upgrade, use the installer that matches the
+installed architecture.
 
 Build on macOS with JDK 25, Ant, the Xcode command-line tools, and install4j.
 Release packaging copies the checked-in Metal host library.
@@ -23,7 +26,8 @@ Optional properties
 - `-Dinstallers.dir=DIR` directs the media files to a different directory.
 - `-Dinstall4j.home=DIR` selects another install4j installation.
 
-An isolated test build:
+For an isolated test build, run this command from a separate checkout with the
+Git LFS files downloaded.
 
 ```sh
 ant -f release/build.xml installers -Dunsigned=true \

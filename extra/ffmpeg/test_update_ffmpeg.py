@@ -49,9 +49,10 @@ class UpdateFFmpegTest(unittest.TestCase):
         for platform in updater.PLATFORMS:
             binary = platform.encode() + b"\0" + CONFIG + b"\0"
             self.binaries[platform] = binary
-            member = "ffmpeg.exe" if platform == "windows-amd64" else "ffmpeg"
+            windows = platform.startswith("windows-")
+            member = "ffmpeg.exe" if windows else "ffmpeg"
             archive = io.BytesIO()
-            if platform != "windows-amd64":
+            if not windows:
                 suffix = ".tar.xz"
                 with tarfile.open(fileobj=archive, mode="w:xz") as output:
                     info = tarfile.TarInfo(member)
@@ -130,6 +131,8 @@ class UpdateFFmpegTest(unittest.TestCase):
         self.assertEqual(self.notice.stat().st_mtime_ns, notice_time)
 
     def test_first_update_generates_record_without_input_file_or_binary_hashes(self):
+        executable = self.root / "lib/jhv/windows-arm64/ffmpeg"
+        executable.unlink()
         for build in self.manifest["builds"].values():
             del build["binary_sha256"]
         self.assertFalse(self.record.exists())
@@ -141,6 +144,8 @@ class UpdateFFmpegTest(unittest.TestCase):
             sys, "argv", ["update_ffmpeg.py"]
         ):
             updater.main()
+        self.assertEqual(executable.read_bytes(), self.binaries["windows-arm64"])
+        self.assertEqual(executable.stat().st_mode & 0o777, 0o755)
         record = updater.load_manifest(self.record)
         for platform, binary in self.binaries.items():
             self.assertEqual(
@@ -200,7 +205,7 @@ class UpdateFFmpegTest(unittest.TestCase):
         self.assertEqual(self.notice.read_text(), "stale")
 
     def test_late_archive_checksum_failure_changes_nothing(self):
-        build = self.manifest["builds"]["windows-amd64"]
+        build = self.manifest["builds"]["windows-arm64"]
         self.archives[build["url"]] += b"corruption"
         with self.assertRaisesRegex(ValueError, "Archive SHA-256 mismatch"):
             updater.update(self.root, self.manifest)
@@ -288,7 +293,7 @@ class DiscoveryTest(unittest.TestCase):
             "draft": False, "prerelease": False, "assets": [],
         }
         for platform, target in updater.PLATFORMS.items():
-            suffix = "zip" if platform == "windows-amd64" else "tar.xz"
+            suffix = "zip" if platform.startswith("windows-") else "tar.xz"
             name = f"jellyfin-ffmpeg_{version}_portable_{target}-gpl.{suffix}"
             self.release["assets"].append({
                 "name": name, "digest": "sha256:" + "a" * 64,
@@ -309,15 +314,15 @@ class DiscoveryTest(unittest.TestCase):
         self.assertEqual(set(manifest["builds"]), set(updater.PLATFORMS))
         for platform, build in manifest["builds"].items():
             self.assertEqual(build["archive_sha256"], "a" * 64)
-            self.assertEqual(build["member"], "ffmpeg.exe" if platform == "windows-amd64" else "ffmpeg")
+            self.assertEqual(build["member"], "ffmpeg.exe" if platform.startswith("windows-") else "ffmpeg")
             self.assertNotIn("binary_sha256", build)
 
     def test_missing_platform_is_rejected(self):
-        self.release["assets"] = [
-            asset for asset in self.release["assets"] if "linuxarm64" not in asset["name"]
-        ]
-        with self.assertRaisesRegex(ValueError, "missing a platform: .*linuxarm64"):
-            self.discover()
+        complete = self.release["assets"]
+        for target in ("linuxarm64", "winarm64-clang"):
+            self.release["assets"] = [asset for asset in complete if target not in asset["name"]]
+            with self.subTest(target=target), self.assertRaisesRegex(ValueError, f"missing a platform: .*{target}"):
+                self.discover()
 
     def test_missing_or_invalid_checksum_is_rejected(self):
         for digest in (None, "", "sha256:invalid"):

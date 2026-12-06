@@ -1142,6 +1142,7 @@ return true;</property>
         <entry location="classes/jhv/linux-arm64" />
         <entry location="classes/jhv/macos-arm64" />
         <entry location="classes/jhv/windows-amd64" />
+        <entry location="classes/jhv/windows-arm64" />
         <entry location="classes/natives-linux-amd64.jar" />
         <entry location="classes/natives-linux-arm64.jar" />
         <entry location="classes/natives-windows.jar" />
@@ -1162,6 +1163,24 @@ return true;</property>
         <entry location="classes/jhv/linux-arm64" />
         <entry location="classes/jhv/macos-amd64" />
         <entry location="classes/jhv/macos-arm64" />
+        <entry location="classes/jhv/windows-arm64" />
+        <entry location="classes/natives-linux-amd64.jar" />
+        <entry location="classes/natives-linux-arm64.jar" />
+        <entry location="classes/natives-macos.jar" />
+      </exclude>
+      <jreBundle>
+        <modules>
+          <module name="jdk.crypto.mscapi" />
+        </modules>
+      </jreBundle>
+    </windows>
+    <windows name="Windows ARM64" id="1007" mediaFileName="${compiler:sys.shortName}_${compiler:sys.version}_windows_arm64" architecture="arm64">
+      <exclude>
+        <entry location="classes/jhv/linux-amd64" />
+        <entry location="classes/jhv/linux-arm64" />
+        <entry location="classes/jhv/macos-amd64" />
+        <entry location="classes/jhv/macos-arm64" />
+        <entry location="classes/jhv/windows-amd64" />
         <entry location="classes/natives-linux-amd64.jar" />
         <entry location="classes/natives-linux-arm64.jar" />
         <entry location="classes/natives-macos.jar" />
@@ -1178,6 +1197,7 @@ return true;</property>
         <entry location="classes/jhv/macos-amd64" />
         <entry location="classes/jhv/macos-arm64" />
         <entry location="classes/jhv/windows-amd64" />
+        <entry location="classes/jhv/windows-arm64" />
         <entry location="classes/natives-linux-arm64.jar" />
         <entry location="classes/natives-macos.jar" />
         <entry location="classes/natives-windows.jar" />
@@ -1190,6 +1210,7 @@ return true;</property>
         <entry location="classes/jhv/linux-arm64" />
         <entry location="classes/jhv/macos-amd64" />
         <entry location="classes/jhv/windows-amd64" />
+        <entry location="classes/jhv/windows-arm64" />
         <entry location="classes/natives-linux-amd64.jar" />
         <entry location="classes/natives-linux-arm64.jar" />
         <entry location="classes/natives-windows.jar" />
@@ -1210,6 +1231,7 @@ return true;</property>
         <entry location="classes/jhv/macos-amd64" />
         <entry location="classes/jhv/macos-arm64" />
         <entry location="classes/jhv/windows-amd64" />
+        <entry location="classes/jhv/windows-arm64" />
         <entry location="classes/natives-linux-amd64.jar" />
         <entry location="classes/natives-macos.jar" />
         <entry location="classes/natives-windows.jar" />

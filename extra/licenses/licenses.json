@@ -1003,6 +1003,19 @@
       ]
     },
     {
+      "path": "lib/jhv/windows-arm64/ffmpeg",
+      "sha256": "76db0615c287ea7e47b27ec54f499c859e366cacc97906e74b5185854163d3ed",
+      "embedded_notices": [],
+      "declarations": [],
+      "supplemental_notices": [],
+      "external_notices": [
+        "resources/licenses/FFmpeg-Notices.txt"
+      ],
+      "native_members": [
+        "lib/jhv/windows-arm64/ffmpeg"
+      ]
+    },
+    {
       "path": "lib/jhv/windows-arm64/jhvfits.dll",
       "sha256": "6ecffc9eb80e6f50b7fe4d92385a5b55b702e4d983d4f55796c663c5dc69764d",
       "embedded_notices": [],
@@ -1343,6 +1356,22 @@
       ]
     },
     {
+      "path": "lib/lwjgl/lwjgl-assimp-3.4.3-natives-windows-arm64.jar",
+      "sha256": "d606aac11bc50d98c19650ed1c53becdd4f8b5f4621b914666f307f93324fe4d",
+      "embedded_notices": [],
+      "declarations": [],
+      "supplemental_notices": [
+        "extra/licenses/Assimp.txt",
+        "extra/licenses/Draco.txt",
+        "extra/licenses/LWJGL.txt"
+      ],
+      "external_notices": [],
+      "native_members": [
+        "lib/lwjgl/lwjgl-assimp-3.4.3-natives-windows-arm64.jar!windows/arm64/org/lwjgl/assimp/assimp.dll",
+        "lib/lwjgl/lwjgl-assimp-3.4.3-natives-windows-arm64.jar!windows/arm64/org/lwjgl/assimp/draco.dll"
+      ]
+    },
+    {
       "path": "lib/lwjgl/lwjgl-assimp-3.4.3-natives-windows.jar",
       "sha256": "459c624bb6947469e7081acdec6089580b9c8f42c357adeb1ae83bc76267a0e4",
       "embedded_notices": [],
@@ -1444,6 +1473,19 @@
       ]
     },
     {
+      "path": "lib/lwjgl/lwjgl-opengles-3.4.3-natives-windows-arm64.jar",
+      "sha256": "1580c91845165cffc038b9a6d6757f46f3165afb3c18a148ade4d11c33034a8c",
+      "embedded_notices": [],
+      "declarations": [],
+      "supplemental_notices": [
+        "extra/licenses/LWJGL.txt"
+      ],
+      "external_notices": [],
+      "native_members": [
+        "lib/lwjgl/lwjgl-opengles-3.4.3-natives-windows-arm64.jar!windows/arm64/org/lwjgl/opengles/lwjgl_opengles.dll"
+      ]
+    },
+    {
       "path": "lib/lwjgl/lwjgl-opengles-3.4.3-natives-windows.jar",
       "sha256": "84fa0ea73084f8b06db39632019f0a382dec36926caec1aaf0dfc467799445bb",
       "embedded_notices": [],
@@ -1524,6 +1566,20 @@
       ]
     },
     {
+      "path": "lib/lwjgl/lwjgl-stb-3.4.3-natives-windows-arm64.jar",
+      "sha256": "6e95a7e96b4d6d338f716a69c485bf107c1ce4cf3db0cb3b26bbc5ebc10298c7",
+      "embedded_notices": [],
+      "declarations": [],
+      "supplemental_notices": [
+        "extra/licenses/LWJGL.txt",
+        "extra/licenses/stb.txt"
+      ],
+      "external_notices": [],
+      "native_members": [
+        "lib/lwjgl/lwjgl-stb-3.4.3-natives-windows-arm64.jar!windows/arm64/org/lwjgl/stb/lwjgl_stb.dll"
+      ]
+    },
+    {
       "path": "lib/lwjgl/lwjgl-stb-3.4.3-natives-windows.jar",
       "sha256": "28dc585f78f577c9773078bd7545d3e97700dfaa2f440c2e31f286321e26063d",
       "embedded_notices": [],
@@ -1590,7 +1646,7 @@
     },
     {
       "path": "lib/sqlite/sqlite-jdbc-3.54.1.0-natives-windows.jar",
-      "sha256": "18de92adb6c9e3ffee3bfd73cc4c81533b193e47e2b19993b297ee973cb06ab5",
+      "sha256": "6441813ad93b5191180e60f0cd9ae5b7f31613d4f4b78124418df65d6fd7fc00",
       "embedded_notices": [],
       "declarations": [
         {
@@ -1604,6 +1660,7 @@
       ],
       "external_notices": [],
       "native_members": [
+        "lib/sqlite/sqlite-jdbc-3.54.1.0-natives-windows.jar!org/sqlite/native/Windows/aarch64/sqlitejdbc.dll",
         "lib/sqlite/sqlite-jdbc-3.54.1.0-natives-windows.jar!org/sqlite/native/Windows/x86_64/sqlitejdbc.dll"
       ]
     },
@@ -1671,7 +1728,7 @@
     },
     {
       "path": "lib/ui/flatlaf-3.8.jar",
-      "sha256": "10d5111aef3b4837550b02d7ec8432c1bf9ae8f443846bc82393be8c971f1998",
+      "sha256": "8d8489dee6b9512a669be7670fd2d010f6a7dcfb23b622329ce3c61f8529e76b",
       "embedded_notices": [
         "lib/ui/flatlaf-3.8.jar!META-INF/LICENSE"
       ],
@@ -1679,7 +1736,10 @@
       "supplemental_notices": [],
       "external_notices": [],
       "native_members": [
+        "lib/ui/flatlaf-3.8.jar!com/formdev/flatlaf/natives/flatlaf-windows-arm64.dll",
+        "lib/ui/flatlaf-3.8.jar!com/formdev/flatlaf/natives/flatlaf-windows-x86.dll",
         "lib/ui/flatlaf-3.8.jar!com/formdev/flatlaf/natives/flatlaf-windows-x86_64.dll",
+        "lib/ui/flatlaf-3.8.jar!com/formdev/flatlaf/natives/libflatlaf-linux-arm64.so",
         "lib/ui/flatlaf-3.8.jar!com/formdev/flatlaf/natives/libflatlaf-linux-x86_64.so",
         "lib/ui/flatlaf-3.8.jar!com/formdev/flatlaf/natives/libflatlaf-macos-arm64.dylib",
         "lib/ui/flatlaf-3.8.jar!com/formdev/flatlaf/natives/libflatlaf-macos-x86_64.dylib"

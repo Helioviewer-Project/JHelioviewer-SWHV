@@ -28,6 +28,7 @@ PLATFORMS = {
     "linux-amd64": "linux64",
     "linux-arm64": "linuxarm64",
     "windows-amd64": "win64-clang",
+    "windows-arm64": "winarm64-clang",
 }
 
 REQUIRED_FLAGS = {
@@ -74,7 +75,8 @@ def discover_releases():
     assets = {asset["name"]: asset for asset in release["assets"]}
     builds = {}
     for platform, target in PLATFORMS.items():
-        suffix = "zip" if platform == "windows-amd64" else "tar.xz"
+        windows = platform.startswith("windows-")
+        suffix = "zip" if windows else "tar.xz"
         name = f"jellyfin-ffmpeg_{version}_portable_{target}-gpl.{suffix}"
         if name not in assets:
             raise ValueError(f"Jellyfin {tag} is missing a platform: {name}")
@@ -85,7 +87,7 @@ def discover_releases():
         builds[platform] = {
             "url": asset["browser_download_url"],
             "archive_sha256": digest.removeprefix("sha256:"),
-            "member": "ffmpeg.exe" if platform == "windows-amd64" else "ffmpeg",
+            "member": "ffmpeg.exe" if windows else "ffmpeg",
         }
     return {
         "version": version,
@@ -148,6 +150,8 @@ Corresponding FFmpeg source, including Jellyfin's patches:
   {SOURCE}/tree/{manifest['source_revision']}
 Build recipes and dependency versions:
   {SOURCE}/tree/{manifest['source_revision']}/builder
+Windows Clang build recipes and dependency versions:
+  {SOURCE}/tree/{manifest['source_revision']}/msys2
 
 JHelioviewer's H.264 and H.265 exports use:
   x264: https://www.videolan.org/developers/x264.html
@@ -214,8 +218,8 @@ def update(root, manifest, check=False):
     for platform in PLATFORMS:
         build = manifest["builds"][platform]
         executable = root / "lib/jhv" / platform / "ffmpeg"
-        current = executable.read_bytes()
-        matches = hashlib.sha256(current).hexdigest() == build.get("binary_sha256")
+        current = executable.read_bytes() if executable.exists() else None
+        matches = current is not None and hashlib.sha256(current).hexdigest() == build.get("binary_sha256")
         if matches:
             verify_binary(current, build)
             print(f"{platform}: already matches {manifest['version']}")
@@ -246,7 +250,10 @@ def update(root, manifest, check=False):
             build["binary_sha256"] = verify_binary(binary, build)
             candidate = staging / (platform + "-ffmpeg")
             candidate.write_bytes(binary)
-            shutil.copymode(executable, candidate)
+            if executable.exists():
+                shutil.copymode(executable, candidate)
+            else:
+                candidate.chmod(0o755)
             del binary
             replacements.append((candidate, executable))
         generated = {

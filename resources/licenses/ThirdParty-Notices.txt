@@ -624,6 +624,11 @@ lib/jhv/windows-arm64/JNISpice.dll
 
 Supplemental notices: SPICE.txt.
 
+lib/jhv/windows-arm64/ffmpeg
+----------------------------
+
+Separately maintained notices: FFmpeg-Notices.txt.
+
 lib/jhv/windows-arm64/jhvfits.dll
 ---------------------------------
 
@@ -756,6 +761,11 @@ lib/lwjgl/lwjgl-assimp-3.4.3-natives-macos.jar
 
 Supplemental notices: Assimp.txt, Draco.txt, LWJGL.txt.
 
+lib/lwjgl/lwjgl-assimp-3.4.3-natives-windows-arm64.jar
+------------------------------------------------------
+
+Supplemental notices: Assimp.txt, Draco.txt, LWJGL.txt.
+
 lib/lwjgl/lwjgl-assimp-3.4.3-natives-windows.jar
 ------------------------------------------------
 
@@ -796,6 +806,11 @@ lib/lwjgl/lwjgl-opengles-3.4.3-natives-macos.jar
 
 Supplemental notices: LWJGL.txt.
 
+lib/lwjgl/lwjgl-opengles-3.4.3-natives-windows-arm64.jar
+--------------------------------------------------------
+
+Supplemental notices: LWJGL.txt.
+
 lib/lwjgl/lwjgl-opengles-3.4.3-natives-windows.jar
 --------------------------------------------------
 
@@ -823,6 +838,11 @@ Supplemental notices: LWJGL.txt, stb.txt.
 
 lib/lwjgl/lwjgl-stb-3.4.3-natives-macos.jar
 -------------------------------------------
+
+Supplemental notices: LWJGL.txt, stb.txt.
+
+lib/lwjgl/lwjgl-stb-3.4.3-natives-windows-arm64.jar
+---------------------------------------------------
 
 Supplemental notices: LWJGL.txt, stb.txt.
 

@@ -80,7 +80,7 @@
 - Document the heliocentric 3D data interface and add a COCONUT conversion example
 
 ### Performance and maintenance
-- Add Linux ARM64 as a supported platform, bundling native libraries and shipping Linux x64 and ARM64 archives with a bundled JetBrains Runtime
+- Support ARM64 on Windows and Linux
 - Replace the non-redistributable FFmpeg build with redistributable GPL builds and bundle third-party license notices (fixes #352)
 - Drop failed PFSS files instead of retrying on every render
 - Reduce memory use and unnecessary redraws during image playback and timeline interaction, and compute FITS clipping percentiles without sorting
