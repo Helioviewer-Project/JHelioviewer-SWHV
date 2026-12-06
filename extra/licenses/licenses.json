@@ -453,7 +453,7 @@
     },
     {
       "path": "lib/jhv/linux-amd64/libjhvj2k_kdu.so",
-      "sha256": "f092e0d928948e2a8a04874b8e0d6df129f16a1851b6638711cb1985c1870a0e",
+      "sha256": "06dec6cd8502a71d42828e9da0fa2381982d6ac635537abfbf344f449b031530",
       "embedded_notices": [],
       "declarations": [],
       "supplemental_notices": [
@@ -493,7 +493,7 @@
     },
     {
       "path": "lib/jhv/linux-amd64/libkdu_jni.so",
-      "sha256": "43131d1001129a049e19c6168b101e074ca6c88b1da084bfa94f6981f53602b7",
+      "sha256": "d86a31ccc785de9b47086a617598381ae2489dd9a2660e77ce9fdaa6b0e93a06",
       "embedded_notices": [],
       "declarations": [],
       "supplemental_notices": [],
@@ -860,7 +860,7 @@
     },
     {
       "path": "lib/jhv/windows-amd64/JNISpice.dll",
-      "sha256": "351f2e17ff51268ea651d0e6f8958d1af9ba2a76e18c85f32e0a540f033513ff",
+      "sha256": "69199147b331777a663af21b6c0872547a91ceab0288ba3327a5c3387e129261",
       "embedded_notices": [],
       "declarations": [],
       "supplemental_notices": [
@@ -886,7 +886,7 @@
     },
     {
       "path": "lib/jhv/windows-amd64/jhvfits.dll",
-      "sha256": "7cdaf9b67485cfef64267ecd23d6933d27f1857b780969ca8ad4e7beb66d94d0",
+      "sha256": "76c2a1964f28447f9a6f9598d8329169abc52b937b72a2191b5583fc697ff939",
       "embedded_notices": [],
       "declarations": [],
       "supplemental_notices": [
@@ -899,7 +899,7 @@
     },
     {
       "path": "lib/jhv/windows-amd64/jhvj2k_kdu.dll",
-      "sha256": "23c9faef6fca5d32c9df6172b408106f1def3b0c9c14229b09e268c10a97622e",
+      "sha256": "df04accdd0247eba78d6424cc874159e03cbe83745176220bc948e355c4ae319",
       "embedded_notices": [],
       "declarations": [],
       "supplemental_notices": [
@@ -912,7 +912,7 @@
     },
     {
       "path": "lib/jhv/windows-amd64/jhvj2k_opj.dll",
-      "sha256": "defc76a330bc54c142d44d35858ad788e640bb8c51d29af6b824f1f4edfe8d32",
+      "sha256": "2d9c2241f5b5ae527ba6126f0f41bc74133d8a262560658b5c95486b86752db8",
       "embedded_notices": [],
       "declarations": [],
       "supplemental_notices": [
@@ -926,7 +926,7 @@
     },
     {
       "path": "lib/jhv/windows-amd64/jhvwcs.dll",
-      "sha256": "d3bdb12f829973c465ab5aa973786bd277aa075d1cefd5ceec5c200152a1d981",
+      "sha256": "bff1aaca43d94cbb762baf8b59335d4e466f3bdbfd052e061cf66d7664483fd5",
       "embedded_notices": [],
       "declarations": [],
       "supplemental_notices": [
@@ -990,8 +990,34 @@
       ]
     },
     {
+      "path": "lib/jhv/windows-arm64/JNISpice.dll",
+      "sha256": "346bb70535567e636f50453539107be065caa44a68ae0ccaf2147589cf17cd74",
+      "embedded_notices": [],
+      "declarations": [],
+      "supplemental_notices": [
+        "extra/licenses/SPICE.txt"
+      ],
+      "external_notices": [],
+      "native_members": [
+        "lib/jhv/windows-arm64/JNISpice.dll"
+      ]
+    },
+    {
+      "path": "lib/jhv/windows-arm64/jhvfits.dll",
+      "sha256": "6ecffc9eb80e6f50b7fe4d92385a5b55b702e4d983d4f55796c663c5dc69764d",
+      "embedded_notices": [],
+      "declarations": [],
+      "supplemental_notices": [
+        "extra/licenses/CFITSIO.txt"
+      ],
+      "external_notices": [],
+      "native_members": [
+        "lib/jhv/windows-arm64/jhvfits.dll"
+      ]
+    },
+    {
       "path": "lib/jhv/windows-arm64/jhvj2k_kdu.dll",
-      "sha256": "269689cb4a2580b4a41604319227f2f7b5a487a1eb576d797cf0550f119756d3",
+      "sha256": "77fa6b67c746a67027833c59757896f4ee82ea28c1384a05bec874d62a87132b",
       "embedded_notices": [],
       "declarations": [],
       "supplemental_notices": [
@@ -1004,7 +1030,7 @@
     },
     {
       "path": "lib/jhv/windows-arm64/jhvj2k_opj.dll",
-      "sha256": "6a4c17812486a33c386767f7f54bda71fa3054117945d5ebba71d6428089f3b4",
+      "sha256": "b3e9f3104d236a3286119165e00018813bb134a6d86c9fc19eb1c550469b08e3",
       "embedded_notices": [],
       "declarations": [],
       "supplemental_notices": [
@@ -1014,6 +1040,19 @@
       "external_notices": [],
       "native_members": [
         "lib/jhv/windows-arm64/jhvj2k_opj.dll"
+      ]
+    },
+    {
+      "path": "lib/jhv/windows-arm64/jhvwcs.dll",
+      "sha256": "f951196f20f1fd7df4a39b540f0a73b94cf2197ef931253a1f1f63b503c5e339",
+      "embedded_notices": [],
+      "declarations": [],
+      "supplemental_notices": [
+        "extra/licenses/WCSLIB.txt"
+      ],
+      "external_notices": [],
+      "native_members": [
+        "lib/jhv/windows-arm64/jhvwcs.dll"
       ]
     },
     {

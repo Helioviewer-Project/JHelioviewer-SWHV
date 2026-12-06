@@ -619,6 +619,16 @@ lib/jhv/windows-amd64/libGLESv2.dll
 
 Supplemental notices: ANGLE.txt.
 
+lib/jhv/windows-arm64/JNISpice.dll
+----------------------------------
+
+Supplemental notices: SPICE.txt.
+
+lib/jhv/windows-arm64/jhvfits.dll
+---------------------------------
+
+Supplemental notices: CFITSIO.txt.
+
 lib/jhv/windows-arm64/jhvj2k_kdu.dll
 ------------------------------------
 
@@ -628,6 +638,11 @@ lib/jhv/windows-arm64/jhvj2k_opj.dll
 ------------------------------------
 
 Supplemental notices: OpenJPEG-Notices.txt, esajpip.txt.
+
+lib/jhv/windows-arm64/jhvwcs.dll
+--------------------------------
+
+Supplemental notices: WCSLIB.txt.
 
 lib/jhv/windows-arm64/kdu_jni.dll
 ---------------------------------
