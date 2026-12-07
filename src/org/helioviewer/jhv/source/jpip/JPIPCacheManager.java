@@ -146,7 +146,7 @@ public class JPIPCacheManager {
         }
     }
 
-    private static void close() {
+    public static void close() {
         PersistentCacheManager oldManager = cacheManager;
         cache = null;
         cacheManager = null;

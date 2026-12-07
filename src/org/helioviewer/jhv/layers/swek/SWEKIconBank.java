@@ -10,7 +10,7 @@ import org.helioviewer.jhv.io.FileUtils;
 import org.lwjgl.stb.STBImage;
 import org.lwjgl.stb.STBImageResize;
 
-final class SWEKIconBank {
+public final class SWEKIconBank {
 
     // The full icon, then the icon at each square size, box-filtered from it
     static SWEKIconImages.Pixels[] decode(String iconName, int[] sizes) throws IOException {
@@ -53,7 +53,7 @@ final class SWEKIconBank {
         return new SWEKIconImages.Pixels(width, height, rgba);
     }
 
-    private static String resource(String iconName) {
+    public static String resource(String iconName) {
         String file = switch (iconName) {
             case "ActiveRegion" -> "ar_icon.png";
             case "CoronalDimming" -> "cd_icon.png";

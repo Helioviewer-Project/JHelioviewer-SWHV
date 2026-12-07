@@ -403,6 +403,10 @@ public final class ViewState {
             modeListeners.add(listener);
     }
 
+    public static void removeModeListener(ModeListener listener) {
+        modeListeners.remove(listener);
+    }
+
     public static void addPlaybackConfigListener(PlaybackConfigListener listener) {
         if (!playbackConfigListeners.contains(listener)) {
             playbackConfigListeners.add(listener);
@@ -415,6 +419,10 @@ public final class ViewState {
             recordingConfigListeners.add(listener);
             listener.recordingConfigChanged();
         }
+    }
+
+    public static void removeRecordingConfigListener(RecordingConfigListener listener) {
+        recordingConfigListeners.remove(listener);
     }
 
     private static void notifyModeListeners() {

@@ -9,6 +9,8 @@ public final class AppInfo {
     public static final String downloadURL = "https://swhv.oma.be/download/";
     public static final String documentationURL = "https://swhv.oma.be/user_manual/";
     public static final String bugURL = "https://github.com/Helioviewer-Project/JHelioviewer-SWHV/issues";
+    public static final String websiteURL = "https://www.jhelioviewer.org";
+    public static final String changeLogURL = "https://github.com/Helioviewer-Project/JHelioviewer-SWHV/blob/master/changelog.md";
     public static final String emailAddress = "swhv@oma.be";
     public static String version = "2.-1.-1";
     public static String revision = "-1";

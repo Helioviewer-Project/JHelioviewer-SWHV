@@ -105,11 +105,14 @@
         </javac>
     </target>
 
-    <target name="jar" depends="compile">
-        <delete file="${jarfile}"/>
-        <copy file="version.properties" tofile="${bin}/version.properties"/>
+    <target name="version">
+        <copy file="version.properties" tofile="${bin}/version.properties" overwrite="true"/>
         <replace file="${bin}/version.properties" token="@@VERSION" value="${version}"/>
         <replace file="${bin}/version.properties" token="@@REVISION" value="${revision}"/>
+    </target>
+
+    <target name="jar" depends="compile,version">
+        <delete file="${jarfile}"/>
         <manifestclasspath property="manifest_cp" jarfile="${jarfile}">
             <classpath>
                 <pathelement location="lib"/>

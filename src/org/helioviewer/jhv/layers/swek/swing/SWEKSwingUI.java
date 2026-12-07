@@ -3,6 +3,7 @@ package org.helioviewer.jhv.layers.swek.swing;
 import java.awt.Component;
 import java.awt.Cursor;
 import java.awt.Point;
+import java.awt.Rectangle;
 import java.util.function.Consumer;
 
 import org.helioviewer.jhv.event.RelatedEvents;
@@ -50,7 +51,7 @@ public final class SWEKSwingUI implements SWEKLayer.CanvasUi, EventTimelineLayer
     public void open(RelatedEvents related, SolarEvent event, PointerEvent e) {
         showInformation(related, event, dialog -> {
             Component canvas = MainFrame.getRenderComponent();
-            dialog.setLocation(calcWindowPosition(canvas, AwtInputAdapter.toAwtPoint(e), dialog.getWidth(), dialog.getHeight()));
+            dialog.setLocation(calcWindowPosition(new Rectangle(canvas.getLocationOnScreen(), canvas.getSize()), AwtInputAdapter.toAwtPoint(e), dialog.getWidth(), dialog.getHeight()));
         });
         MainFrame.getRenderComponent().setCursor(handCursor);
     }
@@ -64,12 +65,12 @@ public final class SWEKSwingUI implements SWEKLayer.CanvasUi, EventTimelineLayer
         canvas.setCursor(hand ? handCursor : lastCursor != null ? lastCursor : Cursor.getDefaultCursor());
     }
 
-    private static Point calcWindowPosition(Component component, Point p, int hekWidth, int hekHeight) {
-        int compWidth = component.getWidth();
-        int compHeight = component.getHeight();
-        Point compLoc = component.getLocationOnScreen();
-        int compLocX = compLoc.x;
-        int compLocY = compLoc.y;
+    // The canvas bounds on screen; p is relative to the canvas.
+    public static Point calcWindowPosition(Rectangle canvas, Point p, int hekWidth, int hekHeight) {
+        int compWidth = canvas.width;
+        int compHeight = canvas.height;
+        int compLocX = canvas.x;
+        int compLocY = canvas.y;
 
         boolean yCoordInMiddle = false;
         int yCoord;

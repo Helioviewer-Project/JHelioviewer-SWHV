@@ -32,6 +32,8 @@ public final class Layers {
 
         default void layersCleared() {}
 
+        default void imageLayersReordered() {}
+
         default void nameUpdated(Layer layer) {}
 
         default void layerUpdated(Layer layer) {}
@@ -253,6 +255,7 @@ public final class Layers {
         layers.remove(fromIndex);
         layers.add(target, toMove);
         ImageLayers.arrangeMultiView();
+        listeners.forEach(Listener::imageLayersReordered);
     }
 
     static void fireTimeUpdated(Layer layer) {
@@ -279,6 +282,10 @@ public final class Layers {
     public static void addListener(Listener listener) {
         if (!listeners.contains(listener))
             listeners.add(listener);
+    }
+
+    public static void removeListener(Listener listener) {
+        listeners.remove(listener);
     }
 
     public static void setTimeListener(Consumer<Layer> listener) {

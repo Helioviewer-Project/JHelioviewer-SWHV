@@ -13,8 +13,10 @@ import java.nio.file.attribute.PosixFileAttributeView;
 import java.nio.file.attribute.PosixFilePermission;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
+import java.util.TimeZone;
 
 import org.helioviewer.jhv.astronomy.Spice;
 import org.helioviewer.jhv.io.Directories;
@@ -28,10 +30,27 @@ import nom.tam.fits.FitsFactory;
 
 public final class AppInit {
 
+    public static void prologue(boolean headless, String[] arguments) throws Exception {
+        System.setProperty("user.timezone", TimeZone.getDefault().getID());
+        TimeZone.setDefault(TimeZone.getTimeZone("UTC"));
+        Locale.setDefault(Locale.US);
+        JHVUncaughtExceptionHandler.setupHandlerForThread(headless);
+        Platform.init();
+        Directories.createPersistentDirs();
+        Log.init();
+        Directories.createCacheDirs();
+        Log.info("JHelioviewer started with command-line options: " + String.join(" ", arguments));
+        AppInfo.loadVersion();
+    }
+
     public static void init(boolean webProfilePopup) throws Exception {
         SampClient.init(webProfilePopup);
         ExitHooks.attach();
+        initDomain();
+    }
 
+    // Shared image, cache and export prerequisites. Native hosts own their UI and service lifetime.
+    public static void initDomain() throws Exception {
         loadLibs(Platform.getResourceDir());
 
         try {

@@ -3,14 +3,10 @@ package org.helioviewer.jhv;
 import java.awt.EventQueue;
 import java.awt.GraphicsDevice;
 import java.awt.GraphicsEnvironment;
-import java.util.Locale;
-import java.util.TimeZone;
 
 import javax.swing.JFrame;
 
-import org.helioviewer.jhv.app.AppInfo;
 import org.helioviewer.jhv.app.AppInit;
-import org.helioviewer.jhv.app.JHVUncaughtExceptionHandler;
 import org.helioviewer.jhv.app.LinuxUiScale;
 import org.helioviewer.jhv.app.Log;
 import org.helioviewer.jhv.app.Message;
@@ -22,7 +18,6 @@ import org.helioviewer.jhv.gui.UIGlobals;
 import org.helioviewer.jhv.gui.UITimer;
 import org.helioviewer.jhv.io.CommandLine;
 import org.helioviewer.jhv.io.DataSources;
-import org.helioviewer.jhv.io.Directories;
 import org.helioviewer.jhv.io.ProxySettings;
 import org.helioviewer.jhv.opengl.AnglePbuffer;
 import org.helioviewer.jhv.thread.QueueUiThread;
@@ -38,30 +33,8 @@ public class JHelioviewer {
         System.setProperty("apple.laf.useScreenMenuBar", "true");
         System.setProperty("sun.awt.noerasebackground", "true");
         //System.setProperty("org.lwjgl.util.NoChecks", "true");
-        // Save current default system timezone in user.timezone
-        System.setProperty("user.timezone", TimeZone.getDefault().getID());
-        // Per default all times should be given in GMT
-        TimeZone.setDefault(TimeZone.getTimeZone("UTC"));
-        // Per default, the US locale should be used
-        Locale.setDefault(Locale.US);
-
         boolean headless = isHeadless();
-        // Uncaught runtime errors are reported to the GUI or stderr, depending on startup mode.
-        JHVUncaughtExceptionHandler.setupHandlerForThread(headless);
-
-        // Set the platform
-        Platform.init();
-        // Create persistent directories, including Logs.
-        Directories.createPersistentDirs();
-        // Init log
-        Log.init();
-        // Create transient cache directories after logging is available. On Windows this may need an ASCII-safe path.
-        Directories.createCacheDirs();
-        // Information log message
-        Log.info("JHelioviewer started with command-line options: " + String.join(" ", args));
-
-        // Read the version and revision from the JAR metafile
-        AppInfo.loadVersion();
+        AppInit.prologue(headless, args);
 
         DataSources.initSources(); // sources must be initialized before settings
         Settings.load();

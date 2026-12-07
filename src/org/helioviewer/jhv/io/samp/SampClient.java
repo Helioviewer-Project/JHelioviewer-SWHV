@@ -35,6 +35,7 @@ import org.astrogrid.samp.client.SampException;
 import org.astrogrid.samp.hub.Hub;
 import org.astrogrid.samp.hub.HubProfile;
 import org.astrogrid.samp.hub.HubServiceMode;
+import org.astrogrid.samp.web.ClientAuthorizer;
 import org.astrogrid.samp.web.ClientAuthorizers;
 import org.astrogrid.samp.web.HubSwingClientAuthorizer;
 import org.astrogrid.samp.web.ListMessageRestriction;
@@ -51,11 +52,15 @@ public final class SampClient extends HubConnector {
     private static SampClient instance; // keep instance built at startup
 
     public static void init(boolean webProfilePopup) {
+        init(webProfilePopup ? new HubSwingClientAuthorizer(null, WebCredentialPresenter.INSTANCE) : ClientAuthorizers.TRUE);
+    }
+
+    public static void init(ClientAuthorizer webAuthorizer) {
         AppThread.create(() -> {
             if (Boolean.parseBoolean(Settings.getProperty("startup.sampHub"))) {
                 try {
                     if (Hub.getRunningHubs().length == 0) {
-                        Hub.runHub(HubServiceMode.NO_GUI, hubProfiles(webProfilePopup), null);
+                        Hub.runHub(HubServiceMode.NO_GUI, hubProfiles(webAuthorizer), null);
                     }
                 } catch (Exception e) {
                     Log.warn(e);
@@ -65,11 +70,11 @@ public final class SampClient extends HubConnector {
         }, "JHV-StartSamp").start();
     }
 
-    private static HubProfile[] hubProfiles(boolean webProfilePopup) throws IOException, SampException {
+    private static HubProfile[] hubProfiles(ClientAuthorizer webAuthorizer) throws IOException, SampException {
         return new HubProfile[]{
                 new StandardHubProfile(),
                 new WebHubProfile(new WebHubProfile.ServerFactory(),
-                        webProfilePopup ? new HubSwingClientAuthorizer(null, WebCredentialPresenter.INSTANCE) : ClientAuthorizers.TRUE,
+                        webAuthorizer,
                         ListMessageRestriction.DEFAULT, WebHubProfile.createKeyGenerator(), true)
         };
     }

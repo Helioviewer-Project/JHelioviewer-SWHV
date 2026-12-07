@@ -40,6 +40,10 @@ public final class TimelineLayers {
             listeners.add(listener);
     }
 
+    public static void removeListener(Listener listener) {
+        listeners.remove(listener);
+    }
+
     public static void fetchData(TimeAxis timeAxis) {
         for (TimelineLayer layer : layers) {
             if (layer.isEnabled())

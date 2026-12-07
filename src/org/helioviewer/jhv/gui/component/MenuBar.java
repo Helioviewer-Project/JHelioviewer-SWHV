@@ -188,8 +188,8 @@ public final class MenuBar extends JMenuBar {
         }
 
         helpMenu.add(new Actions.OpenURLinBrowser("Open User Manual", AppInfo.documentationURL));
-        helpMenu.add(new Actions.OpenURLinBrowser("Open Website", "https://www.jhelioviewer.org"));
-        helpMenu.add(new Actions.OpenURLinBrowser("Open Change Log", "https://github.com/Helioviewer-Project/JHelioviewer-SWHV/blob/master/changelog.md"));
+        helpMenu.add(new Actions.OpenURLinBrowser("Open Website", AppInfo.websiteURL));
+        helpMenu.add(new Actions.OpenURLinBrowser("Open Change Log", AppInfo.changeLogURL));
         helpMenu.add(new Actions.CheckForUpdates());
         helpMenu.addSeparator();
         helpMenu.add(new Actions.ShowDialog("Show Log…", LogDialog::open));
@@ -202,7 +202,7 @@ public final class MenuBar extends JMenuBar {
         add(helpMenu);
     }
 
-    private static String interactionHelp() {
+    public static String interactionHelp() {
         String shortcut = "⌘ / Ctrl";
         return """
                 <b>Image canvas</b>
@@ -255,7 +255,7 @@ public final class MenuBar extends JMenuBar {
                 """.formatted(shortcut);
     }
 
-    private static String timelineHelp() {
+    public static String timelineHelp() {
         return """
                 <b>Plot and movie time</b>
                 <b>Click an empty part of the plot</b> — seek the movie to that time.

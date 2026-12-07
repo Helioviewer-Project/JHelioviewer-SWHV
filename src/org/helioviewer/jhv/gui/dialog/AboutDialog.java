@@ -38,7 +38,32 @@ public final class AboutDialog extends BaseDialog implements HyperlinkListener {
 
     @Override
     public JComponent createContentPanel() {
-        String text = "<center>This software was built using several components including:</center><ul>" +
+        HTMLPane pane = new HTMLPane();
+        pane.setText(contentText());
+        pane.addHyperlinkListener(this);
+        pane.setBorder(BorderFactory.createEmptyBorder(5, 5, 5, 5));
+        return new JScrollPane(pane);
+    }
+
+    @Override
+    public JComponent createBannerPanel() {
+        HTMLPane pane = new HTMLPane();
+        pane.setText(bannerText(UIGlobals.uiFont.getSize()));
+        pane.addHyperlinkListener(this);
+        pane.setOpaque(false);
+
+        JLabel logo = new JLabel(IconBank.getIcon(IconBank.JHVIcon.HVLOGO_SMALL));
+        logo.setMaximumSize(new Dimension(64, 64));
+
+        JPanel banner = new JPanel(new BorderLayout());
+        banner.add(logo, BorderLayout.LINE_START);
+        banner.add(pane, BorderLayout.LINE_END);
+        banner.setBorder(BorderFactory.createEmptyBorder(0, 35, 0, 35));
+        return banner;
+    }
+
+    public static String contentText() {
+        return "<center>This software was built using several components including:</center><ul>" +
                 "<li><a href=\"https://kakadusoftware.com\">Kakadu</a> JPEG2000 Toolkit, © 2015, <a href='/licenses/Kakadu.txt'>licensed</a> from NewSouth Innovations Ltd.</li>" +
                 "<li><a href=\"https://www.lwjgl.org\">LWJGL</a> Java 3D graphics libraries and <a href=\"https://chromium.googlesource.com/angle/angle\">ANGLE</a> cross-platform GLES translation layer.</li>" +
                 "<li><a href=\"https://github.com/JOML-CI/JOML\">JOML</a>, a Java math library for GL rendering calculations.</li>" +
@@ -56,21 +81,13 @@ public final class AboutDialog extends BaseDialog implements HyperlinkListener {
                 "<li><a href=\"https://github.com/xerial/sqlite-jdbc\">Xerial</a> SQLite JDBC driver.</li>" +
                 "<li><a href=\"https://www.ej-technologies.com/products/install4j/overview.html\">install4j</a>, the multi-platform installer builder.</li></ul>" +
                 "<center>Third-party licenses and notices can be found inside <code>JHelioviewer.jar</code> and in the source tree.</center>";
-
-        HTMLPane pane = new HTMLPane();
-        pane.setText(text);
-        pane.addHyperlinkListener(this);
-        pane.setBorder(BorderFactory.createEmptyBorder(5, 5, 5, 5));
-        return new JScrollPane(pane);
     }
 
-    @Override
-    public JComponent createBannerPanel() {
+    public static String bannerText(int fontSize) {
         int delta = 3;
-        int fontSize = UIGlobals.uiFont.getSize();
         String graphicsInfo = HtmlEscapers.htmlEscaper().escape(GL.version) + "<br/>"
                 + HtmlEscapers.htmlEscaper().escape(GL.renderer);
-        String text = "<center><b><span style='font-size:" + (fontSize + delta) + "pt'>" +
+        return "<center><b><span style='font-size:" + (fontSize + delta) + "pt'>" +
                 "<a href='https://www.jhelioviewer.org'>" + AppInfo.programName + "</a></span><br/>" +
                 "Version " + AppInfo.version + '.' + AppInfo.revision + "</b><br/>" +
                 "<span style='font-size:" + (fontSize - delta) + "pt'>" + AppInfo.versionDetail + "<br/>" + graphicsInfo + "</span><br/><br/>" +
@@ -82,20 +99,6 @@ public final class AboutDialog extends BaseDialog implements HyperlinkListener {
                 "and its use is governed by the<br/>" +
                 "<a href='/licenses/EULA.txt'>End-User License Agreement</a><br/><br/>" +
                 "Contact: <a href='mailto:Daniel.Mueller@esa.int'>Daniel.Mueller@esa.int</a>";
-
-        HTMLPane pane = new HTMLPane();
-        pane.setText(text);
-        pane.addHyperlinkListener(this);
-        pane.setOpaque(false);
-
-        JLabel logo = new JLabel(IconBank.getIcon(IconBank.JHVIcon.HVLOGO_SMALL));
-        logo.setMaximumSize(new Dimension(64, 64));
-
-        JPanel banner = new JPanel(new BorderLayout());
-        banner.add(logo, BorderLayout.LINE_START);
-        banner.add(pane, BorderLayout.LINE_END);
-        banner.setBorder(BorderFactory.createEmptyBorder(0, 35, 0, 35));
-        return banner;
     }
 
     @Override

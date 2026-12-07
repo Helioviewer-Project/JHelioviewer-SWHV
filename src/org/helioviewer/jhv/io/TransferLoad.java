@@ -29,6 +29,7 @@ public final class TransferLoad {
         List<URI> jsonUris = new ArrayList<>(words.length);
         List<URI> cdfUris = new ArrayList<>(words.length);
         for (String word : words) {
+            if (word.isEmpty()) continue;
             try {
                 URI uri = new URI(word); // attempt to check if it's a URI
                 if (uri.getScheme() == null) // maybe on filesystem

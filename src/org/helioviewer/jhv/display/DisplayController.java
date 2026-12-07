@@ -215,16 +215,41 @@ public final class DisplayController {
             return;
 
         switch (axis.toUpperCase()) {
-            case "X" -> rotateView90(Quat.X90);
-            case "Y" -> rotateView90(Quat.Y90);
-            case "Z" -> rotateView90(Quat.Z90);
+            case "X" -> rotateView(Quat.X90);
+            case "Y" -> rotateView(Quat.Y90);
+            case "Z" -> rotateView(Quat.Z90);
             default -> Log.warn("Ignoring invalid rotate view axis value: " + axis);
         }
     }
 
-    private static void rotateView90(Quat rotation) {
+    private static void rotateView(Quat rotation) {
         Display.getCamera().rotateDragRotation(rotation);
         display();
+    }
+
+    // A magnification greater than one enlarges the scene, independently of wheel acceleration.
+    public static void magnifyView(int x, int y, double magnification) {
+        if (!Double.isFinite(magnification) || magnification <= 0 || magnification == 1)
+            return;
+
+        Viewport vp = Display.setActiveViewport(x, y);
+        if (Display.separateViewportZoom) {
+            vp.zoom /= magnification;
+        } else {
+            for (Viewport viewport : Display.getViewports())
+                viewport.zoom /= magnification;
+        }
+        if (magnification > 1)
+            render();
+        else
+            display();
+    }
+
+    // Rolls the view by an angle in radians, counterclockwise positive.
+    public static void rollView(double angle) {
+        if (!Double.isFinite(angle) || angle == 0)
+            return;
+        rotateView(Quat.createAxisZ(angle));
     }
 
     public static JSONObject cameraToJson() {

@@ -1,8 +1,8 @@
 package org.helioviewer.jhv.gui.dialog;
 
-import java.awt.EventQueue;
 import java.awt.event.ActionEvent;
 import java.net.URI;
+import java.util.function.Consumer;
 
 import javax.swing.AbstractAction;
 import javax.swing.JButton;
@@ -16,6 +16,7 @@ import org.helioviewer.jhv.gui.DesktopIntegration;
 import org.helioviewer.jhv.gui.MainFrame;
 import org.helioviewer.jhv.io.NetClient;
 import org.helioviewer.jhv.thread.AppThread;
+import org.helioviewer.jhv.thread.UiThread;
 
 import com.jidesoft.dialog.ButtonPanel;
 
@@ -29,6 +30,11 @@ public class NewVersionDialog extends TextDialog {
     }
 
     public static void check() {
+        check(text -> new NewVersionDialog(text).showDialog(), text -> JOptionPane.showMessageDialog(MainFrame.get(), text));
+    }
+
+    // The consumers run on the UI thread (UiThread.post) with the message text.
+    public static void check(Consumer<String> available, Consumer<String> upToDate) {
         AppThread.create(() -> {
             try (NetClient nc = NetClient.of(new URI(AppInfo.downloadURL + "VERSION")); BufferedSource source = nc.getSource()) {
                 String version = source.readUtf8Line();
@@ -38,9 +44,9 @@ public class NewVersionDialog extends TextDialog {
                 String runningVersion = AppInfo.version + '.' + AppInfo.revision;
                 if (NaturalSort.comparator.compare(version, runningVersion) > 0) {
                     Log.info("Found newer version " + version);
-                    EventQueue.invokeLater(() -> new NewVersionDialog(updateAvailableMessage(version, runningVersion)).showDialog());
+                    UiThread.post(() -> available.accept(updateAvailableMessage(version, runningVersion)));
                 } else {
-                    EventQueue.invokeLater(() -> JOptionPane.showMessageDialog(MainFrame.get(), upToDateMessage(runningVersion)));
+                    UiThread.post(() -> upToDate.accept(upToDateMessage(runningVersion)));
                 }
             } catch (Exception e) {
                 Log.warn(e);
