@@ -7,10 +7,7 @@ import java.awt.Dimension;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Comparator;
 import java.util.List;
-import java.util.concurrent.Future;
 
 import javax.swing.ButtonGroup;
 import javax.swing.DefaultComboBoxModel;
@@ -22,11 +19,9 @@ import javax.swing.JPanel;
 import javax.swing.JRadioButtonMenuItem;
 import javax.swing.JTextField;
 
-import org.helioviewer.jhv.astronomy.Carrington;
 import org.helioviewer.jhv.gui.component.Buttons;
-import org.helioviewer.jhv.io.Proba3Orbits;
+import org.helioviewer.jhv.io.TimeSelector;
 import org.helioviewer.jhv.time.TimeListener;
-import org.helioviewer.jhv.time.TimeUtils;
 
 import com.jidesoft.swing.JideButton;
 import com.jidesoft.swing.JideSplitButton;
@@ -34,78 +29,43 @@ import com.jidesoft.swing.JideSplitButton;
 @SuppressWarnings("serial")
 public final class TimeSelectorPanel extends JPanel {
 
-    private enum ShiftUnit {
-        Day(TimeUtils.DAY_IN_MILLIS), Week(7 * TimeUtils.DAY_IN_MILLIS), Rotation(Math.round(Carrington.CR_SYNODIC_MEAN * TimeUtils.DAY_IN_MILLIS));
-
-        private final long shift;
-
-        ShiftUnit(long _shift) {
-            shift = _shift;
-        }
-    }
-
-    private enum Mode {
-        Interval("Interval"), Carrington("Carrington rotation"), Orbit("Proba-3 orbit");
-
-        private final String label;
-
-        Mode(String _label) {
-            label = _label;
-        }
-
-        @Override
-        public String toString() {
-            return label;
-        }
-    }
-
-    private record Range(String name, long start, long end) {
-        @Override
-        public String toString() {
-            return name;
-        }
-    }
-
     // Shifts the interval by the step picked in its menu.
     @SuppressWarnings("serial")
     private final class ShiftButton extends JideSplitButton {
 
-        private ShiftUnit unit = ShiftUnit.Day;
+        private int unit;
 
         ShiftButton(String icon, int sign, String direction) {
             super(icon);
             ButtonGroup group = new ButtonGroup();
-            for (ShiftUnit step : ShiftUnit.values()) {
-                String tip = "Shift " + direction + " one " + step.toString().toLowerCase();
-                JRadioButtonMenuItem item = new JRadioButtonMenuItem(step.toString(), step == unit);
+            for (int i = 0; i < TimeSelector.SHIFT_UNITS.length; i++) {
+                int index = i;
+                String name = TimeSelector.SHIFT_UNITS[i];
+                String tip = "Shift " + direction + " one " + name.toLowerCase();
+                JRadioButtonMenuItem item = new JRadioButtonMenuItem(name, index == unit);
                 item.addActionListener(e -> {
-                    unit = step;
+                    unit = index;
                     setToolTipText(tip);
                 });
-                if (step == unit)
+                if (index == unit)
                     setToolTipText(tip);
                 group.add(item);
                 add(item);
             }
-            addActionListener(e -> setTime(getStartTime() + sign * unit.shift, getEndTime() + sign * unit.shift));
+            addActionListener(e -> {
+                selector.shift(sign, unit);
+                sync();
+            });
         }
 
     }
 
-    // The last start only ends the rotation before it.
-    private static DefaultComboBoxModel<Range> carringtonRanges() {
-        long[] starts = Carrington.CR_start;
-        Range[] ranges = new Range[starts.length - 1];
-        for (int i = 0; i < ranges.length; i++)
-            ranges[i] = new Range(Integer.toString(i + Carrington.CR_MINIMAL), starts[i], starts[i + 1]);
-        return new DefaultComboBoxModel<>(ranges);
-    }
-
+    private final TimeSelector selector;
     private final ArrayList<TimeListener.Selection> listeners = new ArrayList<>();
     private final TimeField startField = new TimeField("Start", this::timeChanged);
     private final TimeField endField = new TimeField("End", this::timeChanged);
-    private final JComboBox<Mode> modeCombo = new JComboBox<>(Mode.values());
-    private final JComboBox<Range> rangeCombo = new JComboBox<>();
+    private final JComboBox<String> modeCombo = new JComboBox<>(TimeSelector.MODES);
+    private final JComboBox<TimeSelector.Range> rangeCombo = new JComboBox<>();
     private final JTextField rangeStart = new JTextField();
     private final JTextField rangeEnd = new JTextField();
     private final JideButton prevButton = new JideButton(Buttons.earlier);
@@ -115,14 +75,20 @@ public final class TimeSelectorPanel extends JPanel {
     // One of the two shows; the hidden one adds no height.
     private final JPanel intervalPanel = new JPanel(new GridBagLayout());
     private final JPanel rangePanel = new JPanel(new GridBagLayout());
-    private final DefaultComboBoxModel<Range> carringtons = carringtonRanges();
-    private DefaultComboBoxModel<Range> orbits = new DefaultComboBoxModel<>();
-    private Future<List<Proba3Orbits.Orbit>> orbitsRequest;
+    private List<TimeSelector.Range> shownRanges = List.of();
+    private boolean syncing;
 
     public TimeSelectorPanel() {
-        long milli = TimeUtils.START.milli;
-        setTime(milli - 2 * TimeUtils.DAY_IN_MILLIS, milli);
+        selector = new TimeSelector(this::onTimeSelectionChanged, this::sync);
+        build();
+    }
 
+    public TimeSelectorPanel(TimeSelector _selector) {
+        selector = _selector;
+        build();
+    }
+
+    private void build() {
         GridBagConstraints c = new GridBagConstraints();
         c.fill = GridBagConstraints.HORIZONTAL;
         c.weightx = 1;
@@ -132,17 +98,22 @@ public final class TimeSelectorPanel extends JPanel {
         c.gridy = 1;
         intervalPanel.add(endField, c);
 
-        rangeCombo.setPrototypeDisplayValue(new Range("9999", 0, 0));
+        rangeCombo.setPrototypeDisplayValue(new TimeSelector.Range("9999", 0, 0));
         rangeCombo.setRenderer(new DefaultListCellRenderer() {
             @Override
             public Component getListCellRendererComponent(JList<?> list, Object value, int index, boolean isSelected, boolean cellHasFocus) {
                 JLabel label = (JLabel) super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus);
-                if (value instanceof Range(String ignored, long start, long end))
-                    label.setToolTipText(TimeUtils.format(start) + " - " + TimeUtils.format(end));
+                if (value instanceof TimeSelector.Range range)
+                    label.setToolTipText(range.tooltip());
                 return label;
             }
         });
-        rangeCombo.addActionListener(e -> rangeSelected());
+        rangeCombo.addActionListener(e -> {
+            if (!syncing) {
+                selector.selectRange(rangeCombo.getSelectedIndex());
+                sync();
+            }
+        });
 
         prevButton.addActionListener(e -> stepRange(-1));
         nextButton.addActionListener(e -> stepRange(1));
@@ -167,8 +138,12 @@ public final class TimeSelectorPanel extends JPanel {
         c.gridy = 2;
         rangePanel.add(rangeEnd, c);
 
-        rangePanel.setVisible(false);
-        modeCombo.addActionListener(e -> modeChanged());
+        modeCombo.addActionListener(e -> {
+            if (!syncing) {
+                selector.mode(modeCombo.getSelectedIndex());
+                sync();
+            }
+        });
         // The row gives the box its width; the open list still shows every mode in full.
         modeCombo.setPreferredSize(new Dimension(0, modeCombo.getPreferredSize().height));
         modeCombo.setMinimumSize(modeCombo.getPreferredSize());
@@ -198,6 +173,8 @@ public final class TimeSelectorPanel extends JPanel {
         c.gridy = 1;
         add(intervalPanel, c);
         add(rangePanel, c);
+
+        sync();
     }
 
     // The mode menu's baseline, so that a form label lines up with it.
@@ -215,93 +192,70 @@ public final class TimeSelectorPanel extends JPanel {
         return BaselineResizeBehavior.CONSTANT_ASCENT;
     }
 
-    private Mode mode() {
-        return (Mode) modeCombo.getSelectedItem();
-    }
-
-    private void modeChanged() {
-        Mode mode = mode();
-        intervalPanel.setVisible(mode == Mode.Interval);
-        rangePanel.setVisible(mode != Mode.Interval);
-        backButton.setVisible(mode == Mode.Interval);
-        foreButton.setVisible(mode == Mode.Interval);
-        if (mode == Mode.Interval)
-            return;
-        rangeCombo.setToolTipText("Select " + mode);
-        prevButton.setToolTipText("Previous " + mode);
-        nextButton.setToolTipText("Next " + mode);
-        if (mode == Mode.Carrington) {
-            int index = 0;
-            while (index + 1 < carringtons.getSize() && carringtons.getElementAt(index + 1).start() <= getStartTime())
-                index++;
-            showRange(carringtons, carringtons.getElementAt(index));
-        } else {
-            showRange(orbits, orbits.getSelectedItem());
-            if (orbits.getSize() == 0 && (orbitsRequest == null || orbitsRequest.isDone()))
-                orbitsRequest = Proba3Orbits.submitLoad(this::setOrbits);
+    public void sync() {
+        syncing = true;
+        try {
+            startField.setTime(selector.start());
+            endField.setTime(selector.end());
+            int mode = selector.mode();
+            if (modeCombo.getSelectedIndex() != mode)
+                modeCombo.setSelectedIndex(mode);
+            boolean interval = mode == TimeSelector.INTERVAL;
+            intervalPanel.setVisible(interval);
+            rangePanel.setVisible(!interval);
+            backButton.setVisible(interval);
+            foreButton.setVisible(interval);
+            if (!interval) {
+                String modeName = TimeSelector.MODES[mode];
+                rangeCombo.setToolTipText("Select " + modeName);
+                prevButton.setToolTipText("Previous " + modeName);
+                nextButton.setToolTipText("Next " + modeName);
+                List<TimeSelector.Range> current = selector.ranges();
+                if (current != shownRanges) {
+                    shownRanges = current;
+                    rangeCombo.setModel(new DefaultComboBoxModel<>(current.toArray(TimeSelector.Range[]::new)));
+                }
+                int selected = selector.range();
+                if (selected >= 0 && selected < rangeCombo.getItemCount())
+                    rangeCombo.setSelectedIndex(selected);
+                else
+                    rangeCombo.setSelectedItem(null);
+                rangeStart.setText(selector.rangeStartText());
+                rangeEnd.setText(selector.rangeEndText());
+            }
+        } finally {
+            syncing = false;
         }
     }
 
-    // JComboBox.setSelectedItem fires even when the item is already selected.
-    private void showRange(DefaultComboBoxModel<Range> model, Object item) {
-        rangeCombo.setModel(model);
-        rangeCombo.setSelectedItem(item);
+    private void onTimeSelectionChanged(long start, long end) {
+        sync();
+        listeners.forEach(listener -> listener.timeSelectionChanged(start, end));
     }
 
-    // Carrington rotations are listed oldest first, orbits newest first.
     private void stepRange(int later) {
-        int count = rangeCombo.getItemCount();
-        if (count != 0)
-            rangeCombo.setSelectedIndex(Math.clamp(rangeCombo.getSelectedIndex() + (mode() == Mode.Carrington ? later : -later), 0, count - 1));
-    }
-
-    private void setOrbits(List<Proba3Orbits.Orbit> list) {
-        Range[] ranges = new Range[list.size()];
-        for (int i = 0; i < ranges.length; i++) {
-            Proba3Orbits.Orbit orbit = list.get(i);
-            ranges[i] = new Range(Integer.toString(orbit.id()), orbit.start(), orbit.end());
-        }
-        Arrays.sort(ranges, Comparator.comparingLong(Range::start).reversed());
-        orbits = new DefaultComboBoxModel<>(ranges);
-        if (mode() == Mode.Orbit)
-            showRange(orbits, orbits.getSelectedItem());
-    }
-
-    private void rangeSelected() {
-        if (rangeCombo.getSelectedItem() instanceof Range range) {
-            rangeStart.setText(TimeUtils.formatShort(TimeUtils.floorSec(range.start())));
-            rangeEnd.setText(TimeUtils.formatShort(TimeUtils.floorSec(range.end())));
-            setTime(range.start(), range.end());
-        } else {
-            rangeStart.setText("");
-            rangeEnd.setText("");
-        }
+        selector.stepRange(later);
+        sync();
     }
 
     private void timeChanged() {
-        setTime(getStartTime(), getEndTime());
+        if (!syncing) {
+            selector.setTime(startField.getTime(), endField.getTime());
+            sync();
+        }
     }
 
     public void setTime(long start, long end) {
-        long finalEnd = Math.max(start, end);
-        startField.setTime(start);
-        endField.setTime(finalEnd);
-
-        long realStart = startField.getTime();
-        long realEnd = endField.getTime();
-        // An interval other than the selected range is given by its ends.
-        if (mode() != Mode.Interval && !(rangeCombo.getSelectedItem() instanceof Range range
-                && TimeUtils.floorSec(range.start()) == realStart && TimeUtils.floorSec(range.end()) == realEnd))
-            modeCombo.setSelectedItem(Mode.Interval);
-        listeners.forEach(listener -> listener.timeSelectionChanged(realStart, realEnd));
+        selector.setTime(start, end);
+        sync();
     }
 
     public long getStartTime() {
-        return startField.getTime();
+        return selector.start();
     }
 
     public long getEndTime() {
-        return endField.getTime();
+        return selector.end();
     }
 
     public void addListener(TimeListener.Selection listener) {

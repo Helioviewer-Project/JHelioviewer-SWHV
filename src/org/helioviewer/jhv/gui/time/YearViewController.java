@@ -5,7 +5,7 @@ import java.util.Calendar;
 import java.util.GregorianCalendar;
 
 // Class manages a calendar view which shows a period of 12 years
-class YearViewController implements CalendarViewController {
+public class YearViewController implements CalendarViewController {
 
     private final Calendar calendar = new GregorianCalendar();
 

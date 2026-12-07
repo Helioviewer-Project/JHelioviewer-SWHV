@@ -10,13 +10,13 @@ import org.helioviewer.jhv.app.Platform;
 import org.helioviewer.jhv.time.TimeUtils;
 
 // Class manages a calendar view which shows all days of a month.
-class DayViewController implements CalendarViewController {
+public class DayViewController implements CalendarViewController {
 
     private static final DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy MMM");
 
     private final Calendar calendar = new GregorianCalendar();
 
-    DayViewController() {
+    public DayViewController() {
         calendar.setFirstDayOfWeek(Calendar.SUNDAY);
         calendar.setMinimalDaysInFirstWeek(1);
     }

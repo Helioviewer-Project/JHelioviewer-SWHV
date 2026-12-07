@@ -32,7 +32,57 @@ public final class ImageProcessingSettings {
     }
 
     public enum ScalingMode {
-        Gamma, Beta, Alpha
+        Gamma(10, 40), Beta(1, 12), Alpha(1, 5);
+
+        private final int minStep;
+        private final int maxStep;
+
+        ScalingMode(int _minStep, int _maxStep) {
+            minStep = _minStep;
+            maxStep = _maxStep;
+        }
+
+        public int minStep() {
+            return minStep;
+        }
+
+        public int maxStep() {
+            return maxStep;
+        }
+
+        public int clampStep(int step) {
+            return Math.clamp(step, minStep, maxStep);
+        }
+
+        public int stepOf(double value) {
+            int raw = switch (this) {
+                case Gamma -> (int) Math.round(10. / value);
+                case Beta -> (int) Math.round(Math.log(1 / value) / Math.log(2));
+                case Alpha -> (int) Math.round(Math.log10(value));
+            };
+            return clampStep(raw);
+        }
+
+        public int stepOf(FITSParameters parameters) {
+            return switch (this) {
+                case Gamma -> stepOf(parameters.gamma());
+                case Beta -> stepOf(parameters.beta());
+                case Alpha -> stepOf(parameters.alpha());
+            };
+        }
+
+        public double valueOf(int step) {
+            int clamped = clampStep(step);
+            return switch (this) {
+                case Gamma -> 10. / clamped;
+                case Beta -> 1. / (1 << clamped);
+                case Alpha -> Math.pow(10, clamped);
+            };
+        }
+
+        public String formatStep(int step) {
+            return this == Gamma ? String.valueOf(step / 10.) : String.valueOf(step);
+        }
     }
 
     public static final double CLIP_LIMIT = 1e20;
@@ -191,6 +241,10 @@ public final class ImageProcessingSettings {
 
     public void addFITSListener(FITSListener listener) {
         listeners.add(listener);
+    }
+
+    public void removeFITSListener(FITSListener listener) {
+        listeners.remove(listener);
     }
 
     private void notifyFITSListeners() {

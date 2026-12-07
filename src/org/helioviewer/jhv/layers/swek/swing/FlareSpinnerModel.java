@@ -40,18 +40,12 @@ class FlareSpinnerModel extends AbstractSpinnerModel {
 
     @Override
     public Object getNextValue() {
-        double v = GOESLevel.getFloatValue(curval);
-        double p = Math.log10(v);
-        v += step * Math.pow(10., (int) (p == (int) p ? p : p - 1));
-        return GOESLevel.getStringValue(Math.clamp(v, min, max));
+        return GOESLevel.step(curval, step, min, max, true);
     }
 
     @Override
     public Object getPreviousValue() {
-        double v = GOESLevel.getFloatValue(curval);
-        double p = Math.log10(v);
-        v -= step * Math.pow(10., (int) (p - 1));
-        return GOESLevel.getStringValue(Math.clamp(v, min, max));
+        return GOESLevel.step(curval, step, min, max, false);
     }
 
 }

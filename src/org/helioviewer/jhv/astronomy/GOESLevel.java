@@ -43,4 +43,14 @@ public class GOESLevel {
         return scale * magnitude;
     }
 
+    public static String step(String current, double step, double min, double max, boolean up) {
+        double v = getFloatValue(current);
+        double p = Math.log10(v);
+        if (up)
+            v += step * Math.pow(10., (int) (p == (int) p ? p : p - 1));
+        else
+            v -= step * Math.pow(10., (int) (p - 1));
+        return getStringValue(Math.clamp(v, min, max));
+    }
+
 }

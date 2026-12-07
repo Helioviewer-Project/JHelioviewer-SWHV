@@ -17,20 +17,13 @@ import org.helioviewer.jhv.io.ImageRequestSettings;
 import org.helioviewer.jhv.layers.ImageLayers;
 import org.helioviewer.jhv.layers.Layer;
 import org.helioviewer.jhv.layers.Layers;
+import org.helioviewer.jhv.layers.viewpoint.ViewpointLayerOptions;
 
 import com.jidesoft.swing.JideButton;
 
 // Top of the Layers pane: the request time and sampling, then the viewpoint options.
 @SuppressWarnings("serial")
 final class TimeViewpointPanel extends JPanel implements Layers.Listener {
-
-    private static final String explanation = """
-            <b>Observer</b>: view from the active image observer.
-            <b>Observer at 1au</b>: view from the active observer, but at 1au fixed distance.
-            <b>Location</b>: view from selected object.
-            <b>Heliosphere</b>: view onto the solar equatorial plane.
-
-            <b>Follow movie time</b>: the viewpoint follows the movie; otherwise it runs across the interval above while the movie plays.""";
 
     private final JPanel viewpointBody = new JPanel(new BorderLayout());
     private ViewpointLayerOptionsPanel viewpointOptions;
@@ -47,7 +40,7 @@ final class TimeViewpointPanel extends JPanel implements Layers.Listener {
         info.setToolTipText("Show viewpoint info");
         // The glyph over the section + buttons.
         info.setMargin(new Insets(0, 0, 0, 0));
-        info.addActionListener(e -> new TextDialog("Viewpoint Options Information", explanation, false).showDialog());
+        info.addActionListener(e -> new TextDialog("Viewpoint Options Information", ViewpointLayerOptions.EXPLANATION, false).showDialog());
         // Labeled like Sampling.
         JLabel label = new JLabel("Viewpoint");
         label.setBorder(BorderFactory.createEmptyBorder(0, 3, 0, 0));

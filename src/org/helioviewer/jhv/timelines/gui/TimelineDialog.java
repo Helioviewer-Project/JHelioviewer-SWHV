@@ -6,7 +6,6 @@ import java.awt.Window;
 import java.awt.event.ActionEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
-import java.util.ArrayList;
 import java.util.Enumeration;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -138,23 +137,9 @@ final class TimelineDialog extends BaseDialog {
             DefaultMutableTreeNode catalogNode = new DefaultMutableTreeNode(catalog.getKey());
             root.add(catalogNode);
             LinkedHashMap<String, DefaultMutableTreeNode> groupNodes = new LinkedHashMap<>();
-            BandDataset[] datasets = catalog.getValue();
-            for (BandDataset dataset : datasets) {
-                LinkedHashMap<String, List<BandType>> groupedTypes = new LinkedHashMap<>();
-                List<BandType> ungroupedTypes = new ArrayList<>();
-                for (BandType type : dataset.bandTypes()) {
-                    if (type.getGroups().isEmpty()) {
-                        ungroupedTypes.add(type);
-                    } else {
-                        for (String group : type.getGroups())
-                            groupedTypes.computeIfAbsent(group, ignored -> new ArrayList<>()).add(type);
-                    }
-                }
-                groupedTypes.forEach((group, types) -> groupNode(catalogNode, groupNodes, group)
-                        .add(new DefaultMutableTreeNode(new BandDataset(dataset.title(), types))));
-                if (!ungroupedTypes.isEmpty())
-                    catalogNode.add(new DefaultMutableTreeNode(new BandDataset(dataset.title(), ungroupedTypes)));
-            }
+            BandDataset.populateCatalog(catalog.getValue(),
+                    (group, dataset) -> groupNode(catalogNode, groupNodes, group).add(new DefaultMutableTreeNode(dataset)),
+                    dataset -> catalogNode.add(new DefaultMutableTreeNode(dataset)));
         }
         treeModel.reload();
         if (root.getChildCount() > 0)

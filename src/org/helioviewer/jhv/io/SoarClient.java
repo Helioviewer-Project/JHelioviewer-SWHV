@@ -8,13 +8,35 @@ import java.util.function.Consumer;
 import javax.annotation.Nonnull;
 
 import org.helioviewer.jhv.app.Log;
+import org.helioviewer.jhv.base.NaturalSort;
 import org.helioviewer.jhv.thread.Task;
 import org.helioviewer.jhv.time.TimeUtils;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import com.google.common.collect.ImmutableSortedMap;
+
 public final class SoarClient {
+
+    public static final String[] LEVELS = {/* "LL01", "LL02", "LL03",*/ "L1", "L2", "L3"};
+    public static final ImmutableSortedMap<String, List<String>> DATASETS = new ImmutableSortedMap.Builder<String, List<String>>(NaturalSort.comparator).
+            put("EUI FSI 174", List.of("eui-fsi174-image", "eui-fsi174-image-occulter", "eui-fsi174-image-short")).
+            put("EUI FSI 304", List.of("eui-fsi304-image", "eui-fsi304-image-occulter", "eui-fsi304-image-short")).
+            put("EUI HRI 174", List.of("eui-hrieuv174-image", "eui-hrieuvnon-image")).
+            put("EUI HRI LYA", List.of("eui-hrilya1216-image")).
+            put("PHI FDT", List.of("phi-fdt-blos", "phi-fdt-icnt")).
+            put("PHI HRT", List.of("phi-hrt-bazi", "phi-hrt-binc", "phi-hrt-blos", "phi-hrt-bmag", "phi-hrt-icnt", /* "phi-hrt-stokes",*/ "phi-hrt-vlos")).
+            put("Metis", List.of("metis-uv-image", "metis-vl-image", "metis-vl-pb", "metis-vl-pol-angle", "metis-vl-stokes", "metis-vl-tb")).
+            put("SoloHI", List.of("solohi-11t", "solohi-12t", "solohi-1ft",
+                    "solohi-21s", "solohi-21t", "solohi-22t", "solohi-23t", "solohi-24t", "solohi-2ft",
+                    "solohi-31t", "solohi-32t", "solohi-3fg", "solohi-3ft",
+                    "solohi-41t", "solohi-42t", "solohi-4fg", "solohi-4ft")).
+            put("MAG RTN", List.of("mag-rtn-normal", "mag-rtn-normal-1-minute"/*, "mag-rtn-burst"*/)).
+            // put("MAG SRF", List.of("mag-srf-normal" /*, "mag-srf-burst" */)).
+            // put("MAG VSO", List.of("mag-vso-normal", "mag-vso-normal-1-minute"/*, "mag-vso-burst"*/)).
+                    put("SWA PAS", List.of("swa-pas-grnd-mom")).
+            build();
 
     private static final String querySoops = "SELECT DISTINCT soop_name FROM soop ORDER BY soop_name";
     private static final UriTemplate queryTemplate = new UriTemplate("https://soar.esac.esa.int/soar-sl-tap/tap/sync",

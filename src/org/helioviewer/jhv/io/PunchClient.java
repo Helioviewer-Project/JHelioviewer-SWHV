@@ -6,6 +6,7 @@ import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.TreeMap;
 import java.util.concurrent.Callable;
 import java.util.function.Consumer;
@@ -23,6 +24,46 @@ import org.helioviewer.jhv.time.TimeUtils;
 // Analysis Center (public, no auth). The archive is a plain directory tree:
 // {BASE}/{level}/{product}/{YYYY}/{MM}/{DD}/PUNCH_L{lvl}_{code}_{YYYYMMDDhhmmss}_v{ver}.fits
 public final class PunchClient {
+
+    // Generous cap with a confirmation prompt past CONFIRM_FILES; multi-URI image
+    // loads can resolve files concurrently, so very large selections need a hard limit
+    public static final int MAX_FILES = 5000;
+    public static final int CONFIRM_FILES = 200;
+    public static final String[] LEVELS = {"3", "Q", "2", "1", "0"};
+    private static final Map<String, String> PRODUCT_INFO = Map.ofEntries(
+            Map.entry("PTM", "polarized trefoil mosaic (high cadence)"),
+            Map.entry("CTM", "clear trefoil mosaic (high cadence)"),
+            Map.entry("PAM", "polarized average / low-noise mosaic"),
+            Map.entry("CAM", "clear average / low-noise mosaic"),
+            Map.entry("PNN", "polarized NFI image"),
+            Map.entry("CNN", "clear NFI image"),
+            Map.entry("PFM", "polarized F-corona mosaic"),
+            Map.entry("CFM", "clear F-corona mosaic"),
+            Map.entry("PIM", "polarized instrumental mosaic"),
+            Map.entry("CIM", "clear instrumental mosaic"),
+            Map.entry("PSM", "polarized starfield mosaic"),
+            Map.entry("CSM", "clear starfield mosaic"),
+            Map.entry("CQM", "quickPUNCH clear mosaic"));
+
+    public record Cadence(String label, long milli) {
+        @Override
+        public String toString() {
+            return label;
+        }
+    }
+
+    public static final Cadence[] CADENCES = {
+            new Cadence("native", 0),
+            new Cadence("every 10 minutes", 10 * TimeUtils.MINUTE_IN_MILLIS),
+            new Cadence("every 30 minutes", 30 * TimeUtils.MINUTE_IN_MILLIS),
+            new Cadence("every hour", 60 * TimeUtils.MINUTE_IN_MILLIS),
+            new Cadence("every 3 hours", 3 * 60 * TimeUtils.MINUTE_IN_MILLIS),
+            new Cadence("every 6 hours", 6 * 60 * TimeUtils.MINUTE_IN_MILLIS),
+            new Cadence("every day", TimeUtils.DAY_IN_MILLIS)};
+
+    public static String productInfo(String product) {
+        return product + ", " + PRODUCT_INFO.getOrDefault(product, "PUNCH data product");
+    }
 
     private static final String BASE_URL = "https://umbra.nascom.nasa.gov/punch";
     private static final Pattern FILE_PATTERN = Pattern.compile("href=\"(PUNCH_L[0-9A-Z]_[A-Z0-9]{3}_(\\d{14})_v[0-9A-Za-z]+\\.fits)\"");

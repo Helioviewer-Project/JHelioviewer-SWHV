@@ -11,6 +11,14 @@ import org.json.JSONObject;
 
 public final class ViewpointLayerOptions implements TimeListener.Range, ImageRequestSettings.Listener {
 
+    public static final String EXPLANATION = """
+            <b>Observer</b>: view from the active image observer.
+            <b>Observer at 1au</b>: view from the active observer, but at 1au fixed distance.
+            <b>Location</b>: view from selected object.
+            <b>Heliosphere</b>: view onto the solar equatorial plane.
+
+            <b>Follow movie time</b>: the viewpoint follows the movie; otherwise it runs across the interval above while the movie plays.""";
+
     public enum CameraMode {
         Observer("Observer"),
         ObserverAt1au("Observer at 1au"),

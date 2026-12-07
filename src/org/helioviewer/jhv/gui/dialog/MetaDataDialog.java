@@ -2,10 +2,7 @@ package org.helioviewer.jhv.gui.dialog;
 
 import java.awt.Dimension;
 import java.net.URI;
-import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.List;
-import java.util.function.Consumer;
 
 import javax.swing.AbstractAction;
 import javax.swing.JButton;
@@ -21,21 +18,13 @@ import org.helioviewer.jhv.gui.ComponentUtils;
 import org.helioviewer.jhv.gui.DesktopIntegration;
 import org.helioviewer.jhv.gui.component.HTMLPane;
 import org.helioviewer.jhv.gui.component.WrappedTable;
-import org.helioviewer.jhv.io.Directories;
-import org.helioviewer.jhv.io.FileUtils;
-import org.helioviewer.jhv.io.XMLUtils;
 import org.helioviewer.jhv.layers.Frames;
 import org.helioviewer.jhv.layers.ImageData;
 import org.helioviewer.jhv.layers.ImageLayer;
 import org.helioviewer.jhv.metadata.FitsMetaData;
 import org.helioviewer.jhv.metadata.MetaData;
+import org.helioviewer.jhv.metadata.MetaDataXml;
 import org.helioviewer.jhv.thread.Task;
-import org.helioviewer.jhv.time.TimeUtils;
-
-import org.w3c.dom.Document;
-import org.w3c.dom.NamedNodeMap;
-import org.w3c.dom.Node;
-import org.w3c.dom.NodeList;
 
 import com.google.common.html.HtmlEscapers;
 import com.jidesoft.dialog.ButtonPanel;
@@ -142,7 +131,7 @@ public final class MetaDataDialog extends BaseDialog {
                 (hasSourceUri ? "<br/>" + sourceText : ""));
 
         String xml = frame.xml();
-        String filename = fitsMetadata.getDisplayName().replace(' ', '_') + "__" + TimeUtils.formatFilename(fitsMetadata.getViewpoint().time.milli) + ".fits.xml";
+        String filename = MetaDataXml.exportFilename(fitsMetadata);
         Task.submitBackground("metadata", () -> parseMetadata(xml, filename), parsed -> applyMetadata(request, parsed), Log::error);
     }
 
@@ -164,18 +153,11 @@ public final class MetaDataDialog extends BaseDialog {
     }
 
     private static ParsedMetadata parseMetadata(String xml, String filename) throws Exception {
-        Document doc = XMLUtils.parse(xml);
-
-        List<NodeValue> fits = new ArrayList<>();
+        MetaDataXml.Parsed parsed = MetaDataXml.parse(xml);
         StringBuilder helioviewer = new StringBuilder();
-        Node root = doc.getDocumentElement().getElementsByTagName("fits").item(0);
-        if (root != null)
-            readXMLData(root, fits::add);
-        root = doc.getDocumentElement().getElementsByTagName("helioviewer").item(0);
-        if (root != null)
-            readXMLData(root, value -> helioviewer.append(value.name).append(": ").append(value.text).append("<br/>"));
-
-        return new ParsedMetadata(fits, helioviewer.toString(), xml, filename);
+        for (MetaDataXml.Entry entry : parsed.helioviewer())
+            helioviewer.append(entry.name()).append(": ").append(entry.text()).append("<br/>");
+        return new ParsedMetadata(parsed.fits(), helioviewer.toString(), xml, filename);
     }
 
     private void exportFitsHeader() {
@@ -184,20 +166,17 @@ public final class MetaDataDialog extends BaseDialog {
         if (xml == null || filename == null)
             return;
 
-        Task.submitBackground("metadata-export", () -> {
-            Path path = Path.of(Directories.EXPORTS.getPath(), filename);
-            FileUtils.writeAtomically(path, writer -> writer.write(xml));
-            return path.toString();
-        }, CompletionNotifications::fileReady, (logContext, t) -> Log.error("Failed to write metadata", t));
+        Task.submitBackground("metadata-export", () -> MetaDataXml.export(filename, xml),
+                CompletionNotifications::fileReady, (logContext, t) -> Log.error("Failed to write metadata", t));
     }
 
     private static class FitsModel extends AbstractTableModel {
 
         private static final String[] COLUMNS = {"Keyword", "Value", "Comment"};
 
-        private List<NodeValue> rows = List.of();
+        private List<MetaDataXml.Entry> rows = List.of();
 
-        void setRows(List<NodeValue> _rows) {
+        void setRows(List<MetaDataXml.Entry> _rows) {
             rows = _rows;
             fireTableDataChanged();
         }
@@ -219,11 +198,11 @@ public final class MetaDataDialog extends BaseDialog {
 
         @Override
         public Object getValueAt(int row, int column) {
-            NodeValue value = rows.get(row);
+            MetaDataXml.Entry value = rows.get(row);
             return switch (column) {
-                case 0 -> value.name;
-                case 1 -> value.text;
-                case 2 -> value.comment;
+                case 0 -> value.name();
+                case 1 -> value.text();
+                case 2 -> value.comment();
                 default -> "";
             };
         }
@@ -235,50 +214,6 @@ public final class MetaDataDialog extends BaseDialog {
 
     }
 
-    private static void readXMLData(Node node, Consumer<NodeValue> consumer) {
-        String nodeName = node.getNodeName();
-        if (!"fits".equals(nodeName) && !"helioviewer".equals(nodeName)) {
-            String text = getElementValue(node);
-            String comment = getNodeComment(node);
-            if ("COMMENT".equals(nodeName) || "HISTORY".equals(nodeName)) {
-                text = comment;
-                comment = "";
-            }
-            consumer.accept(new NodeValue(nodeName, text, comment));
-        }
-
-        NodeList children = node.getChildNodes();
-        int len = children.getLength();
-        for (int i = 0; i < len; i++) {
-            Node child = children.item(i);
-            if (child.getNodeType() == Node.ELEMENT_NODE)
-                readXMLData(child, consumer);
-        }
-    }
-
-    private record ParsedMetadata(List<NodeValue> fits, String helioviewer, String exportXml, String exportFilename) {}
-
-    private record NodeValue(String name, String text, String comment) {}
-
-    private static String getNodeComment(Node node) {
-        Node attrNode;
-        NamedNodeMap attributes = node.getAttributes();
-        return attributes != null && (attrNode = attributes.getNamedItem("comment")) != null ? attrNode.getNodeValue() : "";
-    }
-
-    // A method that gets the value of a node element.
-    // If the node itself has children and no text value, an empty string is
-    // returned. This is maybe an overkill for our purposes now, but takes into
-    // account the possibility of nested tags.
-    private static String getElementValue(Node elem) {
-        if (elem != null && elem.hasChildNodes()) {
-            for (Node child = elem.getFirstChild(); child != null; child = child.getNextSibling()) {
-                if (child.getNodeType() == Node.TEXT_NODE) {
-                    return child.getNodeValue();
-                }
-            }
-        }
-        return "";
-    }
+    private record ParsedMetadata(List<MetaDataXml.Entry> fits, String helioviewer, String exportXml, String exportFilename) {}
 
 }

@@ -2,24 +2,25 @@ package org.helioviewer.jhv.gui.dialog;
 
 import java.awt.BorderLayout;
 import java.awt.Dimension;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Vector;
-import java.util.function.Consumer;
 
-import javax.annotation.Nullable;
 import javax.swing.AbstractAction;
+import javax.swing.DefaultComboBoxModel;
 import javax.swing.JButton;
+import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JList;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
-import javax.swing.Timer;
 
 import org.helioviewer.jhv.gui.ComponentUtils;
 import org.helioviewer.jhv.gui.component.FormPanel;
 import org.helioviewer.jhv.gui.time.TimeSelectorPanel;
-import org.helioviewer.jhv.io.ImageRequestSettings;
+import org.helioviewer.jhv.io.catalog.CatalogModel;
 
 import com.jidesoft.dialog.ButtonPanel;
 import com.jidesoft.swing.SearchableUtils;
@@ -28,123 +29,107 @@ import com.jidesoft.swing.SearchableUtils;
 @SuppressWarnings("serial")
 abstract class CatalogDialog<T> extends BaseDialog {
 
-    private static final int SEARCH_DELAY = 500; // ms
     private static final Dimension resultSize = new Dimension(500, 250);
 
-    protected final TimeSelectorPanel timeSelectorPanel = new TimeSelectorPanel();
+    private final CatalogModel<T> model;
+    private final TimeSelectorPanel timeSelectorPanel;
     private final FormPanel form = new FormPanel();
+    private final List<JComboBox<String>> combos = new ArrayList<>();
+    private final List<List<String>> comboItems = new ArrayList<>();
     private final JList<T> listPane = new JList<>();
     private final JLabel statusLabel = new JLabel(" ");
     private final JButton addButton = new JButton("Add");
-    private final Timer searchTimer = new Timer(SEARCH_DELAY, e -> search());
-    private int searchRequest;
-    @Nullable
-    private List<T> results; // null until a search answers
+    private List<T> shownResults = List.of();
+    private boolean syncing;
 
-    CatalogDialog(String title) {
+    @SuppressWarnings("this-escape")
+    CatalogDialog(String title, CatalogModel<T> _model) {
         super(title, true);
-        searchTimer.setRepeats(false);
-        ImageRequestSettings settings = ImageRequestSettings.instance();
-        timeSelectorPanel.setTime(settings.start(), settings.end());
-        timeSelectorPanel.addListener((start, end) -> timeChanged());
+        model = _model;
+        timeSelectorPanel = new TimeSelectorPanel(model.times());
+        model.attach(new CatalogModel.View() {
+            @Override public void changed() { syncView(); }
+            @Override public void selectionChanged() { syncSelection(); }
+            @Override public void hide() { setVisible(false); }
+            @Override public void confirm(CatalogModel.Question question, Runnable ok) {
+                if (JOptionPane.showConfirmDialog(CatalogDialog.this, question.text(), question.title(),
+                        JOptionPane.OK_CANCEL_OPTION, JOptionPane.WARNING_MESSAGE) == JOptionPane.OK_OPTION)
+                    ok.run();
+            }
+        });
     }
 
-    // Adds the labeled rows above the time.
-    protected abstract void addQueryRows();
-
-    // Starts the search; false when the query is not complete.
-    protected abstract boolean startSearch(Consumer<List<T>> onResult, Consumer<Throwable> onFailure);
-
-    // Loads the items; false when the user backed out.
-    protected abstract boolean load(List<T> items);
-
-    // Why the selection cannot be added, or null.
-    @Nullable
-    protected String refuse(List<T> selected) {
-        return null;
+    private void syncView() {
+        syncing = true;
+        try {
+            List<CatalogModel.Query> queries = model.queries();
+            for (int i = 0; i < combos.size() && i < queries.size(); i++) {
+                CatalogModel.Query query = queries.get(i);
+                JComboBox<String> combo = combos.get(i);
+                if (!query.items().equals(comboItems.get(i))) {
+                    comboItems.set(i, List.copyOf(query.items()));
+                    combo.setModel(new DefaultComboBoxModel<>(query.items().toArray(String[]::new)));
+                }
+                int index = query.index();
+                if (index >= 0 && index < combo.getItemCount())
+                    combo.setSelectedIndex(index);
+                else
+                    combo.setSelectedItem(null);
+                combo.setEnabled(query.enabled());
+            }
+            ComponentUtils.setEnabled(timeSelectorPanel, model.timeEnabled());
+            timeSelectorPanel.sync();
+            List<T> results = model.results();
+            if (results != shownResults) {
+                shownResults = results;
+                listPane.setListData(new Vector<>(results));
+                if (!results.isEmpty()) {
+                    if (model.selectedCount() == results.size()) {
+                        listPane.setSelectionInterval(0, results.size() - 1);
+                    } else {
+                        for (int i = 0; i < results.size(); i++)
+                            if (model.isSelected(i))
+                                listPane.addSelectionInterval(i, i);
+                    }
+                }
+            }
+        } finally {
+            syncing = false;
+        }
+        syncSelection();
     }
 
-    // Appended to the selection count.
-    protected String describe(List<T> selected) {
-        return "";
+    private void syncSelection() {
+        statusLabel.setText(model.status());
+        addButton.setText(model.addText());
+        addButton.setEnabled(model.canAdd());
     }
 
-    protected String nothingFound() {
-        return "Nothing found";
-    }
-
-    protected void timeChanged() {
-        scheduleSearch();
-    }
-
-    protected final void addRow(String label, JComponent control) {
-        form.addRow(label, control);
-    }
-
-    // Searches once the query has settled.
-    protected final void scheduleSearch() {
-        clearResults();
-        setStatus("Searching…");
-        searchTimer.restart();
-    }
-
-    // Drops the results and any search in flight.
-    protected final void clearResults() {
-        searchRequest++;
-        searchTimer.stop();
-        setResults(null);
-    }
-
-    protected final void setStatus(String status) {
-        statusLabel.setText(status);
-    }
-
-    private void search() {
-        int request = searchRequest;
-        if (!startSearch(list -> {
-            if (request == searchRequest)
-                setResults(list);
-        }, t -> {
-            if (request == searchRequest)
-                setStatus("Search failed: " + t.getMessage());
-        }))
-            setStatus(" ");
-    }
-
-    private void setResults(@Nullable List<T> list) {
-        results = list;
-        listPane.setListData(list == null ? new Vector<>() : new Vector<>(list));
-        if (list != null && !list.isEmpty())
-            listPane.setSelectionInterval(0, list.size() - 1);
-        else
-            selectionChanged();
-    }
-
-    // Without results the status belongs to whoever set it last.
-    private void selectionChanged() {
-        List<T> selected = listPane.getSelectedValuesList();
-        String reason = selected.isEmpty() ? null : refuse(selected);
-        addButton.setText(selected.isEmpty() ? "Add" : "Add " + selected.size());
-        addButton.setEnabled(!selected.isEmpty() && reason == null);
-        if (results == null)
-            return;
-        int found = results.size();
-        if (reason != null)
-            setStatus(reason);
-        else if (found == 0)
-            setStatus(nothingFound());
-        else
-            setStatus(found + " found, " + (selected.size() == found ? "all" : selected.size()) + " selected" + describe(selected));
+    @Override
+    public void showDialog() {
+        model.show();
+        super.showDialog();
     }
 
     @Override
     public JComponent createContentPanel() {
-        addQueryRows();
-        addRow("Time", timeSelectorPanel);
+        List<CatalogModel.Query> queries = model.queries();
+        for (int i = 0; i < queries.size(); i++) {
+            int row = i;
+            JComboBox<String> combo = new JComboBox<>();
+            combo.addActionListener(e -> {
+                if (!syncing)
+                    model.choose(row, combo.getSelectedIndex());
+            });
+            combos.add(combo);
+            comboItems.add(List.of());
+            form.addRow(queries.get(i).label(), combo);
+        }
+        form.addRow("Time", timeSelectorPanel);
 
         listPane.addListSelectionListener(e -> {
-            if (!e.getValueIsAdjusting())
-                selectionChanged();
+            if (!syncing && !e.getValueIsAdjusting())
+                model.setSelectedIndices(listPane.getSelectedIndices());
         });
         SearchableUtils.installSearchable(listPane);
         JScrollPane scrollPane = new JScrollPane(listPane);
@@ -154,6 +139,7 @@ abstract class CatalogDialog<T> extends BaseDialog {
         content.add(form, BorderLayout.PAGE_START);
         content.add(scrollPane, BorderLayout.CENTER);
         content.add(statusLabel, BorderLayout.PAGE_END);
+        syncView();
         return content;
     }
 
@@ -163,11 +149,7 @@ abstract class CatalogDialog<T> extends BaseDialog {
         setDefaultCancelAction(close);
 
         addButton.setEnabled(false);
-        addButton.addActionListener(e -> {
-            List<T> items = listPane.getSelectedValuesList();
-            if (!items.isEmpty() && refuse(items) == null && load(items))
-                setVisible(false);
-        });
+        addButton.addActionListener(e -> model.add());
 
         JButton cancelButton = new JButton(close);
         cancelButton.setText("Cancel");

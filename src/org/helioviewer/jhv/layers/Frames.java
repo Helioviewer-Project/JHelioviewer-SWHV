@@ -16,6 +16,7 @@ import org.helioviewer.jhv.metadata.BasicMetaData;
 import org.helioviewer.jhv.metadata.FitsMetaData;
 import org.helioviewer.jhv.metadata.MetaData;
 import org.helioviewer.jhv.metadata.NullMetaData;
+import org.helioviewer.jhv.source.FITSSource;
 import org.helioviewer.jhv.source.Source;
 import org.helioviewer.jhv.thread.AppThread;
 import org.helioviewer.jhv.thread.UiThread;
@@ -199,6 +200,15 @@ public final class Frames extends TimeMap<Frames.Frame> implements Source.Listen
     }
 
     @Nullable
+    public FITSSource firstFITS() {
+        for (Source source : sources) {
+            if (source instanceof FITSSource fits)
+                return fits;
+        }
+        return null;
+    }
+
+    @Nullable
     public ClipSet clipSet() {
         return clipSet;
     }
@@ -220,8 +230,8 @@ public final class Frames extends TimeMap<Frames.Frame> implements Source.Listen
     }
 
     public boolean isComplete() {
-        for (Source source : sources) {
-            if (!source.isComplete())
+        for (int i = 0; i < sources.size(); i++) {
+            if (!sources.get(i).isComplete())
                 return false;
         }
         return true;

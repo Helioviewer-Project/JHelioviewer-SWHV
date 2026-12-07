@@ -9,7 +9,7 @@ import java.util.GregorianCalendar;
 import org.helioviewer.jhv.time.TimeUtils;
 
 // Class manages a calendar view which shows the months of a year.
-class MonthViewController implements CalendarViewController {
+public class MonthViewController implements CalendarViewController {
 
     private static final DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy");
 

@@ -34,7 +34,16 @@ import nom.tam.util.Cursor;
 // NTF reads headers once; CFITSIO reads pixels from Java-owned input storage.
 public final class FITSSource implements Source {
 
-    public record Image(int hdu, @Nullable String name, int planes) {}
+    public record Image(int hdu, @Nullable String name, int planes) {
+        public String label() {
+            return hdu + " · " + (name == null || name.isBlank() ? "Image" : name.trim());
+        }
+    }
+
+    public static String planeTooltip(int planeOneBased, int planes, @Nullable String planeName) {
+        return "Plane " + planeOneBased + " of " + planes
+                + (planeName == null || planeName.isBlank() ? "" : ": " + planeName.trim());
+    }
 
     private final List<Image> images;
     private final ImageProcessingSettings.FITSSelection selection;

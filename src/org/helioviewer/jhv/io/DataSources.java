@@ -3,6 +3,7 @@ package org.helioviewer.jhv.io;
 import java.io.BufferedReader;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -11,6 +12,7 @@ import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
 import org.helioviewer.jhv.app.Log;
+import org.helioviewer.jhv.time.TimeUtils;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -107,6 +109,23 @@ public class DataSources {
     @Nullable
     public static Server getServer(@Nullable String name) {
         return imageServers.get(name);
+    }
+
+    @Nullable
+    public static String availabilityURL(@Nullable DataSourcesParser.SourceItem item) {
+        if (item == null)
+            return null;
+        Server server = getServer(item.server);
+        String availability = server == null ? null : server.availabilityURL();
+        return availability == null ? null : availability + "ID=" + item.sourceId;
+    }
+
+    public static String extentText(List<DataSourcesParser.SourceItem> items) {
+        if (items.size() == 1) {
+            DataSourcesParser.SourceItem item = items.getFirst();
+            return "Extent: " + TimeUtils.formatShort(item.start) + " - " + TimeUtils.formatShort(item.end);
+        }
+        return items.isEmpty() ? "" : items.size() + " datasets selected";
     }
 
     private static Listener listener;

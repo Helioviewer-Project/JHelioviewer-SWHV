@@ -29,7 +29,7 @@ import org.helioviewer.jhv.gui.component.JHVSlider;
 import org.helioviewer.jhv.gui.component.SliderValueLabel;
 import org.helioviewer.jhv.gui.component.TerminatedFormatterFactory;
 import org.helioviewer.jhv.image.ImageProcessingSettings;
-import org.helioviewer.jhv.layers.Frames;
+import org.helioviewer.jhv.image.ImageProcessingSettings.ScalingMode;
 import org.helioviewer.jhv.layers.ImageLayer;
 import org.helioviewer.jhv.source.FITSSource;
 
@@ -83,15 +83,12 @@ public final class FITSSettings extends JPanel implements ImageProcessingSetting
         layer = _layer;
         state = layer.getProcessingSettings();
         ImageProcessingSettings.FITSParameters initialState = state.fitsParameters();
-        gammaSlider = createSlider(gammaIndex(ImageProcessingSettings.GAMMA_MAX),
-                gammaIndex(ImageProcessingSettings.GAMMA_MIN), gammaIndex(initialState.gamma()));
-        betaSlider = createSlider(betaIndex(ImageProcessingSettings.BETA_MAX),
-                betaIndex(ImageProcessingSettings.BETA_MIN), betaIndex(initialState.beta()));
-        alphaSlider = createSlider(alphaIndex(ImageProcessingSettings.ALPHA_MIN),
-                alphaIndex(ImageProcessingSettings.ALPHA_MAX), alphaIndex(initialState.alpha()));
-        gammaLabel = new SliderValueLabel(String.valueOf(gammaSlider.getValue() / 10.), gammaSlider, step -> String.valueOf(step / 10.));
-        betaLabel = new SliderValueLabel(String.valueOf(betaSlider.getValue()), betaSlider, String::valueOf);
-        alphaLabel = new SliderValueLabel(String.valueOf(alphaSlider.getValue()), alphaSlider, String::valueOf);
+        gammaSlider = createSlider(ScalingMode.Gamma, initialState.gamma());
+        betaSlider = createSlider(ScalingMode.Beta, initialState.beta());
+        alphaSlider = createSlider(ScalingMode.Alpha, initialState.alpha());
+        gammaLabel = new SliderValueLabel(ScalingMode.Gamma.formatStep(gammaSlider.getValue()), gammaSlider, ScalingMode.Gamma::formatStep);
+        betaLabel = new SliderValueLabel(ScalingMode.Beta.formatStep(betaSlider.getValue()), betaSlider, ScalingMode.Beta::formatStep);
+        alphaLabel = new SliderValueLabel(ScalingMode.Alpha.formatStep(alphaSlider.getValue()), alphaSlider, ScalingMode.Alpha::formatStep);
         state.addFITSListener(this);
 
         gammaButton.setToolTipText("<html><body>pixel<sup>1/γ</sup>");
@@ -104,19 +101,16 @@ public final class FITSSettings extends JPanel implements ImageProcessingSetting
         scalingGroup.add(alphaButton);
 
         gammaSlider.addChangeListener(e -> {
-            int value = gammaSlider.getValue();
             if (!syncing)
-                state.setGamma(10. / value);
+                state.setGamma(ScalingMode.Gamma.valueOf(gammaSlider.getValue()));
         });
         betaSlider.addChangeListener(e -> {
-            int value = betaSlider.getValue();
             if (!syncing)
-                state.setBeta(1. / (1 << value));
+                state.setBeta(ScalingMode.Beta.valueOf(betaSlider.getValue()));
         });
         alphaSlider.addChangeListener(e -> {
-            int value = alphaSlider.getValue();
             if (!syncing)
-                state.setAlpha(Math.pow(10, value));
+                state.setAlpha(ScalingMode.Alpha.valueOf(alphaSlider.getValue()));
         });
 
         bindScalingMode(gammaButton, gammaSlider, ImageProcessingSettings.ScalingMode.Gamma);
@@ -152,10 +146,8 @@ public final class FITSSettings extends JPanel implements ImageProcessingSetting
             @Override
             public Component getListCellRendererComponent(JList<?> list, Object value, int index, boolean selected, boolean focused) {
                 JLabel label = (JLabel) super.getListCellRendererComponent(list, value, index, selected, focused);
-                if (value instanceof FITSSource.Image image) {
-                    String name = image.name();
-                    label.setText(image.hdu() + " · " + (name == null || name.isBlank() ? "Image" : name.trim()));
-                }
+                if (value instanceof FITSSource.Image image)
+                    label.setText(image.label());
                 return label;
             }
         });
@@ -225,14 +217,7 @@ public final class FITSSettings extends JPanel implements ImageProcessingSetting
     public void fitsParametersChanged() {
         syncing = true;
         try {
-            FITSSource source = null;
-            Frames frames = layer.frames();
-            for (int i = 0; i < frames.size(); i++) {
-                if (frames.valueAt(i).source() instanceof FITSSource fits) {
-                    source = fits;
-                    break;
-                }
-            }
+            FITSSource source = layer.frames().firstFITS();
             selection = source == null ? null : source.selection();
             List<FITSSource.Image> available = source == null ? List.of() : source.images();
             if (!images.equals(available)) {
@@ -256,9 +241,7 @@ public final class FITSSettings extends JPanel implements ImageProcessingSetting
             }
             hduLabel.setVisible(images.size() > 1);
             hduChoice.setVisible(images.size() > 1);
-            String planeName = source == null ? null : source.planeName();
-            String planeTooltip = "Plane " + planeChoice.getValue() + " of " + planes
-                    + (planeName == null || planeName.isBlank() ? "" : ": " + planeName.trim());
+            String planeTooltip = FITSSource.planeTooltip(((Number) planeChoice.getValue()).intValue(), planes, source == null ? null : source.planeName());
             planeChoice.setToolTipText(planeTooltip);
             ((JSpinner.DefaultEditor) planeChoice.getEditor()).getTextField().setToolTipText(planeTooltip);
             planeChoice.setVisible(planes > 1);
@@ -266,17 +249,17 @@ public final class FITSSettings extends JPanel implements ImageProcessingSetting
             planeChoice.setEnabled(!layer.isDownloading());
             ImageProcessingSettings.FITSParameters data = state.fitsParameters();
 
-            gammaButton.setSelected(data.scalingMode() == ImageProcessingSettings.ScalingMode.Gamma);
-            betaButton.setSelected(data.scalingMode() == ImageProcessingSettings.ScalingMode.Beta);
-            alphaButton.setSelected(data.scalingMode() == ImageProcessingSettings.ScalingMode.Alpha);
+            gammaButton.setSelected(data.scalingMode() == ScalingMode.Gamma);
+            betaButton.setSelected(data.scalingMode() == ScalingMode.Beta);
+            alphaButton.setSelected(data.scalingMode() == ScalingMode.Alpha);
             clippingButtons.forEach((mode, button) -> button.setSelected(mode == data.clippingMode()));
 
-            gammaSlider.setValue(gammaIndex(data.gamma()));
-            betaSlider.setValue(betaIndex(data.beta()));
-            alphaSlider.setValue(alphaIndex(data.alpha()));
-            gammaLabel.setText(String.valueOf(gammaSlider.getValue() / 10.));
-            betaLabel.setText(String.valueOf(betaSlider.getValue()));
-            alphaLabel.setText(String.valueOf(alphaSlider.getValue()));
+            gammaSlider.setValue(ScalingMode.Gamma.stepOf(data.gamma()));
+            betaSlider.setValue(ScalingMode.Beta.stepOf(data.beta()));
+            alphaSlider.setValue(ScalingMode.Alpha.stepOf(data.alpha()));
+            gammaLabel.setText(ScalingMode.Gamma.formatStep(gammaSlider.getValue()));
+            betaLabel.setText(ScalingMode.Beta.formatStep(betaSlider.getValue()));
+            alphaLabel.setText(ScalingMode.Alpha.formatStep(alphaSlider.getValue()));
 
             if (differentDoubleValue(minClip.getValue(), data.clippingMin()))
                 minClip.setValue(data.clippingMin());
@@ -301,20 +284,8 @@ public final class FITSSettings extends JPanel implements ImageProcessingSetting
             setter.accept(number.doubleValue());
     }
 
-    private static int gammaIndex(double value) {
-        return (int) Math.round(10. / value);
-    }
-
-    private static int betaIndex(double value) {
-        return (int) Math.round(Math.log(1 / value) / Math.log(2));
-    }
-
-    private static int alphaIndex(double value) {
-        return (int) Math.round(Math.log10(value));
-    }
-
-    private static JHVSlider createSlider(int min, int max, int value) {
-        JHVSlider slider = new JHVSlider(min, max, Math.clamp(value, min, max));
+    private static JHVSlider createSlider(ScalingMode mode, double value) {
+        JHVSlider slider = new JHVSlider(mode.minStep(), mode.maxStep(), mode.stepOf(value));
         slider.setPreferredSize(new Dimension(100, slider.getPreferredSize().height));
         return slider;
     }

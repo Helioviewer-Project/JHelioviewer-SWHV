@@ -3,7 +3,7 @@ package org.helioviewer.jhv.gui.time;
 import java.awt.Point;
 
 // Interface which defines basic methods to manage the calendar view.
-interface CalendarViewController {
+public interface CalendarViewController {
     // Moves the selected time one view span forward and returns the new time.
     long moveForward();
 

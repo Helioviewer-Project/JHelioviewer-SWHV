@@ -6,7 +6,6 @@ import java.awt.Window;
 import java.awt.event.ActionEvent;
 import java.util.List;
 
-import javax.annotation.Nullable;
 import javax.swing.AbstractAction;
 import javax.swing.JButton;
 import javax.swing.JComponent;
@@ -52,7 +51,7 @@ public final class ImageDialog extends BaseDialog implements DataSources.Listene
         selectionChanged();
         availabilityButton.addActionListener(e -> {
             List<DataSourcesParser.SourceItem> items = sourcesTree.getSelectedItems();
-            String url = items.size() == 1 ? getAvailabilityURL(items.getFirst()) : null;
+            String url = items.size() == 1 ? DataSources.availabilityURL(items.getFirst()) : null;
             if (url != null)
                 DesktopIntegration.openURL(url);
         });
@@ -128,19 +127,8 @@ public final class ImageDialog extends BaseDialog implements DataSources.Listene
         List<DataSourcesParser.SourceItem> items = sourcesTree.getSelectedItems();
         DataSourcesParser.SourceItem item = items.size() == 1 ? items.getFirst() : null;
         load.setEnabled(!items.isEmpty());
-        availabilityButton.setEnabled(getAvailabilityURL(item) != null);
-        String text = item != null ? "Extent: " + TimeUtils.formatShort(item.start) + " - " + TimeUtils.formatShort(item.end)
-                : items.isEmpty() ? "" : items.size() + " datasets selected";
-        datasetExtent.setText("<div style='text-align:center'>" + text + "</div>");
-    }
-
-    @Nullable
-    private static String getAvailabilityURL(@Nullable DataSourcesParser.SourceItem item) {
-        if (item == null) return null;
-
-        DataSources.Server server = DataSources.getServer(item.server);
-        String availability = server == null ? null : server.availabilityURL();
-        return availability == null ? null : availability + "ID=" + item.sourceId;
+        availabilityButton.setEnabled(DataSources.availabilityURL(item) != null);
+        datasetExtent.setText("<div style='text-align:center'>" + DataSources.extentText(items) + "</div>");
     }
 
     @Override
