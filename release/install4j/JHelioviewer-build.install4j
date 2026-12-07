@@ -28,6 +28,7 @@
   <files missingFilesStrategy="error" globalExcludeSuffixes=".DS_Store">
     <mountPoints>
       <mountPoint id="182" location="classes" />
+      <mountPoint id="1008" location="bin" />
     </mountPoints>
     <entries>
       <fileEntry mountPoint="182" file="../bin/natives-linux-amd64.jar" />
@@ -36,6 +37,7 @@
       <fileEntry mountPoint="182" file="../bin/natives-windows.jar" />
       <fileEntry mountPoint="182" file="../bin/JHelioviewer.jar" />
       <dirEntry mountPoint="182" file="../bin/jhv" entryMode="subdir" subDirectory="jhv" />
+      <fileEntry mountPoint="1008" file="./linux/JHelioviewer" overrideFileMode="true" fileMode="755" />
     </entries>
     <components>
       <component name="JHelioviewer" id="23" changeable="false">
@@ -638,6 +640,7 @@ return console.askYesNo(message, true);
   <mediaSets>
     <macosArchive name="Mac OS X Single Bundle Archive" id="68" mediaFileName="${compiler:sys.shortName}_${compiler:sys.version}_macos_x64" architecture="amd64" dmgStylingMode="none" launcherId="24">
       <exclude>
+        <entry location="bin/JHelioviewer" />
         <entry location="classes/jhv/linux-amd64" />
         <entry location="classes/jhv/linux-arm64" />
         <entry location="classes/jhv/macos-arm64" />
@@ -656,6 +659,7 @@ return console.askYesNo(message, true);
     </macosArchive>
     <windows name="Windows 64 bit" id="150" mediaFileName="${compiler:sys.shortName}_${compiler:sys.version}_windows_x64" architecture="64">
       <exclude>
+        <entry location="bin/JHelioviewer" />
         <entry location="classes/jhv/linux-amd64" />
         <entry location="classes/jhv/linux-arm64" />
         <entry location="classes/jhv/macos-amd64" />
@@ -673,6 +677,7 @@ return console.askYesNo(message, true);
     </windows>
     <windows name="Windows ARM64" id="1007" mediaFileName="${compiler:sys.shortName}_${compiler:sys.version}_windows_arm64" architecture="arm64">
       <exclude>
+        <entry location="bin/JHelioviewer" />
         <entry location="classes/jhv/linux-amd64" />
         <entry location="classes/jhv/linux-arm64" />
         <entry location="classes/jhv/macos-amd64" />
@@ -689,6 +694,9 @@ return console.askYesNo(message, true);
       </jreBundle>
     </windows>
     <unixArchive name="Linux Archive x64" id="1006" mediaFileName="${compiler:sys.shortName}_${compiler:sys.version}_linux_x64" require64BitVm="true">
+      <excludedLaunchers>
+        <launcher id="24" />
+      </excludedLaunchers>
       <exclude>
         <entry location="classes/jhv/linux-arm64" />
         <entry location="classes/jhv/macos-amd64" />
@@ -703,6 +711,7 @@ return console.askYesNo(message, true);
     </unixArchive>
     <macosArchive name="Mac OS X Single Bundle Archive ARM64" id="1003" mediaFileName="${compiler:sys.shortName}_${compiler:sys.version}_macos_arm64" dmgStylingMode="none" launcherId="24">
       <exclude>
+        <entry location="bin/JHelioviewer" />
         <entry location="classes/jhv/linux-amd64" />
         <entry location="classes/jhv/linux-arm64" />
         <entry location="classes/jhv/macos-amd64" />
@@ -720,6 +729,9 @@ return console.askYesNo(message, true);
       </topLevelFiles>
     </macosArchive>
     <unixArchive name="Linux Archive ARM64" id="1005" mediaFileName="${compiler:sys.shortName}_${compiler:sys.version}_linux_arm64" require64BitVm="true">
+      <excludedLaunchers>
+        <launcher id="24" />
+      </excludedLaunchers>
       <exclude>
         <entry location="classes/jhv/linux-amd64" />
         <entry location="classes/jhv/macos-amd64" />

@@ -8,7 +8,10 @@ writes six media files, `updates.xml`, and checksums to `release/install4j/build
 - macOS x64 and ARM64 DMGs
 - Windows x64 and ARM64 installers with a bundled JBR 25
 - Linux x64 and ARM64 `.tar.gz` archives with a bundled JBR. Extract the archive
-  and run `JHelioviewer/bin/JHelioviewer`.
+  and run `JHelioviewer/bin/JHelioviewer`. The archives leave out the install4j
+  launcher, which keeps a JVM cache in `~/.cache/install4j`, and ship
+  [linux/JHelioviewer](install4j/linux/JHelioviewer), which starts the bundled
+  JBR directly. Keep its VM parameters in sync with the install4j launcher.
 
 Each package filename includes its OS and architecture before the extension.
 The Windows x64 and ARM64 installers use distinct media IDs in `updates.xml`

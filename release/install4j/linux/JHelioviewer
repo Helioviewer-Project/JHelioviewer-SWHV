@@ -1,0 +1,13 @@
+#!/bin/sh
+# Linux archives ship this script instead of the install4j launcher, which
+# searches for a JVM and caches what it finds in ~/.cache/install4j.
+# Keep the VM parameters in sync with launcher 24 in JHelioviewer-build.install4j.
+launcher=$(readlink -f -- "$0") || exit 1
+app_home=${launcher%/bin/*}
+classes="$app_home/classes"
+exec "$app_home/jre/bin/java" -Xms2g \
+    --add-exports java.desktop/sun.awt=ALL-UNNAMED \
+    --add-exports java.desktop/sun.swing=ALL-UNNAMED \
+    --enable-native-access=ALL-UNNAMED \
+    -classpath "$classes:$classes/natives-linux-amd64.jar:$classes/natives-linux-arm64.jar:$classes/JHelioviewer.jar" \
+    org.helioviewer.jhv.JHelioviewer "$@"
