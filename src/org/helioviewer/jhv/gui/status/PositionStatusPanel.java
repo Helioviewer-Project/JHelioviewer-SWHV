@@ -30,11 +30,6 @@ public final class PositionStatusPanel extends StatusPanel.StatusPlugin implemen
     }
 
     @Override
-    public void mouseClicked(PointerEvent e) {
-        maybeCopyToClipboard(e);
-    }
-
-    @Override
     public void mousePressed(PointerEvent e) {
         maybeCopyToClipboard(e);
     }
@@ -45,7 +40,7 @@ public final class PositionStatusPanel extends StatusPanel.StatusPlugin implemen
     }
 
     private void maybeCopyToClipboard(PointerEvent e) {
-        if (e.popupTrigger() || e.button() == 3)
+        if (e.popupTrigger())
             TransferAccess.writeClipboard(GLRenderer.getDisplayedViewpoint().time.toString() + getText());
     }
 
