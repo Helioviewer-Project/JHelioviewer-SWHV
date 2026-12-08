@@ -118,10 +118,14 @@ class ExportWriter {
 
     String close() throws Exception {
         if (failure != null) {
-            if (tempFile != null)
+            if (tempFile != null) {
                 tempFile.delete();
+                tempFile = null;
+            }
             throw failure;
         }
+        if (tempFile == null)
+            throw new IllegalStateException("No frames were recorded.");
 
         try {
             String outPath = prefix + format.extension;
@@ -131,8 +135,10 @@ class ExportWriter {
             deleteOutputs();
             throw e;
         } finally {
-            tempFile.delete();
-            tempFile = null;
+            if (tempFile != null) {
+                tempFile.delete();
+                tempFile = null;
+            }
         }
     }
 

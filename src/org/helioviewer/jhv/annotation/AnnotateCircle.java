@@ -29,7 +29,7 @@ final class AnnotateCircle extends AbstractAnnotateable {
 
     private void updateGeometry(Vec3 bp, Vec3 ep) {
         double cosf = Vec3.dot(bp, ep);
-        double r = Math.sqrt(1 - cosf * cosf);
+        double r = Math.sqrt(Math.max(0, 1 - cosf * cosf));
         // P = center + r cos(A) (bp x ep) + r sin(A) ep
 
         double d = 2 * r;

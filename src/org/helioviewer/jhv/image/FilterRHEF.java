@@ -12,6 +12,7 @@ class FilterRHEF implements ImageFilter.Algorithm {
 
     // Annuli with fewer valid pixels are passed through unfiltered
     private static final int MIN_BIN_COUNT = 5;
+    private static final int MAX_BINS = 1 << 20;
 
     private final ImageGeometry geometry;
 
@@ -31,7 +32,10 @@ class FilterRHEF implements ImageFilter.Algorithm {
 
         double dxMax = Math.max(Math.abs(llx), Math.abs(llx + width * pixX));
         double dyMax = Math.max(Math.abs(lly), Math.abs(lly + height * pixY));
-        int numBins = (int) (Math.sqrt(dxMax * dxMax + dyMax * dyMax) * invBinWidth) + 1;
+        double maxBin = Math.hypot(dxMax, dyMax) * invBinWidth;
+        if (!(maxBin < MAX_BINS))
+            return data;
+        int numBins = (int) maxBin + 1;
 
         int length = width * height;
         int[] binOf = new int[length];

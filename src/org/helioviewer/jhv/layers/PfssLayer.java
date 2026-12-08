@@ -142,6 +142,12 @@ public class PfssLayer extends AbstractLayer implements TimeListener.Range {
     }
 
     @Override
+    public void detach() {
+        super.detach();
+        lineWorker.dispose();
+    }
+
+    @Override
     public void init() {
         glslLine.init();
     }

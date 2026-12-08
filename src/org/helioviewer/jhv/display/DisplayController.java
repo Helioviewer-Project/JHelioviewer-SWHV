@@ -233,11 +233,12 @@ public final class DisplayController {
             return;
 
         Viewport vp = Display.setActiveViewport(x, y);
+        Camera camera = Display.getCamera();
         if (Display.separateViewportZoom) {
-            vp.zoom /= magnification;
+            vp.zoom = Display.mode.clampZoom(camera, vp.zoom / magnification);
         } else {
             for (Viewport viewport : Display.getViewports())
-                viewport.zoom /= magnification;
+                viewport.zoom = Display.mode.clampZoom(camera, viewport.zoom / magnification);
         }
         if (magnification > 1)
             render();
