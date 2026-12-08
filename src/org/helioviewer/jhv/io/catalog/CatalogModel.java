@@ -130,8 +130,13 @@ public abstract class CatalogModel<T> {
 
     // Searches once the query has settled.
     protected final void scheduleSearch() {
-        clearResults();
-        setStatus("Searching…");
+        searchRequest++;
+        searchTimer.stop();
+        results = null;
+        selected.clear();
+        status = "Searching…";
+        view.changed();
+        view.selectionChanged();
         searchTimer.restart();
     }
 
@@ -167,8 +172,8 @@ public abstract class CatalogModel<T> {
         if (results != null && !results.isEmpty())
             selected.set(0, results.size());
         updateStatus();
-        view.selectionChanged();
         view.changed();
+        view.selectionChanged();
     }
 
     // Without results the status belongs to whoever set it last.
