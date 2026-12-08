@@ -43,6 +43,8 @@ public class TerminatedFormatterFactory extends DefaultFormatterFactory {
                 } catch (Exception e) {
                     throw new ParseException("Could not parse number: " + string, 0);
                 }
+                if (!Double.isFinite(value))
+                    throw new ParseException("Could not parse number: " + string, 0);
             }
             return Math.clamp(value, min, max);
         }
