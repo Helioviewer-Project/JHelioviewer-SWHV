@@ -23,6 +23,7 @@ public final class GL {
     public static final int COLOR_ATTACHMENT0 = GLES30.GL_COLOR_ATTACHMENT0;
     public static final int COLOR_BUFFER_BIT = GLES30.GL_COLOR_BUFFER_BIT;
     public static final int COMPILE_STATUS = GLES30.GL_COMPILE_STATUS;
+    public static final int CONTEXT_LOST = 0x0507; // GL_KHR_robustness
     public static final int CULL_FACE = GLES30.GL_CULL_FACE;
     public static final int DEPTH_ATTACHMENT = GLES30.GL_DEPTH_ATTACHMENT;
     public static final int DEPTH_BUFFER_BIT = GLES30.GL_DEPTH_BUFFER_BIT;

@@ -20,6 +20,8 @@ final class GLException extends RuntimeException {
         while ((glErrorCode = GL.glGetError()) != GL.NO_ERROR) {
             Log.error("GL Error " + errorString(glErrorCode) + " (0x" + Integer.toHexString(glErrorCode) + ") - @" + message);
             errors++;
+            if (glErrorCode == GL.CONTEXT_LOST || errors >= 16)
+                break;
         }
         return errors != 0;
     }
@@ -31,6 +33,7 @@ final class GLException extends RuntimeException {
             case GL.INVALID_OPERATION -> "GL_INVALID_OPERATION";
             case GL.INVALID_FRAMEBUFFER_OPERATION -> "GL_INVALID_FRAMEBUFFER_OPERATION";
             case GL.OUT_OF_MEMORY -> "GL_OUT_OF_MEMORY";
+            case GL.CONTEXT_LOST -> "GL_CONTEXT_LOST";
             default -> "unknown";
         };
     }
