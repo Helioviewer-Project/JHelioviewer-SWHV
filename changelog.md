@@ -1,6 +1,8 @@
 # Revision history for JHelioviewer
 
-## JHelioviewer 5.15.0 (pending)
+## JHelioviewer 6.0 (pending)
+
+## JHelioviewer 5.15.0 (2026-12-10)
 
 ### Display and rendering
 - Add RadialWarp and RectWarp wide-field views with adjustable outer-corona compression while keeping the solar disk linear, replacing Polar and LogPolar (by @GillySpace27)
