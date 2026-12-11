@@ -5,17 +5,25 @@ import java.awt.RenderingHints;
 import java.awt.geom.AffineTransform;
 import java.awt.image.BufferedImage;
 import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
 import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
 import java.nio.file.DirectoryStream;
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
+import java.nio.file.attribute.PosixFileAttributeView;
+import java.nio.file.attribute.PosixFilePermission;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.TimeUnit;
 
 import javax.annotation.Nullable;
 
+import org.helioviewer.jhv.app.Platform;
 import org.helioviewer.jhv.image.nio.MappedImageFactory;
 import org.helioviewer.jhv.image.nio.NativeImageFactory;
 import org.helioviewer.jhv.io.Directories;
@@ -25,7 +33,6 @@ import org.helioviewer.jhv.time.TimeUtils;
 class ExportWriter {
 
     private static final long FFMPEG_TIMEOUT_MINUTES = 30;
-    private static final List<String> ffmpeg = List.of(new File(Directories.libCacheDir, "ffmpeg").getAbsolutePath());
 
     private final String prefix;
     private final ExportFormat format;
@@ -129,7 +136,7 @@ class ExportWriter {
 
         try {
             String outPath = prefix + format.extension;
-            runFFmpeg(buildCommand(outPath));
+            runFFmpeg(buildCommand(ensureFFmpeg(), outPath));
             return outPath;
         } catch (Exception e) {
             deleteOutputs();
@@ -142,7 +149,26 @@ class ExportWriter {
         }
     }
 
-    private List<String> buildCommand(String outPath) {
+    private static String ensureFFmpeg() throws IOException {
+        Path ffmpegPath = Path.of(Directories.libCacheDir, "ffmpeg");
+        if (!Files.exists(ffmpegPath)) {
+            try {
+                try (InputStream in = FileUtils.getResource(Platform.getResourceDir() + "ffmpeg")) {
+                    Files.copy(in, ffmpegPath, StandardCopyOption.REPLACE_EXISTING);
+                }
+                if (Files.getFileAttributeView(ffmpegPath, PosixFileAttributeView.class) != null) {
+                    Files.setPosixFilePermissions(ffmpegPath,
+                            Set.of(PosixFilePermission.OWNER_READ, PosixFilePermission.OWNER_WRITE, PosixFilePermission.OWNER_EXECUTE));
+                }
+            } catch (IOException | RuntimeException e) {
+                Files.deleteIfExists(ffmpegPath);
+                throw e;
+            }
+        }
+        return ffmpegPath.toString();
+    }
+
+    private List<String> buildCommand(String ffmpegPath, String outPath) {
         List<String> input = List.of(
                 "-hide_banner",
                 "-f", "rawvideo",
@@ -152,7 +178,8 @@ class ExportWriter {
                 "-i", tempFile.getPath()
         );
 
-        List<String> command = new ArrayList<>(ffmpeg);
+        List<String> command = new ArrayList<>();
+        command.add(ffmpegPath);
         command.addAll(input);
         command.addAll(format.settings);
         if (format != ExportFormat.PNG)

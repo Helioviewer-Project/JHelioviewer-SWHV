@@ -9,8 +9,6 @@ import java.nio.file.Path;
 import java.nio.file.SimpleFileVisitor;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.attribute.BasicFileAttributes;
-import java.nio.file.attribute.PosixFileAttributeView;
-import java.nio.file.attribute.PosixFilePermission;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -49,7 +47,7 @@ public final class AppInit {
         initDomain();
     }
 
-    // Shared image, cache and export prerequisites. Native hosts own their UI and service lifetime.
+    // Shared image and cache prerequisites. Native hosts own their UI and service lifetime.
     public static void initDomain() throws Exception {
         loadLibs(Platform.getResourceDir());
 
@@ -92,15 +90,6 @@ public final class AppInit {
             loadLib("kdu_jni", resourceDir);
         }
         loadLib(bridge, resourceDir);
-
-        Path ffmpegPath = Path.of(Directories.libCacheDir, "ffmpeg");
-        try (InputStream in = FileUtils.getResource(resourceDir + "ffmpeg")) {
-            Files.copy(in, ffmpegPath, StandardCopyOption.REPLACE_EXISTING);
-        }
-        if (Files.getFileAttributeView(ffmpegPath, PosixFileAttributeView.class) != null) {
-            Files.setPosixFilePermissions(ffmpegPath,
-                    Set.of(PosixFilePermission.OWNER_READ, PosixFilePermission.OWNER_WRITE, PosixFilePermission.OWNER_EXECUTE));
-        }
     }
 
     public static void loadSpice() throws Exception {
