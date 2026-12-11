@@ -26,17 +26,20 @@ public final class AngleRenderer {
     }
 
     private enum Backend {
-        D3D11(EGL_PLATFORM_ANGLE_TYPE_D3D11_ANGLE, "D3D11"),
-        METAL(EGL_PLATFORM_ANGLE_TYPE_METAL_ANGLE, "Metal"),
-        OPENGL(EGL_PLATFORM_ANGLE_TYPE_OPENGL_ANGLE, "OpenGL"),
-        VULKAN(EGL_PLATFORM_ANGLE_TYPE_VULKAN_ANGLE, "Vulkan");
+        D3D11(EGL_PLATFORM_ANGLE_TYPE_D3D11_ANGLE, "D3D11", true),
+        METAL(EGL_PLATFORM_ANGLE_TYPE_METAL_ANGLE, "Metal", false),
+        OPENGL(EGL_PLATFORM_ANGLE_TYPE_OPENGL_ANGLE, "OpenGL", true),
+        OPENGLES(EGL_PLATFORM_ANGLE_TYPE_OPENGLES_ANGLE, "OpenGL ES", true),
+        VULKAN(EGL_PLATFORM_ANGLE_TYPE_VULKAN_ANGLE, "Vulkan", false);
 
         private final int eglType;
         private final String label;
+        private final boolean syncOnResize;
 
-        Backend(int _eglType, String _label) {
+        Backend(int _eglType, String _label, boolean _syncOnResize) {
             eglType = _eglType;
             label = _label;
+            syncOnResize = _syncOnResize;
         }
 
         private static Backend platform() {
@@ -81,6 +84,7 @@ public final class AngleRenderer {
     private static final int EGL_PLATFORM_ANGLE_TYPE_D3D11_ANGLE = 0x3208;
     private static final int EGL_PLATFORM_ANGLE_TYPE_METAL_ANGLE = 0x3489;
     private static final int EGL_PLATFORM_ANGLE_TYPE_OPENGL_ANGLE = 0x320D;
+    private static final int EGL_PLATFORM_ANGLE_TYPE_OPENGLES_ANGLE = 0x320E;
     private static final int EGL_PLATFORM_ANGLE_TYPE_VULKAN_ANGLE = 0x3450;
     private final long display;
     private final long context;
@@ -102,7 +106,7 @@ public final class AngleRenderer {
     }
 
     private AngleRenderer(SurfaceKind surfaceKind, long nativeWindowHandle, int pbufferWidth, int pbufferHeight) {
-        backend = selectBackend(surfaceKind);
+        Backend selected = selectBackend(surfaceKind);
         swapBuffers = surfaceKind.swapBuffers;
         ensureLwjglAngleConfigured();
         if (activeRenderer != null)
@@ -114,30 +118,36 @@ public final class AngleRenderer {
         long newSurface = EGL15.EGL_NO_SURFACE;
         boolean glesInitialized = false;
         try (MemoryStack stack = MemoryStack.stackPush()) {
-            // JAWT supplies an X11 drawable on Linux, including under XWayland.
-            PointerBuffer displayAttrs = Platform.isLinux()
-                    ? stack.pointers(EGL_PLATFORM_ANGLE_TYPE_ANGLE, backend.eglType,
-                            EGL_PLATFORM_ANGLE_NATIVE_PLATFORM_TYPE_ANGLE, EXTPlatformX11.EGL_PLATFORM_X11_EXT,
-                            EGL15.EGL_NONE)
-                    : stack.pointers(EGL_PLATFORM_ANGLE_TYPE_ANGLE, backend.eglType, EGL15.EGL_NONE);
-            // LWJGL's checked wrappers reject native_display == 0 here, so call the function pointer directly.
-            // display = org.lwjgl.egl.EGL15.eglGetPlatformDisplay(EGL_PLATFORM_ANGLE_ANGLE, 0L, displayAttrs);
-            newDisplay = JNI.callPPP(EGL_PLATFORM_ANGLE_ANGLE, 0L, MemoryUtil.memAddressSafe(displayAttrs), EGL.getCapabilities().eglGetPlatformDisplay);
-            if (newDisplay == EGL15.EGL_NO_DISPLAY)
-                throw eglError("eglGetPlatformDisplay");
-            display = newDisplay;
-
-            IntBuffer major = stack.mallocInt(1);
-            IntBuffer minor = stack.mallocInt(1);
-            if (!EGL15.eglInitialize(newDisplay, major, minor))
-                throw eglError("eglInitialize");
-            if (!EGL15.eglBindAPI(EGL15.EGL_OPENGL_ES_API))
-                throw eglError("eglBindAPI");
-
             int samples = GL.SAMPLES > 1 ? GL.SAMPLES : 0;
-            long config = chooseConfig(stack, newDisplay, samples, surfaceKind.eglBit);
-            if (config == 0L)
-                throw eglError("eglChooseConfig");
+            long config;
+            RuntimeException primaryFailure = null;
+            while (true) {
+                try {
+                    newDisplay = initDisplay(stack, selected);
+                    config = chooseConfig(stack, newDisplay, samples, surfaceKind.eglBit);
+                    if (config == 0L)
+                        throw eglError("eglChooseConfig", selected);
+                    break;
+                } catch (RuntimeException e) {
+                    if (newDisplay != EGL15.EGL_NO_DISPLAY) {
+                        EGL15.eglTerminate(newDisplay);
+                        newDisplay = EGL15.EGL_NO_DISPLAY;
+                    }
+                    // Linux drivers such as Mesa virgl on WebGL2 expose only desktop GL 2.1 alongside GLES 3.0.
+                    if (selected != Backend.OPENGL) {
+                        if (primaryFailure != null) {
+                            primaryFailure.addSuppressed(e);
+                            throw primaryFailure;
+                        }
+                        throw e;
+                    }
+                    primaryFailure = e;
+                    selected = Backend.OPENGLES;
+                    Log.info("ANGLE OpenGL backend unavailable (" + e.getMessage() + "); trying OpenGL ES");
+                }
+            }
+            backend = selected;
+            display = newDisplay;
             logChosenConfig(stack, config);
 
             IntBuffer contextAttrs = stack.ints(EGL15.EGL_CONTEXT_CLIENT_VERSION, 3, EGL15.EGL_NONE);
@@ -191,7 +201,7 @@ public final class AngleRenderer {
         if (!EGL15.eglMakeCurrent(display, surface, surface, context))
             throw eglError("eglMakeCurrent");
         // Synchronize native window dimensions before drawing; ANGLE otherwise resizes after swap.
-        if (surfaceResized && (backend == Backend.D3D11 || backend == Backend.OPENGL)) {
+        if (surfaceResized && backend.syncOnResize) {
             if (!EGL15.eglWaitNative(EGL15.EGL_CORE_NATIVE_ENGINE))
                 throw eglError("eglWaitNative");
         }
@@ -228,6 +238,32 @@ public final class AngleRenderer {
         AngleLibraries.configureLwjglAngleLibraries();
         EGL.getCapabilities();
         lwjglConfigured = true;
+    }
+
+    private static long initDisplay(MemoryStack stack, Backend targetBackend) {
+        // JAWT supplies an X11 drawable on Linux, including under XWayland.
+        PointerBuffer displayAttrs = Platform.isLinux()
+                ? stack.pointers(EGL_PLATFORM_ANGLE_TYPE_ANGLE, targetBackend.eglType,
+                        EGL_PLATFORM_ANGLE_NATIVE_PLATFORM_TYPE_ANGLE, EXTPlatformX11.EGL_PLATFORM_X11_EXT,
+                        EGL15.EGL_NONE)
+                : stack.pointers(EGL_PLATFORM_ANGLE_TYPE_ANGLE, targetBackend.eglType, EGL15.EGL_NONE);
+        // LWJGL's checked wrappers reject native_display == 0 here, so call the function pointer directly.
+        // display = org.lwjgl.egl.EGL15.eglGetPlatformDisplay(EGL_PLATFORM_ANGLE_ANGLE, 0L, displayAttrs);
+        long dpy = JNI.callPPP(EGL_PLATFORM_ANGLE_ANGLE, 0L, MemoryUtil.memAddressSafe(displayAttrs), EGL.getCapabilities().eglGetPlatformDisplay);
+        if (dpy == EGL15.EGL_NO_DISPLAY)
+            throw eglError("eglGetPlatformDisplay", targetBackend);
+        try {
+            IntBuffer major = stack.mallocInt(1);
+            IntBuffer minor = stack.mallocInt(1);
+            if (!EGL15.eglInitialize(dpy, major, minor))
+                throw eglError("eglInitialize", targetBackend);
+            if (!EGL15.eglBindAPI(EGL15.EGL_OPENGL_ES_API))
+                throw eglError("eglBindAPI", targetBackend);
+            return dpy;
+        } catch (RuntimeException | Error e) {
+            EGL15.eglTerminate(dpy);
+            throw e;
+        }
     }
 
     private static long chooseConfig(MemoryStack stack, long display, int samples, int surfaceType) {
@@ -296,12 +332,16 @@ public final class AngleRenderer {
     }
 
     private RuntimeException eglError(String step) {
+        return eglError(step, backend);
+    }
+
+    private static RuntimeException eglError(String step, Backend targetBackend) {
         int code = EGL15.eglGetError();
         if (code == EGL15.EGL_SUCCESS)
-            return new RuntimeException(step + " failed without EGL error; backend=" + backend.label);
+            return new RuntimeException(step + " failed without EGL error; backend=" + targetBackend.label);
         if (code == EGL15.EGL_CONTEXT_LOST)
-            return new ContextLostException(step + " failed with EGL_CONTEXT_LOST; backend=" + backend.label);
-        return new RuntimeException(step + " failed with EGL error 0x" + Integer.toHexString(code) + "; backend=" + backend.label);
+            return new ContextLostException(step + " failed with EGL_CONTEXT_LOST; backend=" + targetBackend.label);
+        return new RuntimeException(step + " failed with EGL error 0x" + Integer.toHexString(code) + "; backend=" + targetBackend.label);
     }
 
 }
