@@ -256,17 +256,16 @@ function orthoDiagnostic(commonSource, orthoSource, difference = false) {
 ${stripMain(orthoSource)}
 ${commonDiagnosticUniforms()}
 void main(void) {
-    vec2 viewPosition = getViewPosition();
     float radius2 = dot(viewPosition, viewPosition);
     bool onDisk = radius2 <= 1.;
     ${difference ? "" : "if (!onDisk) discard;"}
     vec3 spherePoint = onDisk ? vec3(viewPosition, sqrt(1. - radius2)) : vec3(0.);
     float depth;
     vec2 texCoord;
-    if (!orthoSample(images[0], viewPosition, spherePoint, onDisk, texCoord, depth)) discard;
+    if (!orthoSample(images[0], spherePoint, onDisk, texCoord, depth)) discard;
     ${difference ? `
     vec2 diffTexCoord;
-    if (!orthoSample(images[1], viewPosition, spherePoint, onDisk, diffTexCoord, depth)) discard;
+    if (!orthoSample(images[1], spherePoint, onDisk, diffTexCoord, depth)) discard;
     outColor = vec4(texCoord, diffTexCoord);` : "diagnosticOutput(texCoord, depth);"}
 }
 `;
@@ -604,7 +603,9 @@ function renderJob(gl, commonSource, vertexSource, renderer, quadVao, job) {
     millisecondsPerFrame = Number(process.hrtime.bigint() - start) / (1e6 * job.benchmarkFrames);
   }
   if (job.depthProbe !== undefined) {
-    const probe = createProgram(gl, vertexSource, `#version 300 es
+    const probe = createProgram(gl, `#version 300 es
+      layout(location = 0) in vec4 Vertex;
+      void main() { gl_Position = Vertex; }`, `#version 300 es
       precision highp float;
       out vec4 outColor;
       void main() { gl_FragDepth = ${Number(job.depthProbe).toFixed(9)}; outColor = vec4(1, 0, 1, 1); }`);

@@ -2,14 +2,17 @@
 
 precision highp float;
 
-in vec2 normalizedScreenpos;
+in vec2 viewPosition;
 out vec4 outColor;
 
+// Must match screen.vert.
 layout(std140) uniform ScreenBlock {
     mat4 inverseMVP;
     vec4 mapBounds;
     vec2 latiOrigin;
     float iaspect;
+    float padding0;
+    vec4 warp;
 } screen;
 
 uniform vec4 disk;
@@ -29,7 +32,6 @@ vec3 rotate_vector(const vec4 quat, const vec3 vec) {
 }
 
 void main(void) {
-    vec2 viewPosition = (screen.inverseMVP * vec4(normalizedScreenpos, -1., 1.)).xy;
     vec3 ray;
     if (hpc) {
         vec2 mapPos = vec2(screen.iaspect * viewPosition.x, viewPosition.y) + .5;

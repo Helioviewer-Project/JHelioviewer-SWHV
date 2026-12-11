@@ -10,7 +10,7 @@ abstract class GLSLShader {
         if (blockIndex < 0)
             throw new GLException("Required uniform block not found: " + block.glslName);
         int blockSize = GL.glGetActiveUniformBlocki(programID, blockIndex, GL.UNIFORM_BLOCK_DATA_SIZE);
-        // A program may use only a prefix of a buffer shared with another program, as the solar sphere does.
+        // A driver or program may report a smaller active block size than the shared buffer.
         if (blockSize > block.byteSize())
             throw new GLException("Uniform block " + block.glslName + " requires " + blockSize + " bytes, buffer has " + block.byteSize());
         GL.glUniformBlockBinding(programID, blockIndex, block.binding);

@@ -7,12 +7,6 @@ bool insideMap(const vec2 coord) {
     return coord.x >= 0. && coord.x <= 1. && coord.y >= 0. && coord.y <= 1.;
 }
 
-// Convert normalized screen coordinates to the view-aligned plane in scene units.
-// The projection is orthographic, so xy is independent of clip-space z and needs no perspective divide.
-vec2 getViewPosition(void) {
-    return (screen.inverseMVP * vec4(normalizedScreenpos, -1., 1.)).xy;
-}
-
 float getDepth(const float viewZ) {
     return 0.5 * (1. + viewZ / screen.inverseMVP[2][2]);
 }
@@ -20,8 +14,7 @@ float getDepth(const float viewZ) {
 // Map the centered view plane to the [0, 1] map domain: remove the viewport's
 // horizontal aspect scaling and move the origin to the lower-left.
 vec2 getNormalizedMapPos(void) {
-    vec2 pos = getViewPosition();
-    return vec2(screen.iaspect * pos.x, pos.y) + .5;
+    return vec2(screen.iaspect * viewPosition.x, viewPosition.y) + .5;
 }
 
 // Convert a normalized warp radius back to radial distance in solar radii.

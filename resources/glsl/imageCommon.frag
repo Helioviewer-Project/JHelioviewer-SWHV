@@ -22,7 +22,7 @@ const float ORTHOGRAPHIC_TAN = 6.; // JHV display policy; the FITS projection re
 // folded into the projection frame. Sphere points below minSurfaceZ have no source data.
 
 out vec4 outColor;
-in vec2 normalizedScreenpos;
+in vec2 viewPosition;
 
 // Prepared image frame: observer-aligned for observer images, display-aligned for surface maps.
 struct Image {

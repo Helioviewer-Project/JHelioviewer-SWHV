@@ -3,10 +3,16 @@
 precision highp float;
 
 out vec4 outColor;
-in vec2 normalizedScreenpos;
+in vec2 viewPosition;
 
+// Must match screen.vert.
 layout(std140) uniform ScreenBlock {
     mat4 inverseMVP;
+    vec4 mapBounds;
+    vec2 latiOrigin;
+    float iaspect;
+    float padding0;
+    vec4 warp;
 } screen;
 
 const vec4 black = vec4(0, 0, 0, 1);
@@ -16,8 +22,6 @@ float getDepth(const float viewZ) {
 }
 
 void main(void) {
-    vec2 viewPosition = (screen.inverseMVP * vec4(normalizedScreenpos, -1., 1.)).xy;
-
     float radius2 = dot(viewPosition, viewPosition);
     if (radius2 > 1.)
         discard;
