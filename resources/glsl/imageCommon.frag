@@ -67,7 +67,8 @@ layout(std140) uniform ScreenBlock {
     vec4 mapBounds; // xStart, xStop, yStart, yStop
     vec2 latiOrigin;
     float iaspect;
-    float lambda;
+    float padding0;
+    vec4 warp; // limbPosition, invOneMinusLimb, warpScale, invLambda; (1, 0, 0, 0) when linear
 } screen;
 
 layout(std140) uniform DisplayBlock {

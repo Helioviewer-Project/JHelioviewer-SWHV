@@ -115,10 +115,10 @@ quadrant reduction and polynomials. Other renderers use built-in sine/cosine.
 - inverse model-view-projection matrix
 - viewport aspect correction
 - map X and Y bounds
-- Box-Cox lambda
+- precomputed Box-Cox warp parameters
 - Latitudinal longitude and latitude origins
 
-`ScreenBlock` occupies 96 bytes.
+`ScreenBlock` occupies 112 bytes.
 
 `DisplayBlock` contains the shared rendering controls, including two independent angular openings (`userSector` and
 `metadataSector`), radial limits, the planar cut-off, and normalized X slit limits. These are display masks, not WCS

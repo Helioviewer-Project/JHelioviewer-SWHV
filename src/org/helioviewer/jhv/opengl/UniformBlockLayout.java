@@ -2,7 +2,7 @@ package org.helioviewer.jhv.opengl;
 
 enum UniformBlockLayout {
     IMAGE("ImageBlock", 0, 96),
-    SCREEN("ScreenBlock", 1, 24),
+    SCREEN("ScreenBlock", 1, 28),
     DISPLAY("DisplayBlock", 2, 28),
     LINE("LineBlock", 3, 24),
     MESH_MATERIAL("MaterialBlock", 4, 8),

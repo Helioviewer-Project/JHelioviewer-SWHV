@@ -27,16 +27,13 @@ vec2 getNormalizedMapPos(void) {
 // Convert a normalized warp radius back to radial distance in solar radii.
 // The disk is linear; only distances beyond the limb use Box-Cox scaling.
 float unwarpRadius(float normalizedRadius) {
-    float outerRadius = screen.mapBounds.w;
-    float limbPosition = 1. / outerRadius;
-    if (normalizedRadius <= limbPosition)
-        return normalizedRadius / limbPosition;
+    if (normalizedRadius <= screen.warp.x)
+        return normalizedRadius * screen.mapBounds.w;
 
-    float u = (normalizedRadius - limbPosition) / (1. - limbPosition);
-    float lambda = screen.lambda;
-    return lambda == 0.
-            ? pow(outerRadius, u)
-            : pow(1. + u * (pow(outerRadius, lambda) - 1.), 1. / lambda);
+    float u = (normalizedRadius - screen.warp.x) * screen.warp.y;
+    return screen.warp.w == 0.
+            ? exp2(u * screen.warp.z)
+            : pow(1. + u * screen.warp.z, screen.warp.w);
 }
 
 vec3 rotate_vector_inverse(const vec4 quat, const vec3 vec) {

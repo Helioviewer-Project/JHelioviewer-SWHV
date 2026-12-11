@@ -98,10 +98,10 @@ const uniformBlockLayouts = {
     }).map(([field, offset]) => [`images[${i}].${field}`, i * 192 + offset]))),
   },
   ScreenBlock: {
-    byteLength: 96,
+    byteLength: 112,
     offsets: {
       "ScreenBlock.inverseMVP": 0, "ScreenBlock.mapBounds": 64, "ScreenBlock.latiOrigin": 80,
-      "ScreenBlock.iaspect": 88, "ScreenBlock.lambda": 92,
+      "ScreenBlock.iaspect": 88, "ScreenBlock.warp": 96,
     },
   },
   DisplayBlock: {
@@ -167,7 +167,7 @@ function imageBlock(job) {
 }
 
 function screenBlock(job) {
-  const block = new Float32Array(24);
+  const block = new Float32Array(28);
   const inverseScale = job.mode === "ortho" ? 1 : 0.5;
   block[0] = inverseScale;    // inverseMVP[0][0]
   block[5] = inverseScale;    // inverseMVP[1][1]
@@ -182,7 +182,14 @@ function screenBlock(job) {
   block[20] = (job.latiOrigin || [0, 0])[0];
   block[21] = (job.latiOrigin || [0, 0])[1];
   block[22] = 1;              // iaspect
-  block[23] = job.warpLambda ?? 1;
+  block[23] = 0;              // padding0
+  const outerRadius = job.boundsDeg[3];
+  const lambda = job.warpLambda ?? 1;
+  const hasWarp = outerRadius > 1 && lambda !== 1;
+  block[24] = hasWarp ? 1 / outerRadius : 1;
+  block[25] = hasWarp ? outerRadius / (outerRadius - 1) : 0;
+  block[26] = hasWarp ? (lambda === 0 ? Math.log2(outerRadius) : Math.expm1(lambda * Math.log(outerRadius))) : 0;
+  block[27] = hasWarp && lambda !== 0 ? 1 / lambda : 0;
   return block;
 }
 
