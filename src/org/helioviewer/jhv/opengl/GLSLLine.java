@@ -11,13 +11,14 @@ public class GLSLLine extends VertexArrayObject implements GLSLVertexReceiver {
     public static final double LINEWIDTH_BASIC = 0.002;
 
     private int count;
+    private boolean hasOpaque;
 
     public GLSLLine(boolean _dynamic) {
         super(_dynamic,
                 positionAttribute(0, 0), colorAttribute(1, 0),
                 positionAttribute(2, 1), colorAttribute(3, 1),
                 positionAttribute(4, 2), colorAttribute(5, 2),
-                positionAttribute(6, 3), colorAttribute(7, 3));
+                colorAttribute(6, 3));
     }
 
     private static VertexAttribute positionAttribute(int index, int vertex) {
@@ -32,12 +33,14 @@ public class GLSLLine extends VertexArrayObject implements GLSLVertexReceiver {
     @Override
     public void upload(BufVertex vertices) {
         count = vertices.getCount();
+        hasOpaque = vertices.hasOpaque();
         upload(vertices.toBuffer());
     }
 
     @Override
     public void upload(DirectBufVertex vertices) {
         count = vertices.count();
+        hasOpaque = vertices.hasOpaque();
         upload(vertices.buffer());
     }
 
@@ -46,6 +49,7 @@ public class GLSLLine extends VertexArrayObject implements GLSLVertexReceiver {
             if (count != 0)
                 Log.warn("GLSLLine requires at least two visible vertices padded by transparent sentinels; count=" + count + ", emitter=" + getEmitter());
             count = 0;
+            hasOpaque = false;
         } else {
             uploadVertexBuffer(vertices);
             count -= 3;
@@ -75,10 +79,13 @@ public class GLSLLine extends VertexArrayObject implements GLSLVertexReceiver {
 
         bind();
 
-        // Let fully opaque line cores occlude later geometry. The second pass
-        // adds translucent colors and antialiasing without writing their depth.
-        GLSLLineShader.line.bindOpaquePass(true);
-        GL.glDrawArraysInstanced(GL.TRIANGLE_STRIP, 0, 4, count);
+        // Let fully opaque line cores occlude later geometry (skipped when the batch
+        // has no opaque vertices). The second pass adds translucent colors and
+        // antialiasing without writing their depth.
+        if (hasOpaque) {
+            GLSLLineShader.line.bindOpaquePass(true);
+            GL.glDrawArraysInstanced(GL.TRIANGLE_STRIP, 0, 4, count);
+        }
 
         GLSLLineShader.line.bindOpaquePass(false);
         GL.glDepthMask(false);

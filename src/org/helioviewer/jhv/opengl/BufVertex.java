@@ -22,6 +22,7 @@ public class BufVertex {
     private final FloatBuffer lastPositionFloats = ByteBuffer.wrap(lastPosition).order(ByteOrder.nativeOrder()).asFloatBuffer();
 
     private int count;
+    private boolean hasOpaque;
 
     private byte[] array;
     private ByteBuffer buffer;
@@ -72,6 +73,7 @@ public class BufVertex {
         int offset = count * BYTES_PER_VERTEX;
         System.arraycopy(lastPosition, 0, array, offset, POSITION_BYTES);
         System.arraycopy(color, 0, array, offset + POSITION_BYTES, COLOR_BYTES);
+        hasOpaque |= color[3] == (byte) 0xFF;
 
         count++;
     }
@@ -96,12 +98,17 @@ public class BufVertex {
         return count;
     }
 
+    boolean hasOpaque() {
+        return hasOpaque;
+    }
+
     private int byteLength() {
         return count * BYTES_PER_VERTEX;
     }
 
     public void clear() {
         count = 0;
+        hasOpaque = false;
     }
 
     public ByteBuffer toBuffer() {

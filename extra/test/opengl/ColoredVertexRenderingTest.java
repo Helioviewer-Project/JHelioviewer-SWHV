@@ -5,6 +5,7 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Locale;
 import java.util.TimeZone;
 
@@ -64,6 +65,15 @@ public final class ColoredVertexRenderingTest {
             checkColor(pixels, 1.35f, 0, Colors.Blue.bytes(), "second disconnected segment");
             checkBlack(pixels, 0.9f, -0.25f, "gap between disconnected segments");
 
+            drawTranslucentLines(line, vp);
+            GLException.checkErrors("ColoredVertexRenderingTest.translucent");
+            ByteBuffer translucentPixels = readPixels();
+            checkBoundedCyan(translucentPixels, -1.0f, -0.9f, 110, 145, "translucent shallow join");
+            checkBoundedCyan(translucentPixels, -0.4f, -0.8f, 110, 145, "translucent repeated vertex");
+            checkBoundedCyan(translucentPixels, 0.2f, -0.6f, 110, 210, "translucent hard corner");
+            checkBlack(translucentPixels, 0.6f, -0.9f, "gap between translucent disconnected segments");
+            checkBoundedCyan(translucentPixels, 1.15f, -0.9f, 110, 145, "translucent second segment");
+
             if (args.length == 1)
                 writeImage(pixels, Path.of(args[0]));
         } finally {
@@ -80,6 +90,7 @@ public final class ColoredVertexRenderingTest {
         BufVertex vertices = new BufVertex();
         vertices.putVertex(1.25f, -2.5f, 3.75f, 1, firstColor);
         vertices.putVertex(1.25f, -2.5f, 3.75f, 1, secondColor);
+        check(!vertices.hasOpaque(), "Translucent vertices must not report opaque");
 
         ByteBuffer buffer = vertices.toBuffer().duplicate().order(ByteOrder.nativeOrder());
         check(buffer.remaining() == 2 * BufVertex.BYTES_PER_VERTEX, "Incorrect interleaved buffer size");
@@ -87,9 +98,17 @@ public final class ColoredVertexRenderingTest {
         checkVertex(buffer, 1, 1.25f, -2.5f, 3.75f, 1, secondColor);
 
         DirectBufVertex direct = new DirectBufVertex(vertices);
-        check(direct.count() == vertices.getCount() && direct.buffer().equals(vertices.toBuffer()), "Incorrect retained vertex buffer");
+        check(direct.count() == vertices.getCount() && !direct.hasOpaque() && direct.buffer().equals(vertices.toBuffer()), "Incorrect retained vertex buffer");
 
         vertices.clear();
+        check(!vertices.hasOpaque(), "Cleared buffer must reset opaque flag");
+        vertices.startLine(1, 2, 3, 1, firstColor);
+        vertices.putVertex(4, 5, 6, 1, Colors.Red.bytes());
+        vertices.endLine();
+        check(vertices.hasOpaque(), "Opaque vertex must set opaque flag");
+        check(new DirectBufVertex(List.of(vertices)).hasOpaque(), "List DirectBufVertex must propagate opaque flag");
+        vertices.clear();
+        check(!vertices.hasOpaque(), "Cleared buffer must reset opaque flag after opaque write");
         vertices.startLine(1, 2, 3, 1, firstColor);
         vertices.putVertex(4, 5, 6, 1, secondColor);
         vertices.endLine();
@@ -165,6 +184,19 @@ public final class ColoredVertexRenderingTest {
         line.renderLine(vp, 0.025);
     }
 
+    private static void drawTranslucentLines(GLSLLine line, Viewport vp) {
+        GL.glClear(GL.COLOR_BUFFER_BIT | GL.DEPTH_BUFFER_BIT);
+        byte[] translucentCyan = Colors.bytes(0, 255, 255, 128);
+        BufVertex vertices = new BufVertex();
+        // True shallow join at (-1.0, -0.9), repeated zero-length vertex at (-0.4, -0.8),
+        // hard acute corner at (0.2, -0.6), and a disconnected segment.
+        polyline(vertices, translucentCyan, -1.6f, -0.9f, -1.0f, -0.9f, -0.4f, -0.8f, -0.4f, -0.8f, 0.2f, -0.6f, -0.2f, -1.2f);
+        polyline(vertices, translucentCyan, 0.9f, -0.9f, 1.4f, -0.9f);
+        check(!vertices.hasOpaque(), "Translucent line batch must skip opaque pass");
+        line.uploadAndClear(vertices);
+        line.renderLine(vp, 0.025);
+    }
+
     private static void polyline(BufVertex vertices, byte[] color, float... coordinates) {
         vertices.startLine(coordinates[0], coordinates[1], 0, 1, color);
         for (int i = 2; i < coordinates.length; i += 2)
@@ -186,6 +218,15 @@ public final class ColoredVertexRenderingTest {
             else
                 check(value >= 180, label + " channel " + channel + " is " + value);
         }
+    }
+
+    private static void checkBoundedCyan(ByteBuffer pixels, float x, float y, int min, int max, String label) {
+        int red = maxChannel(pixels, x, y, 0);
+        int green = maxChannel(pixels, x, y, 1);
+        int blue = maxChannel(pixels, x, y, 2);
+        check(red <= 10, label + " has unexpected red value " + red);
+        check(green >= min && green <= max, label + " green channel is " + green + ", expected [" + min + ", " + max + "]");
+        check(blue >= min && blue <= max, label + " blue channel is " + blue + ", expected [" + min + ", " + max + "]");
     }
 
     private static void checkBlack(ByteBuffer pixels, float x, float y, String label) {
