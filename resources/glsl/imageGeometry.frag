@@ -45,6 +45,8 @@ float differentialRotation(const float dt, const float sinLatitude) {
 }
 
 vec3 differential(const float dt, const vec3 v) {
+    if (dt == 0.)
+        return v;
     float delta = differentialRotation(dt, v.y);
     float sinDelta = sin(delta);
     float cosDelta = cos(delta);
