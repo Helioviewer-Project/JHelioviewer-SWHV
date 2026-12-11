@@ -231,14 +231,19 @@ bool insideSectorMasks(const vec2 point) {
     return true;
 }
 
-bool insidePlanarMasks(const vec2 point) {
-    float radial2 = dot(point, point);
+bool insidePlanarMasks(const vec2 point, out float radial2) {
+    radial2 = dot(point, point);
     if (radial2 > display.radii.y * display.radii.y || radial2 < display.radii.x * display.radii.x)
         return false;
     if (!insideSectorMasks(point))
         return false;
     vec2 perpendicular = vec2(-display.cutOff.y, display.cutOff.x);
     return abs(dot(point, display.cutOff.xy)) <= display.cutOff.z && abs(dot(point, perpendicular)) <= display.cutOff.z;
+}
+
+bool insidePlanarMasks(const vec2 point) {
+    float radial2;
+    return insidePlanarMasks(point, radial2);
 }
 
 // Every image projects a prepared-image-frame point through (p.xy, projectionOriginZ - p.z).
@@ -251,17 +256,16 @@ bool sampleImagePoint(const Image img, const vec3 point, out vec2 texcoord) {
     return point.z >= img.minSurfaceZ && imageTexcoord(imageDirection(img, point), img, texcoord);
 }
 
-bool hpcMask(const vec3 ray, const float observerDistance) {
-    // No forward plane: infinite mask radius, sectors by ray direction.
-    if (ray.z >= 0.)
-        return isinf(display.radii.y) && isinf(display.cutOff.z) && insideSectorMasks(ray.xy);
-    return insidePlanarMasks(-observerDistance * ray.xy / ray.z);
-}
-
 bool hpcTexcoord(const Image img, const vec3 ray, out vec2 texcoord, out float enhancementFactor) {
     enhancementFactor = 1.;
-    if (!hpcMask(ray, img.observerDistance))
+    float radial2 = 1.;
+    if (ray.z >= 0.) {
+        // No forward plane: infinite mask radius, sectors by ray direction.
+        if (!(isinf(display.radii.y) && isinf(display.cutOff.z) && insideSectorMasks(ray.xy)))
+            return false;
+    } else if (!insidePlanarMasks(-img.observerDistance * ray.xy / ray.z, radial2)) {
         return false;
+    }
     // Observer images need a sphere point only for time correction or off-limb enhancement.
     vec3 point;
     if ((isSurfaceMap(img) || img.deltaT != 0. || display.enhanced != 0.)
@@ -272,7 +276,7 @@ bool hpcTexcoord(const Image img, const vec3 ray, out vec2 texcoord, out float e
     // Without a surface correction, every point along an observer ray projects alike.
     // Radial enhancement follows the Sun-plane radius, which rear rays do not have.
     if (ray.z < 0.)
-        enhancementFactor = length(img.observerDistance * ray.xy / ray.z);
+        enhancementFactor = sqrt(radial2);
     // Direct observer rays need no point construction or subtraction of observer distances.
     return imageTexcoord(vec3(ray.xy, -ray.z), img, texcoord);
 }
