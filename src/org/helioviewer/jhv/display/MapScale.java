@@ -103,6 +103,8 @@ public interface MapScale {
         public double toMapY(double unitY) {
             if (radialSize <= 1 || unitY <= limb)
                 return unitY / limb;
+            if (unitY == 1)
+                return radialSize;
 
             double u = (unitY - limb) / (1 - limb);
             return lambda == 0

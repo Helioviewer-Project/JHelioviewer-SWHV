@@ -215,9 +215,8 @@ public class ImageLayer extends AbstractLayer implements FrameDecoder.Target, Fr
         if (current == null) {
             return;
         }
-        ImageData comparisonData = comparisonImageData(current);
         ImageBuffer differenceBuffer = displaySettings.getDifferenceMode() == DifferenceMode.None
-                ? null : comparisonData.imageBuffer();
+                ? null : comparisonImageData(current).imageBuffer();
         glImage.streamImages(current.imageBuffer(), differenceBuffer);
     }
 
@@ -258,7 +257,11 @@ public class ImageLayer extends AbstractLayer implements FrameDecoder.Target, Fr
 
     @Nonnull
     private ImageData comparisonImageData(@Nonnull ImageData current) {
-        ImageData comparison = displaySettings.getDifferenceMode() == DifferenceMode.Base ? baseImageData : prevImageData;
+        ImageData comparison = switch (displaySettings.getDifferenceMode()) {
+            case None -> null;
+            case Running -> prevImageData;
+            case Base -> baseImageData;
+        };
         return comparison == null ? current : comparison;
     }
 

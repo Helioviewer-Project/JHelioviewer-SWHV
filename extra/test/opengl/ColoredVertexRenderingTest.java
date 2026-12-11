@@ -74,6 +74,13 @@ public final class ColoredVertexRenderingTest {
             checkBlack(translucentPixels, 0.6f, -0.9f, "gap between translucent disconnected segments");
             checkBoundedCyan(translucentPixels, 1.15f, -0.9f, 110, 145, "translucent second segment");
 
+            drawTranslucentPoints(shape);
+            GLException.checkErrors("ColoredVertexRenderingTest.translucentPoints");
+            ByteBuffer translucentPointPixels = readPixels();
+            checkBoundedCyan(translucentPointPixels, -1.0f, 0.0f, 110, 145, "translucent point");
+            checkBlack(translucentPointPixels, 0.0f, 0.0f, "empty space between translucent points");
+            checkBoundedCyan(translucentPointPixels, 1.0f, 0.0f, 110, 145, "second translucent point");
+
             if (args.length == 1)
                 writeImage(pixels, Path.of(args[0]));
         } finally {
@@ -195,6 +202,17 @@ public final class ColoredVertexRenderingTest {
         check(!vertices.hasOpaque(), "Translucent line batch must skip opaque pass");
         line.uploadAndClear(vertices);
         line.renderLine(vp, 0.025);
+    }
+
+    private static void drawTranslucentPoints(GLSLShape shape) {
+        GL.glClear(GL.COLOR_BUFFER_BIT | GL.DEPTH_BUFFER_BIT);
+        byte[] translucentCyan = Colors.bytes(0, 255, 255, 128);
+        BufVertex vertices = new BufVertex(2);
+        vertices.putVertex(-1.0f, 0.0f, 0, POINT_SIZE, translucentCyan);
+        vertices.putVertex(1.0f, 0.0f, 0, POINT_SIZE, translucentCyan);
+        check(!vertices.hasOpaque(), "Translucent point batch must skip opaque pass");
+        shape.uploadAndClear(vertices);
+        shape.renderPoints(1);
     }
 
     private static void polyline(BufVertex vertices, byte[] color, float... coordinates) {

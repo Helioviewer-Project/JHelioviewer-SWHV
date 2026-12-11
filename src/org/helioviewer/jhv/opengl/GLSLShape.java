@@ -6,6 +6,7 @@ import java.nio.FloatBuffer;
 public class GLSLShape extends VertexArrayObject implements GLSLVertexReceiver {
 
     private int count;
+    private boolean hasOpaque;
 
     public GLSLShape(boolean _dynamic) {
         super(_dynamic,
@@ -16,18 +17,22 @@ public class GLSLShape extends VertexArrayObject implements GLSLVertexReceiver {
     @Override
     public void upload(BufVertex vertices) {
         count = vertices.getCount();
+        hasOpaque = vertices.hasOpaque();
         upload(vertices.toBuffer());
     }
 
     @Override
     public void upload(DirectBufVertex vertices) {
         count = vertices.count();
+        hasOpaque = vertices.hasOpaque();
         upload(vertices.buffer());
     }
 
     private void upload(ByteBuffer vertices) {
-        if (count == 0)
+        if (count == 0) {
+            hasOpaque = false;
             return;
+        }
         uploadVertexBuffer(vertices);
     }
 
@@ -53,8 +58,10 @@ public class GLSLShape extends VertexArrayObject implements GLSLVertexReceiver {
 
         bind();
 
-        GLSLShapeShader.point.bindOpaquePass(true);
-        GL.glDrawArrays(GL.POINTS, first, toDraw);
+        if (hasOpaque) {
+            GLSLShapeShader.point.bindOpaquePass(true);
+            GL.glDrawArrays(GL.POINTS, first, toDraw);
+        }
 
         GLSLShapeShader.point.bindOpaquePass(false);
         GL.glDepthMask(false);

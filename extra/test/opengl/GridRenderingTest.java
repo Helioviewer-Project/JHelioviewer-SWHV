@@ -17,7 +17,11 @@ import org.helioviewer.jhv.astronomy.Sun;
 import org.helioviewer.jhv.base.BufferUtils;
 import org.helioviewer.jhv.display.Display;
 import org.helioviewer.jhv.display.DisplayController;
+import org.helioviewer.jhv.display.GridType;
 import org.helioviewer.jhv.display.MapMode;
+import org.helioviewer.jhv.display.MapScale;
+import org.helioviewer.jhv.display.MapView;
+import org.helioviewer.jhv.display.Viewport;
 import org.helioviewer.jhv.io.Directories;
 import org.helioviewer.jhv.layers.GridLayer;
 import org.helioviewer.jhv.layers.Layers;
@@ -85,6 +89,7 @@ public final class GridRenderingTest {
                 }
             }
             checkFixedExports(grid, renderer, viewpoint);
+            checkRadialWarpCache(grid, viewpoint);
         } finally {
             renderer.destroy();
         }
@@ -116,5 +121,60 @@ public final class GridRenderingTest {
         } finally {
             grab.dispose();
         }
+    }
+
+    private static void checkRadialWarpCache(GridLayer grid, Position viewpoint) {
+        int size = 256;
+        Display.mode = MapMode.RadialWarp;
+        Display.pixelScale[0] = Display.pixelScale[1] = 1;
+        GLRenderer.reshape(size, size);
+        Viewport vp = Display.getViewport(0);
+        GL.glViewport(0, 0, size, size);
+        grid.setLabelAlpha(0);
+
+        int originalLonStep = (int) grid.getLonStep();
+        double originalAlpha = grid.getGridAlpha();
+        try {
+            ByteBuffer initial = renderRadialWarp(grid, viewpoint, vp, MapScale.boxCoxRadial(32, 0.5), size);
+            ByteBuffer afterLambda = renderRadialWarp(grid, viewpoint, vp, MapScale.boxCoxRadial(32, -0.5), size);
+            if (initial.equals(afterLambda))
+                throw new AssertionError("RadialWarpGrid cache ignored warp lambda change");
+
+            ByteBuffer afterRadius = renderRadialWarp(grid, viewpoint, vp, MapScale.boxCoxRadial(10, -0.5), size);
+            if (afterLambda.equals(afterRadius))
+                throw new AssertionError("RadialWarpGrid cache ignored radial size change");
+
+            grid.setLonStep(45);
+            ByteBuffer afterSpokes = renderRadialWarp(grid, viewpoint, vp, MapScale.boxCoxRadial(10, -0.5), size);
+            if (afterRadius.equals(afterSpokes))
+                throw new AssertionError("RadialWarpGrid cache ignored spoke step change");
+
+            grid.setGridAlpha(0.5);
+            ByteBuffer afterColor = renderRadialWarp(grid, viewpoint, vp, MapScale.boxCoxRadial(10, -0.5), size);
+            if (afterSpokes.equals(afterColor))
+                throw new AssertionError("RadialWarpGrid cache ignored grid color change");
+
+            grid.dispose();
+            grid.init();
+            ByteBuffer afterRecover = renderRadialWarp(grid, viewpoint, vp, MapScale.boxCoxRadial(10, -0.5), size);
+            if (!afterColor.equals(afterRecover))
+                throw new AssertionError("RadialWarpGrid did not rebuild after dispose/init");
+        } finally {
+            grid.setLonStep(originalLonStep);
+            grid.setGridAlpha(originalAlpha);
+        }
+    }
+
+    private static ByteBuffer renderRadialWarp(GridLayer grid, Position viewpoint, Viewport vp, MapScale scale, int size) {
+        MapView mv = MapView.create(Display.getCamera(), viewpoint, MapMode.RadialWarp, GridType.Viewpoint, new MapScale[]{scale});
+        GL.glClearColor(0, 0, 0, 0);
+        GL.glClear(GL.COLOR_BUFFER_BIT | GL.DEPTH_BUFFER_BIT);
+        Transform.ortho2D(vp.aspect, mv.cameraWidth(vp), mv.cameraTranslationX(), mv.cameraTranslationY());
+        GLSLScreenShader.setView(mv, vp);
+        grid.renderScale(mv, vp);
+        ByteBuffer pixels = BufferUtils.newByteBuffer(size * size * 4);
+        GL.glReadPixels(0, 0, size, size, GL.RGBA, GL.UNSIGNED_BYTE, pixels);
+        GLException.checkErrors("GridRenderingTest.radialWarpCache");
+        return pixels;
     }
 }

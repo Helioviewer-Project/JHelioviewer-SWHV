@@ -25,6 +25,8 @@ public final class GLSLImageShader extends GLSLScreenShader {
 
     // JHV Orthographic TAN display policy (ORTHOGRAPHIC_TAN in imageCommon.frag).
     private static final float ORTHOGRAPHIC_TAN = 6;
+    // One Image slot in ImageBlock (2 slots total).
+    private static final int IMAGE_FLOATS = UniformBlockLayout.IMAGE.floatCount / 2;
 
     private GLSLImageShader(String fragment) {
         super(COMMON_FRAGMENT, "/glsl/imageGeometry.frag", fragment);
@@ -72,7 +74,12 @@ public final class GLSLImageShader extends GLSLScreenShader {
                               Mat2 adjustment, double longitudeOffset, double latitudeOffset, boolean differentialRotation) {
         FloatBuffer values = imageBuffer.begin();
         putImage(values, mode, displayRotation, display, image0, source0, adjustment, longitudeOffset, latitudeOffset, differentialRotation);
-        putImage(values, mode, displayRotation, display, image1, source1, adjustment, longitudeOffset, latitudeOffset, differentialRotation);
+        if (image1 == image0 && source1 == source0) {
+            for (int i = 0; i < IMAGE_FLOATS; i++)
+                values.put(values.get(i));
+        } else {
+            putImage(values, mode, displayRotation, display, image1, source1, adjustment, longitudeOffset, latitudeOffset, differentialRotation);
+        }
 
         imageBuffer.uploadIfChanged();
 

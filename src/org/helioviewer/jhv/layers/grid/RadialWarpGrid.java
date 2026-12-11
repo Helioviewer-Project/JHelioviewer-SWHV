@@ -19,11 +19,29 @@ public final class RadialWarpGrid {
     private static final int MAX_RINGS = 16;
     private static final double MIN_RING_SPACING = 0.04;
     private static final double[] RING_FACTORS = {1, 2, 5};
+    private static final float[] RING_COS = new float[SUBDIVISIONS + 1];
+    private static final float[] RING_SIN = new float[SUBDIVISIONS + 1];
+
+    static {
+        for (int j = 0; j <= SUBDIVISIONS; j++) {
+            double a = 2 * Math.PI * j / SUBDIVISIONS;
+            RING_COS[j] = (float) Math.cos(a);
+            RING_SIN[j] = (float) Math.sin(a);
+        }
+    }
 
     private final GLSLLine line = new GLSLLine(true);
     private final BufVertex vexBuf = new BufVertex();
     private final double[] rings = new double[MAX_RINGS];
     private final String[] ringLabels = new String[MAX_RINGS];
+
+    private boolean lineValid;
+    private double cachedRMin;
+    private double cachedRMax;
+    private double cachedLambda;
+    private double cachedSpokeStep;
+    private int cachedColor;
+    private int cachedRingCount;
 
     public void init() {
         line.init();
@@ -31,20 +49,36 @@ public final class RadialWarpGrid {
 
     public void dispose() {
         line.dispose();
+        lineValid = false;
     }
 
     public void render(MapView mv, Viewport vp, boolean showLabels, double spokeStep, byte[] color, double lineScale, float[] labelColor, double labelSize, double labelAngle) {
         MapScale scale = mv.scale(vp);
-        int ringCount = chooseRings(scale);
-        updateLine(scale, ringCount, spokeStep, color);
-        line.renderLine(vp, GridMath.LINEWIDTH * lineScale);
-        if (showLabels)
-            drawLabels(mv, vp, scale, ringCount, labelColor, labelSize, labelAngle);
-    }
-
-    private int chooseRings(MapScale scale) {
         double rMin = scale.toMapY(0);
         double rMax = scale.toMapY(1);
+        double lambda = scale.warpLambda();
+        int colorKey = packColor(color);
+        if (!lineValid || rMin != cachedRMin || rMax != cachedRMax || lambda != cachedLambda
+                || spokeStep != cachedSpokeStep || colorKey != cachedColor) {
+            cachedRingCount = chooseRings(scale, rMin, rMax);
+            updateLine(scale, cachedRingCount, spokeStep, color);
+            cachedRMin = rMin;
+            cachedRMax = rMax;
+            cachedLambda = lambda;
+            cachedSpokeStep = spokeStep;
+            cachedColor = colorKey;
+            lineValid = true;
+        }
+        line.renderLine(vp, GridMath.LINEWIDTH * lineScale);
+        if (showLabels)
+            drawLabels(mv, vp, scale, cachedRingCount, labelColor, labelSize, labelAngle);
+    }
+
+    private static int packColor(byte[] color) {
+        return (color[0] & 0xff) | ((color[1] & 0xff) << 8) | ((color[2] & 0xff) << 16) | ((color[3] & 0xff) << 24);
+    }
+
+    private int chooseRings(MapScale scale, double rMin, double rMax) {
         int count = 0;
         double lastT = -1;
         double decade = Math.pow(10, Math.floor(Math.log10(Math.max(rMin, 1e-3 * rMax))));
@@ -79,9 +113,8 @@ public final class RadialWarpGrid {
             double r = rings[i];
             float rho = ringRho(scale, r);
             for (int j = 0; j <= SUBDIVISIONS; j++) {
-                double a = 2 * Math.PI * j / SUBDIVISIONS;
-                float x = (float) (rho * Math.cos(a));
-                float y = (float) (rho * Math.sin(a));
+                float x = rho * RING_COS[j];
+                float y = rho * RING_SIN[j];
                 if (j == 0)
                     vexBuf.startLine(x, y, 0, 1, color);
                 else
