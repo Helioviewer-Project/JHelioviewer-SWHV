@@ -120,42 +120,41 @@ float dither(const vec2 coord) {
     return mix(-NOISE_GRANULARITY, NOISE_GRANULARITY, random);
 }
 
-float fetch(const sampler2D tex, const vec2 coord, const vec2 bright) {
-    return texture(tex, coord).r * bright.y + bright.x;
-}
-
 vec4 getColor(const vec2 texcoord, const vec2 difftexcoord, const float factor) {
     vec2 imageCoord = texcoord * images[0].texScale + images[0].texOffset;
     vec2 diffImageCoord = difftexcoord * images[1].texScale + images[1].texOffset;
-    vec2 brightness = display.brightness;
-    if (display.enhanced != 0. && factor != 1.)
-        brightness.y *= pow(factor, display.enhanced);
-
     bool diffMode = display.isDiff != NODIFFERENCE;
-    float centerValue = fetch(image, imageCoord, brightness);
-    if (diffMode)
-        centerValue -= fetch(diffImage, diffImageCoord, brightness);
-    float value = diffMode ? centerValue * BOOST + 0.5 : centerValue;
 
-    vec2 sharpenStep = display.sharpen.xy;
+    float raw = texture(image, imageCoord).r;
+    if (diffMode)
+        raw -= texture(diffImage, diffImageCoord).r;
+
     float sharpenMix = display.sharpen.z;
     if (sharpenMix != 0.) {
-        float blurredValue = 0.;
+        vec2 sharpenStep = display.sharpen.xy;
+        float blurDelta = 0.;
         if (!diffMode) {
             for (int i = 0; i < BLUR_TAP_COUNT; i++) {
-                vec2 offset = blurOffset[i] * sharpenStep;
-                blurredValue += (i == BLUR_TAP_COUNT / 2 ? centerValue : fetch(image, imageCoord + offset, brightness)) * blurKernel[i];
+                if (i != BLUR_TAP_COUNT / 2)
+                    blurDelta += (texture(image, imageCoord + blurOffset[i] * sharpenStep).r - raw) * blurKernel[i];
             }
         } else {
-            vec2 diffScale = images[1].texScale / images[0].texScale;
+            vec2 diffStep = sharpenStep * (images[1].texScale / images[0].texScale);
             for (int i = 0; i < BLUR_TAP_COUNT; i++) {
-                vec2 offset = blurOffset[i] * sharpenStep;
-                blurredValue += (i == BLUR_TAP_COUNT / 2 ? centerValue : fetch(image, imageCoord + offset, brightness) - fetch(diffImage, diffImageCoord + offset * diffScale, brightness)) * blurKernel[i];
+                if (i != BLUR_TAP_COUNT / 2) {
+                    float tap = texture(image, imageCoord + blurOffset[i] * sharpenStep).r
+                            - texture(diffImage, diffImageCoord + blurOffset[i] * diffStep).r;
+                    blurDelta += (tap - raw) * blurKernel[i];
+                }
             }
-            blurredValue = blurredValue * BOOST + 0.5;
         }
-        value = mix(value, blurredValue, sharpenMix);
+        raw += blurDelta * sharpenMix;
     }
+
+    float scale = display.brightness.y;
+    if (display.enhanced != 0. && factor != 1.)
+        scale *= pow(factor, display.enhanced);
+    float value = diffMode ? raw * (scale * BOOST) + 0.5 : raw * scale + display.brightness.x;
 
     if (display.upsilon.x != 1. || display.upsilon.y != 1.) {
         // Two-sided gamma about the median (Gilly & DeForest Eq. 2): upsilonLow and
