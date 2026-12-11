@@ -37,8 +37,8 @@ public class GLSLTexture extends VertexArrayObject {
         GL.glDrawArrays(mode, first, toDraw);
     }
 
-    public void renderSdfTexture(int mode, float[] color, float unitRangeX, float unitRangeY, int first, int toDraw) {
-        if (count == 0 || first + toDraw > count)
+    public void renderSdfTexture(float[] color, float unitRangeX, float unitRangeY) {
+        if (count == 0)
             return;
 
         GLSLTextureShader shader = GLSLTextureShader.sdf;
@@ -47,7 +47,7 @@ public class GLSLTexture extends VertexArrayObject {
         shader.bindMVP();
 
         bind();
-        GL.glDrawArrays(mode, first, toDraw);
+        GL.glDrawArrays(GL.TRIANGLES, 0, count);
     }
 
 }

@@ -40,6 +40,8 @@ public final class SdfTextRenderer {
 
     private final GLTexture texture;
     private final Map<Integer, Glyph> glyphs = new HashMap<>();
+    private final Glyph[] asciiGlyphs = new Glyph[128];
+    private final Glyph fallbackGlyph;
     private final float[] kerning;
     private final int glyphCount;
     private final Set<Integer> missingGlyphs = new HashSet<>();
@@ -62,10 +64,17 @@ public final class SdfTextRenderer {
     public SdfTextRenderer() {
         try {
             AtlasMetadata atlas = loadAtlas();
+            fallbackGlyph = glyphs.get(FALLBACK_CODE_POINT);
             kerning = atlas.kerning;
             glyphCount = atlas.glyphCount;
             validateCharset();
             texture = loadAtlasTexture(ATLAS_IMAGE, atlas.width, atlas.height);
+            try {
+                glslTexture.init();
+            } catch (RuntimeException | Error e) {
+                texture.delete();
+                throw e;
+            }
             fontSize = atlas.size;
             unitRangeX = atlas.distanceRange / atlas.width;
             unitRangeY = atlas.distanceRange / atlas.height;
@@ -225,6 +234,8 @@ public final class SdfTextRenderer {
                     ? new Glyph(i, advance)
                     : new Glyph(i, advance, size, width, height, planeBounds, atlasBounds);
             glyphs.put(codePoint, glyph);
+            if (codePoint >= 0 && codePoint < asciiGlyphs.length)
+                asciiGlyphs[codePoint] = glyph;
         }
 
         JSONArray kerningArray = json.optJSONArray("kerning");
@@ -259,13 +270,13 @@ public final class SdfTextRenderer {
     }
 
     private Glyph getGlyph(int codePoint) {
-        Glyph glyph = glyphs.get(codePoint);
+        Glyph glyph = codePoint >= 0 && codePoint < asciiGlyphs.length ? asciiGlyphs[codePoint] : glyphs.get(codePoint);
         if (glyph != null)
             return glyph;
 
         if (missingGlyphs.add(codePoint))
             Log.warn("SDF glyph absent from atlas: " + describeCodePoint(codePoint) + ", using '?'");
-        return glyphs.get(FALLBACK_CODE_POINT);
+        return fallbackGlyph;
     }
 
     private static String describeCodePoint(int codePoint) {
@@ -299,9 +310,8 @@ public final class SdfTextRenderer {
 
             texture.bind();
 
-            glslTexture.init();
             glslTexture.setCoord(coordBuf);
-            glslTexture.renderSdfTexture(GL.TRIANGLES, textColor, unitRangeX, unitRangeY, 0, vertexCount);
+            glslTexture.renderSdfTexture(textColor, unitRangeX, unitRangeY);
 
             if (rendering3D)
                 GL.glDepthMask(true);

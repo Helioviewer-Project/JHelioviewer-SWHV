@@ -34,28 +34,41 @@ public final class GLText {
             return;
 
         SdfTextRenderer renderer = renderer();
-        int textSize = (int) (FLOAT_TEXT_SIZE * Display.getRenderPixelsPerPoint());
+        float pixelScale = Display.getRenderPixelsPerPoint();
+        int textSize = (int) (FLOAT_TEXT_SIZE * pixelScale);
         float textScaleFactor = textSize / renderer.getFontSize();
         int lineStep = (int) (textSize * FLOAT_TEXT_LINE_HEIGHT);
+        float shadowX = SHADOW_OFFSET_X * pixelScale;
+        float shadowY = SHADOW_OFFSET_Y * pixelScale;
 
         float width = 0;
-        for (String line : lines)
-            width = Math.max(width, renderer.measureWidth(line) * textScaleFactor);
-        float height = textSize * FLOAT_TEXT_LINE_HEIGHT * lines.size();
+        float lastDescent = 0;
+        for (String line : lines) {
+            SdfTextRenderer.LineMetrics metrics = renderer.measureLine(line);
+            width = Math.max(width, metrics.width() * textScaleFactor);
+            lastDescent = metrics.descent() * textScaleFactor;
+        }
+        float rightExtent = width + shadowX;
+        float bottomExtent = (lines.size() - 1) * lineStep + lastDescent - shadowY;
 
         int textX = x;
         int textY = y;
-        if (textX + width > vp.width)
-            textX -= (int) (textX + width - vp.width);
-        if (textY + height - textSize > vp.height)
-            textY -= (int) (textY + height - textSize - vp.height);
+        if (textX + rightExtent > vp.width)
+            textX = Math.max(0, (int) (vp.width - rightExtent));
+        if (textY + bottomExtent > vp.height)
+            textY = Math.max(textSize, (int) (vp.height - bottomExtent));
 
+        int baselineTop = vp.height - textY;
         renderer.beginRendering(vp.width, vp.height);
-        int baselineY = vp.height - textY;
+        renderer.setColor(SHADOW_COLOR);
+        int baselineY = baselineTop;
         for (String line : lines) {
-            renderer.setColor(SHADOW_COLOR);
-            renderer.draw(line, textX + SHADOW_OFFSET_X, baselineY + SHADOW_OFFSET_Y, 0, textScaleFactor);
-            renderer.setColor(Colors.LightGrayFloat);
+            renderer.draw(line, textX + shadowX, baselineY + shadowY, 0, textScaleFactor);
+            baselineY -= lineStep;
+        }
+        renderer.setColor(Colors.LightGrayFloat);
+        baselineY = baselineTop;
+        for (String line : lines) {
             renderer.draw(line, textX, baselineY, 0, textScaleFactor);
             baselineY -= lineStep;
         }

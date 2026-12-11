@@ -61,7 +61,7 @@ public final class SdfTextRenderingTest {
                 for (int right : advances.keySet())
                     checkText(text, buffer, new String(Character.toChars(left)) + new String(Character.toChars(right)), advances, pairs);
             }
-            for (String value : new String[]{"", " ", "AV To -A", "2026-01-15T12:00:00 Z", "A\u2603V", "T\uD83D\uDE80o"})
+            for (String value : new String[]{"", " ", "AV To -A", "2026-01-15T12:00:00 Z", "A_V", "A\u2603V", "T\uD83D\uDE80o"})
                 checkText(text, buffer, value, advances, pairs);
 
             GLRenderer.reshape(SIZE, SIZE);
