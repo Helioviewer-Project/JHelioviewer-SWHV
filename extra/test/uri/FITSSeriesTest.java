@@ -14,12 +14,16 @@ import org.helioviewer.jhv.image.ImageBuffer;
 import org.helioviewer.jhv.image.ImageFilter;
 import org.helioviewer.jhv.image.ImageProcessingSettings;
 import org.helioviewer.jhv.io.Directories;
+import org.helioviewer.jhv.metadata.FitsMetaData;
+import org.helioviewer.jhv.metadata.MetaDataXml;
+import org.helioviewer.jhv.metadata.XMLMetaDataContainer;
 import org.helioviewer.jhv.movie.Player;
 import org.helioviewer.jhv.source.FITSSource;
 import org.helioviewer.jhv.thread.UiThread;
 
 import nom.tam.fits.BasicHDU;
 import nom.tam.fits.Fits;
+import nom.tam.fits.FitsFactory;
 import nom.tam.fits.Header;
 import nom.tam.fits.HeaderCard;
 import nom.tam.util.Cursor;
@@ -31,6 +35,7 @@ public final class FITSSeriesTest {
         Directories.createPersistentDirs();
         Directories.createCacheDirs();
         AppInit.loadSpice();
+        FitsFactory.setUseHierarch(true);
         Path directory = Files.createTempDirectory("jhv-fits-series-");
         Path first = directory.resolve("first.fits");
         Path second = directory.resolve("second.fits");
@@ -39,8 +44,18 @@ public final class FITSSeriesTest {
             try (Fits fits = new Fits("extra/test/data/CCOR2_1A_20260902T211514_V00_NC.fits")) {
                 template = fits.read()[1].getHeader();
             }
-            write(first, template, "2026-09-02T21:15:14", 0);
-            write(second, template, "2026-09-02T21:16:14", 20);
+            for (String key : new String[]{"DATE-AVG", "DATE_AVG", "DATE_OBS"})
+                template.deleteKey(key);
+            template.deleteKey("DATE-OBS");
+            template.addLine(HeaderCard.create("HIERARCH DATE_D$AVG = '2026-09-02T21:15:14'"));
+            template.addLine(HeaderCard.create("CRPIX1  =             2.250D+0"));
+            write(first, template, 0);
+            template.deleteKey("HIERARCH.DATE_D$AVG");
+            template.addLine(HeaderCard.create("DATE$OBS= '2026-09-02T21:16:14'"));
+            template.addLine(HeaderCard.create("A_D$B   = 'SSW'"));
+            template.addValue("CRPIX1", 2.25, null);
+            template.addValue("1FOO", "A & B", "a \"quoted\" comment");
+            write(second, template, 20);
             for (int plane = 0; plane < 2; plane++) {
                 ImageProcessingSettings.FITSSelection selection = new ImageProcessingSettings.FITSSelection(1, plane);
                 ImageLayerLoader.Result result = ImageLayerLoader.open(null, List.of(second.toUri(), first.toUri()), selection);
@@ -48,17 +63,22 @@ public final class FITSSeriesTest {
                 try {
                     if (frames.size() != 2 || !result.preserveSettings() || result.uris().size() != 2)
                         throw new AssertionError("Series selection or frame count");
-                    if (frames.lastTime().milli - frames.firstTime().milli != 60_000)
+                    if (frames.firstTime().milli != Instant.parse("2026-09-02T21:15:14Z").toEpochMilli()
+                            || frames.lastTime().milli - frames.firstTime().milli != 60_000)
                         throw new AssertionError("Cube planes changed the series timestamps");
                     ImageProcessingSettings.FITSParameters settings = new ImageProcessingSettings(() -> {}).fitsParameters();
                     for (int i = 0; i < frames.size(); i++) {
                         Frames.Frame frame = frames.valueAt(i);
                         if (!(frame.source() instanceof FITSSource source) || !source.selection().equals(selection))
                             throw new AssertionError("Selection was not applied to every file");
+                        if (!(frame.metaData() instanceof FitsMetaData) || frame.metaData().getGeometry().referencePixel.x != 1.75)
+                            throw new AssertionError("Lost FITS calibration for frame " + i);
                         ImageBuffer image = frame.source().decode(0, 0, ImageFilter.NONE, settings, null);
                         if (((ByteBuffer) image.buffer).get(0) != 3 + plane * 10 + i * 20)
                             throw new AssertionError("Series delivered wrong selected plane");
                     }
+                    if (plane == 0)
+                        checkHeaderXml(frames, directory);
                 } finally {
                     frames.close();
                 }
@@ -71,6 +91,30 @@ public final class FITSSeriesTest {
             Files.delete(directory);
         }
         System.out.println("PASS FITS series selection, pixels, chronological order and timestamps");
+    }
+
+    private static void checkHeaderXml(Frames frames, Path directory) throws Exception {
+        XMLMetaDataContainer first = new XMLMetaDataContainer(frames.valueAt(0).xml());
+        if (!first.getRequiredString("CRPIX1").equals("2.250D+0"))
+            throw new AssertionError("FITS exponent changed in the XML");
+        if (!first.getRequiredString("DATE-AVG").equals("2026-09-02T21:15:14")
+                || !MetaDataXml.parse(frames.valueAt(0).xml()).fits().contains(
+                        new MetaDataXml.Entry("HIERARCH.DATE_D$AVG", "2026-09-02T21:15:14", "")))
+            throw new AssertionError("Lost HIERARCH date or original keyword");
+        String xml = frames.valueAt(1).xml();
+        XMLMetaDataContainer second = new XMLMetaDataContainer(xml);
+        if (!second.getRequiredString("1FOO").equals("A & B") || !second.getRequiredString("A-B").equals("SSW"))
+            throw new AssertionError("FITS keyword lookup failed");
+        Path exported = Path.of(MetaDataXml.export(directory.getFileName() + ".xml", xml));
+        try {
+            List<MetaDataXml.Entry> entries = MetaDataXml.parse(Files.readString(exported)).fits();
+            if (!entries.contains(new MetaDataXml.Entry("1FOO", "A & B", "a \"quoted\" comment"))
+                    || !entries.contains(new MetaDataXml.Entry("A_D$B", "SSW", ""))
+                    || !entries.contains(new MetaDataXml.Entry("DATE$OBS", "2026-09-02T21:16:14", "")))
+                throw new AssertionError("FITS keyword, value or comment lost in metadata XML");
+        } finally {
+            Files.deleteIfExists(exported);
+        }
     }
 
     private static void checkSelectionReload(Path first, Path second) throws Exception {
@@ -154,7 +198,7 @@ public final class FITSSeriesTest {
         System.out.println("PASS selection reload resynchronizes active playback bounds and time");
     }
 
-    private static void write(Path path, Header template, String time, int offset) throws Exception {
+    private static void write(Path path, Header template, int offset) throws Exception {
         byte[][][] pixels = new byte[2][2][2];
         for (int plane = 0; plane < 2; plane++)
             for (int y = 0; y < 2; y++)
@@ -169,8 +213,6 @@ public final class FITSSeriesTest {
                     && !key.equals("GCOUNT") && !key.equals("END"))
                 image.getHeader().addLine(card.copy());
         }
-        for (String key : new String[]{"DATE-AVG", "DATE_AVG", "DATE_OBS", "DATE-OBS"})
-            image.getHeader().addValue(key, time, null);
         try (Fits fits = new Fits()) {
             fits.addHDU(BasicHDU.getDummyHDU());
             fits.addHDU(image);

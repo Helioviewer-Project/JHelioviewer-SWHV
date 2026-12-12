@@ -27,11 +27,11 @@ public class XMLMetaDataContainer implements MetaDataContainer {
             throw new Exception("XML metadata without meta tag");
 
         NodeList nodes = meta.getElementsByTagName("*");
-        for (int i = 0; i < nodes.getLength(); i++) {
+        for (int i = 0, count = nodes.getLength(); i < count; i++) {
             Element element = (Element) nodes.item(i);
             Node child = element.getFirstChild();
             if (child instanceof CharacterData cd)
-                values.putIfAbsent(element.getNodeName(), cd.getData());
+                values.putIfAbsent(MetaDataXml.lookupKeyword(element), cd.getData());
         }
     }
 
@@ -56,7 +56,11 @@ public class XMLMetaDataContainer implements MetaDataContainer {
     @Nonnull
     @Override
     public Optional<Double> getDouble(String key) {
-        return getString(key).map(Doubles::tryParse);
+        return getString(key).map(value -> {
+            Double number = Doubles.tryParse(value);
+            // FITS double-precision exponents can use D instead of E.
+            return number != null ? number : Doubles.tryParse(value.replace('D', 'E').replace('d', 'e'));
+        });
     }
 
     @Nonnull

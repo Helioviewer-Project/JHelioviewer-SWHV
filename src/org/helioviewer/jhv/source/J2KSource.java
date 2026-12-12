@@ -7,7 +7,6 @@ import java.nio.ByteBuffer;
 import java.nio.file.Path;
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicReferenceArray;
-import java.util.regex.Pattern;
 
 import javax.annotation.Nullable;
 
@@ -17,6 +16,7 @@ import org.helioviewer.jhv.image.ImageBuffer;
 import org.helioviewer.jhv.image.ImageFilter;
 import org.helioviewer.jhv.image.ImageProcessingSettings;
 import org.helioviewer.jhv.image.lut.LUT;
+import org.helioviewer.jhv.metadata.MetaDataXml;
 import org.helioviewer.jhv.wcs.ImageGrid;
 
 import org.lwjgl.system.MemoryUtil;
@@ -25,7 +25,6 @@ import org.lwjgl.system.MemoryUtil;
 public final class J2KSource implements Source {
 
     private static final int NO_LEVEL = 10000;
-    private static final Pattern BARE_AMPERSAND = Pattern.compile("&(?!(?:amp|lt|gt|quot|apos|#[0-9]+|#x[0-9a-fA-F]+);)");
 
     private final J2KNative client;
     // An entry exists once the frame's header is known.
@@ -139,7 +138,7 @@ public final class J2KSource implements Source {
     @Override
     public String xml(int frame) throws IOException {
         String xml = client.xml(frame);
-        return xml == null ? null : BARE_AMPERSAND.matcher(xml.trim()).replaceAll("&amp;");
+        return xml == null ? null : MetaDataXml.fromJp2(xml);
     }
 
     @Nullable

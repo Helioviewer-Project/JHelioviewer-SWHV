@@ -18,18 +18,14 @@ import org.helioviewer.jhv.image.ImageFilter;
 import org.helioviewer.jhv.image.ImageProcessingSettings;
 import org.helioviewer.jhv.image.lut.LUT;
 import org.helioviewer.jhv.io.Directories;
+import org.helioviewer.jhv.metadata.MetaDataXml;
 import org.helioviewer.jhv.wcs.ImageGrid;
-
-import com.google.common.escape.Escaper;
-import com.google.common.xml.XmlEscapers;
 
 import nom.tam.fits.BasicHDU;
 import nom.tam.fits.Fits;
 import nom.tam.fits.Header;
-import nom.tam.fits.HeaderCard;
 import nom.tam.fits.ImageHDU;
 import nom.tam.image.compression.hdu.CompressedImageHDU;
-import nom.tam.util.Cursor;
 
 // NTF reads headers once; CFITSIO reads pixels from Java-owned input storage.
 public final class FITSSource implements Source {
@@ -119,7 +115,7 @@ public final class FITSSource implements Source {
             ClipSet.Range headerRange = min == Float.MAX_VALUE || max == Float.MAX_VALUE ? null : new ClipSet.Range(min, max);
             data = new FITSData(width, height, bitpix == 8, headerRange);
             planeName = header.getStringValue("OBSLAYR" + (selection.plane() + 1));
-            xml = getHeaderAsXML(header);
+            xml = MetaDataXml.fromFits(header);
             levels = new ResolutionSet(new ImageGrid[]{new ImageGrid(0, width, height)}, 1);
             clipSet = bitpix == 8 || headerRange != null ? null : data.calculateSampledClipSet(
                     readPixels(Math.max((int) (4L * width / 1024), 1), Math.max((int) (4L * height / 1024), 1)));
@@ -232,31 +228,6 @@ public final class FITSSource implements Source {
         if (images.isEmpty())
             throw new Exception("No supported 2D image or 3D cube found");
         return images.getFirst().hdu();
-    }
-
-    private static final String nl = System.lineSeparator();
-    private static final Escaper XML_CONTENT_ESCAPER = XmlEscapers.xmlContentEscaper();
-    private static final Escaper XML_ATTRIBUTE_ESCAPER = XmlEscapers.xmlAttributeEscaper();
-
-    private static String getHeaderAsXML(Header header) {
-        StringBuilder builder = new StringBuilder("<meta>" + nl + "<fits>" + nl);
-
-        for (Cursor<String, HeaderCard> iter = header.iterator(); iter.hasNext(); ) {
-            HeaderCard headerCard = iter.next();
-            String key = headerCard.getKey().trim();
-            if ("END".equals(key))
-                continue;
-            key = key.isEmpty() ? "COMMENT" : key.replace("$", "-"); // allow illegal keyword character in FITS saved by IDL
-
-            String value = headerCard.getValue();
-            String val = value == null ? "" : XML_CONTENT_ESCAPER.escape(value);
-            String comment = headerCard.getComment();
-            String com = comment == null ? "" : " comment=\"" + XML_ATTRIBUTE_ESCAPER.escape(comment) + "\"";
-
-            builder.append('<').append(key).append(com).append('>').append(val).append("</").append(key).append('>').append(nl);
-        }
-        builder.append("</fits>").append(nl).append("</meta>");
-        return builder.toString();
     }
 
 }

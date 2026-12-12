@@ -20,11 +20,33 @@ public final class WcsInterpreterTest {
             throw new AssertionError(context + ": " + actual + " != " + expected);
     }
 
+    private static void checkSswTags() throws Exception {
+        String literal = "<!-- <DATE_D$AVG> --><?note <DATE_D$AVG>?>"
+                + "<LABEL comment=\"_D$\">_D$</LABEL><![CDATA[<DATE_D$AVG>]]>";
+        String date = "2026-10-14T23:54:10.000";
+        for (String key : new String[]{"DATE_D$AVG", "DATE$AVG", "HIERARCH.DATE_D$AVG"}) {
+            String xml = "<meta><fits>" + literal + "<" + key + " comment=\"_D$\">" + date + "</" + key + ">"
+                    + "<A_D$B_d$C>A & B &amp; C</A_D$B_d$C><EMPTY$KEY/>"
+                    + "<HIERARCH.INST.DATE_D$OBS>nested</HIERARCH.INST.DATE_D$OBS></fits></meta>";
+            String repaired = MetaDataXml.fromJp2(xml);
+            XMLMetaDataContainer header = new XMLMetaDataContainer(repaired);
+            if (!header.getRequiredString("DATE-AVG").equals(date)
+                    || !header.getRequiredString("A-B-C").equals("A & B & C")
+                    || !header.getRequiredString("HIERARCH.INST.DATE-OBS").equals("nested")
+                    || header.getString("DATE-OBS").isPresent())
+                throw new AssertionError("Invalid keyword lookup for " + key);
+            if (!repaired.contains(literal)
+                    || !MetaDataXml.parse(repaired).fits().contains(new MetaDataXml.Entry(key, date, "_D$")))
+                throw new AssertionError("Lost literal content or original keyword " + key);
+        }
+    }
+
     public static void main(String[] args) throws Exception {
         Platform.init();
         Directories.createPersistentDirs();
         Directories.createCacheDirs();
         AppInit.loadSpice();
+        checkSswTags();
 
         // Frame 0, captured 2026-10-17 from jpip.swhv.oma.be/movies/
         // SOHO_LASCO_C3_white-light_F2026-10-14T23.46.45Z_T2026-10-16T23.46.45ZB1800L.jpx.
@@ -61,6 +83,9 @@ public final class WcsInterpreterTest {
         near(geometry.referencePixel.y, 491, 1e-12, "FITS-to-buffer reference Y");
         near(geometry.pixelToPlane.m00 / wcs.unitsPerRad, radiansPerPixel, 1e-16, "angular X scale");
         near(geometry.pixelToPlane.m11 / wcs.unitsPerRad, -radiansPerPixel, 1e-16, "angular Y scale");
+        String exponentXml = plain.replace("<CDELT1>56.0000</CDELT1>", "<CDELT1>2.8d+1</CDELT1>");
+        ImageGeometry exponent = new FitsMetaData(new XMLMetaDataContainer(exponentXml), fixture.toUri()).getGeometry();
+        near(exponent.pixelToPlane.m00 / exponent.wcs.unitsPerRad, radiansPerPixel / 2, 1e-16, "JP2 XML d exponent");
         // Helioviewer's LASCO pixels are already derotated. The differing CROTA,
         // CROTA1 and CROTA2 values must not rotate the effective image geometry.
         near(geometry.pixelToPlane.m01, 0, 0, "LASCO matrix XY");
