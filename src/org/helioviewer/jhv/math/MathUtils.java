@@ -37,11 +37,14 @@ public class MathUtils {
     }
 
     public static double asinh(double x) {
-        if (x < 0)
-            return -asinh(-x);
-        if (x > 1e8)
-            return Math.log(x) + LN_2;
-        return Math.log(x + Math.sqrt(x * x + 1));
+        double a = Math.abs(x);
+        if (a < 1e-8)
+            return x; // The cubic correction is smaller than half an ulp.
+        if (a > 1e8)
+            return Math.copySign(Math.log(a) + LN_2, x);
+        // Rationalize sqrt(1 + x²) - 1 so log1p retains small increments.
+        double square = a * a;
+        return Math.copySign(Math.log1p(a + square / (1 + Math.sqrt(1 + square))), x);
     }
 
 }

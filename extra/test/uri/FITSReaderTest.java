@@ -78,6 +78,9 @@ public final class FITSReaderTest {
         }
         checkInfinities();
         checkScaling();
+        checkDisplayCurves();
+        checkFaintAsinh("PUNCH_L3_CAM_20260425001600_v0k.fits");
+        checkFaintAsinh("psp_L3_wispr_20231227T150508_V1_1211.fits");
         checkSelection();
         checkMixedImages();
         checkCoupledCube();
@@ -198,6 +201,54 @@ public final class FITSReaderTest {
             Files.delete(path);
         }
         System.out.println("PASS scaled float pixels, BLANK and finite-only clipping");
+    }
+
+    private static void checkDisplayCurves() {
+        MemorySegment pixels = MemorySegment.ofArray(new float[]{-1, 0, 128, 256, 257});
+        FITSData image = new FITSData(5, 1, -32, null);
+        ClipSet.Range clip = new ClipSet.Range(0, 256);
+        ImageProcessingSettings settings = new ImageProcessingSettings(() -> {});
+        settings.setGamma(.5);
+        settings.setBeta(.125);
+        settings.setAlpha(100);
+        for (ImageProcessingSettings.ScalingMode mode : ImageProcessingSettings.ScalingMode.values()) {
+            settings.setScalingMode(mode);
+            double midpoint = switch (mode) {
+                case Gamma -> Math.sqrt(.5);
+                // With beta = 1/8 the midpoint is asinh(16) / asinh(32).
+                case Beta -> Math.log(16 + Math.hypot(16, 1)) / Math.log(32 + Math.hypot(32, 1));
+                case Alpha -> Math.log(51) / Math.log(101);
+            };
+            try (ImageBuffer.WriteBuffer output = image.createBuffer(clip)) {
+                image.writePixels(pixels, output, settings.fitsParameters(), clip);
+                ShortBuffer values = output.shortBuffer();
+                if (values.get(0) != 0 || values.get(1) != 0 || values.get(2) != Float.floatToFloat16((float) midpoint)
+                        || Float.float16ToFloat(values.get(3)) != 1 || Float.float16ToFloat(values.get(4)) != 1)
+                    throw new AssertionError("Wrong midpoint or clipping endpoints for " + mode);
+            }
+        }
+    }
+
+    private static void checkFaintAsinh(String filename) throws Exception {
+        FITSSource source = new FITSSource(data.getParent().resolve(filename).toFile());
+        try {
+            ImageProcessingSettings settings = new ImageProcessingSettings(() -> {});
+            settings.setClippingMode(ImageProcessingSettings.ClippingMode.Percentile05);
+            settings.setGamma(1);
+            ImageProcessingSettings.FITSParameters linear = settings.fitsParameters();
+            settings.setScalingMode(ImageProcessingSettings.ScalingMode.Beta);
+            settings.setBeta(ImageProcessingSettings.ScalingMode.Beta.valueOf(12));
+            ImageProcessingSettings.FITSParameters asinh = settings.fitsParameters();
+            ClipSet.Range clip = asinh.clipRange(source.clipSet());
+            // These radiances are so small that asinh(x) and x agree at display precision.
+            try (ImageBufferOwner expected = new ImageBufferOwner(source.decode(0, 0, ImageFilter.NONE, linear, clip));
+                 ImageBufferOwner actual = new ImageBufferOwner(source.decode(0, 0, ImageFilter.NONE, asinh, clip))) {
+                if (actual.buffer.format != ImageBuffer.Format.Gray16F || !actual.buffer.buffer.equals(expected.buffer.buffer))
+                    throw new AssertionError("Asinh lost faint intensities in " + filename);
+            }
+        } finally {
+            source.close();
+        }
     }
 
     private static void checkInfinities() throws Exception {

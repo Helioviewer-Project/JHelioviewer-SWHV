@@ -4,6 +4,7 @@ import java.lang.foreign.MemorySegment;
 import java.lang.foreign.ValueLayout;
 import java.nio.ByteBuffer;
 import java.nio.ShortBuffer;
+import java.util.function.DoubleUnaryOperator;
 
 import javax.annotation.Nullable;
 
@@ -71,15 +72,19 @@ record FITSData(int width, int height, int bitpix, @Nullable ClipSet.Range heade
     private void convertPixels(MemorySegment pixels, ShortBuffer outData, float min, float max, ImageProcessingSettings.FITSParameters state) {
         float range = max - min;
         double toIndex = SCALE_LOOKUP_SIZE / (double) range;
-        NormalizedLookup lookup = normalizedLookup(normalizedMapping(state, range));
+        short[] lookup = scaleLookup(state, range);
         ParallelRange.run(height, (from, to) -> {
             for (int j = from; j < to; j++) {
                 int inLine = width * j;
                 int outLine = width * (height - 1 - j);
                 for (int i = 0; i < width; i++) {
                     float value = pixels.getAtIndex(ValueLayout.JAVA_FLOAT, inLine + i);
-                    outData.put(outLine + i, Float.isInfinite(value) ? HALF_FLOAT_ONE
-                            : lookup.mapIndex((value - min) * toIndex));
+                    double index = (value - min) * toIndex;
+                    // Both infinities display white. NaNs and values at or below the lower limit display black.
+                    if (Float.isInfinite(value) || index >= lookup.length)
+                        outData.put(outLine + i, HALF_FLOAT_ONE);
+                    else
+                        outData.put(outLine + i, index > 0 ? lookup[(int) index] : HALF_FLOAT_ZERO);
                 }
             }
         });
@@ -91,38 +96,9 @@ record FITSData(int width, int height, int bitpix, @Nullable ClipSet.Range heade
         return new ClipSet.Range(lower, upper);
     }
 
-    private interface NormalizedMapping {
-        double map(double x);
-    }
-
-    private record NormalizedLookup(short[] values) {
-        private short mapIndex(double index) {
-            if (!(index > 0)) {
-                return HALF_FLOAT_ZERO;
-            }
-            if (index >= SCALE_LOOKUP_SIZE) {
-                return HALF_FLOAT_ONE;
-            }
-            return values[(int) index];
-        }
-    }
-
-    private static NormalizedLookup normalizedLookup(NormalizedMapping mapping) {
-        short[] values = new short[SCALE_LOOKUP_SIZE];
-
-        for (int i = 0; i < values.length; i++) {
-            double x = (i + .5) / SCALE_LOOKUP_SIZE;
-            values[i] = Float.floatToFloat16((float) Math.clamp(mapping.map(x), 0, 1));
-        }
-        return new NormalizedLookup(values);
-    }
-
-    private static NormalizedMapping normalizedMapping(ImageProcessingSettings.FITSParameters state, float range) {
-        return switch (state.scalingMode()) {
-            case Gamma -> {
-                double gamma = state.gamma();
-                yield x -> Math.pow(x, gamma);
-            }
+    private static short[] scaleLookup(ImageProcessingSettings.FITSParameters state, float range) {
+        DoubleUnaryOperator mapping = switch (state.scalingMode()) {
+            case Gamma -> x -> Math.pow(x, state.gamma());
             case Beta -> {
                 double k = range * state.beta();
                 double scale = 1. / MathUtils.asinh(k);
@@ -134,5 +110,11 @@ record FITSData(int width, int height, int bitpix, @Nullable ClipSet.Range heade
                 yield x -> scale * Math.log1p(x * alpha);
             }
         };
+        short[] values = new short[SCALE_LOOKUP_SIZE];
+        for (int i = 0; i < values.length; i++) {
+            double x = (i + .5) / SCALE_LOOKUP_SIZE;
+            values[i] = Float.floatToFloat16((float) Math.clamp(mapping.applyAsDouble(x), 0, 1));
+        }
+        return values;
     }
 }
