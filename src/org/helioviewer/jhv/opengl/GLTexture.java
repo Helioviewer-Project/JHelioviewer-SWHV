@@ -32,6 +32,7 @@ public final class GLTexture {
     private int texID;
     private final int unit;
     private final int target;
+    private boolean sizeWarningLogged;
 
     public GLTexture(int textureTarget, Unit textureUnit) {
         texID = GL.glGenTexture();
@@ -51,16 +52,22 @@ public final class GLTexture {
         texID = -1;
     }
 
-    public void upload2D(Format format, int width, int height, int filter, ByteBuffer source) {
-        upload2D(format, width, height, filter, filter, GL.CLAMP_TO_EDGE, GL.CLAMP_TO_EDGE, source);
+    public boolean upload2D(Format format, int width, int height, int filter, ByteBuffer source) {
+        return upload2D(format, width, height, filter, filter, GL.CLAMP_TO_EDGE, GL.CLAMP_TO_EDGE, source);
     }
 
-    public void upload2D(Format format, int width, int height, int minFilter, int magFilter, int wrapS, int wrapT, ByteBuffer source) {
+    public boolean upload2D(Format format, int width, int height, int minFilter, int magFilter, int wrapS, int wrapT, ByteBuffer source) {
         requireTarget(GL.TEXTURE_2D);
-        if (invalid2DSize(width, height))
-            return;
+        if (width < 1 || height < 1 || width > GL.maxTextureSize || height > GL.maxTextureSize) {
+            if (!sizeWarningLogged)
+                Log.warn("Cannot upload " + width + "x" + height + " texture, maximum dimension is " + GL.maxTextureSize);
+            sizeWarningLogged = true;
+            return false;
+        }
+        sizeWarningLogged = false;
 
         boolean mipmaps = usesMipmaps(minFilter);
+        GLException.checkErrors("before texture allocation");
         bind();
         GL.glBindBuffer(GL.PIXEL_UNPACK_BUFFER, 0);
         GL.glPixelStorei(GL.UNPACK_ALIGNMENT, format.alignment);
@@ -74,18 +81,12 @@ public final class GLTexture {
         GL.glTexParameteri(target, GL.TEXTURE_WRAP_T, wrapT);
         if (mipmaps)
             GL.glGenerateMipmap(target);
+        return !GLException.checkErrors("texture allocation");
     }
 
     private void requireTarget(int expectedTarget) {
         if (target != expectedTarget)
             throw new IllegalStateException("Texture target " + target + " does not support this operation");
-    }
-
-    static boolean invalid2DSize(int width, int height) {
-        if (width >= 1 && height >= 1 && width <= GL.maxTextureSize && height <= GL.maxTextureSize)
-            return false;
-        Log.warn("w= " + width + " h=" + height);
-        return true;
     }
 
     private static int maxMipmapLevel(int width, int height) {

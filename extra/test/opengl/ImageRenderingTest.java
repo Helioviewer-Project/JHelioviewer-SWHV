@@ -92,16 +92,14 @@ public final class ImageRenderingTest {
             }
             ImageBuffer image = ImageBuffer.fromShorts(TEXTURE_SIZE, TEXTURE_SIZE, samples, ImageFilter.NONE);
             ImageBuffer prior = ImageBuffer.fromShorts(TEXTURE_SIZE, TEXTURE_SIZE, previous, ImageFilter.NONE);
-            ImageBuffer odd = ImageBuffer.fromBytes(13, 11, new byte[13 * 11]);
-            texture.upload(odd);
-            lut.upload2D(GLTexture.Format.RGBA8, 256, 1, GL.NEAREST, LUT.gray().rgba());
-            texture.upload(odd);
-            if (GLException.checkErrors("ImageRenderingTest Gray8 13x11"))
+            // The LUT changes the unpack alignment between two distinct odd-width frames.
+            if (!texture.upload(ImageBuffer.fromBytes(13, 11, new byte[13 * 11]))
+                    || !lut.upload2D(GLTexture.Format.RGBA8, 256, 1, GL.NEAREST, LUT.gray().rgba())
+                    || !texture.upload(ImageBuffer.fromBytes(13, 11, new byte[13 * 11])))
                 throw new AssertionError("Odd-width grayscale upload failed");
             // Re-upload to exercise the streaming PBO path, not just initial allocation.
-            texture.upload(prior);
-            texture.upload(image);
-            difference.upload(prior);
+            if (!texture.upload(prior) || !texture.upload(image) || !difference.upload(prior))
+                throw new AssertionError("Half-float image upload failed");
             ByteBuffer white = BufferUtils.newByteBuffer(1);
             white.put(0, (byte) 255);
             mask.upload2D(GLTexture.Format.R8, 1, 1, GL.NEAREST, white);
@@ -172,6 +170,7 @@ public final class ImageRenderingTest {
             sampling(texture, difference, lut, mask, viewpoint);
             fitsReference(texture, difference, lut, mask, viewpoint);
             sectorSelection();
+            failedUpload();
             layerPose(viewpoint.time);
             layerScales(renderer, viewpoint.time);
             layerFit(renderer, viewpoint.time);
@@ -218,7 +217,8 @@ public final class ImageRenderingTest {
                     settings.setSector(pa, width);
                     GL.glClearColor(0, 0, 0, 1);
                     GL.glClear(GL.COLOR_BUFFER_BIT | GL.DEPTH_BUFFER_BIT);
-                    image.applyFilters(decoded.imageBuffer(), metadata, false);
+                    if (!image.applyFilters(decoded.imageBuffer(), decoded.imageBuffer(), metadata, false))
+                        throw new AssertionError("Sector image upload failed");
                     GLSLImageShader.render(MapMode.HPC, Quat.ZERO, observer, decoded.geometry(), observer,
                             decoded.geometry(), observer, Mat2.IDENTITY, 0, 0, false);
                     GL.glReadPixels(0, 0, 65, 65, GL.RGBA, GL.UNSIGNED_BYTE, pixels);
@@ -238,6 +238,85 @@ public final class ImageRenderingTest {
             decoded.release();
         }
         System.out.println("PASS: actual image settings retain the selected wedge; 360 degrees keeps every direction and zero keeps none");
+    }
+
+    private static void failedUpload() throws Exception {
+        GLRenderer.reshape(65, 65);
+        Viewport vp = Display.getViewport(0);
+        GL.glViewport(0, 0, 65, 65);
+        Position observer = centered(215);
+        MapView view = MapView.create(Display.getCamera(), observer, MapMode.HPC, GridType.Viewpoint,
+                new MapScale[]{MapScale.hpc(.2, .2)});
+        Transform.ortho2D(1, 1, 0, 0);
+        GLSLScreenShader.setView(view, vp);
+        ImageLayer layer = ImageLayer.create();
+        try {
+            layer.init();
+            layer.setVisible(0);
+            layer.getDisplaySettings().setBlend(1);
+            uploadFrame(layer, 0, 256, 210);
+            checkUploadPixel(layer, view, vp, 210);
+            layer.getDisplaySettings().setDifferenceMode(ImageDisplaySettings.DifferenceMode.Running);
+            checkUploadPixel(layer, view, vp, 128);
+            layer.getDisplaySettings().setDifferenceMode(ImageDisplaySettings.DifferenceMode.None);
+
+            uploadFrame(layer, 1, GL.maxTextureSize + 1, 0);
+            checkUploadPixel(layer, view, vp, 37);
+            checkUploadPixel(layer, view, vp, 37);
+            uploadFrame(layer, 2, 256, 50);
+            layer.getDisplaySettings().setDifferenceMode(ImageDisplaySettings.DifferenceMode.Running);
+            checkUploadPixel(layer, view, vp, 37);
+            layer.getDisplaySettings().setDifferenceMode(ImageDisplaySettings.DifferenceMode.None);
+            checkUploadPixel(layer, view, vp, 50);
+            uploadFrame(layer, 3, 256, 50);
+            layer.getDisplaySettings().setDifferenceMode(ImageDisplaySettings.DifferenceMode.Running);
+            checkUploadPixel(layer, view, vp, 128);
+
+            // An undersized pixel buffer triggers GL_INVALID_OPERATION. Retry the same frame after restoring it.
+            layer.getDisplaySettings().setDifferenceMode(ImageDisplaySettings.DifferenceMode.None);
+            uploadFrame(layer, 4, 256, 170);
+            ByteBuffer pixels = (ByteBuffer) layer.getImageData().imageBuffer().buffer;
+            pixels.limit(1);
+            try {
+                checkUploadPixel(layer, view, vp, 37);
+            } finally {
+                pixels.clear();
+            }
+            checkUploadPixel(layer, view, vp, 170);
+            layer.getDisplaySettings().setLUT(new LUT("oversized", new int[GL.maxTextureSize + 1]), false);
+            checkUploadPixel(layer, view, vp, 37);
+            layer.getDisplaySettings().setLUT(LUT.gray(), false);
+            checkUploadPixel(layer, view, vp, 170);
+        } finally {
+            Layers.remove(layer);
+            layer.dispose();
+        }
+        System.out.println("PASS: failed current and difference uploads preserve the background and subsequent frames recover");
+    }
+
+    private static void uploadFrame(ImageLayer layer, int index, int width, int brightness) throws Exception {
+        FitsMetaData metadata = poseMetadata("TAN", 215, 0, 0, "2026-01-15T12:00:0" + index);
+        byte[] pixels = new byte[width * 128];
+        Arrays.fill(pixels, (byte) brightness);
+        DecodedImage decoded = new DecodedImage(ImageBuffer.fromBytes(width, 128, pixels), metadata.getGeometry().withSize(width, 128));
+        try {
+            layer.handleData(new ImageData(decoded, new Frames.Frame(metadata.getViewpoint().time,
+                    metadata, Frames.EMPTY_METAXML, null, index), metadata.getViewpoint()));
+        } finally {
+            decoded.release();
+        }
+    }
+
+    private static void checkUploadPixel(ImageLayer layer, MapView view, Viewport vp, int expected) {
+        layer.prerender();
+        GL.glClearColor(37f / 255, 0, 0, 1);
+        GL.glClear(GL.COLOR_BUFFER_BIT | GL.DEPTH_BUFFER_BIT);
+        layer.render(view, vp);
+        ByteBuffer pixel = BufferUtils.newByteBuffer(4);
+        GL.glReadPixels(32, 32, 1, 1, GL.RGBA, GL.UNSIGNED_BYTE, pixel);
+        int actual = pixel.get(0) & 255;
+        if (GLException.checkErrors("Image upload") || Math.abs(actual - expected) > 2)
+            throw new AssertionError("Image upload produced " + actual + ", expected " + expected);
     }
 
     private static void layerPose(JHVTime time) throws Exception {

@@ -235,10 +235,11 @@ public class ImageLayer extends AbstractLayer implements FrameDecoder.Target, Fr
             return;
 
         MetaData meta0 = current.metaData();
-        glImage.applyFilters(current.imageBuffer(), meta0, getFilter() == ImageFilter.Type.RHEF);
+        ImageData imageDataDiff = comparisonImageData(current);
+        if (!glImage.applyFilters(current.imageBuffer(), imageDataDiff.imageBuffer(), meta0, getFilter() == ImageFilter.Type.RHEF))
+            return;
 
         Position metaViewpoint0 = meta0.getViewpoint();
-        ImageData imageDataDiff = comparisonImageData(current);
         MetaData meta1 = imageDataDiff.metaData();
         Position metaViewpoint1 = meta1.getViewpoint();
         ImageGeometry geometry0 = current.image().geometry();

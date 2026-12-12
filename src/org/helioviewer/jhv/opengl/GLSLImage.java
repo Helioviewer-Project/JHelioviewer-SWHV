@@ -9,7 +9,6 @@ import org.helioviewer.jhv.image.ImageBuffer;
 import org.helioviewer.jhv.image.ImageDisplaySettings;
 import org.helioviewer.jhv.image.ImageDisplaySettings.DifferenceMode;
 import org.helioviewer.jhv.image.lut.LUT;
-import org.helioviewer.jhv.metadata.DetectorMask;
 import org.helioviewer.jhv.metadata.MetaData;
 
 public class GLSLImage {
@@ -23,35 +22,35 @@ public class GLSLImage {
 
     private LUT lastLut;
     private boolean lastInverted;
-    private DetectorMask uploadedMask = DetectorMask.NONE;
-    private ImageBuffer uploadedImageBuffer;
-    private ImageBuffer uploadedDiffBuffer;
 
     public GLSLImage(ImageDisplaySettings _settings) {
         settings = _settings;
     }
 
     public void streamImages(ImageBuffer imageBuffer, @Nullable ImageBuffer differenceBuffer) {
-        if (uploadedImageBuffer != imageBuffer) {
-            tex.upload(imageBuffer);
-            uploadedImageBuffer = imageBuffer;
-        }
-        if (differenceBuffer != null && uploadedDiffBuffer != differenceBuffer) {
+        if (!tex.upload(imageBuffer))
+            return;
+        if (differenceBuffer != null)
             diffTex.upload(differenceBuffer);
-            uploadedDiffBuffer = differenceBuffer;
-        }
     }
 
     private final float[] color = new float[4];
 
-    public void applyFilters(ImageBuffer imageBuffer, MetaData metaData, boolean rhefActive) {
+    public boolean applyFilters(ImageBuffer imageBuffer, ImageBuffer comparison, MetaData metaData, boolean rhefActive) {
+        DifferenceMode mode = settings.getDifferenceMode();
+        boolean difference = mode != DifferenceMode.None;
+        if (!tex.contains(imageBuffer) || (difference && !diffTex.contains(comparison)))
+            return false;
+        if (!maskTex.upload(metaData.getDetectorMask().getImageBuffer()) || !applyLUT(difference ? LUT.gray() : settings.getLUT()))
+            return false;
+
         color[0] = (float) (settings.getOpacity() * settings.getRedScale()); // premultiplied alpha
         color[1] = (float) (settings.getOpacity() * settings.getGreenScale());
         color[2] = (float) (settings.getOpacity() * settings.getBlueScale());
         color[3] = (float) (settings.getOpacity() * settings.getBlend());
         GLSLImageShader.bindDisplay(color,
                 1f / imageBuffer.width, 1f / imageBuffer.height,
-                (float) (-2 * settings.getSharpen()), settings.getDifferenceMode().ordinal(),
+                (float) (-2 * settings.getSharpen()), mode.ordinal(),
                 // RHEF output is already a normalized rank in [0, 1]; the raw-DN response
                 // factor must NOT rescale it (that pushes the uniform upper half past 1 and
                 // clamps it to white). The user's Levels (brightOffset/brightScale) still
@@ -65,25 +64,26 @@ public class GLSLImage {
                 (float) settings.getSlitLeft(), (float) settings.getSlitRight(),
                 (float) settings.getEnhanced());
 
-        applyLUT();
-        applyMask(metaData.getDetectorMask());
         maskTex.bind();
         tex.bind();
-        if (settings.getDifferenceMode() != DifferenceMode.None)
+        if (difference)
             diffTex.bind();
+        return true;
     }
 
-    private void applyLUT() {
-        lutTex.bind();
-        LUT currlut = settings.getDifferenceMode() == DifferenceMode.None ? settings.getLUT() : LUT.gray();
+    private boolean applyLUT(LUT lut) {
         boolean inverted = settings.getInvertLUT();
-        if (lastLut != currlut || inverted != lastInverted) {
-            ByteBuffer lutBuffer = inverted ? currlut.rgbaInv() : currlut.rgba();
-            lastLut = currlut;
-            lastInverted = inverted;
-
-            lutTex.upload2D(GLTexture.Format.RGBA8, lutBuffer.remaining() / 4, 1, GL.NEAREST, lutBuffer);
+        if (lastLut == lut && inverted == lastInverted) {
+            lutTex.bind();
+            return true;
         }
+        ByteBuffer lutBuffer = inverted ? lut.rgbaInv() : lut.rgba();
+        lastLut = null;
+        if (!lutTex.upload2D(GLTexture.Format.RGBA8, lutBuffer.remaining() / 4, 1, GL.NEAREST, lutBuffer))
+            return false;
+        lastLut = lut;
+        lastInverted = inverted;
+        return true;
     }
 
     public void init() {
@@ -94,7 +94,6 @@ public class GLSLImage {
             lutTex = new GLTexture(GL.TEXTURE_2D, GLTexture.Unit.ONE);
             diffTex = new GLStreamingTexture2D(GLTexture.Unit.TWO, GL.LINEAR);
             maskTex = new GLStreamingTexture2D(GLTexture.Unit.THREE, GL.NEAREST);
-            maskTex.upload(uploadedMask.getImageBuffer());
         } catch (RuntimeException | Error e) {
             dispose();
             throw e;
@@ -114,16 +113,6 @@ public class GLSLImage {
         lutTex = null;
         diffTex = null;
         maskTex = null;
-        uploadedImageBuffer = null;
-        uploadedDiffBuffer = null;
-        uploadedMask = DetectorMask.NONE;
         lastLut = null;
-    }
-
-    private void applyMask(DetectorMask detectorMask) {
-        if (uploadedMask == detectorMask)
-            return;
-        maskTex.upload(detectorMask.getImageBuffer());
-        uploadedMask = detectorMask;
     }
 }

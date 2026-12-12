@@ -11,9 +11,7 @@ final class GLStreamingTexture2D {
     private final int filter;
     private final BufferObject pbo;
 
-    private int previousWidth = -1;
-    private int previousHeight = -1;
-    private GLTexture.Format previousFormat;
+    private ImageBuffer uploaded;
 
     GLStreamingTexture2D(GLTexture.Unit _unit, int _filter) {
         texture = new GLTexture(GL.TEXTURE_2D, _unit);
@@ -26,34 +24,48 @@ final class GLStreamingTexture2D {
     }
 
     void delete() {
+        uploaded = null;
         texture.delete();
         pbo.delete();
     }
 
-    void upload(ImageBuffer image) {
+    boolean contains(ImageBuffer image) {
+        return uploaded == image;
+    }
+
+    boolean upload(ImageBuffer image) {
+        if (uploaded == image)
+            return true;
+
         int width = image.width;
         int height = image.height;
-        if (GLTexture.invalid2DSize(width, height))
-            return;
-
         GLTexture.Format format = textureFormat(image.format);
-        if (width != previousWidth || height != previousHeight || format != previousFormat) {
-            texture.upload2D(format, width, height, filter, null);
-            previousWidth = width;
-            previousHeight = height;
-            previousFormat = format;
+        // A failed transfer can leave the texture with neither the old nor the requested pixels.
+        ImageBuffer previous = uploaded;
+        uploaded = null;
+        if (previous == null || width != previous.width || height != previous.height || image.format != previous.format) {
+            if (!texture.upload2D(format, width, height, filter, null))
+                return false;
         } else {
+            GLException.checkErrors("before texture update");
             texture.bind();
+            GL.glPixelStorei(GL.UNPACK_ALIGNMENT, format.alignment);
+            GL.glPixelStorei(GL.UNPACK_ROW_LENGTH, width);
         }
 
-        GL.glPixelStorei(GL.UNPACK_ALIGNMENT, format.alignment);
-        GL.glPixelStorei(GL.UNPACK_ROW_LENGTH, width);
-        switch (image.format) {
-            case Gray8, RGBA32 -> pbo.setBufferData((ByteBuffer) image.buffer);
-            case Gray16F -> pbo.setBufferData((ShortBuffer) image.buffer);
+        try {
+            switch (image.format) {
+                case Gray8, RGBA32 -> pbo.setBufferData((ByteBuffer) image.buffer);
+                case Gray16F -> pbo.setBufferData((ShortBuffer) image.buffer);
+            }
+            GL.glTexSubImage2D(GL.TEXTURE_2D, 0, 0, 0, width, height, format.inputFormat, format.inputType, 0L);
+        } finally {
+            GL.glBindBuffer(GL.PIXEL_UNPACK_BUFFER, 0);
         }
-        GL.glTexSubImage2D(GL.TEXTURE_2D, 0, 0, 0, width, height, format.inputFormat, format.inputType, 0L);
-        GL.glBindBuffer(GL.PIXEL_UNPACK_BUFFER, 0);
+        if (GLException.checkErrors("texture update"))
+            return false;
+        uploaded = image;
+        return true;
     }
 
     private static GLTexture.Format textureFormat(ImageBuffer.Format format) {

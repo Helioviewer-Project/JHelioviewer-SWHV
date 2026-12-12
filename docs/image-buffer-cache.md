@@ -62,8 +62,11 @@ Once published, references are retained and released on the EDT only.
    image throws `IllegalStateException`, with assertions disabled too.
 
 CPU pixel cleanup needs no repaint. GL resource disposal still needs a render context and is
-separate from pixel ownership. `GLSLImage` keeps buffer identity to avoid redundant uploads;
-the layer slots own the pixels it uploads.
+separate from pixel ownership. Each `GLStreamingTexture2D` remembers the last successfully
+uploaded buffer by identity. The layer slots own the pixels. A failed transfer invalidates
+that identity so the next render can retry. If the current image, required comparison,
+detector mask or lookup table is unavailable, the layer skips that draw and preserves
+the pixels underneath.
 
 `ImageBuffer` also registers a `Cleaner` action on its direct buffer as a fallback for
 unreachable allocations. Explicit release runs that action directly. Normal cache and layer
