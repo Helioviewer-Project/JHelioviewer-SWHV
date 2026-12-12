@@ -189,7 +189,7 @@ public final class ImageSliceTest {
             BufferedImage canvas = new BufferedImage(w * scale, h * scale, BufferedImage.TYPE_INT_ARGB);
             Graphics2D g = canvas.createGraphics();
             g.scale(scale, scale);
-            row.draw(new ReferenceChart(g), new Rectangle(0, 0, w, h), axis, null);
+            row.draw(new ReferenceChart(g), new Rectangle(0, 0, w, h), axis);
             g.dispose();
             return canvas;
         });
@@ -520,6 +520,16 @@ public final class ImageSliceTest {
                 if (twoX.getRGB(x, y) != twoX.getRGB(x, y + 1))
                     split++;
         check(split > 0, "at 2x the row has its own device rows: " + split + " pixels differ from the row above");
+        edt(() -> {
+            BufferedImage fractional = new BufferedImage(210, 80, BufferedImage.TYPE_INT_ARGB);
+            Graphics2D g = fractional.createGraphics();
+            g.scale(1.25, 1.25);
+            row.draw(new ReferenceChart(g), new Rectangle(61, 5, 101, 41), frontAxis);
+            g.dispose();
+            // The right edge is round(162 * 1.25) = 203, one past round(61 * 1.25) + round(101 * 1.25).
+            check(fractional.getRGB(202, 25) >>> 24 != 0 && fractional.getRGB(203, 25) == 0,
+                    "fractional-scale slice reaches the rounded right edge");
+        });
         edt(() -> outer.setEnabled(true));
 
         // Marks.

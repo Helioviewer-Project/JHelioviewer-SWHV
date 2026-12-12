@@ -53,8 +53,9 @@ public abstract class TimelineLayer {
 
     public void prepare(Rectangle area, TimeAxis axis, @Nullable Point pointer) {}
 
-    // A null mouse position means the pointer is outside the graph
-    public abstract void draw(ChartGraphics g, Rectangle graphArea, TimeAxis timeAxis, @Nullable Point mousePosition);
+    public abstract void draw(ChartGraphics g, Rectangle graphArea, TimeAxis timeAxis);
+
+    public void drawOverlay(ChartGraphics g, Rectangle graphArea, TimeAxis timeAxis, Point pointer) {}
 
     // Drawn first, under the grid, filling its plot area.
     public boolean fillsArea() {

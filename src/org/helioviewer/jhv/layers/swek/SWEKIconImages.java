@@ -88,7 +88,7 @@ public final class SWEKIconImages {
 
     // Decodes each icon once in the background, at full size and at every size on every scale
     private static void make() {
-        int[] userSizes = {MARKER, MARKER_HIGHLIGHTED, TEXT, UIScale.scale(TEXT), UIScale.scale(DESCRIPTION)};
+        int[] userSizes = {UIScale.scale(TEXT), UIScale.scale(DESCRIPTION)};
         TreeSet<Integer> deviceSizes = new TreeSet<>();
         for (double scale : scales) {
             for (int size : userSizes)
@@ -106,7 +106,7 @@ public final class SWEKIconImages {
             icons = made;
             for (Window window : Window.getWindows())
                 window.repaint();
-            DrawController.drawRequest();
+            DrawController.dataChanged();
             DisplayController.display();
         }, t -> Log.warn("Cannot load event icons", t));
     }

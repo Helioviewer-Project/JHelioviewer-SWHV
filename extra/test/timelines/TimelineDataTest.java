@@ -3,7 +3,6 @@ package org.helioviewer.jhv.timelines.band;
 import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.EventQueue;
-import java.awt.Font;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
 import java.awt.Stroke;
@@ -42,7 +41,6 @@ import java.util.function.LongUnaryOperator;
 
 import javax.imageio.ImageIO;
 
-import org.helioviewer.jhv.gui.UIGlobals;
 import org.helioviewer.jhv.io.Directories;
 import org.helioviewer.jhv.time.Interval;
 import org.helioviewer.jhv.time.RequestCache;
@@ -81,10 +79,6 @@ public final class TimelineDataTest {
     private static final YAxis AXIS = new YAxis(0, 100, YAxis.generateScale("linear", ""));
 
     public static void main(String[] args) throws Exception {
-        UIGlobals.uiFontSmall = new Font("SansSerif", Font.PLAIN, 12);
-        UIGlobals.uiFontSmallBold = UIGlobals.uiFontSmall.deriveFont(Font.BOLD);
-        UIGlobals.TL_LABEL_TEXT_COLOR = Color.WHITE;
-        UIGlobals.TL_TICK_LINE_COLOR = Color.DARK_GRAY;
         Directories.createCacheDirs();
         // Timeline fetches run only while Timelines is shown.
         Field shown = Timelines.class.getDeclaredField("shown");
@@ -97,6 +91,7 @@ public final class TimelineDataTest {
         checkGraphSnapshot();
         checkMinuteCache();
         checkMinuteGraphClearing();
+        checkRemap();
         checkFullSampleCount();
         checkLayerCreation();
         checkSavedState();
@@ -421,7 +416,7 @@ public final class TimelineDataTest {
                         int column = (int) (scale * (radioArea.x + radioArea.width * .47));
                         for (int row = (int) (scale * radioArea.y) + 1; row < scale * (radioArea.y + radioArea.height) - 1; row++) {
                             int rgb = image.getRGB(column, row);
-                            if (rgb == UIGlobals.TL_TICK_LINE_COLOR.getRGB())
+                            if (rgb == ReferenceChart.THEME.ticks().getRGB())
                                 gridPixels++;
                             if (rgb == Color.GRAY.getRGB())
                                 backgroundPixels++;
@@ -1127,40 +1122,73 @@ public final class TimelineDataTest {
         checkSamples(runs.getFirst(), new long[]{start}, new float[]{50});
     }
 
+    private static void checkRemap() throws Exception {
+        Band band = new Band(new BandType(new JSONObject().put("name", "remap").put("range", new JSONArray(List.of(0, 100)))), true);
+        CountDownLatch delivered = new CountDownLatch(1);
+        TimelineChart chart = new TimelineChart(ReferenceChart.THEME, () -> {
+            if (band.hasData() && !band.isRemapping())
+                delivered.countDown();
+        });
+        try {
+            EventQueue.invokeAndWait(() -> {
+                chart.resize(320, 180, 640, 360);
+                DrawController.setSelectedInterval(START, START + 120_000);
+                TimelineLayers.add(band);
+                chart.setActive(true);
+                band.addToCache(new float[]{10, 20, 30}, new long[]{START, START + 60_000, START + 120_000});
+                long before = chart.prepareForDisplay(-1);
+                DrawController.moveX(1);
+                check(band.isRemapping() && chart.prepareForDisplay(before) == before, "Pan presented axes without matching traces");
+                // A download can supersede the remap before its queued UI callback runs.
+                band.addToCache(new float[]{25}, new long[]{START + 90_000});
+                check(band.isRemapping() && chart.prepareForDisplay(before) == before, "Download broke a pending remap");
+            });
+            check(delivered.await(3, TimeUnit.SECONDS), "Missing graph completion wake");
+            EventQueue.invokeAndWait(() -> {
+                check(!band.isRemapping(), "Latest graph was never published");
+                long before = chart.prepare();
+                band.setDataColor(Color.RED);
+                check(chart.prepareForDisplay(before) == before + 1, "Band color edit was throttled");
+            });
+        } finally {
+            EventQueue.invokeAndWait(() -> {
+                chart.setActive(false);
+                TimelineLayers.remove(band);
+            });
+        }
+    }
+
     private static void checkMinuteGraphClearing() throws Exception {
         EventQueue.invokeAndWait(() -> {
             Band band = new Band(new BandType(new JSONObject().put("name", "empty minute view")
                     .put("range", new JSONArray(List.of(0, 100)))));
-            BufferedImage image = new BufferedImage(101, 101, BufferedImage.TYPE_INT_RGB);
+            TimelineChart chart = new TimelineChart(ReferenceChart.THEME, () -> {});
+            BufferedImage image = new BufferedImage(320, 180, BufferedImage.TYPE_INT_RGB);
             Graphics2D g = image.createGraphics();
-            Rectangle area = new Rectangle(0, 0, 100, 100);
             try {
+                long start = START / 60_000 * 60_000;
+                chart.resize(320, 180, 320, 180);
+                DrawController.setSelectedInterval(start, start + 60_000);
+                TimelineLayers.add(band);
+                chart.setActive(true);
                 band.setDataColor(Color.RED);
-                Method build = Band.class.getDeclaredMethod("buildPolylines", List.class, TimeAxis.Mapper.class,
-                        YAxis.Mapper.class, LongUnaryOperator.class, boolean.class);
-                build.setAccessible(true);
-                Field graph = Band.class.getDeclaredField("graphData");
-                graph.setAccessible(true);
-                List<List<BandCache.DateValue>> samples = List.of(List.of(
-                        new BandCache.DateValue(START, 50), new BandCache.DateValue(START + 60_000, 50)));
-                graph.set(band, build.invoke(null, samples, new TimeAxis.Mapper(START, START + 60_000, 0, 100),
-                        band.getYAxis().mapper(0, 100), LongUnaryOperator.identity(), false));
-                band.draw(new ReferenceChart(g), area, false);
-                check(image.getRGB(50, 50) == Color.RED.getRGB(), "Empty-view fixture did not draw its initial graph");
+                band.addToCache(new float[]{50, 50}, new long[]{start, start + 60_000});
+                long before = chart.prepareForDisplay(-1);
+                band.draw(new ReferenceChart(g), DrawController.getGeometry().area(), false);
+                check(image.getRGB(150, 87) == Color.RED.getRGB(), "Empty-view fixture did not draw its initial graph");
 
-                DrawController.getGeometry().layout(List.of(band));
-                band.graphGeometryChanged();
+                // Propagation changes the layout and moves the requested interval beyond the cache.
+                band.setPropagationDelay(1);
+                check(chart.prepareForDisplay(before) > before, "Empty layout waited for a worker");
                 g.setColor(Color.BLACK);
                 g.fillRect(0, 0, image.getWidth(), image.getHeight());
-                band.draw(new ReferenceChart(g), area, false);
+                band.draw(new ReferenceChart(g), DrawController.getGeometry().area(), false);
                 for (int pixel : image.getRGB(0, 0, image.getWidth(), image.getHeight(), null, 0, image.getWidth()))
                     check(pixel == Color.BLACK.getRGB(), "Empty minute view retained the previous graph");
-            } catch (ReflectiveOperationException e) {
-                throw new AssertionError(e);
             } finally {
                 g.dispose();
-                band.remove();
-                DrawController.getGeometry().layout(TimelineLayers.get());
+                chart.setActive(false);
+                TimelineLayers.remove(band);
             }
         });
     }

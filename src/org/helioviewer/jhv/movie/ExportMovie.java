@@ -145,14 +145,12 @@ public final class ExportMovie {
             completion = _completion;
             mode = recordingData.mode();
             ViewState.Size size = recordingData.size().getSize();
-            width = mode == ViewState.RecordingMode.SHOT ?
-                    size.width() : size.width() / MACROBLOCK * MACROBLOCK;
-
             if (!mainCanvasVisible && timeline == null)
                 throw new IllegalStateException("The timeline is not available.");
 
-            int timelineHeight = timeline == null ? 0 :
-                    scaledHeight(timeline, width);
+            int outputWidth = !size.internal() && !mainCanvasVisible ? timeline.pixelWidth() : size.width();
+            width = mode == ViewState.RecordingMode.SHOT ? outputWidth : outputWidth / MACROBLOCK * MACROBLOCK;
+            int timelineHeight = timeline == null ? 0 : timeline.visibleHeight();
             int outputHeight = size.internal() ? size.height() :
                     mainCanvasVisible ? size.height() + timelineHeight : timelineHeight;
             if (mode != ViewState.RecordingMode.SHOT)
@@ -228,7 +226,7 @@ public final class ExportMovie {
                 if (!mainCanvasVisible && timeline == null)
                     throw new IllegalStateException("The timeline is not available.");
                 int graphHeight = timeline == null ? 0 : mainCanvasVisible ?
-                        Math.min(scaledHeight(timeline, width), height - 1) : height;
+                        graphRows(height, Display.fullViewport.height, timeline.visibleHeight()) : height;
                 int sceneHeight = height - graphHeight;
                 if (grabber == null || grabber.sceneHeight() != sceneHeight) {
                     disposeGrabber();
@@ -244,10 +242,6 @@ public final class ExportMovie {
                 finish();
                 encodeExecutor.execute(new EncodeMovie(writer, completion));
             }
-        }
-
-        private static int scaledHeight(TimelineChart chart, int width) {
-            return (int) Math.round(chart.pixelHeight() / (double) chart.pixelWidth() * width);
         }
 
         private void fail(Exception e) {
@@ -268,6 +262,11 @@ public final class ExportMovie {
                 grabber = null;
             }
         }
+    }
+
+    // Keep the visible split even when a fixed preset changes the aspect ratio.
+    static int graphRows(int height, int sceneHeight, int visibleHeight) {
+        return Math.clamp(Math.round(height * (double) visibleHeight / (sceneHeight + visibleHeight)), 0, height - 1);
     }
 
     private static void failed(Commands.Completion completion, Exception e) {

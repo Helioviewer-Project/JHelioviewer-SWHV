@@ -5,10 +5,10 @@ import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
+import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.awt.image.IndexColorModel;
 import java.nio.ByteBuffer;
-import java.nio.ByteOrder;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
 
@@ -47,6 +47,7 @@ public final class GLChart extends GLSLShader implements ChartGraphics {
     public GLChart() {
         super("/glsl/chart.vert", "/glsl/chart.frag");
         try {
+            metrics.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
             _init();
             buffer = MemoryUtil.memAlloc(8192 * STRIDE);
             vao = GL.glGenVertexArray();
@@ -107,7 +108,7 @@ public final class GLChart extends GLSLShader implements ChartGraphics {
         if (upload == null || upload.capacity() < bytes) {
             MemoryUtil.memFree(upload);
             upload = null;
-            upload = MemoryUtil.memAlloc(bytes).order(ByteOrder.nativeOrder());
+            upload = MemoryUtil.memAlloc(bytes);
         }
         return upload.clear().limit(bytes);
     }
@@ -164,10 +165,10 @@ public final class GLChart extends GLSLShader implements ChartGraphics {
         flush();
         int left = 0, top = 0, right = width, bottom = height;
         if (area != null) {
-            left = Math.max(0, dx + (int) Math.ceil(sx * area.x - .5));
-            top = Math.max(0, dy + (int) Math.ceil(sy * area.y - .5));
-            right = Math.min(width, dx + (int) Math.ceil(sx * (area.x + area.width) - .5));
-            bottom = Math.min(height, dy + (int) Math.ceil(sy * (area.y + area.height) - .5));
+            left = Math.max(0, px(area.x));
+            top = Math.max(0, py(area.y));
+            right = Math.min(width, px(area.x + area.width));
+            bottom = Math.min(height, py(area.y + area.height));
         }
         GL.glScissor(originX + left, originY + height - bottom, Math.max(0, right - left), Math.max(0, bottom - top));
     }
@@ -221,14 +222,18 @@ public final class GLChart extends GLSLShader implements ChartGraphics {
             instance(SOLID, 0, Math.min(ax, bx) - pad, Math.min(ay, by) - pad,
                     Math.max(ax, bx) + weight - pad, Math.max(ay, by) + weight - pad, 0, 0, 0, 0, color);
         } else {
-            instance(LINE, 0, ax, ay, bx, by, weight, 0, 0, 0, color);
+            float center = (weight & 1) * .5f;
+            instance(LINE, 0, ax + center, ay + center, bx + center, by + center, weight, 0, 0, 0, color);
         }
     }
 
     @Override
     public void drawCircle(int x, int y, int diameter) {
-        int r = diameter / 2;
-        instance(CIRCLE, 0, px(x - r), py(y - r), px(x + r), py(y + r), (float) (lineWidth * sx), 0, 0, 0, color);
+        int weight = Math.max(1, (int) Math.round(sx * lineWidth));
+        float center = (weight & 1) * .5f;
+        float cx = px(x) + center, cy = py(y) + center;
+        float r = (float) (sx * diameter * .5);
+        instance(CIRCLE, 0, cx - r, cy - r, cx + r, cy + r, weight, 0, 0, 0, color);
     }
 
     @Override
@@ -238,12 +243,20 @@ public final class GLChart extends GLSLShader implements ChartGraphics {
             return;
         // Very distant endpoints lose pixel precision in a float. Evaluate only visible samples in double.
         if (Math.abs((double) bx - ax) > 32768 || Math.abs((double) by - ay) > 32768) {
+            if (ax == bx || ay == by) {
+                instance(TRACE, 0, Math.max(0, Math.min(ax, bx)), Math.max(0, Math.min(ay, by)),
+                        Math.min(width - 1, Math.max(ax, bx)), Math.min(height - 1, Math.max(ay, by)),
+                        0, 0, 0, 0, color);
+                return;
+            }
             boolean steep = Math.abs((double) by - ay) > Math.abs((double) bx - ax);
             int a = steep ? ay : ax, b = steep ? by : bx;
             int c = steep ? ax : ay, d = steep ? bx : by;
             int last = Math.min((steep ? height : width) - 1, Math.max(a, b));
             for (int i = Math.max(0, Math.min(a, b)); i <= last; i++) {
                 int j = (int) Math.floor(c + (i - (double) a) * (d - (double) c) / (b - (double) a) + .5);
+                if (j < 0 || j >= (steep ? width : height))
+                    continue;
                 int x = steep ? j : i, y = steep ? i : j;
                 instance(SOLID, 0, x, y, x + 1, y + 1, 0, 0, 0, 0, color);
             }
@@ -355,15 +368,18 @@ public final class GLChart extends GLSLShader implements ChartGraphics {
         GL.glBindTexture(GL.TEXTURE_2D, lookup);
         GL.glTexImage2D(GL.TEXTURE_2D, 0, GL.R32F, stride, 2, 0, GL.RED, GL.FLOAT, map.rewind());
 
-        ByteBuffer data = scratch(count * indices.size() * Float.BYTES);
+        // Every gray level is valid, so keep validity in a separate channel.
+        ByteBuffer data = scratch(count * indices.size() * 2);
         for (float[] values : indices.keySet()) {
-            data.position(indices.get(values) * count * Float.BYTES);
-            for (float value : values)
-                data.putFloat(Float.isNaN(value) ? -1 : Math.clamp((int) (value * 256), 0, 255) / 255f);
+            data.position(indices.get(values) * count * 2);
+            for (float value : values) {
+                data.put((byte) Math.clamp((int) (value * 256), 0, 255));
+                data.put((byte) (Float.isNaN(value) ? 0 : 255));
+            }
         }
         GL.glActiveTexture(GL.TEXTURE0);
         GL.glBindTexture(GL.TEXTURE_2D, shades);
-        GL.glTexImage2D(GL.TEXTURE_2D, 0, GL.R32F, count, indices.size(), 0, GL.RED, GL.FLOAT, data.rewind());
+        GL.glTexImage2D(GL.TEXTURE_2D, 0, GL.RG8, count, indices.size(), 0, GL.RG, GL.UNSIGNED_BYTE, data.rewind());
         instance(SLICE, shades, left + start, top + first, left + end, top + last, 0, 0, 1, 1, Color.WHITE);
         flush();
     }

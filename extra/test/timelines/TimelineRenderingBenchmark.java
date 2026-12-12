@@ -45,6 +45,7 @@ import org.helioviewer.jhv.opengl.angle.AngleRenderer;
 import org.helioviewer.jhv.source.FITSSource;
 import org.helioviewer.jhv.thread.UiThread;
 import org.helioviewer.jhv.timelines.TimelineLayer;
+import org.helioviewer.jhv.timelines.TimelineLayers;
 import org.helioviewer.jhv.timelines.chart.TimelineChart;
 import org.helioviewer.jhv.timelines.draw.ChartGraphics;
 import org.helioviewer.jhv.timelines.draw.DrawController;
@@ -146,6 +147,7 @@ public final class TimelineRenderingBenchmark {
         private boolean pending;
         private int extra;
         private long input;
+        private final List<Object> previous = new ArrayList<>();
         private final ArrayBlockingQueue<Long> response = new ArrayBlockingQueue<>(1);
 
         private Playback() throws Exception {
@@ -167,12 +169,10 @@ public final class TimelineRenderingBenchmark {
                 source.close();
             }
             bands = fixture(System.getProperty("jhv.benchmark.workload", "full"));
-            field(TimelineChart.class, "layers").set(chart, new ArrayList<TimelineLayer>(bands));
             chart.resize(WIDTH, PLOT, width, plotHeight);
-            GraphGeometry geometry = DrawController.getGeometry();
-            geometry.layout(new ArrayList<TimelineLayer>(bands));
             DrawController.setSelectedInterval(START, START + 50_000_000);
-            prepare(bands, geometry, scale);
+            bands.forEach(TimelineLayers::add);
+            chart.prepare(); // Finish the initial layout before measuring playback.
         }
 
         private void wake() {
@@ -184,19 +184,32 @@ public final class TimelineRenderingBenchmark {
                     return;
                 extra++;
                 present();
-                if (input != 0) {
+                if (input != 0 && graphsUpdated()) {
                     response.add(System.nanoTime() - input);
                     input = 0;
                 }
             });
         }
 
+        private boolean graphsUpdated() {
+            try {
+                for (int i = 0; i < bands.size(); i++) {
+                    Object graph = GRAPH.get(bands.get(i));
+                    if (bands.get(i).isRemapping() || graph == previous.get(i))
+                        return false;
+                }
+                return true;
+            } catch (IllegalAccessException e) {
+                throw new AssertionError(e);
+            }
+        }
+
         private void present() {
             pending = false;
-            int bottom = visible ? plotHeight : 0;
-            GLRenderer.present(0, 0, bottom, width, sceneHeight);
-            if (visible)
+            if (visible) {
+                GLRenderer.present(0, 0, plotHeight, width, sceneHeight);
                 GLTimeline.present(chart, 0, 0, 0, width, plotHeight, 0);
+            }
             GLES30.glFinish();
         }
 
@@ -205,11 +218,11 @@ public final class TimelineRenderingBenchmark {
             if (visible) {
                 DrawController.timeChanged(START + i * 300_000L);
                 if (streaming)
-                    DrawController.drawRequest();
+                    DrawController.dataChanged();
             }
             ImageData image = frames[i % frames.length];
             layer.handleData(image);
-            GLRenderer.display(image.viewpoint(), true);
+            GLRenderer.display(image.viewpoint(), visible);
             present();
             return (System.nanoTime() - start) / 1e6;
         }
@@ -219,6 +232,12 @@ public final class TimelineRenderingBenchmark {
             long revision = UiThread.postAndWait(() -> {
                 visible = !mode.equals("hidden");
                 chart.setActive(visible);
+                if (visible) {
+                    for (Band band : bands) {
+                        if (band.isRemapping())
+                            throw new AssertionError("Playback started before the initial traces were ready");
+                    }
+                }
                 for (int i = 0; i < 20; i++) {
                     if (streaming)
                         chart.drawRequest();
@@ -265,25 +284,29 @@ public final class TimelineRenderingBenchmark {
                 for (int i = 0; i < times.length; i++) {
                     int direction = i % 2 == 0 ? 1 : -1;
                     UiThread.postAndWait(() -> {
+                        previous.clear();
+                        for (Band band : bands)
+                            previous.add(GRAPH.get(band));
                         input = System.nanoTime();
                         if (zoom)
                             DrawController.zoomXY(new Point(WIDTH / 2, PLOT / 2), direction, false, false, false);
                         else
                             DrawController.moveX(direction);
+                        return null;
                     });
                     Long elapsed = response.poll(3, TimeUnit.SECONDS);
                     if (elapsed == null)
                         throw new AssertionError("Missing gesture presentation");
                     times[i] = elapsed / 1e6;
                 }
-                System.out.printf("INPUT %s median=%.3f ms%n", zoom ? "zoom" : "pan", median(times));
+                System.out.printf("INPUT %s all-bands median=%.3f ms%n", zoom ? "zoom" : "pan", median(times));
             }
         }
 
         private void close() {
             chart.setActive(false);
             pending = false;
-            bands.forEach(Band::remove);
+            bands.forEach(TimelineLayers::remove);
             Layers.remove(layer);
             for (ImageData image : frames)
                 image.image().release();

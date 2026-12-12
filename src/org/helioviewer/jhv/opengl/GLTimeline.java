@@ -72,7 +72,7 @@ public final class GLTimeline {
         if (w <= 0 || h <= 0)
             return;
         scroll = Math.clamp(scroll, 0, Math.max(0, chart.pixelHeight() - h));
-        long current = chart.prepareForDisplay();
+        long current = chart.prepareForDisplay(owner == chart ? revision : -1);
         GLChart g = painter();
         double sx = chart.pixelWidth() / (double) chart.width();
         double sy = chart.pixelHeight() / (double) chart.height();

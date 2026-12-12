@@ -5,7 +5,9 @@ import java.awt.Point;
 import java.awt.Rectangle;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
+import java.util.concurrent.FutureTask;
 import java.util.function.LongUnaryOperator;
 
 import javax.annotation.Nullable;
@@ -38,13 +40,11 @@ public final class Band extends TimelineLayer {
 
     private sealed interface GraphData {}
 
-    private record EmptyGraph() implements GraphData {}
-
     private record LineGraph(List<Polyline> polylines) implements GraphData {}
 
     private record BarGraph(List<Bar> bars) implements GraphData {}
 
-    private static final GraphData EMPTY_GRAPH_DATA = new EmptyGraph();
+    private static final GraphData EMPTY = new LineGraph(List.of());
     private static final Colors.Data bandColors = new Colors.Data();
     private static final int GRAPH_THREADS = Math.clamp(Runtime.getRuntime().availableProcessors() - 1, 1, 8);
     private static final ExecutorService graphPool = AppThread.createIdleExecutor("Timeline-Graph", GRAPH_THREADS);
@@ -60,7 +60,9 @@ public final class Band extends TimelineLayer {
 
     private RequestCache requestCache;
     private BandCache bandCache;
-    private GraphData graphData = EMPTY_GRAPH_DATA;
+    private GraphData graphData = EMPTY;
+    private boolean layoutDirty;
+    private @Nullable FutureTask<GraphData> remap;
     private Color graphColor = bandColors.getNextColor();
     private PropagationModel propagationModel = new PropagationModel.Delay(0);
     private boolean multicolor;
@@ -168,7 +170,8 @@ public final class Band extends TimelineLayer {
     @Override
     public void remove() {
         graphWorker.dispose();
-        graphData = EMPTY_GRAPH_DATA;
+        remap = null;
+        graphData = EMPTY;
         BandDownloads.stop(this);
         requestCache = new RequestCache();
         bandCache = createBandCache();
@@ -224,7 +227,7 @@ public final class Band extends TimelineLayer {
     }
 
     @Override
-    public void draw(ChartGraphics g, Rectangle graphArea, TimeAxis timeAxis, @Nullable Point mousePosition) {
+    public void draw(ChartGraphics g, Rectangle graphArea, TimeAxis timeAxis) {
         draw(g, graphArea, true);
     }
 
@@ -232,9 +235,7 @@ public final class Band extends TimelineLayer {
         if (!enabled)
             return;
 
-        GraphData data = graphData;
-        switch (data) {
-            case EmptyGraph ignored -> {}
+        switch (graphData) {
             case BarGraph bars -> {
                 for (Bar bar : bars.bars) {
                     g.setColor(bar.levelColor != null ? bar.levelColor : graphColor);
@@ -284,17 +285,19 @@ public final class Band extends TimelineLayer {
     }
 
     private void updateGraph() {
-        if (!enabled) {
-            graphWorker.invalidate();
-            return;
-        }
+        updateGraph(true);
+    }
 
+    private void updateGraph(boolean axesChanged) {
         GraphGeometry geometry = DrawController.getGeometry();
-        Rectangle drawArea = geometry.getLayerArea(this);
+        Rectangle drawArea = enabled ? geometry.getLayerArea(this) : null;
         if (drawArea == null) {
             graphWorker.invalidate();
+            remap = null;
             return;
         }
+        boolean layoutChanged = layoutDirty;
+        layoutDirty = false;
         YAxis.Mapper yMapper = geometry.yMapper(yAxis, drawArea);
 
         BandType.WarningLevel[] wls = bandType.getWarningLevels();
@@ -315,17 +318,24 @@ public final class Band extends TimelineLayer {
                 start - barWidthMillis, end + barWidthMillis);
         if (rawData.isEmpty()) {
             graphWorker.invalidate();
-            graphData = EMPTY_GRAPH_DATA;
-            DrawController.drawRequest();
+            boolean changed = graphData != EMPTY || remap != null;
+            graphData = EMPTY;
+            remap = null;
+            if (changed && !layoutChanged)
+                DrawController.drawRequest();
             return;
         }
         final boolean useMulticolor = multicolor;
-
-        graphWorker.submit(
-                () -> isBar
-                        ? buildBars(rawData, xMapper, yMapper, viewpointTime, useMulticolor)
-                        : buildPolylines(rawData, xMapper, yMapper, viewpointTime, useMulticolor),
-                this::graphUpdated);
+        FutureTask<GraphData> task = new FutureTask<>(() -> isBar
+                ? buildBars(rawData, xMapper, yMapper, viewpointTime, useMulticolor)
+                : buildPolylines(rawData, xMapper, yMapper, viewpointTime, useMulticolor));
+        // A download can supersede an axis change before the worker publishes its result.
+        if (axesChanged || remap != null || graphData == EMPTY)
+            remap = task;
+        graphWorker.submit(() -> {
+            task.run();
+            return task.get();
+        }, graphCallback);
     }
 
     private BarGraph buildBars(List<List<BandCache.DateValue>> rawData, TimeAxis.Mapper xMapper,
@@ -376,13 +386,34 @@ public final class Band extends TimelineLayer {
         return new LineGraph(polylines);
     }
 
-    private void graphUpdated(GraphData result, boolean fresh) {
-        if (!fresh)
-            return;
-
-        graphData = result;
-        DrawController.drawRequest();
+    public boolean isRemapping() {
+        return remap != null;
     }
+
+    private final LatestWorker.Callback<GraphData> graphCallback = new LatestWorker.Callback<>() {
+        @Override
+        public void onSuccess(GraphData result, boolean fresh) {
+            if (!fresh)
+                return;
+            graphData = result;
+            if (remap != null) {
+                remap = null;
+                DrawController.drawRequest();
+            } else {
+                DrawController.dataChanged();
+            }
+        }
+
+        @Override
+        public void onFailure(Throwable t, boolean fresh) {
+            LatestWorker.Callback.super.onFailure(t, fresh);
+            if (fresh && isRemapping()) {
+                remap = null;
+                graphData = EMPTY;
+                DrawController.drawRequest();
+            }
+        }
+    };
 
     @Override
     public String getStringValue(long ts) {
@@ -454,7 +485,33 @@ public final class Band extends TimelineLayer {
 
     @Override
     public void graphGeometryChanged() {
-        updateGraph();
+        graphWorker.invalidate();
+        remap = null;
+        layoutDirty = true;
+    }
+
+    // Stacking can change the scrollbar and content height. Only project the final layout.
+    public void prepareLayout() {
+        if (layoutDirty)
+            updateGraph();
+    }
+
+    // A fresh base cannot use pixels from the previous axes. Wait for the computation only,
+    // never its UI callback, which cannot run until this frame has finished.
+    @Override
+    public void prepare(Rectangle area, TimeAxis axis, @Nullable Point pointer) {
+        if (remap == null)
+            return;
+        try {
+            graphData = remap.get();
+            graphWorker.invalidate();
+            remap = null;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException(e);
+        } catch (ExecutionException e) {
+            throw new IllegalStateException(e.getCause());
+        }
     }
 
     @Override
@@ -465,7 +522,8 @@ public final class Band extends TimelineLayer {
     boolean addToCache(float[] values, long[] dates) {
         boolean hadData = bandCache.hasData();
         bandCache.addToCache(yAxis, values, dates);
-        updateGraph();
+        if (!layoutDirty)
+            updateGraph(false);
         return !hadData && bandCache.hasData();
     }
 

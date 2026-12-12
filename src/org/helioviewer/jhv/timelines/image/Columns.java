@@ -194,7 +194,7 @@ final class Columns {
         int bins = values[0].length;
         worker.submit(() -> computeShades(times, values, bins, relative), (result, fresh) -> {
             shades = result;
-            DrawController.drawRequest();
+            DrawController.dataChanged();
         });
     }
 

@@ -131,10 +131,7 @@ public final class AngleCanvas extends Canvas {
         }
 
         displayPending = true;
-        EventQueue.invokeLater(() -> {
-            displayPending = false;
-            renderNow();
-        });
+        EventQueue.invokeLater(this::renderNow);
     }
 
     public int getFramerate() {
@@ -150,19 +147,22 @@ public final class AngleCanvas extends Canvas {
     }
 
     private void renderNow() {
-        if (!isDisplayable() || getWidth() <= 0 || getHeight() <= 0)
-            return;
-
-        refreshPixelScale();
-        attachIfNeeded();
-        if (angleRenderer == null)
-            return;
-
-        syncHostScale();
+        try {
+            if (!isDisplayable() || getWidth() <= 0 || getHeight() <= 0)
+                return;
+            refreshPixelScale();
+            attachIfNeeded();
+            if (angleRenderer == null)
+                return;
+            syncHostScale();
+            plot.layout(getWidth(), getHeight());
+        } finally {
+            // Changes made by layout are included below. A request during drawing needs another frame.
+            displayPending = false;
+        }
         int glWidth = (int) (getWidth() * Display.pixelScale[0] + .5);
         int glHeight = (int) (getHeight() * Display.pixelScale[1] + .5);
         boolean surfaceResized = glWidth != lastGlWidth || glHeight != lastGlHeight;
-        plot.layout(getWidth(), getHeight());
         int sceneHeight = (int) Math.round(plot.sceneHeight() * Display.pixelScale[1]);
         boolean resized = surfaceResized || sceneHeight != lastSceneHeight;
         if (resized && sceneHeight > 0)
@@ -176,11 +176,13 @@ public final class AngleCanvas extends Canvas {
         try {
             angleRenderer.render(surfaceResized, () -> {
                 if (sceneHeight > 0) {
-                    if (resized || viewpoint != null) {
-                        GLRenderer.display(viewpoint == null ? GLRenderer.getDisplayedViewpoint() : viewpoint, true);
+                    boolean retain = plot.isVisible();
+                    if (!retain || resized || viewpoint != null || GLRenderer.sceneFramebuffer() == 0) {
+                        GLRenderer.display(viewpoint == null ? GLRenderer.getDisplayedViewpoint() : viewpoint, retain);
                         fpsCount++;
                     }
-                    GLRenderer.present(0, 0, glHeight - sceneHeight, glWidth, sceneHeight);
+                    if (retain)
+                        GLRenderer.present(0, 0, glHeight - sceneHeight, glWidth, sceneHeight);
                 } else {
                     ExportMovie.timelineFrameReady();
                 }

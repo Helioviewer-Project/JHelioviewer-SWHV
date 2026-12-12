@@ -1,7 +1,6 @@
 package org.helioviewer.jhv.timelines.radio;
 
 import java.awt.Color;
-import java.awt.Point;
 import java.awt.Rectangle;
 import java.awt.geom.Rectangle2D;
 import java.awt.image.DataBuffer;
@@ -28,7 +27,6 @@ import org.helioviewer.jhv.timelines.draw.ChartGraphics;
 import org.helioviewer.jhv.timelines.draw.DrawController;
 import org.helioviewer.jhv.timelines.draw.TimeAxis;
 import org.helioviewer.jhv.timelines.draw.YAxis;
-import org.helioviewer.jhv.timelines.draw.YAxis.YAxisPositiveIdentityScale;
 
 import org.json.JSONObject;
 
@@ -37,7 +35,7 @@ import com.google.common.cache.CacheBuilder;
 
 public final class RadioData extends TimelineLayer {
 
-    static final YAxis yAxis = new YAxis(400, 20, new YAxisPositiveIdentityScale("MHz"));
+    static final YAxis yAxis = new YAxis(400, 20, new YAxis.YAxisPositiveIdentityScale("MHz"));
 
     private static final int MAX_AMOUNT_OF_DAYS = 3;
     private static final int DAYS_IN_CACHE = MAX_AMOUNT_OF_DAYS + 4;
@@ -199,7 +197,7 @@ public final class RadioData extends TimelineLayer {
         boolean removed = downloads.remove(download.date, download);
         if (removed) {
             notifyStateChanged();
-            DrawController.drawRequest();
+            DrawController.dataChanged();
         }
         return removed;
     }
@@ -285,7 +283,7 @@ public final class RadioData extends TimelineLayer {
     }
 
     @Override
-    public void draw(ChartGraphics g, Rectangle graphArea, TimeAxis xAxis, @Nullable Point mousePosition) {
+    public void draw(ChartGraphics g, Rectangle graphArea, TimeAxis xAxis) {
         if (!enabled)
             return;
 

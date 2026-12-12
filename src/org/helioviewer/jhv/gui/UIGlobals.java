@@ -20,8 +20,8 @@ import javax.swing.UIManager;
 import org.helioviewer.jhv.app.DisplaySettings;
 import org.helioviewer.jhv.app.Log;
 import org.helioviewer.jhv.app.Platform;
-import org.helioviewer.jhv.gui.IconBank.JHVIcon;
 import org.helioviewer.jhv.io.FileUtils;
+import org.helioviewer.jhv.timelines.draw.ChartGraphics;
 
 public final class UIGlobals {
 
@@ -51,11 +51,11 @@ public final class UIGlobals {
 
         if (Platform.isMacOS()) {
             UIManager.getLookAndFeelDefaults().put("defaultFont", UIManager.getFont("medium.font")); // smaller, FlatLaf 2
-            ImageIcon cursor = IconBank.getIcon(JHVIcon.CLOSED_HAND_MAC);
+            ImageIcon cursor = IconBank.getIcon(IconBank.JHVIcon.CLOSED_HAND_MAC);
             cursor = cursor == null ? IconBank.getBlank() : cursor;
             closedHandCursor = Toolkit.getDefaultToolkit().createCustomCursor(cursor.getImage(), new Point(5, 1), cursor.toString());
         } else {
-            ImageIcon cursor = IconBank.getIcon(JHVIcon.CLOSED_HAND);
+            ImageIcon cursor = IconBank.getIcon(IconBank.JHVIcon.CLOSED_HAND);
             cursor = cursor == null ? IconBank.getBlank() : cursor;
             closedHandCursor = Toolkit.getDefaultToolkit().createCustomCursor(cursor.getImage(), new Point(16, 8), cursor.toString());
         }
@@ -92,29 +92,12 @@ public final class UIGlobals {
             uiFontMDI = sansFont;
         }
 
-        // Set timeline panel colors
-        switch (DisplaySettings.getUITheme()) {
-            case Dark -> {
-                TL_SELECTED_INTERVAL_BACKGROUND_COLOR = backColor.darker().darker();
-
-                TL_TICK_LINE_COLOR = foreColor.darker().darker();
-                TL_LABEL_TEXT_COLOR = foreColor;
-                TL_TEXT_COLOR = foreColor;
-                TL_TEXT_BACKGROUND_COLOR = backColor;
-
-                TL_MOVIE_FRAME_COLOR = foreColor;
-            }
-            case Light -> {
-                TL_SELECTED_INTERVAL_BACKGROUND_COLOR = Color.WHITE;
-
-                TL_TICK_LINE_COLOR = Color.DARK_GRAY;
-                TL_LABEL_TEXT_COLOR = Color.BLACK;
-                TL_TEXT_COLOR = Color.WHITE;
-                TL_TEXT_BACKGROUND_COLOR = Color.GRAY;
-
-                TL_MOVIE_FRAME_COLOR = Color.BLACK;
-            }
-        }
+        timelineTheme = switch (DisplaySettings.getUITheme()) {
+            case Dark -> new ChartGraphics.Theme(backColor, backColor.darker().darker(), foreColor.darker().darker(),
+                    foreColor, foreColor, backColor, foreColor, uiFontSmall, uiFontSmallBold);
+            case Light -> new ChartGraphics.Theme(backColor, Color.WHITE, Color.DARK_GRAY, Color.BLACK,
+                    Color.WHITE, Color.GRAY, Color.BLACK, uiFontSmall, uiFontSmallBold);
+        };
     }
 /*
     private static void setUIFont(Font font) {
@@ -168,15 +151,7 @@ public final class UIGlobals {
     public static Color foreColor;
     public static Color backColor;
 
-    // Timelines panel colors
-    public static Color TL_SELECTED_INTERVAL_BACKGROUND_COLOR;
-
-    public static Color TL_TICK_LINE_COLOR;
-    public static Color TL_LABEL_TEXT_COLOR;
-    public static Color TL_TEXT_COLOR;
-    public static Color TL_TEXT_BACKGROUND_COLOR;
-
-    public static Color TL_MOVIE_FRAME_COLOR;
+    public static ChartGraphics.Theme timelineTheme;
 
     private UIGlobals() {}
 }

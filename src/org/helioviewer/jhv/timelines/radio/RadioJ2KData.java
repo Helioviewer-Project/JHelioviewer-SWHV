@@ -78,7 +78,7 @@ class RadioJ2KData {
         samples = pixels;
         if (!hadData)
             owner.dataUpdated();
-        DrawController.drawRequest();
+        DrawController.dataChanged();
     }
 
     // The columns of a level which cover a full-resolution range, rounded to 32 pixels at full resolution.
@@ -117,7 +117,7 @@ class RadioJ2KData {
                 LatestWorker.Callback.super.onFailure(t, fresh);
                 if (fresh) { // still the last request: ask again
                     lastState = null;
-                    DrawController.drawRequest();
+                    DrawController.dataChanged();
                 }
             }
         });

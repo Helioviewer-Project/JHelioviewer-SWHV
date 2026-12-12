@@ -146,6 +146,7 @@ public final class GLRenderer {
             }
             scene.bind();
         } else {
+            disposeScene();
             GL.glBindFramebuffer(GL.FRAMEBUFFER, 0);
         }
         setSceneState();

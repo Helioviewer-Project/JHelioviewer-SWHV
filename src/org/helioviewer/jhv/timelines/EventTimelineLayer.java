@@ -71,7 +71,8 @@ public final class EventTimelineLayer extends TimelineLayer implements SWEKSessi
     // The Events overlay turns event drawing on and off everywhere.
     public void setEventsEnabled(boolean _eventsEnabled) {
         eventsEnabled = _eventsEnabled;
-        cacheUpdated();
+        fetchData(DrawController.selectedAxis);
+        DrawController.drawRequest();
     }
 
     @Override
@@ -103,7 +104,7 @@ public final class EventTimelineLayer extends TimelineLayer implements SWEKSessi
     @Override
     public void cacheUpdated() {
         fetchData(DrawController.selectedAxis);
-        DrawController.drawRequest();
+        DrawController.dataChanged();
     }
 
     // A null mouse position means the pointer is outside the graph
@@ -145,8 +146,7 @@ public final class EventTimelineLayer extends TimelineLayer implements SWEKSessi
     }
 
     @Override
-    public void draw(ChartGraphics g, Rectangle graphArea, TimeAxis xAxis, @Nullable Point mousePosition) {
-        TimeAxis.Mapper xMapper = xAxis.mapper(graphArea.x, graphArea.width);
+    public void draw(ChartGraphics g, Rectangle graphArea, TimeAxis xAxis) {
         for (Plot plot : plots) {
             if (!SWEKLayer.SESSION.isHighlighted(plot.event()))
                 drawPlot(g, plot, SWEKIconImages.MARKER);
@@ -155,8 +155,12 @@ public final class EventTimelineLayer extends TimelineLayer implements SWEKSessi
             if (SWEKLayer.SESSION.isHighlighted(plot.event()))
                 drawPlot(g, plot, SWEKIconImages.MARKER_HIGHLIGHTED);
         }
-        if (mousePosition != null && plotUnderMouse != null)
-            drawText(g, graphArea, xMapper, plotUnderMouse, mousePosition.x);
+    }
+
+    @Override
+    public void drawOverlay(ChartGraphics g, Rectangle graphArea, TimeAxis xAxis, Point pointer) {
+        if (plotUnderMouse != null)
+            drawText(g, graphArea, xAxis.mapper(graphArea.x, graphArea.width), plotUnderMouse, pointer.x);
     }
 
     // The bar is half as thick as its icon and at least as wide; both are centered on the interval
@@ -253,8 +257,7 @@ public final class EventTimelineLayer extends TimelineLayer implements SWEKSessi
         boolean changed = current != plotUnderMouse;
         plotUnderMouse = current;
         SWEKLayer.SESSION.highlight(current == null ? null : current.event());
-        // Event details depend on the time beneath the pointer.
-        return changed || current != null;
+        return changed;
     }
 
     @Nullable

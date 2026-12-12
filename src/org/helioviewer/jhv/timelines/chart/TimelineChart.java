@@ -45,6 +45,7 @@ public final class TimelineChart implements DrawController.Listener {
     private TimeAxis axis;
     private TimeAxis.Mapper mapper;
     private int pixelWidth, pixelHeight;
+    private int visibleHeight, scroll;
 
     public TimelineChart(ChartGraphics.Theme _theme, Runnable _wake) {
         theme = _theme;
@@ -59,13 +60,22 @@ public final class TimelineChart implements DrawController.Listener {
     public int height() { return DrawController.getGeometry().size().height; }
     public int pixelWidth() { return pixelWidth; }
     public int pixelHeight() { return pixelHeight; }
+    public int visibleHeight() { return visibleHeight; }
+    public int scroll() { return scroll; }
+
+    public void setViewport(int h, int offset) {
+        visibleHeight = h;
+        scroll = offset;
+    }
 
     // The host rounds shared boundaries once, including at fractional display scales.
     public void resize(int w, int h, int deviceWidth, int deviceHeight) {
         if (width() == w && height() == h && pixelWidth == deviceWidth && pixelHeight == deviceHeight)
             return;
+        axis = null;
         pixelWidth = deviceWidth;
         pixelHeight = deviceHeight;
+        setViewport(deviceHeight, 0);
         strip.setWidth(w - DrawConstants.GRAPH_LEFT_SPACE);
         DrawController.setGraphSize(w, h);
         if (mousePosition != null && !DrawController.getGeometry().isStacked())
@@ -90,11 +100,6 @@ public final class TimelineChart implements DrawController.Listener {
     }
 
     @Override
-    public void axesChanged() {
-        drawRequest();
-    }
-
-    @Override
     public void dataChanged() {
         if (update == Update.NONE)
             update = Update.DATA;
@@ -106,6 +111,7 @@ public final class TimelineChart implements DrawController.Listener {
         fallback.start();
     }
 
+    @Override
     public void drawRequest() {
         update = Update.IMMEDIATE;
         requestPresentation();
@@ -118,35 +124,54 @@ public final class TimelineChart implements DrawController.Listener {
 
     // A scene frame always presents the latest line. During a burst of data,
     // reuse the base until the next update is due. Keep the wake if playback stops.
-    public long prepareForDisplay() {
+    public long prepareForDisplay(long cachedRevision) {
         if (update == Update.DATA && System.nanoTime() - lastBuild < TimeUnit.MILLISECONDS.toNanos(UPDATE_MS)) {
             fallback.restart();
             return revision;
         }
         fallback.stop();
-        return prepare();
+        if (update == Update.NONE)
+            return revision;
+        if (prepareBands() && axis != null && cachedRevision == revision)
+            return revision;
+        return prepareBase();
     }
 
-    // Recording needs all pending data and must leave the display wake alone.
+    // Recording consumes the worker results before their UI callbacks can wake the display.
     public long prepare() {
-        if (update != Update.NONE) {
-            update = Update.NONE;
-            lastBuild = System.nanoTime();
-            GraphGeometry geometry = DrawController.getGeometry();
-            TimeAxis selected = DrawController.selectedAxis;
-            axis = new TimeAxis(selected.start(), selected.end());
-            mapper = geometry.xMapper(axis);
-            Point pointer = inGraph(geometry, mousePosition);
-            for (TimelineLayer layer : layers) {
-                if (layer.isEnabled()) {
-                    Rectangle area = layer.getYAxis() == null ? geometry.area() : geometry.getLayerArea(layer);
-                    if (area != null)
-                        layer.prepare(area, axis, pointer);
-                }
+        if (prepareBands())
+            drawRequest();
+        return update == Update.NONE ? revision : prepareBase();
+    }
+
+    private boolean prepareBands() {
+        // Start every band before deciding whether to keep the last complete plot.
+        boolean remapping = false;
+        for (TimelineLayer layer : layers) {
+            if (layer.isEnabled() && layer instanceof Band band) {
+                band.prepareLayout();
+                remapping |= band.isRemapping();
             }
-            revision++;
         }
-        return revision;
+        return remapping;
+    }
+
+    private long prepareBase() {
+        update = Update.NONE;
+        lastBuild = System.nanoTime();
+        GraphGeometry geometry = DrawController.getGeometry();
+        TimeAxis selected = DrawController.selectedAxis;
+        axis = new TimeAxis(selected.start(), selected.end());
+        mapper = geometry.xMapper(axis);
+        Point pointer = inGraph(geometry, mousePosition);
+        for (TimelineLayer layer : layers) {
+            if (layer.isEnabled()) {
+                Rectangle area = layer.getYAxis() == null ? geometry.area() : geometry.getLayerArea(layer);
+                if (area != null)
+                    layer.prepare(area, axis, pointer);
+            }
+        }
+        return ++revision;
     }
 
     public int linePosition() {
@@ -165,12 +190,21 @@ public final class TimelineChart implements DrawController.Listener {
             g.setColor(theme.movieLine());
             g.drawLine(position, 0, position, height());
         }
-        labelPainter.drawMouseValues(g, DrawController.getGeometry(), axis, mousePosition, layers);
+        GraphGeometry geometry = DrawController.getGeometry();
+        Point pointer = inGraph(geometry, mousePosition);
+        if (pointer != null) {
+            g.setClip(geometry.area());
+            for (TimelineLayer layer : layers) {
+                if (layer.isEnabled())
+                    layer.drawOverlay(g, geometry.area(), axis, pointer);
+            }
+            g.setClip(null);
+            labelPainter.drawMouseValues(g, geometry, axis, pointer, layers);
+        }
     }
 
     private void drawChart(ChartGraphics g, GraphGeometry geometry, TimeAxis timeAxis) {
         Rectangle graphArea = geometry.area();
-        Point pointer = inGraph(geometry, mousePosition);
         g.setFont(g.theme().font());
         // Area-filling layers go under the grid, then foreground data.
         for (TimelineLayer layer : layers) {
@@ -178,7 +212,7 @@ public final class TimelineChart implements DrawController.Listener {
                 Rectangle area = geometry.getLayerArea(layer);
                 if (area != null) {
                     g.setClip(area);
-                    layer.draw(g, area, timeAxis, pointer);
+                    layer.draw(g, area, timeAxis);
                 }
             }
         }
@@ -205,7 +239,7 @@ public final class TimelineChart implements DrawController.Listener {
                 warningBandDrawn |= band.hasWarningLevels();
                 band.draw(g, area, drawWarnings);
             } else {
-                layer.draw(g, area, timeAxis, pointer);
+                layer.draw(g, area, timeAxis);
             }
         }
 

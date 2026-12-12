@@ -163,7 +163,7 @@ public final class ImageSlice extends TimelineLayer {
         if (!current.add(data, sampling(origin.frames(), frame, interval), interval) && current == old)
             return;
         fitAxis();
-        DrawController.drawRequest();
+        DrawController.dataChanged();
     }
 
     @Nullable
@@ -183,8 +183,9 @@ public final class ImageSlice extends TimelineLayer {
 
     // Layers draw in image view order, each over the ones before it where it has data, at device resolution.
     @Override
-    public void draw(ChartGraphics g, Rectangle graphArea, TimeAxis timeAxis, Point mousePosition) {
-        int w = (int) (g.scaleX() * graphArea.width + .5), h = (int) (g.scaleY() * graphArea.height + .5);
+    public void draw(ChartGraphics g, Rectangle graphArea, TimeAxis timeAxis) {
+        int w = (int) (Math.round(g.scaleX() * (graphArea.x + graphArea.width)) - Math.round(g.scaleX() * graphArea.x));
+        int h = (int) (Math.round(g.scaleY() * (graphArea.y + graphArea.height)) - Math.round(g.scaleY() * graphArea.y));
         if (w <= 0 || h <= 0)
             return;
         double[] valueOfRow = new double[h];

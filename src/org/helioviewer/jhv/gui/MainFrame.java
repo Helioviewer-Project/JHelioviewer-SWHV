@@ -19,7 +19,6 @@ import org.helioviewer.jhv.app.Log;
 import org.helioviewer.jhv.app.Message;
 import org.helioviewer.jhv.app.Platform;
 import org.helioviewer.jhv.display.DisplayController;
-import org.helioviewer.jhv.gui.component.MainContentPanel;
 import org.helioviewer.jhv.gui.component.MenuBar;
 import org.helioviewer.jhv.gui.component.MoviePanel;
 import org.helioviewer.jhv.gui.component.StatusPanel;
@@ -36,6 +35,7 @@ import org.helioviewer.jhv.opengl.angle.AngleRenderer;
 import org.helioviewer.jhv.opengl.angle.MacAngleBridge;
 import org.helioviewer.jhv.thread.Task;
 import org.helioviewer.jhv.timelines.Timelines;
+import org.helioviewer.jhv.timelines.chart.PlotControls;
 import org.helioviewer.jhv.timelines.gui.TimelinesGUI;
 
 public final class MainFrame {
@@ -63,7 +63,7 @@ public final class MainFrame {
     private static JFrame mainFrame;
 
     private static final RenderStartupHost renderHost = new RenderStartupHost();
-    private static MainContentPanel mainContentPanel;
+    private static PlotControls plot;
 
     private static LayersPanel layersPanel;
 
@@ -76,7 +76,12 @@ public final class MainFrame {
 
         layersPanel = new LayersPanel();
 
-        mainContentPanel = new MainContentPanel(renderHost, MoviePanel.getInstance());
+        plot = new PlotControls();
+        JPanel mainContentPanel = new JPanel(new BorderLayout());
+        mainContentPanel.setMinimumSize(new Dimension());
+        mainContentPanel.add(renderHost, BorderLayout.CENTER);
+        mainContentPanel.add(MoviePanel.getInstance(), BorderLayout.PAGE_END);
+
         JPanel centerPanel = new JPanel(new BorderLayout());
 
         centerPanel.add(layersPanel, BorderLayout.WEST);
@@ -105,7 +110,7 @@ public final class MainFrame {
         mainFrame.getContentPane().add(centerPanel, BorderLayout.CENTER);
         mainFrame.getContentPane().add(statusPanel, BorderLayout.SOUTH);
 
-        timelinesGUI = new TimelinesGUI(layersPanel, mainContentPanel);
+        timelinesGUI = new TimelinesGUI(layersPanel, plot);
         timelinesGUI.setVisible(Timelines.isShown());
         SWEKSwingUI.install();
 
@@ -132,8 +137,8 @@ public final class MainFrame {
         if (renderHost.canvas != null) // impossible
             return;
 
-        AngleCanvas canvas = new AngleCanvas(mainContentPanel.timelines());
-        AwtInputAdapter awtInputAdapter = new AwtInputAdapter(mainContentPanel.timelines());
+        AngleCanvas canvas = new AngleCanvas(plot);
+        AwtInputAdapter awtInputAdapter = new AwtInputAdapter(plot);
         canvas.setMinimumSize(new Dimension(1, 1)); // allow resize
         canvas.addMouseListener(awtInputAdapter);
         canvas.addMouseMotionListener(awtInputAdapter);

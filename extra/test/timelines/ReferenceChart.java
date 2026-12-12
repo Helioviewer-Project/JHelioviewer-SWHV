@@ -89,6 +89,12 @@ public final class ReferenceChart implements ChartGraphics {
                 }
             }
         }
-        g.drawImage(image, area.x, area.y, area.width, area.height, null);
+        // Each entry in the source grid is already one device pixel.
+        AffineTransform t = g.getTransform();
+        int left = (int) Math.round(t.getTranslateX() + t.getScaleX() * area.x);
+        int top = (int) Math.round(t.getTranslateY() + t.getScaleY() * area.y);
+        g.setTransform(new AffineTransform());
+        g.drawImage(image, left, top, null);
+        g.setTransform(t);
     }
 }

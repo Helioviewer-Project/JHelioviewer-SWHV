@@ -16,6 +16,9 @@ import org.helioviewer.jhv.display.Display;
 import org.helioviewer.jhv.display.MapView;
 import org.helioviewer.jhv.gui.AwtInputAdapter;
 import org.helioviewer.jhv.gui.UIGlobals;
+import org.helioviewer.jhv.input.InputController;
+import org.helioviewer.jhv.input.InputMouseListener;
+import org.helioviewer.jhv.input.PointerEvent;
 import org.helioviewer.jhv.io.Directories;
 import org.helioviewer.jhv.timelines.chart.PlotControls;
 import org.helioviewer.jhv.timelines.draw.DrawController;
@@ -36,6 +39,7 @@ public final class TimelineCanvasTest {
             SwingUtilities.invokeAndWait(TimelineCanvasTest::open);
             step(() -> plot.moveDivider(280));
             step(TimelineCanvasTest::cancelHover);
+            step(TimelineCanvasTest::crossBoundary);
             step(TimelineCanvasTest::zoom);
             step(() -> {
                 check(GLRenderer.getMapView() == original, "Chart interaction rerendered the scene");
@@ -66,6 +70,10 @@ public final class TimelineCanvasTest {
             });
             step(() -> {
                 check(plot.sceneHeight() == canvas.getHeight(), "Hidden timeline reserved space");
+                check(GLRenderer.sceneFramebuffer() == 0, "Hidden timeline retained a scene target");
+                canvas.setCursor(Cursor.getPredefinedCursor(Cursor.CROSSHAIR_CURSOR));
+                check(!route(MouseEvent.MOUSE_EXITED, -1, 20), "Hidden timeline consumed the scene exit");
+                check(canvas.getCursor().getType() == Cursor.CROSSHAIR_CURSOR, "Hidden timeline reset the scene cursor");
                 checkViewport();
             });
         } finally {
@@ -101,6 +109,29 @@ public final class TimelineCanvasTest {
         check(canvas.getCursor().getType() == Cursor.DEFAULT_CURSOR, "Divider cursor survived focus loss");
     }
 
+    private static void crossBoundary() {
+        int y = plot.sceneHeight() + 1;
+        check(route(MouseEvent.MOUSE_PRESSED, 200, y), "Missed divider press");
+        check(route(MouseEvent.MOUSE_EXITED, -1, y), "Divider exit escaped to scene");
+        check(canvas.getCursor().getType() == Cursor.N_RESIZE_CURSOR, "Exit reset the captured divider cursor");
+        route(MouseEvent.MOUSE_RELEASED, -1, y);
+        check(canvas.getCursor().getType() == Cursor.DEFAULT_CURSOR, "Release outside retained the divider cursor");
+
+        // A scene event restores its previous cursor when the pointer leaves the scene.
+        InputMouseListener listener = new InputMouseListener() {
+            @Override public void mouseMoved(PointerEvent e) { canvas.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)); }
+            @Override public void mouseExited(PointerEvent e) { canvas.setCursor(Cursor.getDefaultCursor()); }
+        };
+        InputController.addListener(listener);
+        try {
+            canvas.dispatchEvent(new MouseEvent(canvas, MouseEvent.MOUSE_MOVED, 1, 0, 100, 30, 0, false));
+            canvas.dispatchEvent(new MouseEvent(canvas, MouseEvent.MOUSE_MOVED, 2, 0, 5, canvas.getHeight() - 3, 0, false));
+            check(canvas.getCursor().getType() == Cursor.HAND_CURSOR, "Scene exit overwrote the plot cursor");
+        } finally {
+            InputController.removeListener(listener);
+        }
+    }
+
     private static void zoom() {
         check(GLRenderer.sceneFramebuffer() != 0, "Missing retained scene");
         checkViewport();
@@ -117,6 +148,8 @@ public final class TimelineCanvasTest {
         check(DrawController.selectedAxis.start() != start, "Fractional wheel motion was lost");
         start = DrawController.selectedAxis.start();
         check(route(MouseEvent.MOUSE_PRESSED, 200, y), "Graph did not take the press");
+        check(route(MouseEvent.MOUSE_EXITED, -1, y), "Graph exit escaped to scene");
+        check(canvas.getCursor() == UIGlobals.closedHandCursor, "Exit reset the captured graph cursor");
         check(route(MouseEvent.MOUSE_DRAGGED, 220, 30), "Graph drag escaped to scene");
         check(route(MouseEvent.MOUSE_RELEASED, 220, 30), "Graph release escaped to scene");
         check(DrawController.selectedAxis.start() != start, "Graph drag did not shift time");
@@ -126,7 +159,7 @@ public final class TimelineCanvasTest {
     }
 
     private static boolean route(int id, int x, int y) {
-        return plot.route(new MouseEvent(canvas, id, 1, 0, x, y, 1, false, MouseEvent.BUTTON1));
+        return plot.route(new MouseEvent(canvas, id, 1, 0, x, y, 1, false, MouseEvent.BUTTON1), () -> {});
     }
 
     private static void checkViewport() {

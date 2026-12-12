@@ -27,14 +27,14 @@ public final class AwtInputAdapter extends MouseAdapter implements KeyListener, 
     }
 
     private boolean route(MouseEvent e) {
-        if (plot.route(e)) {
+        boolean timeline = plot.route(e, () -> {
             if (inScene)
                 InputController.mouseExited(synthesizePointer(e));
             inScene = false;
-            return true;
-        }
-        inScene = e.getID() != MouseEvent.MOUSE_EXITED;
-        return false;
+        });
+        if (e.getID() != MouseEvent.MOUSE_RELEASED)
+            inScene = !timeline && e.getID() != MouseEvent.MOUSE_EXITED;
+        return timeline;
     }
 
     private static PointerEvent synthesizePointer(MouseEvent e) {

@@ -39,7 +39,8 @@ void main() {
         float slope = (b.y - a.y) / max(1.0, b.x - a.x);
         float x = mix(a.x, b.x + 1.0, corner.x);
         float y = a.y + 0.5 + (x - a.x - 0.5) * slope;
-        p = vec2(x, y + mix(-1.0, 1.0, corner.y));
+        float halfWidth = a.y == b.y ? 0.5 : 1.0;
+        p = vec2(x, y + mix(-halfWidth, halfWidth, corner.y));
         if (steep) p = p.yx;
     } else if (kind == 2 || kind == 3) {
         float pad = data.x * 0.5 + 1.0;

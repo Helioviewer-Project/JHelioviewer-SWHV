@@ -1,6 +1,8 @@
 package org.helioviewer.jhv.layers;
 
 import java.awt.EventQueue;
+import java.awt.Point;
+import java.awt.Rectangle;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.LinkedHashMap;
@@ -23,6 +25,8 @@ import org.helioviewer.jhv.event.SolarEvent;
 import org.helioviewer.jhv.io.Directories;
 import org.helioviewer.jhv.timelines.EventTimelineLayer;
 import org.helioviewer.jhv.timelines.TimelineLayers;
+import org.helioviewer.jhv.timelines.draw.DrawController;
+import org.helioviewer.jhv.timelines.draw.TimeAxis;
 
 import org.json.JSONObject;
 
@@ -102,6 +106,8 @@ public final class SWEKLayerTest {
         if (!session.isHighlighted(relatedEvents(activeEvents(layer, 150).getFirst())))
             throw new AssertionError("highlight remains live for the selected events");
         session.highlight(null);
+        checkTimelineHover(supplier);
+        checkTimelineUpdates(layer);
         check(layer, 200, first);
         check(layer, 201, second);
         check(layer, 300, second);
@@ -124,6 +130,46 @@ public final class SWEKLayerTest {
         remove.invoke(session, supplier);
         check(layer, 100, null);
         layer.setEnabled(false);
+    }
+
+    private static void checkTimelineUpdates(SWEKLayer layer) {
+        class Updates implements DrawController.Listener {
+            int immediate;
+            int background;
+
+            @Override public void drawRequest() { immediate++; }
+            @Override public void dataChanged() { background++; }
+        }
+        Updates updates = new Updates();
+        DrawController.addDrawListener(updates);
+        try {
+            layer.setEnabled(false);
+            check(updates.immediate == 1, "Disabling Events waited for a background redraw");
+            layer.setEnabled(true);
+            check(updates.immediate == 2, "Enabling Events waited for a background redraw");
+            EventTimelineLayer.INSTANCE.cacheUpdated();
+            check(updates.immediate == 2 && updates.background == 1, "Event cache updates bypassed coalescing");
+        } finally {
+            DrawController.removeDrawListener(updates);
+        }
+    }
+
+    private static void checkTimelineHover(SWEKSupplier supplier) throws Exception {
+        long start = 1_700_000_000_000L;
+        RelatedEvents group = new RelatedEvents(EventCacheTest.event(supplier, 42, start, start + 300));
+        EventTimelineLayer events = EventTimelineLayer.INSTANCE;
+        Field visible = EventTimelineLayer.class.getDeclaredField("visibleEvents");
+        visible.setAccessible(true);
+        visible.set(events, List.of(group));
+        try {
+            events.prepare(new Rectangle(50, 20, 600, 160), new TimeAxis(start, start + 60_000), null);
+            check(events.highlightChanged(new Point(51, 26)), "Entering an event should enlarge its icon");
+            check(!events.highlightChanged(new Point(52, 26)), "Moving inside an event invalidated the base");
+            check(events.highlightChanged(null), "Leaving an event should restore its icon");
+        } finally {
+            visible.set(events, List.of());
+            events.highlightChanged(null);
+        }
     }
 
     private static void check(SWEKLayer layer, long time, SolarEvent expected) throws Exception {

@@ -22,11 +22,9 @@ public final class DrawController {
     public interface Listener {
         default void dataChanged() {}
 
-        default void axesChanged() {}
+        default void drawRequest() {}
 
         default void movieLineChanged() {}
-
-        default void layoutChanged() { axesChanged(); }
 
         // Lock, stacking or Movie interval changed.
         default void optionsChanged() {}
@@ -161,7 +159,7 @@ public final class DrawController {
             GraphGeometry.LayerLayout layout = geometry.getLayerLayout(p);
             if (layout != null)
                 layout.layer().resetAxis();
-            listeners.forEach(Listener::axesChanged);
+            drawRequest();
             return;
         }
 
@@ -175,7 +173,7 @@ public final class DrawController {
                     layout.layer().resetAxis();
             }
         }
-        listeners.forEach(Listener::axesChanged);
+        drawRequest();
     }
 
     public static void moveY(Point p, double distanceY) {
@@ -193,7 +191,7 @@ public final class DrawController {
                     moveYAxis(layout, distanceY, geometry.graphHeight());
             }
         }
-        listeners.forEach(Listener::axesChanged);
+        drawRequest();
     }
 
     private static void zoomY(Point p, double scrollDistance) {
@@ -215,7 +213,7 @@ public final class DrawController {
                     zoomYAxis(layout, p, scrollDistance);
             }
         }
-        listeners.forEach(Listener::axesChanged);
+        drawRequest();
     }
 
     private static void moveYAxis(GraphGeometry.LayerLayout layout, double distanceY, int graphHeight) {
@@ -264,7 +262,7 @@ public final class DrawController {
         availableAxis.set(TimeUtils.floorDay(availableStart), TimeUtils.floorDay(availableEnd) + TimeUtils.DAY_IN_MILLIS);
 
         TimelineLayers.fetchData(selectedAxis);
-        listeners.forEach(Listener::axesChanged);
+        drawRequest();
     }
 
     public static void setGraphSize(int width, int height) {
@@ -344,11 +342,16 @@ public final class DrawController {
 
     public static void layoutChanged() {
         geometry.layout(TimelineLayers.get());
-        listeners.forEach(Listener::layoutChanged);
         TimelineLayers.get().forEach(TimelineLayer::graphGeometryChanged);
+        drawRequest();
     }
 
     public static void drawRequest() {
+        listeners.forEach(Listener::drawRequest);
+    }
+
+    // Background arrivals can share a later frame. User edits and axis remaps need the next one.
+    public static void dataChanged() {
         listeners.forEach(Listener::dataChanged);
     }
 

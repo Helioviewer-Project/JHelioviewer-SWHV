@@ -27,6 +27,8 @@ public final class MovieCaptureTest {
     private static final long START = 1_700_000_000_000L;
 
     public static void main(String[] args) throws Exception {
+        if (ExportMovie.graphRows(1080, 600, 200) != 270 || ExportMovie.graphRows(800, 600, 200) != 200)
+            throw new AssertionError("Capture lost the visible scene and plot proportions");
         Platform.init();
         Directories.createPersistentDirs();
         Log.init();

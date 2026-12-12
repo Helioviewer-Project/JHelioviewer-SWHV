@@ -21,6 +21,7 @@ public final class GLGrab {
     private final byte[] rgbRow;
     private @Nullable TimelineChart lastChart;
     private long revision;
+    private int lastScroll, lastVisibleHeight;
     private final int sceneHeight;
 
     public GLGrab(int _w, int _h) {
@@ -96,16 +97,20 @@ public final class GLGrab {
             if (chart != null && sceneHeight < h) {
                 long current = chart.prepare();
                 double sx = w / (double) chart.width();
-                if (chart != lastChart || current != revision) {
+                if (chart != lastChart || current != revision || lastScroll != chart.scroll() || lastVisibleHeight != chart.visibleHeight()) {
+                    double scale = (h - sceneHeight) / (double) chart.visibleHeight();
                     GLTimeline.drawBase(chart, 0, sceneHeight, w, h - sceneHeight,
-                            sx, (h - sceneHeight) / (double) chart.height(), 0, 0);
+                            sx, scale * chart.pixelHeight() / chart.height(), 0, -(int) Math.round(scale * chart.scroll()));
+                    GLTimeline.painter().releaseUnusedCrops();
+                    lastScroll = chart.scroll();
+                    lastVisibleHeight = chart.visibleHeight();
                     lastChart = chart;
                     revision = current;
                 }
                 int position = chart.linePosition();
                 if (position >= 0)
                     line = (int) Math.round(position * sx);
-                lineWidth = Math.max(1, (int) Math.round(w / (double) chart.pixelWidth()));
+                lineWidth = Math.max(1, (int) Math.round(sx));
                 color = chart.theme().movieLine().getRGB();
             }
             readPixels(buffer, line, lineWidth, color);

@@ -72,9 +72,9 @@ final class ChartAtlas {
                 g.dispose();
             }
             ByteBuffer data = chart.scratch(width * height * 4);
-            for (int pixel : ((DataBufferInt) mask.getRaster().getDataBuffer()).getData())
-                data.putInt(pixel);
-            region = add(key, width, height, left, top, data.flip());
+            // Premultiplied white has R == G == B == A, so the RGBA upload is byte-order independent.
+            data.asIntBuffer().put(((DataBufferInt) mask.getRaster().getDataBuffer()).getData());
+            region = add(key, width, height, left, top, data);
         }
         draw(region, px - region.left, py - region.top, region.width, region.height, chart.getColor());
     }

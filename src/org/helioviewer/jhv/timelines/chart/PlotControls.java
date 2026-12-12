@@ -21,7 +21,6 @@ import org.helioviewer.jhv.movie.ExportMovie;
 import org.helioviewer.jhv.opengl.AngleCanvas;
 import org.helioviewer.jhv.opengl.GLChart;
 import org.helioviewer.jhv.opengl.GLTimeline;
-import org.helioviewer.jhv.timelines.draw.ChartGraphics;
 import org.helioviewer.jhv.timelines.draw.DrawConstants;
 import org.helioviewer.jhv.timelines.draw.DrawController;
 
@@ -34,10 +33,7 @@ public final class PlotControls implements AccessibleAction {
     private static final int SCROLLBAR = 12;
     private static final int BUTTON = DrawConstants.GRAPH_LEFT_SPACE / 2;
 
-    private final TimelineChart chart = new TimelineChart(new ChartGraphics.Theme(UIGlobals.backColor,
-            UIGlobals.TL_SELECTED_INTERVAL_BACKGROUND_COLOR, UIGlobals.TL_TICK_LINE_COLOR, UIGlobals.TL_LABEL_TEXT_COLOR,
-            UIGlobals.TL_TEXT_COLOR, UIGlobals.TL_TEXT_BACKGROUND_COLOR, UIGlobals.TL_MOVIE_FRAME_COLOR,
-            UIGlobals.uiFontSmall, UIGlobals.uiFontSmallBold), this::wake);
+    private final TimelineChart chart = new TimelineChart(UIGlobals.timelineTheme, this::wake);
     private final KeyEventDispatcher shiftRelease = event -> {
         if (event.getID() == KeyEvent.KEY_RELEASED && event.getKeyCode() == KeyEvent.VK_SHIFT)
             DrawController.endMarks();
@@ -126,8 +122,11 @@ public final class PlotControls implements AccessibleAction {
         thumbHeight = Math.min(graphHeight, Math.max(16, graphHeight * graphHeight / content));
         thumb = graphTop + (maximumScroll == 0 ? 0 : (graphHeight - thumbHeight) * scroll / maximumScroll);
         boolean active = canvas != null && visible && expanded && graphHeight > 0 && w > 0;
-        if (active)
-            chart.resize(graphWidth, content, px(graphWidth), py(stripTop) - py(graphTop) + py(maximumScroll));
+        if (active) {
+            int visibleHeight = py(stripTop) - py(graphTop);
+            chart.resize(graphWidth, content, px(graphWidth), visibleHeight + py(maximumScroll));
+            chart.setViewport(visibleHeight, py(scroll));
+        }
         chart.setActive(active);
         ExportMovie.setMainCanvasVisible(sceneVisible());
     }
@@ -144,7 +143,7 @@ public final class PlotControls implements AccessibleAction {
             GLTimeline.releaseTiles();
         int bottom = py(height) - py(stripTop);
         if (graphHeight > 0) {
-            GLTimeline.present(chart, 0, 0, bottom, px(graphWidth), py(stripTop) - py(graphTop), py(scroll));
+            GLTimeline.present(chart, 0, 0, bottom, chart.pixelWidth(), chart.visibleHeight(), chart.scroll());
             int left = px(DrawConstants.GRAPH_LEFT_SPACE);
             GLTimeline.presentStrip(chart, left, 0, px(graphWidth) - left, bottom);
         }
@@ -188,7 +187,9 @@ public final class PlotControls implements AccessibleAction {
     }
 
     private Part hit(int x, int y) {
-        if (!visible || y < scene)
+        if (x < 0 || y < 0 || x >= width || y >= height)
+            return Part.PANEL;
+        if (y < scene)
             return Part.SCENE;
         if (y < graphTop)
             return Part.DIVIDER;
@@ -229,27 +230,38 @@ public final class PlotControls implements AccessibleAction {
     }
 
     // Return true for a timeline event. The host forwards all other input to the scene.
-    public boolean route(MouseEvent e) {
+    public boolean route(MouseEvent e, Runnable leaveScene) {
+        if (!visible || canvas == null)
+            return false;
         int x = e.getX(), y = e.getY(), id = e.getID();
-        Part under = hit(x, y);
         if (id == MouseEvent.MOUSE_EXITED) {
-            boolean sceneExit = hover == Part.SCENE;
+            if (capture != null)
+                return capture != Part.SCENE;
+            if (hover == Part.SCENE)
+                return false;
             hover(Part.PANEL);
-            return !sceneExit;
+            return true;
         }
-        if (capture == null)
+        Part under = hit(x, y);
+        if (capture == null) {
+            if (under != Part.SCENE)
+                leaveScene.run();
             hover(under);
+        }
         if (id == MouseEvent.MOUSE_PRESSED) {
             capture = under;
             focus = null;
-            canvas.requestFocusInWindow();
+            if (under != Part.SCENE)
+                canvas.requestFocusInWindow();
         }
         Part target = capture != null ? capture : under;
         if (id == MouseEvent.MOUSE_RELEASED)
             capture = null;
         if (target == Part.SCENE) {
-            if (capture == null)
+            if (id == MouseEvent.MOUSE_RELEASED && under != Part.SCENE) {
+                leaveScene.run();
                 hover(under);
+            }
             return false;
         }
         switch (target) {

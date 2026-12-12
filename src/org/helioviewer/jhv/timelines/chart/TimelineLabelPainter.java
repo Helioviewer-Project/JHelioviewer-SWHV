@@ -39,9 +39,6 @@ final class TimelineLabelPainter {
     void drawMouseValues(ChartGraphics g, GraphGeometry geometry, TimeAxis xAxis, Point mousePosition, List<TimelineLayer> layers) {
         g.setFont(g.theme().font());
         Rectangle graphArea = geometry.area();
-        if (mousePosition == null || !graphArea.contains(mousePosition))
-            return;
-
         long ts = geometry.xMapper(xAxis).toValue(mousePosition.x);
         int x = graphArea.width / 2;
         int y = DrawConstants.GRAPH_TOP_SPACE / 2;
@@ -154,8 +151,19 @@ final class TimelineLabelPainter {
     }
 
     private static int drawString(ChartGraphics g, FontMetrics fontMetrics, String text, int x, int y) {
-        g.drawString(text, x, y);
-        return fontMetrics.stringWidth(text);
+        // Reuse digits in changing timestamps and values. Leave units and other text to the font shaper.
+        int offset = 0;
+        for (int i = 0; i < text.length();) {
+            int start = i++;
+            if (!Character.isDigit(text.charAt(start))) {
+                while (i < text.length() && !Character.isDigit(text.charAt(i)))
+                    i++;
+            }
+            String part = text.substring(start, i);
+            g.drawString(part, x + offset, y);
+            offset += fontMetrics.stringWidth(part);
+        }
+        return offset;
     }
 
     private static void drawRotatedLabel(ChartGraphics g, String label, int axisX, Rectangle stripArea) {
