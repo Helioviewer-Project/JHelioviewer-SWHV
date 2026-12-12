@@ -4,7 +4,6 @@ import org.helioviewer.jhv.gui.component.MainContentPanel;
 import org.helioviewer.jhv.layers.selector.LayersPanel;
 import org.helioviewer.jhv.timelines.Timelines;
 import org.helioviewer.jhv.timelines.band.BandReaderHapi;
-import org.helioviewer.jhv.timelines.chart.PlotPanel;
 
 public final class TimelinesGUI implements Timelines.Listener {
 
@@ -17,14 +16,13 @@ public final class TimelinesGUI implements Timelines.Listener {
         layersPanel = _layersPanel;
         mainContentPanel = _mainContentPanel;
         layersPanel.setTimelines(panel, new TimelineActions.NewLayer());
-        mainContentPanel.setTimelinesPanel(new PlotPanel(mainContentPanel::setTimelinesSize));
         Timelines.setListener(this);
     }
 
     public void setVisible(boolean visible) {
         if (!visible)
             TimelineDialog.hideDialog();
-        mainContentPanel.setTimelinesVisible(visible);
+        mainContentPanel.timelines().setVisible(visible);
         layersPanel.setTimelinesVisible(visible);
     }
 

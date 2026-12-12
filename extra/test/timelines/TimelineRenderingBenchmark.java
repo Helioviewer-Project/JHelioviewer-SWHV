@@ -3,17 +3,12 @@ package org.helioviewer.jhv.timelines.band;
 import java.awt.Color;
 import java.awt.EventQueue;
 import java.awt.Font;
-import java.awt.Graphics2D;
-import java.awt.GraphicsConfiguration;
-import java.awt.GraphicsEnvironment;
 import java.awt.Rectangle;
-import java.awt.Toolkit;
-import java.awt.Transparency;
 import java.awt.image.BufferedImage;
-import java.awt.image.VolatileImage;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.nio.ByteBuffer;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -24,13 +19,18 @@ import java.util.Locale;
 import java.util.function.LongUnaryOperator;
 
 import javax.imageio.ImageIO;
-import javax.swing.JComponent;
 
-import org.helioviewer.jhv.gui.UIGlobals;
-import org.helioviewer.jhv.image.nio.NativeImageFactory;
+import org.helioviewer.jhv.app.AppInit;
+import org.helioviewer.jhv.app.Platform;
+import org.helioviewer.jhv.image.nio.MappedImageFactory;
 import org.helioviewer.jhv.io.Directories;
-import org.helioviewer.jhv.movie.ExportMovie;
+import org.helioviewer.jhv.opengl.GL;
+import org.helioviewer.jhv.opengl.GLGrab;
+import org.helioviewer.jhv.opengl.GLTimeline;
+import org.helioviewer.jhv.opengl.angle.AngleRenderer;
 import org.helioviewer.jhv.timelines.TimelineLayer;
+import org.helioviewer.jhv.timelines.chart.TimelineChart;
+import org.helioviewer.jhv.timelines.draw.ChartGraphics;
 import org.helioviewer.jhv.timelines.draw.DrawController;
 import org.helioviewer.jhv.timelines.draw.GraphGeometry;
 import org.helioviewer.jhv.timelines.draw.TimeAxis;
@@ -38,9 +38,14 @@ import org.helioviewer.jhv.timelines.draw.YAxis;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
+import org.lwjgl.opengles.GLES30;
 
-// Opt-in headful benchmark of the production renderer.
+// Opt-in ANGLE pbuffer benchmark of the production renderer.
 public final class TimelineRenderingBenchmark {
+    private static final Font FONT = new Font("SansSerif", Font.PLAIN, 12);
+    private static final ChartGraphics.Theme THEME = new ChartGraphics.Theme(Color.GRAY, Color.BLACK,
+            Color.DARK_GRAY, Color.WHITE, Color.WHITE, Color.GRAY, Color.WHITE, FONT, FONT.deriveFont(Font.BOLD));
+    private static ByteBuffer readback;
     private static final long START = 1_700_006_400_000L;
     private static final int WIDTH = 1200;
     private static final int HEIGHT = 700;
@@ -76,6 +81,7 @@ public final class TimelineRenderingBenchmark {
 
     public static void main(String[] args) throws Exception {
         Locale.setDefault(Locale.US);
+        Platform.init();
         Path output = Path.of(args[0]);
         Files.createDirectories(output);
         Directories.createPersistentDirs();
@@ -84,13 +90,7 @@ public final class TimelineRenderingBenchmark {
         Files.copy(Path.of(args[1]), ffmpeg, StandardCopyOption.REPLACE_EXISTING);
         if (!ffmpeg.toFile().setExecutable(true))
             throw new IllegalStateException("Cannot make benchmark FFmpeg executable");
-        UIGlobals.uiFontSmall = new Font("SansSerif", Font.PLAIN, 12);
-        UIGlobals.uiFontSmallBold = UIGlobals.uiFontSmall.deriveFont(Font.BOLD);
-        UIGlobals.TL_LABEL_TEXT_COLOR = Color.WHITE;
-        UIGlobals.TL_TICK_LINE_COLOR = Color.DARK_GRAY;
-        UIGlobals.TL_SELECTED_INTERVAL_BACKGROUND_COLOR = Color.BLACK;
-        UIGlobals.TL_MOVIE_FRAME_COLOR = Color.WHITE;
-        ExportMovie.setMovieLineColor(Color.WHITE);
+        AppInit.loadSpice();
         System.out.printf("JVM=%s OS=%s %s arch=%s%n", System.getProperty("java.runtime.version"),
                 System.getProperty("os.name"), System.getProperty("os.version"), System.getProperty("os.arch"));
         try {
@@ -109,10 +109,18 @@ public final class TimelineRenderingBenchmark {
     }
 
     private static void run(Path output) throws Exception {
-        GraphicsConfiguration configuration = GraphicsEnvironment.getLocalGraphicsEnvironment()
-                .getDefaultScreenDevice().getDefaultConfiguration();
-        System.out.println("configuration=" + configuration + " deviceTransform=" + configuration.getDefaultTransform());
-        checkCache(configuration);
+        int scale = Integer.getInteger("jhv.benchmark.scale", 2);
+        readback = ByteBuffer.allocateDirect(WIDTH * HEIGHT * scale * scale * 4);
+        AngleRenderer renderer = AngleRenderer.pbuffer(WIDTH * scale, HEIGHT * scale);
+        try {
+            checkCache(scale);
+            runFixtures(output, scale);
+        } finally {
+            renderer.destroy();
+        }
+    }
+
+    private static void runFixtures(Path output, int scale) throws Exception {
         for (String workload : List.of("reduced", "full", "multicolor")) {
             String selected = System.getProperty("jhv.benchmark.workload");
             if (selected != null && !selected.equals(workload))
@@ -120,9 +128,8 @@ public final class TimelineRenderingBenchmark {
             List<Band> bands = fixture(workload);
             try {
                 for (boolean stacked : new boolean[]{false, true}) {
-                    int scale = (int) configuration.getDefaultTransform().getScaleX();
                     String name = workload + "-" + (stacked ? "stacked" : "overlay") + "-" + scale + "x";
-                    measure(configuration, bands, stacked, scale, name, output);
+                    measure(bands, stacked, scale, name, output);
                 }
             } finally {
                 bands.forEach(Band::remove);
@@ -130,27 +137,18 @@ public final class TimelineRenderingBenchmark {
         }
     }
 
-    private static void checkCache(GraphicsConfiguration configuration) throws Exception {
-        int scale = (int) configuration.getDefaultTransform().getScaleX();
+    private static void checkCache(int scale) throws Exception {
         Band band = new Band(new BandType(new JSONObject().put("name", "cache-check")
                 .put("range", new JSONArray(List.of(0, 100)))), true);
-        VolatileImage target = configuration.createCompatibleVolatileImage(WIDTH, HEIGHT, Transparency.OPAQUE);
-        Graphics2D graphics = target.createGraphics();
-        Class<?> type = Class.forName("org.helioviewer.jhv.timelines.chart.ChartDrawGraphPane");
-        Constructor<?> constructor = type.getDeclaredConstructor();
-        constructor.setAccessible(true);
-        JComponent chart = (JComponent) constructor.newInstance();
-        Method paint = method(type, "paintComponent", java.awt.Graphics.class);
-        Method recording = method(type, "recordingFrame");
-        Field dirty = field(type, "redrawGraphArea");
-        Field screen = field(type, "screenImage");
+        Class<?> type = TimelineChart.class;
+        TimelineChart chart = new TimelineChart(THEME, () -> {});
         try {
             band.setDataColor(Color.RED);
             BandCache cache = (BandCache) field(Band.class, "bandCache").get(band);
             cache.addToCache(band.getYAxis(), new float[]{50, 50, 50, Float.NaN, 50, 50},
                     new long[]{START, START + 20_000, START + 40_000, START + 50_000, START + 60_000, START + 100_000});
             field(type, "layers").set(chart, List.of(band));
-            chart.setSize(WIDTH, HEIGHT);
+            chart.resize(WIDTH, HEIGHT, WIDTH * scale, HEIGHT * scale);
             GraphGeometry geometry = DrawController.getGeometry();
             geometry.setSize(WIDTH, HEIGHT);
             STACKED.invoke(geometry, false);
@@ -158,9 +156,9 @@ public final class TimelineRenderingBenchmark {
             SET_AXIS.invoke(DrawController.selectedAxis, START, START + 100_000);
             CURRENT_TIME.setLong(null, START - 1000);
             prepare(List.of(band), geometry, scale);
-            dirty.setBoolean(chart, true);
-            paint.invoke(chart, graphics);
-            BufferedImage frame = ((ExportMovie.TimelineFrame) recording.invoke(chart)).image();
+            chart.drawRequest();
+            present(chart);
+            BufferedImage frame = snapshot(chart);
             if (frame.getWidth() != WIDTH * scale || frame.getHeight() != HEIGHT * scale)
                 throw new AssertionError("Recording lost device resolution");
             int x = scale * geometry.xMapper(DrawController.selectedAxis).toPixel(START + 30_000);
@@ -191,9 +189,9 @@ public final class TimelineRenderingBenchmark {
                 field(type, "layers").set(chart, List.of(colored));
                 geometry.layout(List.of(colored));
                 prepare(List.of(colored), geometry, scale);
-                dirty.setBoolean(chart, true);
-                paint.invoke(chart, graphics);
-                frame = ((ExportMovie.TimelineFrame) recording.invoke(chart)).image();
+                chart.drawRequest();
+                present(chart);
+                frame = snapshot(chart);
                 for (int i = 0; i < 2; i++) {
                     int cx = scale * geometry.xMapper(DrawController.selectedAxis).toPixel(START + (i == 0 ? 10_000 : 50_000));
                     int cy = scale * geometry.yMapper(colored.getYAxis()).dataToPixel(i == 0 ? 25 : 75);
@@ -219,22 +217,17 @@ public final class TimelineRenderingBenchmark {
                 geometry.layout(List.of(band));
             }
             System.out.println("CHECK multicolor runs, one-pixel strokes and gaps passed");
-            chart.setSize(WIDTH - 100, HEIGHT - 100);
+            chart.resize(WIDTH - 100, HEIGHT - 100, (WIDTH - 100) * scale, (HEIGHT - 100) * scale);
             geometry.setSize(WIDTH - 100, HEIGHT - 100);
             geometry.layout(List.of(band));
             prepare(List.of(band), geometry, scale);
-            dirty.setBoolean(chart, true);
-            paint.invoke(chart, graphics);
-            frame = ((ExportMovie.TimelineFrame) recording.invoke(chart)).image();
+            chart.drawRequest();
+            present(chart);
+            frame = snapshot(chart);
             if (frame.getWidth() != (WIDTH - 100) * scale || frame.getHeight() != (HEIGHT - 100) * scale)
                 throw new AssertionError("Recording dimensions did not follow resize");
             System.out.println("CHECK cache resolution, one-pixel stroke, exact placement, gaps and resize passed");
         } finally {
-            graphics.dispose();
-            target.flush();
-            java.awt.Image image = (java.awt.Image) screen.get(chart);
-            if (image != null)
-                image.flush();
             band.remove();
         }
     }
@@ -283,40 +276,30 @@ public final class TimelineRenderingBenchmark {
         }
     }
 
-    private static void measure(GraphicsConfiguration configuration, List<Band> bands, boolean stacked,
-                                int scale, String name, Path output) throws Exception {
-        Class<?> chartType = Class.forName("org.helioviewer.jhv.timelines.chart.ChartDrawGraphPane");
-        Constructor<?> constructor = chartType.getDeclaredConstructor();
-        constructor.setAccessible(true);
-        JComponent chart = (JComponent) constructor.newInstance();
-        field(chartType, "layers").set(chart, new ArrayList<TimelineLayer>(bands));
-        Method paint = method(chartType, "paintComponent", java.awt.Graphics.class);
-        Method recording = method(chartType, "recordingFrame");
-        Field dirty = field(chartType, "redrawGraphArea");
-        Field screen = field(chartType, "screenImage");
+    private static void measure(List<Band> bands, boolean stacked, int scale, String name, Path output) throws Exception {
+        TimelineChart chart = new TimelineChart(THEME, () -> {});
+        field(TimelineChart.class, "layers").set(chart, new ArrayList<TimelineLayer>(bands));
+        chart.resize(WIDTH, HEIGHT, WIDTH * scale, HEIGHT * scale);
         GraphGeometry geometry = DrawController.getGeometry();
         geometry.setSize(WIDTH, HEIGHT);
         STACKED.invoke(geometry, stacked);
         geometry.layout(new ArrayList<TimelineLayer>(bands));
-        chart.setSize(WIDTH, HEIGHT);
-        VolatileImage target = configuration.createCompatibleVolatileImage(WIDTH, HEIGHT, Transparency.OPAQUE);
-        if (!target.getCapabilities().isAccelerated())
-            throw new AssertionError("Presentation target is not accelerated");
         long duration = "reduced".equals(name.split("-")[0]) ? 86_400_000 : 50_000_000;
-        Graphics2D g = target.createGraphics();
-        if (g.getTransform().getScaleX() != scale || g.getTransform().getScaleY() != scale)
-            throw new AssertionError("Unexpected accelerated surface scale");
+        GLGrab grab = new GLGrab(WIDTH, 696, 1, 0);
+        ByteBuffer frame = ByteBuffer.allocateDirect(WIDTH * 696 * 3);
         try {
             for (String action : List.of("pan", "zoom", "cached", "export-cached", "export-redraw")) {
-                double[][] values = new double[3][RUNS];
+                double[][] values = new double[4][RUNS];
                 BufferedImage completed = null;
                 for (int run = -WARMUP; run < RUNS; run++) {
                     double prep = 0, capture = 0;
                     SET_AXIS.invoke(DrawController.selectedAxis, START, START + duration);
                     prepare(bands, geometry, scale);
-                    dirty.setBoolean(chart, true);
-                    paint.invoke(chart, g);
-                    Toolkit.getDefaultToolkit().sync();
+                    chart.drawRequest();
+                    present(chart);
+                    read(chart);
+                    if (action.startsWith("export"))
+                        grab.renderFrame(frame, chart);
                     long before = System.nanoTime();
                     for (int step = 0; step < STEPS; step++) {
                         boolean redraw = !"cached".equals(action) && !"export-cached".equals(action);
@@ -326,56 +309,50 @@ public final class TimelineRenderingBenchmark {
                             long span = "zoom".equals(action) ? (long) (duration * Math.pow(.9, step)) : duration;
                             SET_AXIS.invoke(DrawController.selectedAxis, START + shift, START + shift + span);
                             prepare(bands, geometry, scale);
-                            dirty.setBoolean(chart, true);
+                            chart.drawRequest();
                         }
                         long prepared = System.nanoTime();
                         CURRENT_TIME.setLong(null, DrawController.selectedAxis.start() + duration * step / STEPS);
-                        paint.invoke(chart, g);
+                        present(chart);
                         long painted = System.nanoTime();
                         if (action.startsWith("export")) {
-                            ExportMovie.TimelineFrame frame = (ExportMovie.TimelineFrame) recording.invoke(chart);
-                            BufferedImage copy = NativeImageFactory.copyImage(frame.image());
-                            NativeImageFactory.free(copy);
+                            grab.renderFrame(frame, chart);
                         }
                         long captured = System.nanoTime();
                         prep += prepared - begin;
                         capture += captured - painted;
                     }
-                    Toolkit.getDefaultToolkit().sync();
-                    // Readback fences queued GPU work; one common readback amortized over the sequence.
-                    completed = snapshot(target, configuration, scale);
-                    if (target.contentsLost())
-                        throw new AssertionError("Presentation surface lost during measurement");
+                    long queued = System.nanoTime();
+                    GLES30.glFinish();
                     if (run >= 0) {
                         values[0][run] = (System.nanoTime() - before) / 1e6 / STEPS;
+                        values[3][run] = (queued - before) / 1e6 / STEPS;
                         values[1][run] = prep / 1e6 / STEPS;
                         values[2][run] = capture / 1e6 / STEPS;
+                        if (run == RUNS - 1)
+                            completed = pixels(chart);
                     }
                 }
                 String key = name + "-" + action;
-                System.out.printf("RESULT %s total=%.3f prep=%.3f capture=%.3f ms/frame%n",
-                        key, median(values[0]), median(values[1]), median(values[2]));
+                System.out.printf("RESULT %s total=%.3f prep=%.3f capture=%.3f submitted=%.3f ms/frame%n",
+                        key, median(values[0]), median(values[1]), median(values[2]), median(values[3]));
                 Path image = output.resolve(key + ".png");
                 ImageIO.write(completed, "png", image.toFile());
             }
             if (scale == 2 && !stacked)
-                movie(chart, recording, paint, dirty, g, bands, geometry, scale, name, output);
+                movie(chart, grab, bands, geometry, scale, name, output);
         } finally {
-            g.dispose();
-            target.flush();
-            java.awt.Image image = (java.awt.Image) screen.get(chart);
-            if (image != null)
-                image.flush();
+            grab.dispose();
         }
     }
 
-    private static void movie(Object chart, Method recording, Method paint, Field dirty, Graphics2D g,
-                              List<Band> bands, GraphGeometry geometry, int scale, String name, Path output) throws Exception {
+    private static void movie(TimelineChart chart, GLGrab grab, List<Band> bands, GraphGeometry geometry,
+                              int scale, String name, Path output) throws Exception {
         Class<?> writerType = Class.forName("org.helioviewer.jhv.movie.ExportWriter");
         Class<?> formatType = Class.forName("org.helioviewer.jhv.movie.ExportFormat");
         Constructor<?> constructor = writerType.getDeclaredConstructor(formatType, int.class, int.class, int.class);
         constructor.setAccessible(true);
-        Method encode = method(writerType, "encode", BufferedImage.class, BufferedImage.class, int.class);
+        Method encode = method(writerType, "encode", BufferedImage.class);
         Method close = method(writerType, "close");
         for (boolean redraw : new boolean[]{false, true}) {
             Object writer = constructor.newInstance(formatType.getField("H264").get(null), WIDTH, 696, 30);
@@ -387,17 +364,18 @@ public final class TimelineRenderingBenchmark {
                     long start = START + 100_000 * i;
                     SET_AXIS.invoke(DrawController.selectedAxis, start, start + 50_000_000);
                     prepare(bands, geometry, scale);
-                    dirty.setBoolean(chart, true);
+                    chart.drawRequest();
                 }
                 CURRENT_TIME.setLong(null, DrawController.selectedAxis.start() + 800_000 * i);
-                paint.invoke(chart, g);
-                ExportMovie.TimelineFrame frame = (ExportMovie.TimelineFrame) recording.invoke(chart);
-                BufferedImage copy = NativeImageFactory.copyImage(frame.image());
-                long captureEnd = System.nanoTime();
+                present(chart);
+                BufferedImage frame = MappedImageFactory.createRGBImage(grab.w, grab.h);
+                long captureEnd;
                 try {
-                    encode.invoke(writer, null, copy, frame.movieLinePosition());
+                    grab.renderFrame(MappedImageFactory.getByteBuffer(frame), chart);
+                    captureEnd = System.nanoTime();
+                    encode.invoke(writer, frame);
                 } finally {
-                    NativeImageFactory.free(copy);
+                    MappedImageFactory.free(frame);
                 }
                 captured += captureEnd - frameStart;
                 encoded += System.nanoTime() - captureEnd;
@@ -412,14 +390,27 @@ public final class TimelineRenderingBenchmark {
         }
     }
 
-    private static BufferedImage snapshot(VolatileImage image, GraphicsConfiguration configuration, int scale) {
-        BufferedImage result = configuration.createCompatibleImage(image.getWidth() * scale, image.getHeight() * scale, Transparency.OPAQUE);
-        Graphics2D graphics = result.createGraphics();
-        try {
-            graphics.drawImage(image, 0, 0, result.getWidth(), result.getHeight(), null);
-        } finally {
-            graphics.dispose();
-        }
+    private static void present(TimelineChart chart) {
+        GLTimeline.present(chart, 0, 0, 0, chart.pixelWidth(), chart.pixelHeight(), 0);
+    }
+
+    private static void read(TimelineChart chart) {
+        GL.glReadPixels(0, 0, chart.pixelWidth(), chart.pixelHeight(), GL.RGBA, GL.UNSIGNED_BYTE, readback.clear());
+        if (GL.glGetError() != GL.NO_ERROR)
+            throw new AssertionError("GL error during chart benchmark");
+    }
+
+    private static BufferedImage snapshot(TimelineChart chart) {
+        read(chart);
+        return pixels(chart);
+    }
+
+    private static BufferedImage pixels(TimelineChart chart) {
+        int w = chart.pixelWidth(), h = chart.pixelHeight();
+        BufferedImage result = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
+        for (int y = h - 1; y >= 0; y--)
+            for (int x = 0; x < w; x++)
+                result.setRGB(x, y, readback.getInt() >>> 8);
         return result;
     }
 

@@ -194,7 +194,7 @@ public final class DrawController {
         drawRequest();
     }
 
-    private static void zoomY(Point p, int scrollDistance) {
+    private static void zoomY(Point p, double scrollDistance) {
         if (scrollDistance == 0)
             return;
 
@@ -221,12 +221,12 @@ public final class DrawController {
         layout.layer().yaxisChanged();
     }
 
-    private static void zoomYAxis(GraphGeometry.LayerLayout layout, Point p, int scrollDistance) {
+    private static void zoomYAxis(GraphGeometry.LayerLayout layout, Point p, double scrollDistance) {
         layout.yAxis().zoomSelectedRange(scrollDistance, geometry.axisZoomY(p), geometry.graphHeight());
         layout.layer().yaxisChanged();
     }
 
-    public static void zoomXY(Point p, int scrollDistance, boolean shift, boolean alt, boolean ctrl) {
+    public static void zoomXY(Point p, double scrollDistance, boolean shift, boolean alt, boolean ctrl) {
         boolean inGraphArea = geometry.inGraph(p);
         boolean inXAxisOrAboveGraph = geometry.inXAxisOrAboveGraph(p);
 
@@ -300,9 +300,14 @@ public final class DrawController {
         drawMovieLine = true;
     }
 
-    public static int getMovieLinePosition() {
-        int movieLinePosition = geometry.xMapper(selectedAxis).toPixel(currentTime);
-        if (movieLinePosition < geometry.area().x || movieLinePosition > geometry.graphRight()) {
+    // A scene frame can present the new line before the next timer tick.
+    public static void movieLinePresented() {
+        drawMovieLine = false;
+    }
+
+    public static int getMovieLinePosition(TimeAxis.Mapper mapper) {
+        int movieLinePosition = mapper.toPixel(currentTime);
+        if (movieLinePosition < mapper.x0() || movieLinePosition > mapper.x0() + mapper.width()) {
             return -1;
         }
         return movieLinePosition;
@@ -354,11 +359,15 @@ public final class DrawController {
     // Coalesces draw requests while the graph pane is showing.
     private static final UiTimer drawTimer = new UiTimer(50, DrawController::flushDrawRequests);
 
-    private static void flushDrawRequests() {
+    public static void flushGraphRequests() {
         if (toDraw) {
             toDraw = false;
             listeners.forEach(Listener::drawRequest);
         }
+    }
+
+    private static void flushDrawRequests() {
+        flushGraphRequests();
         if (drawMovieLine) {
             drawMovieLine = false;
             listeners.forEach(Listener::drawMovieLineRequest);

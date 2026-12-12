@@ -32,7 +32,7 @@ with tempfile.TemporaryDirectory(prefix="jhv-jpip-tests-") as temporary:
         parser.error("Set TMPDIR to a writable ASCII path so the Windows test cache stays isolated")
     sources = ["JPIPCacheManagerTest.java", "HTTPStreamTest.java", "JPIPSocketTest.java", "ImageBufferCacheTest.java", "J2KReaderTest.java", "FramesTest.java", "TimeMapTest.java", "ImageRequestSettingsTest.java", "../uri/FramesLoadTest.java", "../uri/LayerLoadTest.java"]
     # Compile live tests offline too, so API changes cannot silently break them.
-    sources.extend(["J2KFixture.java", "FrameDecoderTest.java", "CallistoTest.java"])
+    sources.extend(["J2KFixture.java", "FrameDecoderTest.java", "CallistoTest.java", "../timelines/ReferenceChart.java"])
     subprocess.run(["javac", "-cp", classpath, "-d", temporary,
                     *(str(Path(__file__).parent / name) for name in sources)], check=True, timeout=60)
     java = ["java", "-Djava.awt.headless=true", "-Duser.timezone=UTC", "-Duser.home=" + temporary,

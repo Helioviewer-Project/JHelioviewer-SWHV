@@ -62,6 +62,7 @@ classpath = os.pathsep.join([str(root / "bin"), str(root / "resources"), str(roo
 with tempfile.TemporaryDirectory(prefix="jhv-timeline-tests-") as classes:
     subprocess.run([
         "javac", "-cp", classpath, "-d", classes,
+        str(root / "extra/test/timelines/ReferenceChart.java"),
         str(root / "extra/test/timelines/TimelineDataTest.java"),
         str(root / "extra/test/timelines/HapiCatalogTest.java"),
         str(root / "extra/test/timelines/ImageSliceTest.java"),

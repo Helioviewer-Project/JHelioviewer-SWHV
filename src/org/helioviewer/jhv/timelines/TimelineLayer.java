@@ -1,12 +1,12 @@
 package org.helioviewer.jhv.timelines;
 
 import java.awt.Color;
-import java.awt.Graphics2D;
 import java.awt.Point;
 import java.awt.Rectangle;
 
 import javax.annotation.Nullable;
 
+import org.helioviewer.jhv.timelines.draw.ChartGraphics;
 import org.helioviewer.jhv.timelines.draw.ClickableDrawable;
 import org.helioviewer.jhv.timelines.draw.TimeAxis;
 import org.helioviewer.jhv.timelines.draw.YAxis;
@@ -51,8 +51,10 @@ public abstract class TimelineLayer {
 
     public abstract boolean isDeletable();
 
+    public void prepare(Rectangle area, TimeAxis axis, @Nullable Point pointer) {}
+
     // A null mouse position means the pointer is outside the graph
-    public abstract void draw(Graphics2D g, Rectangle graphArea, TimeAxis timeAxis, @Nullable Point mousePosition);
+    public abstract void draw(ChartGraphics g, Rectangle graphArea, TimeAxis timeAxis, @Nullable Point mousePosition);
 
     // Drawn first, under the grid, filling its plot area.
     public boolean fillsArea() {
@@ -60,7 +62,7 @@ public abstract class TimelineLayer {
     }
 
     // Drawn last, over the grid and the other layers, for an area-filling layer.
-    public void drawOver(Graphics2D g, Rectangle graphArea, TimeAxis timeAxis) {}
+    public void drawOver(ChartGraphics g, Rectangle graphArea, TimeAxis timeAxis) {}
 
     // A Shift or Alt click in the layer area, Alt to delete; true when taken.
     public boolean markPoint(Point p, Rectangle area, TimeAxis.Mapper xMapper, boolean delete) {

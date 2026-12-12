@@ -421,7 +421,7 @@ public final class ViewpointObjectNamesTest {
         int left = x1, right = x0 - 1;
         for (int y = y0; y < y1; y++) {
             for (int x = x0; x < x1; x++) {
-                int offset = 3 * (y * width + x);
+                int offset = pixels.limit() - 3 * ((y + 1) * width - x);
                 int r = pixels.get(offset) & 255, g = pixels.get(offset + 1) & 255, b = pixels.get(offset + 2) & 255;
                 if (r > 130 && Math.abs(r - g) < 10 && Math.abs(r - b) < 10) {
                     left = Math.min(left, x);

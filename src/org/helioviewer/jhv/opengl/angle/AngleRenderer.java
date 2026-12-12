@@ -118,13 +118,12 @@ public final class AngleRenderer {
         long newSurface = EGL15.EGL_NO_SURFACE;
         boolean glesInitialized = false;
         try (MemoryStack stack = MemoryStack.stackPush()) {
-            int samples = GL.SAMPLES > 1 ? GL.SAMPLES : 0;
             long config;
             RuntimeException primaryFailure = null;
             while (true) {
                 try {
                     newDisplay = initDisplay(stack, selected);
-                    config = chooseConfig(stack, newDisplay, samples, surfaceKind.eglBit);
+                    config = chooseConfig(stack, newDisplay, surfaceKind.eglBit);
                     if (config == 0L)
                         throw eglError("eglChooseConfig", selected);
                     break;
@@ -198,6 +197,10 @@ public final class AngleRenderer {
     }
 
     public void render(Position viewpoint, boolean surfaceResized) {
+        render(surfaceResized, () -> GLRenderer.display(viewpoint));
+    }
+
+    public void render(boolean surfaceResized, Runnable draw) {
         if (!EGL15.eglMakeCurrent(display, surface, surface, context))
             throw eglError("eglMakeCurrent");
         // Synchronize native window dimensions before drawing; ANGLE otherwise resizes after swap.
@@ -205,7 +208,7 @@ public final class AngleRenderer {
             if (!EGL15.eglWaitNative(EGL15.EGL_CORE_NATIVE_ENGINE))
                 throw eglError("eglWaitNative");
         }
-        GLRenderer.display(viewpoint);
+        draw.run();
         if (swapBuffers && !EGL15.eglSwapBuffers(display, surface))
             throw eglError("eglSwapBuffers");
     }
@@ -266,44 +269,23 @@ public final class AngleRenderer {
         }
     }
 
-    private static long chooseConfig(MemoryStack stack, long display, int samples, int surfaceType) {
+    private static long chooseConfig(MemoryStack stack, long display, int surfaceType) {
+        PointerBuffer config = stack.mallocPointer(1);
+        IntBuffer count = stack.mallocInt(1);
         for (int depthBits : DEPTH_PREFERENCES) {
-            if (samples > 0) {
-                long config = chooseConfig(stack, display, depthBits, samples, surfaceType);
-                if (config != 0L)
-                    return config;
-            }
-        }
-        for (int depthBits : DEPTH_PREFERENCES) {
-            long config = chooseConfig(stack, display, depthBits, 0, surfaceType);
-            if (config != 0L)
-                return config;
+            IntBuffer attributes = stack.ints(
+                    EGL15.EGL_SURFACE_TYPE, surfaceType,
+                    EGL15.EGL_RENDERABLE_TYPE, EGL_OPENGL_ES3_BIT,
+                    EGL15.EGL_RED_SIZE, 8,
+                    EGL15.EGL_GREEN_SIZE, 8,
+                    EGL15.EGL_BLUE_SIZE, 8,
+                    EGL15.EGL_ALPHA_SIZE, 8,
+                    EGL15.EGL_DEPTH_SIZE, depthBits,
+                    EGL15.EGL_NONE);
+            if (EGL15.eglChooseConfig(display, attributes, config, count) && count.get(0) > 0)
+                return config.get(0);
         }
         return 0L;
-    }
-
-    private static long chooseConfig(MemoryStack stack, long display, int depthBits, int samples, int surfaceType) {
-        PointerBuffer configOut = stack.mallocPointer(1);
-        IntBuffer numConfigs = stack.mallocInt(1);
-        int attributeCount = samples > 0 ? 19 : 15;
-        IntBuffer configAttrs = stack.mallocInt(attributeCount);
-        configAttrs.put(EGL15.EGL_SURFACE_TYPE).put(surfaceType);
-        configAttrs.put(EGL15.EGL_RENDERABLE_TYPE).put(EGL_OPENGL_ES3_BIT);
-        configAttrs.put(EGL15.EGL_RED_SIZE).put(8);
-        configAttrs.put(EGL15.EGL_GREEN_SIZE).put(8);
-        configAttrs.put(EGL15.EGL_BLUE_SIZE).put(8);
-        configAttrs.put(EGL15.EGL_ALPHA_SIZE).put(8);
-        configAttrs.put(EGL15.EGL_DEPTH_SIZE).put(depthBits);
-        if (samples > 0) {
-            configAttrs.put(EGL15.EGL_SAMPLE_BUFFERS).put(1);
-            configAttrs.put(EGL15.EGL_SAMPLES).put(samples);
-        }
-        configAttrs.put(EGL15.EGL_NONE);
-        configAttrs.flip();
-
-        if (!EGL15.eglChooseConfig(display, configAttrs, configOut, numConfigs) || numConfigs.get(0) <= 0)
-            return 0L;
-        return configOut.get(0);
     }
 
     private void logChosenConfig(MemoryStack stack, long config) {

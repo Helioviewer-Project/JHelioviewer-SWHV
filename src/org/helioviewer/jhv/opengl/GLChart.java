@@ -1,0 +1,370 @@
+package org.helioviewer.jhv.opengl;
+
+import java.awt.Color;
+import java.awt.Font;
+import java.awt.FontMetrics;
+import java.awt.Graphics2D;
+import java.awt.Rectangle;
+import java.awt.image.BufferedImage;
+import java.awt.image.IndexColorModel;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.util.HashMap;
+import java.util.IdentityHashMap;
+
+import org.helioviewer.jhv.layers.swek.SWEKIconImages;
+import org.helioviewer.jhv.timelines.draw.ChartGraphics;
+
+import org.lwjgl.system.MemoryUtil;
+
+// One instance per context. Each pass has a physical GL viewport and a top-down logical drawing space.
+public final class GLChart extends GLSLShader implements ChartGraphics {
+    private static final int SOLID = 0, TRACE = 1, LINE = 2, CIRCLE = 3, IMAGE = 4, RADIO = 5, SLICE = 6;
+    private static final int STRIDE = 8 * Float.BYTES + 4;
+
+    private final Graphics2D metrics = new BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB).createGraphics();
+    private final HashMap<Crop, Integer> crops = new HashMap<>();
+    private record Crop(byte[] samples, int x, int y) {}
+
+    private ChartAtlas atlas;
+    private ByteBuffer buffer;
+    private ByteBuffer upload;
+    private int vao;
+    private int vbo;
+    private int lookup;
+    private int shades;
+    private int kindRef;
+    private int extentRef;
+    private int kind;
+    private int source;
+    private Theme theme;
+    private Color color;
+    private float lineWidth;
+    private double sx, sy;
+    private int dx, dy;
+    private int originX, originY, width, height;
+
+    public GLChart() {
+        super("/glsl/chart.vert", "/glsl/chart.frag");
+        try {
+            _init();
+            buffer = MemoryUtil.memAlloc(8192 * STRIDE);
+            vao = GL.glGenVertexArray();
+            vbo = GL.glGenBuffer();
+            GL.glBindVertexArray(vao);
+            GL.glBindBuffer(GL.ARRAY_BUFFER, vbo);
+            for (int i = 0; i < 3; i++) {
+                GL.glEnableVertexAttribArray(i);
+                GL.glVertexAttribPointer(i, 4, i == 2 ? GL.UNSIGNED_BYTE : GL.FLOAT, i == 2, STRIDE, 16L * i);
+                GL.glVertexAttribDivisor(i, 1);
+            }
+            GL.glBindVertexArray(0);
+            GL.glBindBuffer(GL.ARRAY_BUFFER, 0);
+            GL.glBindBuffer(GL.PIXEL_UNPACK_BUFFER, 0);
+            atlas = new ChartAtlas(this);
+            lookup = texture();
+            shades = texture();
+        } catch (RuntimeException | Error failure) {
+            dispose();
+            throw failure;
+        }
+    }
+
+    @Override
+    protected void initUniforms(int id) {
+        kindRef = requiredUniform(id, "kind");
+        extentRef = requiredUniform(id, "extent");
+        setTextureUnit(id, "source", GLTexture.Unit.ZERO);
+        setTextureUnit(id, "lookup", GLTexture.Unit.ONE);
+    }
+
+    public void dispose() {
+        metrics.dispose();
+        if (atlas != null)
+            atlas.delete();
+        crops.values().forEach(GL::glDeleteTexture);
+        GL.glDeleteTexture(lookup);
+        GL.glDeleteTexture(shades);
+        GL.glDeleteBuffer(vbo);
+        GL.glDeleteVertexArray(vao);
+        MemoryUtil.memFree(buffer);
+        MemoryUtil.memFree(upload);
+        _dispose();
+    }
+
+    static int texture() {
+        int id = GL.glGenTexture();
+        GL.glActiveTexture(GL.TEXTURE0);
+        GL.glBindTexture(GL.TEXTURE_2D, id);
+        GL.glTexParameteri(GL.TEXTURE_2D, GL.TEXTURE_MIN_FILTER, GL.NEAREST);
+        GL.glTexParameteri(GL.TEXTURE_2D, GL.TEXTURE_MAG_FILTER, GL.NEAREST);
+        GL.glTexParameteri(GL.TEXTURE_2D, GL.TEXTURE_WRAP_S, GL.CLAMP_TO_EDGE);
+        GL.glTexParameteri(GL.TEXTURE_2D, GL.TEXTURE_WRAP_T, GL.CLAMP_TO_EDGE);
+        return id;
+    }
+
+    ByteBuffer scratch(int bytes) {
+        if (upload == null || upload.capacity() < bytes) {
+            MemoryUtil.memFree(upload);
+            upload = null;
+            upload = MemoryUtil.memAlloc(bytes).order(ByteOrder.nativeOrder());
+        }
+        return upload.clear().limit(bytes);
+    }
+
+    public void begin(Theme _theme, int x, int y, int w, int h, double scaleX, double scaleY, int offsetX, int offsetY) {
+        theme = _theme;
+        originX = x;
+        originY = y;
+        width = w;
+        height = h;
+        sx = scaleX;
+        sy = scaleY;
+        dx = offsetX;
+        dy = offsetY;
+        lineWidth = 1;
+        color = theme.label();
+        setFont(theme.font());
+        use();
+        GL.glUniform2f(extentRef, w, h);
+        GL.glViewport(x, y, w, h);
+        GL.glColorMask(true, true, true, true);
+        GL.glDisable(GL.DEPTH_TEST);
+        GL.glDisable(GL.CULL_FACE);
+        GL.glEnable(GL.BLEND);
+        GL.glBlendEquation(GL.FUNC_ADD);
+        GL.glBlendFunc(GL.ONE, GL.ONE_MINUS_SRC_ALPHA);
+        GL.glEnable(GL.SCISSOR_TEST);
+        GL.glBindBuffer(GL.PIXEL_UNPACK_BUFFER, 0);
+        GL.glPixelStorei(GL.UNPACK_ALIGNMENT, 1);
+        GL.glPixelStorei(GL.UNPACK_ROW_LENGTH, 0);
+        GL.glBindVertexArray(vao);
+        GL.glBindBuffer(GL.ARRAY_BUFFER, vbo);
+        setClip(null);
+    }
+
+    public void end() {
+        try {
+            flush();
+        } finally {
+            buffer.clear();
+            GL.glBindVertexArray(0);
+            GL.glBindBuffer(GL.ARRAY_BUFFER, 0);
+            GL.glActiveTexture(GL.TEXTURE0);
+            GL.glPixelStorei(GL.UNPACK_ALIGNMENT, 4);
+            GL.glDisable(GL.SCISSOR_TEST);
+            GL.glEnable(GL.DEPTH_TEST);
+            GL.glEnable(GL.CULL_FACE);
+            GL.glUseProgram(0);
+        }
+    }
+
+    @Override
+    public void setClip(Rectangle area) {
+        flush();
+        int left = 0, top = 0, right = width, bottom = height;
+        if (area != null) {
+            left = Math.max(0, dx + (int) Math.ceil(sx * area.x - .5));
+            top = Math.max(0, dy + (int) Math.ceil(sy * area.y - .5));
+            right = Math.min(width, dx + (int) Math.ceil(sx * (area.x + area.width) - .5));
+            bottom = Math.min(height, dy + (int) Math.ceil(sy * (area.y + area.height) - .5));
+        }
+        GL.glScissor(originX + left, originY + height - bottom, Math.max(0, right - left), Math.max(0, bottom - top));
+    }
+
+    private void instance(int type, int texture, float x0, float y0, float x1, float y1,
+                          float u0, float v0, float u1, float v1, Color tint) {
+        if (kind != type || source != texture || buffer.remaining() < STRIDE)
+            flush();
+        kind = type;
+        source = texture;
+        buffer.putFloat(x0).putFloat(y0).putFloat(x1).putFloat(y1);
+        buffer.putFloat(u0).putFloat(v0).putFloat(u1).putFloat(v1);
+        buffer.put((byte) tint.getRed()).put((byte) tint.getGreen()).put((byte) tint.getBlue()).put((byte) tint.getAlpha());
+    }
+
+    void flush() {
+        if (buffer.position() == 0)
+            return;
+        GL.glUniform1i(kindRef, kind);
+        GL.glActiveTexture(GL.TEXTURE0);
+        GL.glBindTexture(GL.TEXTURE_2D, source);
+        GL.glBufferData(GL.ARRAY_BUFFER, buffer.flip(), GL.STREAM_DRAW);
+        GL.glDrawArraysInstanced(GL.TRIANGLE_STRIP, 0, 4, buffer.remaining() / STRIDE);
+        buffer.clear();
+    }
+
+    @Override public Theme theme() { return theme; }
+    @Override public double scaleX() { return sx; }
+    @Override public double scaleY() { return sy; }
+    @Override public Color getColor() { return color; }
+    @Override public void setColor(Color value) { color = value; }
+    @Override public void setFont(Font font) { metrics.setFont(font); }
+    @Override public FontMetrics getFontMetrics() { return metrics.getFontMetrics(); }
+    @Override public void setLineWidth(float value) { lineWidth = value; }
+
+    private int px(int x) { return (int) Math.floor(sx * x + dx + .5); }
+    private int py(int y) { return (int) Math.floor(sy * y + dy + .5); }
+
+    @Override
+    public void fillRect(int x, int y, int w, int h) {
+        if (w > 0 && h > 0)
+            instance(SOLID, 0, px(x), py(y), px(x + w), py(y + h), 0, 0, 0, 0, color);
+    }
+
+    @Override
+    public void drawLine(int x0, int y0, int x1, int y1) {
+        int ax = px(x0), ay = py(y0), bx = px(x1), by = py(y1);
+        int weight = Math.max(1, (int) Math.round(sx * lineWidth));
+        if (ax == bx || ay == by) {
+            int pad = weight / 2;
+            instance(SOLID, 0, Math.min(ax, bx) - pad, Math.min(ay, by) - pad,
+                    Math.max(ax, bx) + weight - pad, Math.max(ay, by) + weight - pad, 0, 0, 0, 0, color);
+        } else {
+            instance(LINE, 0, ax, ay, bx, by, weight, 0, 0, 0, color);
+        }
+    }
+
+    @Override
+    public void drawCircle(int x, int y, int diameter) {
+        int r = diameter / 2;
+        instance(CIRCLE, 0, px(x - r), py(y - r), px(x + r), py(y + r), (float) (lineWidth * sx), 0, 0, 0, color);
+    }
+
+    @Override
+    public void trace(int x0, int y0, int x1, int y1) {
+        int ax = px(x0), ay = py(y0), bx = px(x1), by = py(y1);
+        if (Math.max(ax, bx) < 0 || Math.min(ax, bx) >= width || Math.max(ay, by) < 0 || Math.min(ay, by) >= height)
+            return;
+        // Very distant endpoints lose pixel precision in a float. Evaluate only visible samples in double.
+        if (Math.abs((double) bx - ax) > 32768 || Math.abs((double) by - ay) > 32768) {
+            boolean steep = Math.abs((double) by - ay) > Math.abs((double) bx - ax);
+            int a = steep ? ay : ax, b = steep ? by : bx;
+            int c = steep ? ax : ay, d = steep ? bx : by;
+            int last = Math.min((steep ? height : width) - 1, Math.max(a, b));
+            for (int i = Math.max(0, Math.min(a, b)); i <= last; i++) {
+                int j = (int) Math.floor(c + (i - (double) a) * (d - (double) c) / (b - (double) a) + .5);
+                int x = steep ? j : i, y = steep ? i : j;
+                instance(SOLID, 0, x, y, x + 1, y + 1, 0, 0, 0, 0, color);
+            }
+        } else {
+            instance(TRACE, 0, ax, ay, bx, by, 0, 0, 0, 0, color);
+        }
+    }
+
+    @Override
+    public void drawString(String text, int x, int baseline) {
+        atlas.label(text, getFontMetrics(), sx, sy, px(x), py(baseline), false, false);
+    }
+
+    @Override
+    public void verticalLabel(String text, int x, int baseline) {
+        atlas.label(text, getFontMetrics(), sx, sy, px(x), py(baseline), true, false);
+    }
+
+    @Override
+    public void outlinedLabel(String text, int x, int baseline) {
+        atlas.label(text, getFontMetrics(), sx, sy, px(x), py(baseline), false, true);
+    }
+
+    @Override
+    public void icon(String name, int x, int y, int size) {
+        SWEKIconImages.Pixels icon = SWEKIconImages.full(name);
+        if (icon != null)
+            atlas.icon(icon, px(x), py(y), px(x + size) - px(x), py(y + size) - py(y));
+    }
+
+    void image(int texture, int x0, int y0, int x1, int y1, float u0, float v0, float u1, float v1, Color tint) {
+        instance(IMAGE, texture, x0, y0, x1, y1, u0, v0, u1, v1, tint);
+    }
+
+    @Override
+    public void radio(byte[] samples, int w, int h, IndexColorModel palette, int x0, int y0, int x1, int y1) {
+        used.put(samples, true);
+        flush();
+        ByteBuffer colors = scratch(256 * 4);
+        for (int i = 0; i < 256; i++)
+            colors.put((byte) palette.getRed(i)).put((byte) palette.getGreen(i)).put((byte) palette.getBlue(i)).put((byte) 255);
+        GL.glActiveTexture(GL.TEXTURE0 + 1);
+        GL.glBindTexture(GL.TEXTURE_2D, lookup);
+        GL.glTexImage2D(GL.TEXTURE_2D, 0, GL.RGBA8, 256, 1, 0, GL.RGBA, GL.UNSIGNED_BYTE, colors.flip());
+        int limit = GL.maxTextureSize;
+        double stepX = ((double) px(x1) - px(x0)) / w, stepY = ((double) py(y1) - py(y0)) / h;
+        for (int y = 0; y < h; y += limit) {
+            for (int x = 0; x < w; x += limit) {
+                int tw = Math.min(limit, w - x), th = Math.min(limit, h - y);
+                Crop crop = new Crop(samples, x, y);
+                Integer id = crops.get(crop);
+                if (id == null) {
+                    ByteBuffer data = scratch(tw * th);
+                    for (int row = y; row < y + th; row++)
+                        data.put(samples, row * w + x, tw);
+                    id = texture();
+                    GL.glTexImage2D(GL.TEXTURE_2D, 0, GL.R8, tw, th, 0, GL.RED, GL.UNSIGNED_BYTE, data.flip());
+                    crops.put(crop, id);
+                }
+                instance(RADIO, id, (float) (px(x0) + x * stepX), (float) (py(y0) + y * stepY),
+                        (float) (px(x0) + (x + tw) * stepX), (float) (py(y0) + (y + th) * stepY), 0, 0, 1, 1, Color.WHITE);
+            }
+        }
+        flush();
+    }
+
+    // Only the current revision's crops need GPU storage. Palette changes leave the scalar textures intact.
+    public void releaseUnusedCrops() {
+        crops.entrySet().removeIf(entry -> {
+            if (used.containsKey(entry.getKey().samples))
+                return false;
+            GL.glDeleteTexture(entry.getValue());
+            return true;
+        });
+        used.clear();
+    }
+
+    private final IdentityHashMap<byte[], Boolean> used = new IdentityHashMap<>();
+
+    @Override
+    public void slice(Rectangle area, float[][] columns, int[] bins) {
+        flush();
+        int left = px(area.x), top = py(area.y);
+        int start = Math.max(0, -left), end = Math.min(columns.length, width - left);
+        int first = Math.max(0, -top), last = Math.min(bins.length, height - top);
+        if (start >= end || first >= last)
+            return;
+
+        // Upload each contributing source column once. The two index rows map device pixels
+        // to source columns and bins, leaving gaps and missing values transparent.
+        IdentityHashMap<float[], Integer> indices = new IdentityHashMap<>();
+        int count = 0;
+        int stride = Math.max(end - start, last - first);
+        ByteBuffer map = scratch(2 * stride * Float.BYTES);
+        for (int i = start; i < end; i++) {
+            float[] values = columns[i];
+            if (values != null && !indices.containsKey(values)) {
+                indices.put(values, indices.size());
+                count = values.length;
+            }
+            map.putFloat(values == null ? -1 : indices.get(values));
+        }
+        if (indices.isEmpty())
+            return;
+        map.position(stride * Float.BYTES);
+        for (int i = first; i < last; i++)
+            map.putFloat(bins[i]);
+        GL.glActiveTexture(GL.TEXTURE0 + 1);
+        GL.glBindTexture(GL.TEXTURE_2D, lookup);
+        GL.glTexImage2D(GL.TEXTURE_2D, 0, GL.R32F, stride, 2, 0, GL.RED, GL.FLOAT, map.rewind());
+
+        ByteBuffer data = scratch(count * indices.size() * Float.BYTES);
+        for (float[] values : indices.keySet()) {
+            data.position(indices.get(values) * count * Float.BYTES);
+            for (float value : values)
+                data.putFloat(Float.isNaN(value) ? -1 : Math.clamp((int) (value * 256), 0, 255) / 255f);
+        }
+        GL.glActiveTexture(GL.TEXTURE0);
+        GL.glBindTexture(GL.TEXTURE_2D, shades);
+        GL.glTexImage2D(GL.TEXTURE_2D, 0, GL.R32F, count, indices.size(), 0, GL.RED, GL.FLOAT, data.rewind());
+        instance(SLICE, shades, left + start, top + first, left + end, top + last, 0, 0, 1, 1, Color.WHITE);
+        flush();
+    }
+}

@@ -25,8 +25,6 @@ public final class MacAngleBridge {
             FunctionDescriptor.of(ValueLayout.ADDRESS, ValueLayout.ADDRESS));
     private static final MethodHandle SET_SCALE = downcall("jhv_metal_host_set_scale",
             FunctionDescriptor.ofVoid(ValueLayout.ADDRESS, ValueLayout.JAVA_DOUBLE));
-    private static final MethodHandle SET_VISIBLE = downcall("jhv_metal_host_set_visible",
-            FunctionDescriptor.ofVoid(ValueLayout.ADDRESS, ValueLayout.JAVA_INT));
     private static final MethodHandle DESTROY = downcall("jhv_metal_host_destroy",
             FunctionDescriptor.ofVoid(ValueLayout.ADDRESS));
 
@@ -65,15 +63,6 @@ public final class MacAngleBridge {
             SET_SCALE.invokeExact(metalHost, scale);
         } catch (Throwable t) {
             throw new RuntimeException("Failed to scale Metal host layer", t);
-        }
-    }
-
-    public static void setVisible(long handle, boolean visible) {
-        try {
-            MemorySegment metalHost = MemorySegment.ofAddress(handle);
-            SET_VISIBLE.invokeExact(metalHost, visible ? 1 : 0);
-        } catch (Throwable t) {
-            throw new RuntimeException("Failed to change Metal host visibility", t);
         }
     }
 

@@ -1,0 +1,94 @@
+package org.helioviewer.jhv.timelines;
+
+import java.awt.BasicStroke;
+import java.awt.Color;
+import java.awt.Font;
+import java.awt.FontMetrics;
+import java.awt.Graphics2D;
+import java.awt.Rectangle;
+import java.awt.Stroke;
+import java.awt.geom.AffineTransform;
+import java.awt.image.BufferedImage;
+import java.awt.image.DataBufferByte;
+import java.awt.image.IndexColorModel;
+
+import org.helioviewer.jhv.timelines.draw.ChartGraphics;
+
+// Offline geometry tests can inspect chart operations independently of the GL implementation.
+public final class ReferenceChart implements ChartGraphics {
+    private static final Font FONT = new Font("SansSerif", Font.PLAIN, 12);
+    public static final Theme THEME = new Theme(Color.GRAY, Color.BLACK, Color.DARK_GRAY, Color.WHITE,
+            Color.WHITE, Color.GRAY, Color.WHITE, FONT, FONT.deriveFont(Font.BOLD));
+    private final Graphics2D g;
+
+    public ReferenceChart(Graphics2D graphics) {
+        g = graphics;
+    }
+
+    @Override public Theme theme() { return THEME; }
+    @Override public double scaleX() { return g.getTransform().getScaleX(); }
+    @Override public double scaleY() { return g.getTransform().getScaleY(); }
+    @Override public void setClip(Rectangle r) { g.setClip(r); }
+    @Override public void setColor(Color color) { g.setColor(color); }
+    @Override public Color getColor() { return g.getColor(); }
+    @Override public void setFont(Font font) { g.setFont(font); }
+    @Override public FontMetrics getFontMetrics() { return g.getFontMetrics(); }
+    @Override public void drawString(String text, int x, int y) { g.drawString(text, x, y); }
+    @Override public void fillRect(int x, int y, int w, int h) { g.fillRect(x, y, w, h); }
+    @Override public void setLineWidth(float width) { g.setStroke(new BasicStroke(width)); }
+    @Override public void drawLine(int x0, int y0, int x1, int y1) { g.drawLine(x0, y0, x1, y1); }
+    @Override public void drawCircle(int x, int y, int d) { g.drawOval(x - d / 2, y - d / 2, d, d); }
+    @Override public void icon(String name, int x, int y, int size) { throw new AssertionError(name); }
+
+    @Override
+    public void verticalLabel(String text, int x, int y) {
+        AffineTransform transform = g.getTransform();
+        g.rotate(-Math.PI / 2, x, y);
+        g.drawString(text, x, y);
+        g.setTransform(transform);
+    }
+
+    @Override
+    public void outlinedLabel(String text, int x, int y) {
+        g.draw(g.getFont().createGlyphVector(g.getFontRenderContext(), text).getOutline(x, y));
+    }
+
+    @Override
+    public void trace(int x0, int y0, int x1, int y1) {
+        AffineTransform t = g.getTransform();
+        Stroke stroke = g.getStroke();
+        g.setStroke(new BasicStroke(1));
+        g.setTransform(new AffineTransform());
+        int[] x = {(int) Math.floor(t.getTranslateX() + t.getScaleX() * x0 + .5),
+                (int) Math.floor(t.getTranslateX() + t.getScaleX() * x1 + .5)};
+        int[] y = {(int) Math.floor(t.getTranslateY() + t.getScaleY() * y0 + .5),
+                (int) Math.floor(t.getTranslateY() + t.getScaleY() * y1 + .5)};
+        g.drawPolyline(x, y, 2);
+        g.setTransform(t);
+        g.setStroke(stroke);
+    }
+
+    @Override
+    public void radio(byte[] samples, int w, int h, IndexColorModel palette, int x0, int y0, int x1, int y1) {
+        BufferedImage image = new BufferedImage(w, h, BufferedImage.TYPE_BYTE_INDEXED, palette);
+        System.arraycopy(samples, 0, ((DataBufferByte) image.getRaster().getDataBuffer()).getData(), 0, w * h);
+        g.drawImage(image, x0, y0, x1, y1, 0, 0, w, h, null);
+    }
+
+    @Override
+    public void slice(Rectangle area, float[][] columns, int[] bins) {
+        BufferedImage image = new BufferedImage(columns.length, bins.length, BufferedImage.TYPE_INT_ARGB);
+        for (int x = 0; x < columns.length; x++) {
+            float[] values = columns[x];
+            if (values == null)
+                continue;
+            for (int y = 0; y < bins.length; y++) {
+                if (bins[y] >= 0 && !Float.isNaN(values[bins[y]])) {
+                    int gray = Math.clamp((int) (values[bins[y]] * 256), 0, 255);
+                    image.setRGB(x, y, 0xff000000 | gray * 0x010101);
+                }
+            }
+        }
+        g.drawImage(image, area.x, area.y, area.width, area.height, null);
+    }
+}

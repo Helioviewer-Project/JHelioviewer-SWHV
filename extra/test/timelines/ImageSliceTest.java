@@ -35,6 +35,7 @@ import org.helioviewer.jhv.math.MathUtils;
 import org.helioviewer.jhv.math.Vec2;
 import org.helioviewer.jhv.metadata.BasicMetaData;
 import org.helioviewer.jhv.time.JHVTime;
+import org.helioviewer.jhv.timelines.ReferenceChart;
 import org.helioviewer.jhv.timelines.Timelines;
 import org.helioviewer.jhv.timelines.draw.TimeAxis;
 import org.helioviewer.jhv.timelines.draw.YAxis;
@@ -152,7 +153,7 @@ public final class ImageSliceTest {
     private static void shade(Columns... all) throws Exception {
         edt(() -> {
             for (Columns c : all)
-                c.draw(new int[1], 1, new double[] {Double.NaN}, new TimeAxis(0, 1).mapper(0, 1));
+                c.prepare();
         });
         long deadline = System.nanoTime() + 10_000_000_000L;
         for (Columns c : all) {
@@ -188,10 +189,18 @@ public final class ImageSliceTest {
             BufferedImage canvas = new BufferedImage(w * scale, h * scale, BufferedImage.TYPE_INT_ARGB);
             Graphics2D g = canvas.createGraphics();
             g.scale(scale, scale);
-            row.draw(g, new Rectangle(0, 0, w, h), axis, null);
+            row.draw(new ReferenceChart(g), new Rectangle(0, 0, w, h), axis, null);
             g.dispose();
             return canvas;
         });
+    }
+
+    private static void draw(Columns columns, int[] pixels, int width, double[] rows, TimeAxis.Mapper mapper) {
+        BufferedImage image = new BufferedImage(width, rows.length, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g = image.createGraphics();
+        columns.draw(new ReferenceChart(g), new Rectangle(width, rows.length), width, rows, mapper);
+        g.dispose();
+        image.getRGB(0, 0, width, rows.length, pixels, 0, width);
     }
 
     private static int gray(int argb) {
@@ -408,10 +417,10 @@ public final class ImageSliceTest {
             heightOfRow[row] = 2.5 + row * 0.03;
         int[] pixels = new int[w * h];
         TimeAxis.Mapper bgMapper = new TimeAxis(T0 - 30_000, T0 + frames * 60_000L - 30_000).mapper(0, w);
-        edt(() -> bg.draw(pixels, w, heightOfRow, bgMapper));
+        edt(() -> draw(bg, pixels, w, heightOfRow, bgMapper));
         check(pixels[30 * w + 5] == 0, "nothing drawn before the shading is computed");
         shade(bg);
-        edt(() -> bg.draw(pixels, w, heightOfRow, bgMapper));
+        edt(() -> draw(bg, pixels, w, heightOfRow, bgMapper));
         int white = gray(pixels[30 * w + 365]), above = gray(pixels[30 * w + 125]), mid = gray(pixels[30 * w + 315]);
         int below = gray(pixels[30 * w + 245]), black = gray(pixels[30 * w + 485]);
         check(pixels[30 * w + 5] >>> 24 == 0xFF, "opaque where there is data");
@@ -434,13 +443,13 @@ public final class ImageSliceTest {
         int[] holePixels = new int[hw * h];
         TimeAxis.Mapper holeMapper = new TimeAxis(T0 - 20_000, T0 + 200_000).mapper(0, hw);
         shade(holes);
-        edt(() -> holes.draw(holePixels, hw, heightOfRow, holeMapper));
+        edt(() -> draw(holes, holePixels, hw, heightOfRow, holeMapper));
         // 5.5 s per pixel column: T0 + 13 s in frame 0, T0 + 79 s in frame 1, T0 + 183.5 s in frame 3.
         check(holePixels[30 * hw + 6] >>> 24 == 0xFF && holePixels[30 * hw + 37] >>> 24 == 0xFF, "shown frames draw over their intervals");
         check(holePixels[30 * hw + 18] == 0, "a frame never shown leaves its interval empty");
         // One pixel from T0 + 100 s to T0 + 160 s: mostly frame 2, never shown, and 10 s of frame 3.
         int[] widePixel = new int[h];
-        edt(() -> holes.draw(widePixel, 1, heightOfRow, new TimeAxis(T0 + 100_000, T0 + 160_000).mapper(0, 1)));
+        edt(() -> draw(holes, widePixel, 1, heightOfRow, new TimeAxis(T0 + 100_000, T0 + 160_000).mapper(0, 1)));
         check(widePixel[30] >>> 24 == 0xFF, "a pixel shows a shown frame whose interval overlaps it");
 
         // The Height slice: an inner fine layer and an outer coarse layer.
@@ -612,7 +621,7 @@ public final class ImageSliceTest {
                 pg.fill(area);
                 pg.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 11));
                 pg.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-                row.drawOver(pg, area, frameAxis);
+                row.drawOver(new ReferenceChart(pg), area, frameAxis);
                 pg.dispose();
             });
             int outside = 0;

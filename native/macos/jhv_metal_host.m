@@ -40,15 +40,6 @@ static void jhv_run_on_main_sync(void (^block)(void)) {
     dispatch_sync(dispatch_get_main_queue(), block);
 }
 
-static void jhv_run_on_main_async(void (^block)(void)) {
-    if ([NSThread isMainThread]) {
-        block();
-        return;
-    }
-
-    dispatch_async(dispatch_get_main_queue(), block);
-}
-
 static id<JAWT_SurfaceLayers> jhv_surface_layers(void *surfaceLayersPtr) {
     if (surfaceLayersPtr == NULL)
         return nil;
@@ -107,18 +98,6 @@ void jhv_metal_host_set_scale(void *boxPtr, double scale) {
         @autoreleasepool {
             if (box.metalLayer.contentsScale != scale)
                 box.metalLayer.contentsScale = scale;
-        }
-    });
-}
-
-void jhv_metal_host_set_visible(void *boxPtr, int visible) {
-    if (boxPtr == NULL)
-        return;
-
-    JHVMetalHostBox *box = (__bridge JHVMetalHostBox *)boxPtr;
-    jhv_run_on_main_async(^{
-        @autoreleasepool {
-            box.metalLayer.hidden = visible == 0;
         }
     });
 }

@@ -1,6 +1,5 @@
 package org.helioviewer.jhv.movie;
 
-import java.awt.Color;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.concurrent.ExecutorService;
@@ -13,9 +12,10 @@ import org.helioviewer.jhv.app.state.ViewState;
 import org.helioviewer.jhv.display.Display;
 import org.helioviewer.jhv.display.DisplayController;
 import org.helioviewer.jhv.image.nio.MappedImageFactory;
-import org.helioviewer.jhv.image.nio.NativeImageFactory;
 import org.helioviewer.jhv.opengl.GLGrab;
 import org.helioviewer.jhv.thread.AppThread;
+import org.helioviewer.jhv.timelines.chart.TimelineChart;
+import org.helioviewer.jhv.timelines.draw.DrawController;
 
 import org.json.JSONObject;
 
@@ -25,21 +25,12 @@ public final class ExportMovie {
         void recordingStatusChanged();
     }
 
-    @FunctionalInterface
-    public interface TimelineFrameSource {
-        @Nullable
-        TimelineFrame getFrame();
-    }
-
-    // movieLinePosition in image pixels, -1 when not shown.
-    public record TimelineFrame(BufferedImage image, int movieLinePosition) {}
-
     private static final int MACROBLOCK = 8;
     private static final ExecutorService encodeExecutor = AppThread.createIdleExecutor("JHV-EncodeMovie", 1);
     private static final ArrayList<StatusListener> statusListeners = new ArrayList<>();
 
     private static @Nullable RecordingSession recordingSession;
-    private static @Nullable TimelineFrameSource timelineFrameSource;
+    private static @Nullable TimelineChart timeline;
     private static boolean mainCanvasVisible = true;
 
     public static void start(Commands.Completion completion, @Nullable JSONObject input) {
@@ -94,10 +85,10 @@ public final class ExportMovie {
             recordingSession.renderedFrame();
     }
 
-    static Color movieLineColor = Color.BLACK;
-
-    public static void setMovieLineColor(Color color) {
-        movieLineColor = color;
+    // Called with the host context current, including when the scene is maximized away.
+    public static void timelineFrameReady() {
+        if (!mainCanvasVisible && recordingSession != null && recordingSession.canvasFramePending)
+            recordingSession.captureFrame();
     }
 
     public static void setMainCanvasVisible(boolean visible) {
@@ -108,8 +99,8 @@ public final class ExportMovie {
             recordingSession.canvasVisibilityChanged();
     }
 
-    public static void setTimelineFrameSource(@Nullable TimelineFrameSource source) {
-        timelineFrameSource = source;
+    public static void setTimeline(@Nullable TimelineChart chart) {
+        timeline = chart;
     }
 
     public static void addStatusListener(StatusListener listener) {
@@ -125,10 +116,6 @@ public final class ExportMovie {
 
     private static void notifyStatusChanged() {
         statusListeners.forEach(StatusListener::recordingStatusChanged);
-    }
-
-    private static @Nullable TimelineFrame getTimelineFrame() {
-        return timelineFrameSource == null ? null : timelineFrameSource.getFrame();
     }
 
     public static void dispose() {
@@ -165,12 +152,11 @@ public final class ExportMovie {
             width = mode == ViewState.RecordingMode.SHOT ?
                     size.width() : size.width() / MACROBLOCK * MACROBLOCK;
 
-            TimelineFrame timelineFrame = getTimelineFrame();
-            if (!mainCanvasVisible && timelineFrame == null)
+            if (!mainCanvasVisible && timeline == null)
                 throw new IllegalStateException("The timeline is not available.");
 
-            int timelineHeight = timelineFrame == null ? 0 :
-                    scaledHeight(timelineFrame.image, width);
+            int timelineHeight = timeline == null ? 0 :
+                    scaledHeight(timeline, width);
             int outputHeight = size.internal() ? size.height() :
                     mainCanvasVisible ? size.height() + timelineHeight : timelineHeight;
             if (mode != ViewState.RecordingMode.SHOT)
@@ -185,12 +171,8 @@ public final class ExportMovie {
         void start() {
             if (mode == ViewState.RecordingMode.SHOT) {
                 stopAfterFrame = true;
-                if (mainCanvasVisible) {
-                    canvasFramePending = true;
-                    DisplayController.render();
-                } else {
-                    captureFrame();
-                }
+                canvasFramePending = true;
+                requestCapture();
             } else if (mode == ViewState.RecordingMode.LOOP) {
                 Player.setFrame(0);
                 Player.play();
@@ -200,7 +182,7 @@ public final class ExportMovie {
         boolean beginPlaybackFrame() {
             if (canvasFramePending)
                 return false;
-            canvasFramePending = mainCanvasVisible;
+            canvasFramePending = true;
             return true;
         }
 
@@ -208,89 +190,77 @@ public final class ExportMovie {
             if (mode == ViewState.RecordingMode.LOOP && last)
                 stopAfterFrame = true;
             if (!mainCanvasVisible)
-                captureFrame();
+                requestCapture();
         }
 
         void renderedFrame() {
             if (!mainCanvasVisible || (mode != ViewState.RecordingMode.FREE && !canvasFramePending))
                 return;
-            canvasFramePending = false;
             captureFrame();
         }
 
         void canvasVisibilityChanged() {
-            if (!mainCanvasVisible && (canvasFramePending || stopAfterFrame)) {
-                canvasFramePending = false;
-                captureFrame();
-            }
+            if (canvasFramePending || stopAfterFrame)
+                requestCapture();
         }
 
         void requestStop() {
             stopAfterFrame = true;
-            if (mainCanvasVisible) {
-                canvasFramePending = true;
+            canvasFramePending = true;
+            // Finish with the displayed image even if a pending decode never delivers.
+            if (mainCanvasVisible)
                 DisplayController.display();
-            } else {
-                captureFrame();
-            }
+            else
+                requestCapture();
+        }
+
+        private void requestCapture() {
+            if (mainCanvasVisible)
+                DisplayController.render();
+            else if (timeline != null)
+                timeline.drawMovieLineRequest();
+            else
+                captureFrame(); // report the missing source without touching GL
         }
 
         private void captureFrame() {
             if (recordingSession != this)
                 return;
 
-            BufferedImage mainImage = null;
-            BufferedImage timelineImage = null;
+            canvasFramePending = false;
+            BufferedImage frame = null;
             boolean submitted = false;
             try {
-                TimelineFrame timelineFrame = getTimelineFrame();
-                int timelineHeight = timelineFrame == null ? 0 : timelineHeight(timelineFrame.image);
-                if (mainCanvasVisible) {
-                    int mainHeight = height - timelineHeight;
-                    ensureGrabber(mainHeight);
-                    mainImage = MappedImageFactory.createRGBImage(grabber.w, grabber.h);
-                    grabber.renderFrame(MappedImageFactory.getByteBuffer(mainImage));
-                } else if (timelineFrame == null) {
+                if (!mainCanvasVisible && timeline == null)
                     throw new IllegalStateException("The timeline is not available.");
+                if (timeline != null)
+                    DrawController.flushGraphRequests();
+                int graphHeight = timeline == null ? 0 : mainCanvasVisible ?
+                        Math.min(scaledHeight(timeline, width), height - 1) : height;
+                int sceneHeight = height - graphHeight;
+                if (grabber == null || grabber.sceneHeight() != sceneHeight) {
+                    disposeGrabber();
+                    grabber = new GLGrab(width, height, pixelsPerPoint, sceneHeight);
                 }
-
-                int movieLinePosition = -1;
-                if (timelineFrame != null) {
-                    timelineImage = NativeImageFactory.copyImage(timelineFrame.image);
-                    movieLinePosition = timelineFrame.movieLinePosition;
-                }
-                encodeExecutor.execute(new FrameConsumer(writer, mainImage, timelineImage, movieLinePosition));
+                frame = MappedImageFactory.createRGBImage(width, height);
+                grabber.renderFrame(MappedImageFactory.getByteBuffer(frame), timeline);
+                encodeExecutor.execute(new FrameConsumer(writer, frame));
                 submitted = true;
             } catch (Exception e) {
                 Log.error(e);
                 writer.recordFailure(e);
+                stopAfterFrame = true;
             } finally {
-                if (!submitted) {
-                    NativeImageFactory.free(timelineImage);
-                    MappedImageFactory.free(mainImage);
-                }
+                if (!submitted)
+                    MappedImageFactory.free(frame);
             }
 
             if (stopAfterFrame)
                 finish();
         }
 
-        private void ensureGrabber(int grabberHeight) {
-            if (grabber != null && grabber.w == width && grabber.h == grabberHeight)
-                return;
-            if (grabber != null)
-                grabber.dispose();
-            grabber = new GLGrab(width, grabberHeight, pixelsPerPoint);
-        }
-
-        private int timelineHeight(BufferedImage image) {
-            if (!mainCanvasVisible)
-                return height;
-            return Math.min(scaledHeight(image, width), height - 1);
-        }
-
-        private static int scaledHeight(BufferedImage image, int width) {
-            return (int) (image.getHeight() / (double) image.getWidth() * width + .5);
+        private static int scaledHeight(TimelineChart chart, int width) {
+            return (int) Math.round(chart.pixelHeight() / (double) chart.pixelWidth() * width);
         }
 
         private void finish() {
@@ -310,13 +280,11 @@ public final class ExportMovie {
         }
     }
 
-    private record FrameConsumer(ExportWriter writer, @Nullable BufferedImage mainImage,
-                                 @Nullable BufferedImage timelineImage,
-                                 int movieLinePosition) implements Runnable {
+    private record FrameConsumer(ExportWriter writer, BufferedImage frame) implements Runnable {
         @Override
         public void run() {
             try {
-                writer.encode(mainImage, timelineImage, movieLinePosition);
+                writer.encode(frame);
             } catch (Exception e) {
                 Log.error(e);
                 writer.recordFailure(e);
@@ -326,8 +294,7 @@ public final class ExportMovie {
         }
 
         private void release() {
-            NativeImageFactory.free(timelineImage);
-            MappedImageFactory.free(mainImage);
+            MappedImageFactory.free(frame);
         }
     }
 

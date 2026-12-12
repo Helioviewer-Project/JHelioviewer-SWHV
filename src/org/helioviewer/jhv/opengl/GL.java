@@ -9,7 +9,6 @@ import org.lwjgl.opengles.GLES30;
 
 // Application-facing OpenGL ES 3.0 API, keeping LWJGL calls in one place.
 public final class GL {
-    public static final int SAMPLES = 0; // values greater than 1 request MSAA.
     public static String renderer = "";
     public static String shadingLanguageVersion = "";
     public static String vendor = "";
@@ -50,6 +49,9 @@ public final class GL {
     public static final int LINEAR_MIPMAP_LINEAR = GLES30.GL_LINEAR_MIPMAP_LINEAR;
     public static final int LINEAR_MIPMAP_NEAREST = GLES30.GL_LINEAR_MIPMAP_NEAREST;
     public static final int LINK_STATUS = GLES30.GL_LINK_STATUS;
+    public static final int MAP_READ_BIT = GLES30.GL_MAP_READ_BIT;
+    public static final int MAX_RENDERBUFFER_SIZE = GLES30.GL_MAX_RENDERBUFFER_SIZE;
+    public static final int FRAMEBUFFER_BINDING = GLES30.GL_FRAMEBUFFER_BINDING;
     public static final int MAX_SAMPLES = GLES30.GL_MAX_SAMPLES;
     public static final int MAX_TEXTURE_SIZE = GLES30.GL_MAX_TEXTURE_SIZE;
     public static final int MIRRORED_REPEAT = GLES30.GL_MIRRORED_REPEAT;
@@ -60,8 +62,10 @@ public final class GL {
     public static final int ONE = GLES30.GL_ONE;
     public static final int ONE_MINUS_SRC_ALPHA = GLES30.GL_ONE_MINUS_SRC_ALPHA;
     public static final int OUT_OF_MEMORY = GLES30.GL_OUT_OF_MEMORY;
+    public static final int PIXEL_PACK_BUFFER = GLES30.GL_PIXEL_PACK_BUFFER;
     public static final int PIXEL_UNPACK_BUFFER = GLES30.GL_PIXEL_UNPACK_BUFFER;
     public static final int POINTS = GLES30.GL_POINTS;
+    public static final int R32F = GLES30.GL_R32F;
     public static final int R8 = GLES30.GL_R8;
     public static final int R16F = GLES30.GL_R16F;
     public static final int READ_FRAMEBUFFER = GLES30.GL_READ_FRAMEBUFFER;
@@ -73,9 +77,11 @@ public final class GL {
     public static final int RGB8 = GLES30.GL_RGB8;
     public static final int RGBA = GLES30.GL_RGBA;
     public static final int RGBA8 = GLES30.GL_RGBA8;
+    public static final int SCISSOR_TEST = GLES30.GL_SCISSOR_TEST;
     public static final int SHADING_LANGUAGE_VERSION = GLES30.GL_SHADING_LANGUAGE_VERSION;
     public static final int STATIC_DRAW = GLES30.GL_STATIC_DRAW;
     public static final int STREAM_DRAW = GLES30.GL_STREAM_DRAW;
+    public static final int STREAM_READ = GLES30.GL_STREAM_READ;
     public static final int TEXTURE0 = GLES30.GL_TEXTURE0;
     public static final int TEXTURE_2D = GLES30.GL_TEXTURE_2D;
     public static final int TEXTURE_BASE_LEVEL = GLES30.GL_TEXTURE_BASE_LEVEL;
@@ -219,6 +225,10 @@ public final class GL {
 
     public static int glCreateShader(int type) {
         return GLES30.glCreateShader(type);
+    }
+
+    public static void glColorMask(boolean red, boolean green, boolean blue, boolean alpha) {
+        GLES30.glColorMask(red, green, blue, alpha);
     }
 
     public static void glCullFace(int mode) {
@@ -369,6 +379,18 @@ public final class GL {
         GLES30.glPixelStorei(pname, value);
     }
 
+    public static ByteBuffer glMapBufferRange(int target, long offset, long length, int access) {
+        return GLES30.glMapBufferRange(target, offset, length, access);
+    }
+
+    public static boolean glUnmapBuffer(int target) {
+        return GLES30.glUnmapBuffer(target);
+    }
+
+    public static void glReadPixels(int x, int y, int width, int height, int format, int type, long offset) {
+        GLES30.glReadPixels(x, y, width, height, format, type, offset);
+    }
+
     public static void glReadPixels(int x, int y, int width, int height, int format, int type, ByteBuffer buffer) {
         GLES30.glReadPixels(x, y, width, height, format, type, buffer);
     }
@@ -391,6 +413,14 @@ public final class GL {
 
     public static void glTexParameteri(int target, int pname, int value) {
         GLES30.glTexParameteri(target, pname, value);
+    }
+
+    public static void glScissor(int x, int y, int width, int height) {
+        GLES30.glScissor(x, y, width, height);
+    }
+
+    public static void glTexSubImage2D(int target, int level, int x, int y, int width, int height, int inputFormat, int inputType, ByteBuffer buffer) {
+        GLES30.glTexSubImage2D(target, level, x, y, width, height, inputFormat, inputType, buffer);
     }
 
     public static void glTexSubImage2D(int target, int level, int x, int y, int width, int height, int inputFormat, int inputType, long offset) {

@@ -78,7 +78,7 @@ public final class GLGrabRenderingTest {
         GL.glBindTexture(GL.TEXTURE_2D, texture);
         GLFrameCapture capture = null;
         try {
-            capture = new GLFrameCapture(7, 5);
+            capture = new GLFrameCapture(7, 5, 5, GLFrameCapture.EXPORT_SAMPLES);
             check(GLES30.glGetInteger(GLES30.GL_ACTIVE_TEXTURE) == GL.TEXTURE0 + GLTexture.Unit.THREE.ordinal(), "Capture changed the active texture unit");
             check(GLES30.glGetInteger(GLES30.GL_TEXTURE_BINDING_2D) == texture, "Capture replaced the texture binding");
             capture.bindForRender();
@@ -91,12 +91,13 @@ public final class GLGrabRenderingTest {
             GLES30.glDisable(GLES30.GL_SCISSOR_TEST);
 
             ByteBuffer pixels = ByteBuffer.allocate(7 * 5 * 3);
-            capture.readPixels(pixels);
+            capture.resolveScene();
+            capture.readPixels(pixels, -1, 0, 0);
             for (int y = 0; y < 5; y++) {
                 for (int x = 0; x < 7; x++) {
-                    check((pixels.get() & 255) == (y < 2 ? 0 : 255), "Incorrect red channel");
+                    check((pixels.get() & 255) == (y >= 3 ? 0 : 255), "Incorrect red channel");
                     check(pixels.get() == 0, "Incorrect green channel");
-                    check((pixels.get() & 255) == (y < 2 ? 255 : 0), "Incorrect blue channel or row order");
+                    check((pixels.get() & 255) == (y >= 3 ? 255 : 0), "Incorrect blue channel or row order");
                 }
             }
             GLException.checkErrors("Capture RGB readback");

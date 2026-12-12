@@ -1,11 +1,5 @@
 package org.helioviewer.jhv.timelines.radio;
 
-import java.awt.Graphics2D;
-import java.awt.image.BufferedImage;
-import java.awt.image.ColorModel;
-import java.awt.image.DataBufferByte;
-import java.awt.image.Raster;
-
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
@@ -17,6 +11,7 @@ import org.helioviewer.jhv.source.J2KSource;
 import org.helioviewer.jhv.thread.AppThread;
 import org.helioviewer.jhv.thread.LatestWorker;
 import org.helioviewer.jhv.time.TimeUtils;
+import org.helioviewer.jhv.timelines.draw.ChartGraphics;
 import org.helioviewer.jhv.timelines.draw.DrawController;
 import org.helioviewer.jhv.timelines.draw.TimeAxis;
 import org.helioviewer.jhv.timelines.draw.YAxis;
@@ -40,7 +35,7 @@ class RadioJ2KData {
     private final int j2kWidth;
     private final boolean willDraw;
 
-    private BufferedImage bufferedImage;
+    private byte[] samples;
     private Crop displayedCrop;
 
     RadioJ2KData(RadioData _owner, APIRequest req, DataUri dataUri) throws Exception {
@@ -74,15 +69,13 @@ class RadioJ2KData {
         executor.dispose();
         owner.removeDecoded(this);
         AppThread.create(source::close, "Radio-Close").start(); // not on the EDT
-        bufferedImage = null;
+        samples = null;
     }
 
     private void show(Crop crop, byte[] pixels) {
         displayedCrop = crop;
-        boolean hadData = bufferedImage != null;
-        DataBufferByte dataBuffer = new DataBufferByte(pixels, pixels.length);
-        bufferedImage = new BufferedImage(owner.getColorModel(),
-                Raster.createInterleavedRaster(dataBuffer, crop.width, crop.height, crop.width, 1, new int[]{0}, null), false, null);
+        boolean hadData = samples != null;
+        samples = pixels;
         if (!hadData)
             owner.dataUpdated();
         DrawController.drawRequest();
@@ -175,7 +168,7 @@ class RadioJ2KData {
         return levelCrop(x0, width, j2kWidth, source.level(0, level));
     }
 
-    void draw(Graphics2D g, TimeAxis.Mapper xMapper, YAxis.Mapper yMapper) {
+    void draw(ChartGraphics g, TimeAxis.Mapper xMapper, YAxis.Mapper yMapper) {
         if (!hasData())
             return;
 
@@ -185,26 +178,19 @@ class RadioJ2KData {
         long imStart = (long) (startDate + timeWidth * firstColumn / j2kWidth);
         long imEnd = (long) (startDate + timeWidth * endColumn / j2kWidth);
 
-        g.drawImage(bufferedImage,
+        g.radio(samples, displayedCrop.width, displayedCrop.height, owner.getColorModel(),
                 xMapper.toPixel(imStart),
                 yMapper.dataToPixel(startFreq),
                 xMapper.toPixel(imEnd),
-                yMapper.dataToPixel(endFreq),
-                0, 0, bufferedImage.getWidth(), bufferedImage.getHeight(), null);
+                yMapper.dataToPixel(endFreq));
     }
 
     boolean isLoading() {
         return lastState != null && !hasData();
     }
 
-    void changeColormap(ColorModel cm) {
-        if (hasData()) {
-            bufferedImage = new BufferedImage(cm, bufferedImage.getRaster(), false, null);
-        }
-    }
-
     public boolean hasData() {
-        return bufferedImage != null;
+        return samples != null;
     }
 
 }

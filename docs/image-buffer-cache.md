@@ -106,6 +106,7 @@ image owns those pixels and closing the writer does not free them.
 
 Radio spectrograms use a separate path: `J2KSource.decodeRegion` returns scalar heap bytes,
 freeing its temporary native buffer in `finally`. `RadioData` caches those crops with soft
-values and a byte budget, while the displayed `BufferedImage` holds its current crop.
-Colormap changes reuse the scalar pixels. Radio takes no part in `DecodedImage` ownership or
+values and a byte budget. The displayed crop retains its scalar array. The chart renderer
+uploads it to R8 textures and releases unused crops after a graph rebuild or context loss.
+Colormap changes update the palette independently. Radio takes no part in `DecodedImage` ownership or
 in `ImageBufferCache`.

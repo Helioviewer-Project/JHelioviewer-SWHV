@@ -1,7 +1,6 @@
 package org.helioviewer.jhv.timelines.radio;
 
 import java.awt.Color;
-import java.awt.Graphics2D;
 import java.awt.Point;
 import java.awt.Rectangle;
 import java.awt.geom.Rectangle2D;
@@ -25,6 +24,7 @@ import org.helioviewer.jhv.thread.Task;
 import org.helioviewer.jhv.time.TimeUtils;
 import org.helioviewer.jhv.timelines.TimelineLayer;
 import org.helioviewer.jhv.timelines.Timelines;
+import org.helioviewer.jhv.timelines.draw.ChartGraphics;
 import org.helioviewer.jhv.timelines.draw.DrawController;
 import org.helioviewer.jhv.timelines.draw.TimeAxis;
 import org.helioviewer.jhv.timelines.draw.YAxis;
@@ -85,7 +85,6 @@ public final class RadioData extends TimelineLayer {
     public void setLUT(LUT _lut) {
         lut = _lut;
         colorModel = createIndexColorModelFromLUT(lut);
-        cache.values().forEach(data -> data.changeColormap(colorModel));
         DrawController.drawRequest();
     }
 
@@ -286,7 +285,7 @@ public final class RadioData extends TimelineLayer {
     }
 
     @Override
-    public void draw(Graphics2D g, Rectangle graphArea, TimeAxis xAxis, @Nullable Point mousePosition) {
+    public void draw(ChartGraphics g, Rectangle graphArea, TimeAxis xAxis, @Nullable Point mousePosition) {
         if (!enabled)
             return;
 
@@ -310,7 +309,7 @@ public final class RadioData extends TimelineLayer {
         yAxis.reset(400, 20);
     }
 
-    static void drawMessage(Graphics2D g, Rectangle ga, String text) {
+    static void drawMessage(ChartGraphics g, Rectangle ga, String text) {
         int dx0 = ga.x;
         int dx1 = ga.x + ga.width;
         int dwidth = dx1 - dx0;
@@ -318,7 +317,7 @@ public final class RadioData extends TimelineLayer {
         g.fillRect(dx0, ga.y, dwidth, ga.height);
         g.setColor(Color.WHITE);
 
-        Rectangle2D r = g.getFontMetrics().getStringBounds(text, g);
+        Rectangle2D r = g.getFontMetrics().getFont().getStringBounds(text, g.getFontMetrics().getFontRenderContext());
         int tWidth = (int) r.getWidth();
         int tHeight = (int) r.getHeight();
         int y = ga.y + ga.height / 2 - tHeight / 2;

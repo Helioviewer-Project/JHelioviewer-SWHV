@@ -112,6 +112,7 @@ def main() -> int:
 
         by_name = {shader.name: shader for shader in shaders}
         programs = [
+            ("chart", GLSL_DIR / "chart.vert", GLSL_DIR / "chart.frag"),
             ("line", GLSL_DIR / "line.vert", GLSL_DIR / "line.frag"),
             ("mesh", GLSL_DIR / "mesh.vert", GLSL_DIR / "mesh.frag"),
             ("point", GLSL_DIR / "point.vert", GLSL_DIR / "point.frag"),

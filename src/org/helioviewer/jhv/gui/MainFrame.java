@@ -30,7 +30,6 @@ import org.helioviewer.jhv.gui.status.ViewpointStatusPanel;
 import org.helioviewer.jhv.input.InputController;
 import org.helioviewer.jhv.layers.selector.LayersPanel;
 import org.helioviewer.jhv.layers.swek.swing.SWEKSwingUI;
-import org.helioviewer.jhv.movie.ExportMovie;
 import org.helioviewer.jhv.movie.Player;
 import org.helioviewer.jhv.opengl.AngleCanvas;
 import org.helioviewer.jhv.opengl.angle.AngleRenderer;
@@ -44,7 +43,6 @@ public final class MainFrame {
     @SuppressWarnings("serial")
     private static final class RenderStartupHost extends JPanel {
         private AngleCanvas canvas;
-        private boolean surfaceVisible = true;
 
         RenderStartupHost() {
             super(new BorderLayout());
@@ -55,24 +53,17 @@ public final class MainFrame {
 
         void attachCanvas(AngleCanvas _canvas) {
             canvas = _canvas;
-            canvas.setHostVisible(surfaceVisible);
             removeAll();
             add(canvas, BorderLayout.CENTER);
             revalidate();
             repaint();
-        }
-
-        void setSurfaceVisible(boolean visible) {
-            surfaceVisible = visible;
-            if (canvas != null)
-                canvas.setHostVisible(visible);
         }
     }
 
     private static JFrame mainFrame;
 
     private static final RenderStartupHost renderHost = new RenderStartupHost();
-    private static AwtInputAdapter awtInputAdapter;
+    private static MainContentPanel mainContentPanel;
 
     private static LayersPanel layersPanel;
 
@@ -85,9 +76,7 @@ public final class MainFrame {
 
         layersPanel = new LayersPanel();
 
-        awtInputAdapter = new AwtInputAdapter();
-
-        MainContentPanel mainContentPanel = new MainContentPanel(renderHost, MoviePanel.getInstance());
+        mainContentPanel = new MainContentPanel(renderHost, MoviePanel.getInstance());
         JPanel centerPanel = new JPanel(new BorderLayout());
 
         centerPanel.add(layersPanel, BorderLayout.WEST);
@@ -143,7 +132,8 @@ public final class MainFrame {
         if (renderHost.canvas != null) // impossible
             return;
 
-        AngleCanvas canvas = new AngleCanvas();
+        AngleCanvas canvas = new AngleCanvas(mainContentPanel.timelines());
+        AwtInputAdapter awtInputAdapter = new AwtInputAdapter(mainContentPanel.timelines());
         canvas.setMinimumSize(new Dimension(1, 1)); // allow resize
         canvas.addMouseListener(awtInputAdapter);
         canvas.addMouseMotionListener(awtInputAdapter);
@@ -220,11 +210,6 @@ public final class MainFrame {
 
     public static int getFramerate() {
         return renderHost.canvas != null ? renderHost.canvas.getFramerate() : 0;
-    }
-
-    public static void setRenderSurfaceVisible(boolean visible) {
-        ExportMovie.setMainCanvasVisible(visible);
-        renderHost.setSurfaceVisible(visible);
     }
 
     public static void toggleTimelines() {

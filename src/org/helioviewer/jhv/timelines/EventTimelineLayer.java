@@ -2,10 +2,8 @@ package org.helioviewer.jhv.timelines;
 
 import java.awt.Color;
 import java.awt.FontMetrics;
-import java.awt.Graphics2D;
 import java.awt.Point;
 import java.awt.Rectangle;
-import java.awt.geom.AffineTransform;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -14,10 +12,10 @@ import javax.annotation.Nullable;
 import org.helioviewer.jhv.event.RelatedEvents;
 import org.helioviewer.jhv.event.SWEKSession;
 import org.helioviewer.jhv.event.SolarEvent;
-import org.helioviewer.jhv.gui.UIGlobals;
 import org.helioviewer.jhv.layers.SWEKLayer;
 import org.helioviewer.jhv.layers.swek.SWEKIconImages;
 import org.helioviewer.jhv.time.Interval;
+import org.helioviewer.jhv.timelines.draw.ChartGraphics;
 import org.helioviewer.jhv.timelines.draw.ClickableDrawable;
 import org.helioviewer.jhv.timelines.draw.DrawController;
 import org.helioviewer.jhv.timelines.draw.TimeAxis;
@@ -110,7 +108,7 @@ public final class EventTimelineLayer extends TimelineLayer implements SWEKSessi
 
     // A null mouse position means the pointer is outside the graph
     @Override
-    public void draw(Graphics2D g, Rectangle graphArea, TimeAxis xAxis, @Nullable Point mousePosition) {
+    public void prepare(Rectangle graphArea, TimeAxis xAxis, @Nullable Point mousePosition) {
         TimeAxis.Mapper xMapper = xAxis.mapper(graphArea.x, graphArea.width);
         plots.clear();
         if (!eventsEnabled) {
@@ -144,30 +142,33 @@ public final class EventTimelineLayer extends TimelineLayer implements SWEKSessi
         plotUnderMouse = plotAt(mousePosition);
         if (mousePosition != null)
             SWEKLayer.SESSION.highlight(plotUnderMouse == null ? null : plotUnderMouse.event());
+    }
 
-        AffineTransform transform = g.getTransform();
+    @Override
+    public void draw(ChartGraphics g, Rectangle graphArea, TimeAxis xAxis, @Nullable Point mousePosition) {
+        TimeAxis.Mapper xMapper = xAxis.mapper(graphArea.x, graphArea.width);
         for (Plot plot : plots) {
             if (!SWEKLayer.SESSION.isHighlighted(plot.event()))
-                drawPlot(g, transform, plot, SWEKIconImages.MARKER);
+                drawPlot(g, plot, SWEKIconImages.MARKER);
         }
         for (Plot plot : plots) {
             if (SWEKLayer.SESSION.isHighlighted(plot.event()))
-                drawPlot(g, transform, plot, SWEKIconImages.MARKER_HIGHLIGHTED);
+                drawPlot(g, plot, SWEKIconImages.MARKER_HIGHLIGHTED);
         }
         if (mousePosition != null && plotUnderMouse != null)
-            drawText(g, transform, graphArea, xMapper, plotUnderMouse, mousePosition.x);
+            drawText(g, graphArea, xMapper, plotUnderMouse, mousePosition.x);
     }
 
     // The bar is half as thick as its icon and at least as wide; both are centered on the interval
-    private static void drawPlot(Graphics2D g, AffineTransform transform, Plot plot, int iconSize) {
+    private static void drawPlot(ChartGraphics g, Plot plot, int iconSize) {
         int width = plot.barWidth(iconSize);
         g.setColor(plot.event().getColor());
         g.fillRect(plot.center() - width / 2, plot.y() - iconSize / 4, width, iconSize / 2);
-        SWEKIconImages.draw(g, transform, plot.iconKey(), plot.center() - iconSize / 2, plot.y() - iconSize / 2, iconSize);
+        g.icon(plot.iconKey(), plot.center() - iconSize / 2, plot.y() - iconSize / 2, iconSize);
     }
 
     // The parameters of the event beneath the pointer, beside it and inside the graph; a box too large clips at the right and bottom
-    private static void drawText(Graphics2D g, AffineTransform transform, Rectangle graphArea, TimeAxis.Mapper xMapper, Plot plot, int mouseX) {
+    private static void drawText(ChartGraphics g, Rectangle graphArea, TimeAxis.Mapper xMapper, Plot plot, int mouseX) {
         SolarEvent event = plot.event().getClosestTo(xMapper.toValue(mouseX));
         List<String> lines = event.visibleParameterLines();
         FontMetrics metrics = g.getFontMetrics();
@@ -183,11 +184,11 @@ public final class EventTimelineLayer extends TimelineLayer implements SWEKSessi
             x = Math.max(graphArea.x, mouseX - PADDING - width);
         @SuppressWarnings("MathClampMigration") int y = Math.max(graphArea.y, Math.min(plot.y() - SWEKIconImages.MARKER_HIGHLIGHTED / 2, graphArea.y + graphArea.height - height));
 
-        g.setColor(UIGlobals.TL_TEXT_BACKGROUND_COLOR);
+        g.setColor(g.theme().box());
         g.fillRect(x, y, width, height);
-        SWEKIconImages.draw(g, transform, event.getSupplier().group().getIconKey(), x + PADDING, y + PADDING, iconSize);
+        g.icon(event.getSupplier().group().getIconKey(), x + PADDING, y + PADDING, iconSize);
 
-        g.setColor(UIGlobals.TL_TEXT_COLOR);
+        g.setColor(g.theme().text());
         int textX = x + 2 * PADDING + iconSize;
         int baseline = y + PADDING + metrics.getAscent();
         for (String line : lines) {

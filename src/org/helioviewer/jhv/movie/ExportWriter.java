@@ -1,8 +1,5 @@
 package org.helioviewer.jhv.movie;
 
-import java.awt.Graphics2D;
-import java.awt.RenderingHints;
-import java.awt.geom.AffineTransform;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
@@ -25,7 +22,6 @@ import javax.annotation.Nullable;
 
 import org.helioviewer.jhv.app.Platform;
 import org.helioviewer.jhv.image.nio.MappedImageFactory;
-import org.helioviewer.jhv.image.nio.NativeImageFactory;
 import org.helioviewer.jhv.io.Directories;
 import org.helioviewer.jhv.io.FileUtils;
 import org.helioviewer.jhv.time.TimeUtils;
@@ -51,62 +47,24 @@ class ExportWriter {
         fps = _fps;
     }
 
-    void encode(@Nullable BufferedImage mainImage, @Nullable BufferedImage timelineImage,
-                int movieLinePosition) throws Exception {
+    void encode(BufferedImage frame) throws Exception {
         if (tempFile == null) {
             tempFile = File.createTempFile("dump", null, Directories.exportCacheDir);
             tempFile.deleteOnExit();
         }
 
-        int mainH = mainImage == null ? 0 : mainImage.getHeight();
-        BufferedImage scaled = null;
-        ByteBuffer timelineData = null;
-        if (timelineImage != null) {
-            scaled = scaleImage(timelineImage, w, h - mainH, movieLinePosition);
-            timelineData = NativeImageFactory.getByteBuffer(scaled).clear().limit(3 * w * scaled.getHeight());
-        }
-
         try (FileChannel channel = FileChannel.open(tempFile.toPath(), StandardOpenOption.APPEND)) {
-            if (mainImage != null) {
-                ByteBuffer mainData = MappedImageFactory.getByteBuffer(mainImage).clear().limit(3 * w * mainH);
-                for (int j = mainH - 1; j >= 0; j--) { // write image flipped
-                    int pos = 3 * w * j;
-                    mainData.position(pos);
-                    mainData.limit(pos + 3 * w);
-                    writeFully(channel, mainData);
-                }
-            }
-            if (timelineData != null)
-                writeFully(channel, timelineData);
+            writeFully(channel, MappedImageFactory.getByteBuffer(frame).clear());
         } catch (Exception e) {
             tempFile.delete();
             tempFile = null;
             throw e;
-        } finally {
-            NativeImageFactory.free(scaled);
         }
     }
 
     void recordFailure(Exception e) {
         if (failure == null)
             failure = e;
-    }
-
-    private static BufferedImage scaleImage(BufferedImage img, int newW, int newH, int movieLinePosition) {
-        BufferedImage simg = NativeImageFactory.createRGBImage(newW, newH);
-
-        Graphics2D g = simg.createGraphics();
-        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
-        g.drawImage(img, 0, 0, newW, newH, null);
-        if (movieLinePosition != -1) {
-            int oldW = img.getWidth(), oldH = img.getHeight();
-            g.setColor(ExportMovie.movieLineColor);
-            g.setTransform(AffineTransform.getScaleInstance(newW / (double) oldW, newH / (double) oldH));
-            g.drawLine(movieLinePosition, 0, movieLinePosition, oldH);
-        }
-        g.dispose();
-
-        return simg;
     }
 
     private static void writeFully(FileChannel channel, ByteBuffer data) throws Exception {

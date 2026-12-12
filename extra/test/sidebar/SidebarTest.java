@@ -26,7 +26,6 @@ import javax.swing.JMenuItem;
 import javax.swing.JPanel;
 import javax.swing.JSlider;
 import javax.swing.JSpinner;
-import javax.swing.JSplitPane;
 import javax.swing.JTable;
 import javax.swing.JTree;
 import javax.swing.MenuSelectionManager;
@@ -66,7 +65,7 @@ import org.helioviewer.jhv.timelines.EventTimelineLayer;
 import org.helioviewer.jhv.timelines.TimelineLayers;
 import org.helioviewer.jhv.timelines.band.Band;
 import org.helioviewer.jhv.timelines.band.BandType;
-import org.helioviewer.jhv.timelines.chart.PlotPanel;
+import org.helioviewer.jhv.timelines.chart.PlotControls;
 import org.helioviewer.jhv.timelines.gui.TimelinesGUI;
 import org.helioviewer.jhv.timelines.radio.RadioData;
 
@@ -125,11 +124,11 @@ public final class SidebarTest {
         MainContentPanel content = new MainContentPanel(new JPanel(), new JPanel());
         TimelinesGUI timelinesGUI = new TimelinesGUI(panel, content);
         JComponent timelineList = timelinesSection(timelinesGUI).getList();
-        PlotPanel plot = find(content, PlotPanel.class);
-        JSplitPane split = find(content, JSplitPane.class);
-        check(!visibleIn(timelineList, panel) && !visibleIn(plot, content), "Timelines is visible before Show");
+        PlotControls plot = content.timelines();
+        plot.layout(640, 480);
+        check(!visibleIn(timelineList, panel) && !plot.isVisible(), "Timelines is visible before Show");
         timelinesGUI.setVisible(true);
-        check(visibleIn(label(panel, "Timelines"), panel) && visibleIn(timelineList, panel) && visibleIn(plot, content),
+        check(visibleIn(label(panel, "Timelines"), panel) && visibleIn(timelineList, panel) && plot.isVisible(),
                 "Show did not reveal Timelines");
         JTable timelines = find(timelineList, JTable.class);
         tables.add(timelines);
@@ -298,14 +297,22 @@ public final class SidebarTest {
         checkTimelines(panel, tables, inspector);
         click(timelines, rowOf(timelines, radio), LayersTableModel.NAME_COL);
         Container listParent = timelineList.getParent();
-        Container plotParent = plot.getParent();
-        split.setDividerLocation(160);
+        plot.moveDivider(160);
+        check(plot.sceneHeight() == 160, "Divider did not move");
+        plot.doAccessibleAction(1);
+        check(plot.sceneHeight() == 0 && !plot.sceneVisible(), "Maximized chart did not occupy the surface");
+        plot.doAccessibleAction(1);
+        check(plot.sceneHeight() == 160, "Restore lost divider position");
+        plot.doAccessibleAction(0);
+        check(plot.sceneHeight() == 460, "Collapsed chart did not leave the button row");
+        plot.doAccessibleAction(0);
+        check(plot.sceneHeight() == 160, "Expansion lost divider position");
         timelinesGUI.setVisible(false);
-        check(!visibleIn(label(panel, "Timelines"), panel) && !visibleIn(plot, content)
-                && timelineList.getParent() == listParent && plot.getParent() == plotParent && split.getDividerSize() == 0 && !card.isVisible(),
+        check(!visibleIn(label(panel, "Timelines"), panel) && !plot.isVisible()
+                && timelineList.getParent() == listParent && plot.sceneHeight() == 480 && !card.isVisible(),
                 "Hide did not retain both components, collapse the split, and clear the Inspector");
         timelinesGUI.setVisible(true);
-        check(visibleIn(timelineList, panel) && visibleIn(plot, content) && split.getDividerLocation() == 160
+        check(visibleIn(timelineList, panel) && plot.isVisible() && plot.sceneHeight() == 160
                 && hasCardTitle(card, radio.getName()), "Show did not restore the divider and timeline selection");
 
         timelinesGUI.setVisible(false);

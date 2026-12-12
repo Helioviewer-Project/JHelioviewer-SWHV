@@ -3,7 +3,6 @@ package org.helioviewer.jhv.timelines.radio;
 import java.awt.EventQueue;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
-import java.awt.image.DataBufferByte;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.nio.file.Path;
@@ -25,6 +24,7 @@ import org.helioviewer.jhv.io.NetFileCache;
 import org.helioviewer.jhv.metadata.XMLMetaDataContainer;
 import org.helioviewer.jhv.source.J2KSource;
 import org.helioviewer.jhv.time.TimeUtils;
+import org.helioviewer.jhv.timelines.ReferenceChart;
 import org.helioviewer.jhv.timelines.Timelines;
 import org.helioviewer.jhv.timelines.draw.TimeAxis;
 import org.helioviewer.jhv.timelines.draw.YAxis;
@@ -125,8 +125,8 @@ public final class CallistoTest {
                 long noon = date + TimeUtils.DAY_IN_MILLIS / 2;
                 data[0].requestData(new TimeAxis(noon, noon + TimeUtils.DAY_IN_MILLIS / 32));
                 try {
-                    BufferedImage before = (BufferedImage) field(data[0], "bufferedImage");
-                    if (before == null || ((DataBufferByte) before.getRaster().getDataBuffer()).getData() != initialPixels)
+                    byte[] before = (byte[]) field(data[0], "samples");
+                    if (before != initialPixels)
                         throw new AssertionError("First radio request did not reuse the padded crop's scalar pixels");
                     checkDrawing(data[0], date, initial, size);
                     Object executor = field(data[0], "executor");
@@ -138,9 +138,9 @@ public final class CallistoTest {
                     Method setLUT = RadioData.class.getDeclaredMethod("setLUT", LUT.class);
                     setLUT.setAccessible(true);
                     setLUT.invoke(owner, LUT.gray());
-                    BufferedImage after = (BufferedImage) field(data[0], "bufferedImage");
+                    byte[] after = (byte[]) field(data[0], "samples");
                     int sample = initialPixels[0] & 0xff;
-                    if (after.getRaster() != before.getRaster() || after.getRGB(0, 0) != (0xff000000 | sample << 16 | sample << 8 | sample))
+                    if (after != before || owner.getColorModel().getRGB(after[0] & 255) != (0xff000000 | sample << 16 | sample << 8 | sample))
                         throw new AssertionError("Eviction or LUT change lost the displayed scalar raster");
                     ImageGrid coarse = source.level(0, 5);
                     RadioJ2KData.Crop coarseCrop = RadioJ2KData.levelCrop(0, size.width(), size.width(), coarse);
@@ -182,7 +182,7 @@ public final class CallistoTest {
         BufferedImage canvas = new BufferedImage(440, 640, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g = canvas.createGraphics();
         try {
-            data.draw(g, x, y);
+            data.draw(new ReferenceChart(g), x, y);
         } finally {
             g.dispose();
         }

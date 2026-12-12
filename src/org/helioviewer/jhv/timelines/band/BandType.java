@@ -47,7 +47,7 @@ public class BandType {
         label = jo.optString("label", "Unknown");
 
         String ul = jo.optString("unitLabel", "unknown");
-        if ("".equals(ul)) // crashes ChartDrawGraphPane.drawVerticalLabels
+        if ("".equals(ul))
             ul = " ";
         unitLabel = ul;
 

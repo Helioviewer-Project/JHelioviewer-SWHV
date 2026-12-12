@@ -15,8 +15,27 @@ import org.helioviewer.jhv.input.InputController;
 import org.helioviewer.jhv.input.KeyInputEvent;
 import org.helioviewer.jhv.input.PointerEvent;
 import org.helioviewer.jhv.input.ScrollEvent;
+import org.helioviewer.jhv.timelines.chart.PlotControls;
 
 public final class AwtInputAdapter extends MouseAdapter implements KeyListener, FocusListener {
+
+    private final PlotControls plot;
+    private boolean inScene;
+
+    public AwtInputAdapter(PlotControls _plot) {
+        plot = _plot;
+    }
+
+    private boolean route(MouseEvent e) {
+        if (plot.route(e)) {
+            if (inScene)
+                InputController.mouseExited(synthesizePointer(e));
+            inScene = false;
+            return true;
+        }
+        inScene = e.getID() != MouseEvent.MOUSE_EXITED;
+        return false;
+    }
 
     private static PointerEvent synthesizePointer(MouseEvent e) {
         return new PointerEvent(
@@ -50,37 +69,51 @@ public final class AwtInputAdapter extends MouseAdapter implements KeyListener, 
 
     @Override
     public void mouseClicked(MouseEvent e) {
+        if (route(e))
+            return;
         InputController.mouseClicked(synthesizePointer(e));
     }
 
     @Override
     public void mouseExited(MouseEvent e) {
+        if (route(e))
+            return;
         InputController.mouseExited(synthesizePointer(e));
     }
 
     @Override
     public void mousePressed(MouseEvent e) {
+        if (route(e))
+            return;
         ((Component) e.getSource()).requestFocusInWindow();
         InputController.mousePressed(synthesizePointer(e));
     }
 
     @Override
     public void mouseReleased(MouseEvent e) {
+        if (route(e))
+            return;
         InputController.mouseReleased(synthesizePointer(e));
     }
 
     @Override
     public void mouseDragged(MouseEvent e) {
+        if (route(e))
+            return;
         InputController.mouseDragged(synthesizePointer(e));
     }
 
     @Override
     public void mouseMoved(MouseEvent e) {
+        if (route(e))
+            return;
         InputController.mouseMoved(synthesizePointer(e));
     }
 
     @Override
     public void mouseWheelMoved(MouseWheelEvent e) {
+        if (route(e))
+            return;
         InputController.mouseWheelMoved(new ScrollEvent(
                 (int) (e.getX() * Display.pixelScale[0] + .5),
                 (int) (e.getY() * Display.pixelScale[1] + .5),
@@ -89,7 +122,8 @@ public final class AwtInputAdapter extends MouseAdapter implements KeyListener, 
 
     @Override
     public void keyPressed(KeyEvent e) {
-        InputController.keyPressed(synthesizeKey(e));
+        if (!plot.key(e))
+            InputController.keyPressed(synthesizeKey(e));
     }
 
     @Override
@@ -105,6 +139,7 @@ public final class AwtInputAdapter extends MouseAdapter implements KeyListener, 
 
     @Override
     public void focusLost(FocusEvent e) {
+        plot.cancel();
         InputController.focusLost();
     }
 }

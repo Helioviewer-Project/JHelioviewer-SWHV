@@ -47,9 +47,12 @@ import org.helioviewer.jhv.io.Directories;
 import org.helioviewer.jhv.time.Interval;
 import org.helioviewer.jhv.time.RequestCache;
 import org.helioviewer.jhv.time.TimeUtils;
+import org.helioviewer.jhv.timelines.ReferenceChart;
 import org.helioviewer.jhv.timelines.TimelineLayer;
 import org.helioviewer.jhv.timelines.TimelineLayers;
 import org.helioviewer.jhv.timelines.Timelines;
+import org.helioviewer.jhv.timelines.chart.TimelineChart;
+import org.helioviewer.jhv.timelines.draw.ChartGraphics;
 import org.helioviewer.jhv.timelines.draw.DrawController;
 import org.helioviewer.jhv.timelines.draw.GraphGeometry;
 import org.helioviewer.jhv.timelines.draw.TimeAxis;
@@ -143,10 +146,8 @@ public final class TimelineDataTest {
     }
 
     private static Object chartPainter(List<TimelineLayer> layers) throws Exception {
-        Class<?> type = Class.forName("org.helioviewer.jhv.timelines.chart.ChartDrawGraphPane");
-        Constructor<?> constructor = type.getDeclaredConstructor();
-        constructor.setAccessible(true);
-        Object chart = constructor.newInstance();
+        Class<?> type = TimelineChart.class;
+        TimelineChart chart = new TimelineChart(ReferenceChart.THEME, () -> {});
         Field field = type.getDeclaredField("layers");
         field.setAccessible(true);
         field.set(chart, layers);
@@ -154,7 +155,7 @@ public final class TimelineDataTest {
     }
 
     private static Method chartDrawMethod(Object chart) throws Exception {
-        Method draw = chart.getClass().getDeclaredMethod("drawChart", Graphics2D.class, GraphGeometry.class, TimeAxis.class);
+        Method draw = chart.getClass().getDeclaredMethod("drawChart", ChartGraphics.class, GraphGeometry.class, TimeAxis.class);
         draw.setAccessible(true);
         return draw;
     }
@@ -225,7 +226,7 @@ public final class TimelineDataTest {
                                     Stroke stroke = graphics.getStroke();
                                     AffineTransform transform = graphics.getTransform();
                                     Rectangle clipBounds = graphics.getClipBounds();
-                                    band.draw(graphics, clip, false);
+                                    band.draw(new ReferenceChart(graphics), clip, false);
                                     check(graphics.getTransform().equals(transform), "Band painting changes the transform");
                                     check(graphics.getStroke().equals(stroke), "Band painting changes the stroke");
                                     check(graphics.getClipBounds().equals(clipBounds), "Band painting changes the clip");
@@ -341,7 +342,7 @@ public final class TimelineDataTest {
                         try {
                             graphics.scale(scale, scale);
                             graphics.setClip(clip);
-                            band.draw(graphics, clip, false);
+                            band.draw(new ReferenceChart(graphics), clip, false);
                         } finally {
                             graphics.dispose();
                         }
@@ -398,7 +399,7 @@ public final class TimelineDataTest {
                         Graphics2D g = image.createGraphics();
                         try {
                             g.scale(scale, scale);
-                            draw.invoke(chart, g, geometry, time);
+                            draw.invoke(chart, new ReferenceChart(g), geometry, time);
                         } finally {
                             g.dispose();
                         }
@@ -602,7 +603,7 @@ public final class TimelineDataTest {
                             graphics.fillRect(0, 0, 1200, 700);
                             long paintStart = System.nanoTime();
                             long allocatedPaint = allocations.getCurrentThreadAllocatedBytes();
-                            drawChart.invoke(chart, graphics, geometry, new TimeAxis(start, end));
+                            drawChart.invoke(chart, new ReferenceChart(graphics), geometry, new TimeAxis(start, end));
                             long painted = System.nanoTime();
                             long allocatedPainted = allocations.getCurrentThreadAllocatedBytes();
                             if (run >= WARMUP_RUNS) {
@@ -1142,14 +1143,14 @@ public final class TimelineDataTest {
                         new BandCache.DateValue(START, 50), new BandCache.DateValue(START + 60_000, 50)));
                 graph.set(band, build.invoke(null, samples, new TimeAxis.Mapper(START, START + 60_000, 0, 100),
                         band.getYAxis().mapper(0, 100), LongUnaryOperator.identity(), false));
-                band.draw(g, area, false);
+                band.draw(new ReferenceChart(g), area, false);
                 check(image.getRGB(50, 50) == Color.RED.getRGB(), "Empty-view fixture did not draw its initial graph");
 
                 DrawController.getGeometry().layout(List.of(band));
                 band.graphGeometryChanged();
                 g.setColor(Color.BLACK);
                 g.fillRect(0, 0, image.getWidth(), image.getHeight());
-                band.draw(g, area, false);
+                band.draw(new ReferenceChart(g), area, false);
                 for (int pixel : image.getRGB(0, 0, image.getWidth(), image.getHeight(), null, 0, image.getWidth()))
                     check(pixel == Color.BLACK.getRGB(), "Empty minute view retained the previous graph");
             } catch (ReflectiveOperationException e) {
@@ -1287,7 +1288,7 @@ public final class TimelineDataTest {
         Rectangle area = new Rectangle(0, 0, 1200, 500);
         BufferedImage image = new BufferedImage(scale * area.width, scale * area.height, BufferedImage.TYPE_INT_RGB);
         Graphics2D graphics = image.createGraphics();
-        // Match ChartDrawGraphPane's logical coordinates on a display-scaled image.
+        // Match TimelineChart's logical coordinates on a display-scaled image.
         graphics.scale(scale, scale);
         graphics.setClip(area);
         Band band = new Band(new BandType(new JSONObject().put("name", "benchmark")), true);
@@ -1318,7 +1319,7 @@ public final class TimelineDataTest {
                 graphics.fillRect(0, 0, area.width, area.height);
                 long allocatedPaint = allocations.getCurrentThreadAllocatedBytes();
                 long paintStart = System.nanoTime();
-                band.draw(graphics, area, false);
+                band.draw(new ReferenceChart(graphics), area, false);
                 long painted = System.nanoTime();
                 long allocatedPainted = allocations.getCurrentThreadAllocatedBytes();
                 // This exact sample lies on the synthetic trace in every view.

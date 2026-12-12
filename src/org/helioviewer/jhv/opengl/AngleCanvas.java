@@ -12,6 +12,8 @@ import java.awt.event.HierarchyBoundsAdapter;
 import java.awt.event.HierarchyEvent;
 import java.awt.geom.AffineTransform;
 
+import javax.accessibility.AccessibleAction;
+import javax.accessibility.AccessibleContext;
 import javax.swing.JRootPane;
 import javax.swing.SwingUtilities;
 
@@ -19,10 +21,12 @@ import org.helioviewer.jhv.app.Log;
 import org.helioviewer.jhv.app.Platform;
 import org.helioviewer.jhv.astronomy.Position;
 import org.helioviewer.jhv.display.Display;
+import org.helioviewer.jhv.movie.ExportMovie;
 import org.helioviewer.jhv.opengl.angle.AngleRenderer;
 import org.helioviewer.jhv.opengl.angle.MacAngleBridge;
 import org.helioviewer.jhv.opengl.angle.WinAngleBridge;
 import org.helioviewer.jhv.opengl.angle.X11AngleBridge;
+import org.helioviewer.jhv.timelines.chart.PlotControls;
 
 @SuppressWarnings("serial")
 public final class AngleCanvas extends Canvas {
@@ -37,13 +41,14 @@ public final class AngleCanvas extends Canvas {
     private long fpsTime = System.currentTimeMillis();
     private int lastGlWidth = -1;
     private int lastGlHeight = -1;
-    private boolean hostVisible = true;
-    private boolean nativeHostVisible = true;
+    private final PlotControls plot;
+    private int lastSceneHeight = -1;
     private double nativeHostScale = Double.NaN;
     private boolean attachmentFailed;
     private boolean recovering;
 
-    public AngleCanvas() {
+    public AngleCanvas(PlotControls _plot) {
+        plot = _plot;
         setFocusable(true);
         setFocusTraversalKeysEnabled(false);
         setBackground(Color.BLACK);
@@ -73,12 +78,14 @@ public final class AngleCanvas extends Canvas {
     @Override
     public void addNotify() {
         super.addNotify();
+        plot.attach(this);
         scheduleHostUpdate(true);
     }
 
     @Override
     public void removeNotify() {
         try {
+            plot.detach();
             detach();
         } finally {
             super.removeNotify();
@@ -87,7 +94,7 @@ public final class AngleCanvas extends Canvas {
 
     @Override
     public void paint(Graphics g) {
-        // Native ANGLE host owns presentation.
+        requestPresentation();
     }
 
     @Override
@@ -95,12 +102,22 @@ public final class AngleCanvas extends Canvas {
         paint(g);
     }
 
-    public void requestRender() {
-        requestRender(GLRenderer.getDisplayedViewpoint());
+    @Override
+    public AccessibleContext getAccessibleContext() {
+        if (accessibleContext == null)
+            accessibleContext = new AccessibleAWTCanvas() {
+                @Override public AccessibleAction getAccessibleAction() { return plot; }
+            };
+        return accessibleContext;
     }
 
     public void requestRender(Position viewpoint) {
         pendingViewpoint = viewpoint;
+        if (plot.sceneVisible())
+            queueRender();
+    }
+
+    public void requestPresentation() {
         queueRender();
     }
 
@@ -116,9 +133,7 @@ public final class AngleCanvas extends Canvas {
         displayPending = true;
         EventQueue.invokeLater(() -> {
             displayPending = false;
-            Position renderViewpoint = pendingViewpoint;
-            pendingViewpoint = null;
-            renderNow(renderViewpoint);
+            renderNow();
         });
     }
 
@@ -134,22 +149,8 @@ public final class AngleCanvas extends Canvas {
         return fps;
     }
 
-    public void setHostVisible(boolean visible) {
-        if (!Platform.isMacOS() || hostVisible == visible)
-            return;
-
-        hostVisible = visible;
-        if (!visible && macHost != null && nativeHostVisible) {
-            MacAngleBridge.setVisible(macHost.handle(), false);
-            nativeHostVisible = false;
-        } else if (visible) {
-            scheduleHostUpdate(true);
-        }
-    }
-
-    // Render one frame and keep the shared viewport state in sync with the canvas size.
-    private void renderNow(Position viewpoint) {
-        if (!hostVisible)
+    private void renderNow() {
+        if (!isDisplayable() || getWidth() <= 0 || getHeight() <= 0)
             return;
 
         refreshPixelScale();
@@ -161,15 +162,31 @@ public final class AngleCanvas extends Canvas {
         int glWidth = (int) (getWidth() * Display.pixelScale[0] + .5);
         int glHeight = (int) (getHeight() * Display.pixelScale[1] + .5);
         boolean surfaceResized = glWidth != lastGlWidth || glHeight != lastGlHeight;
-        if (surfaceResized) {
-            GLRenderer.reshape(glWidth, glHeight);
-            lastGlWidth = glWidth;
-            lastGlHeight = glHeight;
-        }
+        plot.layout(getWidth(), getHeight());
+        int sceneHeight = (int) Math.round(plot.sceneHeight() * Display.pixelScale[1]);
+        boolean resized = surfaceResized || sceneHeight != lastSceneHeight;
+        if (resized && sceneHeight > 0)
+            GLRenderer.reshape(glWidth, sceneHeight);
+        lastGlWidth = glWidth;
+        lastGlHeight = glHeight;
+        lastSceneHeight = sceneHeight;
+        Position viewpoint = pendingViewpoint;
+        if (sceneHeight > 0)
+            pendingViewpoint = null;
         try {
-            angleRenderer.render(viewpoint, surfaceResized);
+            angleRenderer.render(surfaceResized, () -> {
+                if (sceneHeight > 0) {
+                    if (resized || viewpoint != null) {
+                        GLRenderer.display(viewpoint == null ? GLRenderer.getDisplayedViewpoint() : viewpoint, true);
+                        fpsCount++;
+                    }
+                    GLRenderer.present(0, 0, glHeight - sceneHeight, glWidth, sceneHeight);
+                } else {
+                    ExportMovie.timelineFrameReady();
+                }
+                plot.present();
+            });
             recovering = false;
-            fpsCount++;
         } catch (AngleRenderer.ContextLostException e) {
             try {
                 angleRenderer.destroy();
@@ -199,8 +216,6 @@ public final class AngleCanvas extends Canvas {
                             this, location.x, location.y, getWidth(), getHeight());
                     if (macHost == null)
                         return;
-                    if (!hostVisible)
-                        MacAngleBridge.setVisible(macHost.handle(), false);
                 }
                 newNativeWindowHandle = macHost.layer();
             } else if (Platform.isWindows()) {
@@ -212,7 +227,6 @@ public final class AngleCanvas extends Canvas {
                 return;
 
             angleRenderer = new AngleRenderer(newNativeWindowHandle);
-            nativeHostVisible = hostVisible;
             invalidateGlSize();
         } catch (RuntimeException e) {
             if (recovering || e instanceof AngleRenderer.ContextLostException) {
@@ -253,14 +267,8 @@ public final class AngleCanvas extends Canvas {
                 return;
         }
 
-        if (Platform.isMacOS()) {
-            syncHostScale();
-            if (hostVisible != nativeHostVisible) {
-                MacAngleBridge.setVisible(macHost.handle(), hostVisible);
-                nativeHostVisible = hostVisible;
-            }
-        }
-        if (hostVisible && (renderNeeded || pixelScaleChanged || lastGlWidth < 0 || lastGlHeight < 0)) {
+        syncHostScale();
+        if (renderNeeded || pixelScaleChanged || lastGlWidth < 0 || lastGlHeight < 0) {
             if (pendingViewpoint == null)
                 pendingViewpoint = GLRenderer.getDisplayedViewpoint();
             queueRender();
@@ -296,7 +304,6 @@ public final class AngleCanvas extends Canvas {
                 macHost = null;
                 recovering = false;
                 attachmentFailed = false;
-                nativeHostVisible = true;
                 nativeHostScale = Double.NaN;
                 displayPending = hostUpdatePending = hostRenderPending = false;
                 invalidateGlSize();

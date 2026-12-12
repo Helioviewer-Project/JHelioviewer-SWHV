@@ -1,16 +1,9 @@
 package org.helioviewer.jhv.timelines.image;
 
-import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.FontMetrics;
-import java.awt.Graphics2D;
 import java.awt.Point;
 import java.awt.Rectangle;
-import java.awt.RenderingHints;
-import java.awt.Shape;
-import java.awt.geom.AffineTransform;
-import java.awt.image.BufferedImage;
-import java.awt.image.DataBufferInt;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.IdentityHashMap;
@@ -33,6 +26,7 @@ import org.helioviewer.jhv.opengl.GLSLLine;
 import org.helioviewer.jhv.opengl.Transform;
 import org.helioviewer.jhv.timelines.TimelineLayer;
 import org.helioviewer.jhv.timelines.Timelines;
+import org.helioviewer.jhv.timelines.draw.ChartGraphics;
 import org.helioviewer.jhv.timelines.draw.DrawController;
 import org.helioviewer.jhv.timelines.draw.TimeAxis;
 import org.helioviewer.jhv.timelines.draw.YAxis;
@@ -62,9 +56,6 @@ public final class ImageSlice extends TimelineLayer {
     private static final int MARK_SIZE = 6;
     private static final Color MARK_COLOR = Color.YELLOW;
     private static final byte[] WEDGE_COLOR = Colors.Yellow.bytes();
-    private static final BasicStroke LINE = new BasicStroke(1, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND);
-    private static final BasicStroke LINE_OUTLINE = new BasicStroke(3, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND);
-    private static final BasicStroke TEXT_OUTLINE = new BasicStroke(2, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND);
 
     public static ImageSlice instance() {
         return instance;
@@ -181,11 +172,19 @@ public final class ImageSlice extends TimelineLayer {
         return layer.isEnabled() && c != null && c.grid() != null ? c : null;
     }
 
+    @Override
+    public void prepare(Rectangle area, TimeAxis axis, Point pointer) {
+        for (ImageLayer layer : Layers.getImageLayers()) {
+            Columns c = contributing(layer);
+            if (c != null)
+                c.prepare();
+        }
+    }
+
     // Layers draw in image view order, each over the ones before it where it has data, at device resolution.
     @Override
-    public void draw(Graphics2D g, Rectangle graphArea, TimeAxis timeAxis, Point mousePosition) {
-        AffineTransform transform = g.getTransform();
-        int w = (int) (transform.getScaleX() * graphArea.width + .5), h = (int) (transform.getScaleY() * graphArea.height + .5);
+    public void draw(ChartGraphics g, Rectangle graphArea, TimeAxis timeAxis, Point mousePosition) {
+        int w = (int) (g.scaleX() * graphArea.width + .5), h = (int) (g.scaleY() * graphArea.height + .5);
         if (w <= 0 || h <= 0)
             return;
         double[] valueOfRow = new double[h];
@@ -194,14 +193,11 @@ public final class ImageSlice extends TimelineLayer {
             valueOfRow[row] = yMapper.pixelToScaled(row);
         TimeAxis.Mapper xMapper = timeAxis.mapper(0, w);
 
-        BufferedImage image = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
-        int[] pixels = ((DataBufferInt) image.getRaster().getDataBuffer()).getData();
         for (ImageLayer layer : Layers.getImageLayers()) {
             Columns c = contributing(layer);
             if (c != null)
-                c.draw(pixels, w, valueOfRow, xMapper);
+                c.draw(g, graphArea, w, valueOfRow, xMapper);
         }
-        g.drawImage(image, graphArea.x, graphArea.y, graphArea.width, graphArea.height, null);
     }
 
     @Override
@@ -312,29 +308,26 @@ public final class ImageSlice extends TimelineLayer {
 
     // Black outline first, then the color, readable on any background.
     @Override
-    public void drawOver(Graphics2D graphics, Rectangle graphArea, TimeAxis timeAxis) {
+    public void drawOver(ChartGraphics g, Rectangle graphArea, TimeAxis timeAxis) {
         TimeAxis.Mapper xMapper = timeAxis.mapper(graphArea.x, graphArea.width);
         YAxis.Mapper yMapper = getYAxis().mapper(graphArea.y, graphArea.height);
-        Graphics2D g = (Graphics2D) graphics.create();
-        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
         g.setColor(Color.BLACK);
         for (ArrayList<Mark> marks : tracks)
             drawTrack(g, graphArea, xMapper, yMapper, marks, true);
         g.setColor(MARK_COLOR);
         for (ArrayList<Mark> marks : tracks)
             drawTrack(g, graphArea, xMapper, yMapper, marks, false);
-        g.dispose();
+        g.setLineWidth(1);
     }
 
     // A polyline through the marks in time order, each segment labeled with its speed.
-    private static void drawTrack(Graphics2D g, Rectangle graphArea, TimeAxis.Mapper xMapper, YAxis.Mapper yMapper, ArrayList<Mark> marks, boolean outline) {
+    private static void drawTrack(ChartGraphics g, Rectangle graphArea, TimeAxis.Mapper xMapper, YAxis.Mapper yMapper, ArrayList<Mark> marks, boolean outline) {
         FontMetrics metrics = g.getFontMetrics();
-        g.setStroke(outline ? LINE_OUTLINE : LINE);
+        g.setLineWidth(outline ? 3 : 1);
         int previousX = 0, previousY = 0;
         for (int i = 0; i < marks.size(); i++) {
             int x = xMapper.toPixel(marks.get(i).time), y = yMapper.scaledToPixel(marks.get(i).height);
-            g.drawOval(x - MARK_SIZE / 2, y - MARK_SIZE / 2, MARK_SIZE, MARK_SIZE);
+            g.drawCircle(x, y, MARK_SIZE);
             if (i > 0) {
                 g.drawLine(previousX, previousY, x, y);
                 String label = Math.round(speed(marks.get(i - 1), marks.get(i))) + " km/s";
@@ -352,13 +345,10 @@ public final class ImageSlice extends TimelineLayer {
                 if (graphArea.contains(midX, midY)) {
                     lx = Math.clamp(lx, graphArea.x, Math.max(graphArea.x, graphArea.x + graphArea.width - labelWidth));
                     top = Math.clamp(top, graphArea.y, Math.max(graphArea.y, graphArea.y + graphArea.height - labelHeight));
-                    Shape text = g.getFont().createGlyphVector(g.getFontRenderContext(), label).getOutline(lx, top + metrics.getAscent());
-                    if (outline) {
-                        g.setStroke(TEXT_OUTLINE);
-                        g.draw(text);
-                        g.setStroke(LINE_OUTLINE);
-                    } else
-                        g.fill(text);
+                    if (outline)
+                        g.outlinedLabel(label, lx, top + metrics.getAscent());
+                    else
+                        g.drawString(label, lx, top + metrics.getAscent());
                 }
             }
             previousX = x;

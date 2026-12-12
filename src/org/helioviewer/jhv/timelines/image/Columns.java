@@ -1,5 +1,6 @@
 package org.helioviewer.jhv.timelines.image;
 
+import java.awt.Rectangle;
 import java.nio.ByteBuffer;
 import java.nio.ShortBuffer;
 import java.util.Arrays;
@@ -21,6 +22,7 @@ import org.helioviewer.jhv.metadata.MetaData;
 import org.helioviewer.jhv.thread.AppThread;
 import org.helioviewer.jhv.thread.LatestWorker;
 import org.helioviewer.jhv.time.JHVTime;
+import org.helioviewer.jhv.timelines.draw.ChartGraphics;
 import org.helioviewer.jhv.timelines.draw.DrawController;
 import org.helioviewer.jhv.timelines.draw.TimeAxis;
 import org.helioviewer.jhv.wcs.ImageGeometry;
@@ -143,12 +145,14 @@ final class Columns {
                 : Float.float16ToFloat(((ShortBuffer) buffer.buffer).get(index));
     }
 
-    // Opaque gray where this layer has data, from the last computed shades; new columns start a computation.
-    void draw(int[] pixels, int width, double[] valueOfRow, TimeAxis.Mapper xMapper) {
+    void prepare() {
         if (stale) {
             stale = false;
             submit();
         }
+    }
+
+    void draw(ChartGraphics g, Rectangle area, int width, double[] valueOfRow, TimeAxis.Mapper xMapper) {
         if (shades == null)
             return;
 
@@ -158,6 +162,7 @@ final class Columns {
             binOfRow[row] = bin >= 0 && bin < grid.bins ? bin : -1;
         }
 
+        float[][] visible = new float[width][];
         // The frame nearest the pixel's middle time whose interval overlaps the pixel.
         for (int col = 0; col < width; col++) {
             long t0 = xMapper.toValue(col), t1 = xMapper.toValue(col + 1), t = (t0 + t1) / 2;
@@ -167,17 +172,9 @@ final class Columns {
             Map.Entry<Long, Column> entry = overlaps(near, t0, t1) ? near : far;
             if (!overlaps(entry, t0, t1))
                 continue;
-            float[] shade = shades.get(entry.getKey());
-            if (shade == null)
-                continue;
-            for (int row = 0; row < binOfRow.length; row++) {
-                int bin = binOfRow[row];
-                if (bin < 0 || Float.isNaN(shade[bin]))
-                    continue;
-                int gray = Math.clamp((int) (shade[bin] * 256), 0, 255);
-                pixels[row * width + col] = 0xFF000000 | gray << 16 | gray << 8 | gray;
-            }
+            visible[col] = shades.get(entry.getKey());
         }
+        g.slice(area, visible, binOfRow);
     }
 
     private static boolean overlaps(@Nullable Map.Entry<Long, Column> entry, long t0, long t1) {
