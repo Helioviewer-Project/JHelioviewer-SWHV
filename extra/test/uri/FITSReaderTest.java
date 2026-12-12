@@ -13,6 +13,7 @@ import java.nio.ShortBuffer;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
+import java.util.Arrays;
 import java.util.HexFormat;
 import java.util.stream.Stream;
 import java.util.zip.GZIPOutputStream;
@@ -78,6 +79,8 @@ public final class FITSReaderTest {
         }
         checkInfinities();
         checkScaling();
+        checkSparseClipping();
+        checkLargeClippingSample();
         checkDisplayCurves();
         checkFaintAsinh("PUNCH_L3_CAM_20260425001600_v0k.fits");
         checkFaintAsinh("psp_L3_wispr_20231227T150508_V1_1211.fits");
@@ -189,12 +192,12 @@ public final class FITSReaderTest {
                 if (i == 2 ? !Float.isNaN(value) : value != 10 - 2 * i)
                     throw new AssertionError("CFITSIO scaling or integer BLANK conversion");
             }
-            ClipSet clips = FITSData.calculateSampledClipSet(pixels);
+            ClipSet clips = FITSData.calculateClipSet(pixels, 1);
             if (!new ClipSet.Range(-20, 10).equals(clips.percentile05()))
                 throw new AssertionError("Clipping must use scaled finite pixels");
             float[] extremes = {Float.NaN, Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY,
                     -3e9f, (float) Integer.MIN_VALUE, -2e9f, -1e9f, 0, 1, 2, 3, 4, 5, Float.MAX_VALUE};
-            clips = FITSData.calculateSampledClipSet(MemorySegment.ofArray(extremes));
+            clips = FITSData.calculateClipSet(MemorySegment.ofArray(extremes), 1);
             if (!new ClipSet.Range(-3e9f, Float.MAX_VALUE).equals(clips.percentile05()))
                 throw new AssertionError("Finite values must not collide with undefined-pixel sentinels");
         } finally {
@@ -227,6 +230,72 @@ public final class FITSReaderTest {
                     throw new AssertionError("Wrong midpoint or clipping endpoints for " + mode);
             }
         }
+    }
+
+    private static void checkSparseClipping() throws Exception {
+        Path path = Files.createTempFile("jhv-sparse-", ".fits");
+        try {
+            // On a 1024-wide image the grid visits every fourth column. Only the second plane
+            // has any finite samples on that grid, and it has just nine.
+            float[][][] planes = new float[3][1][1024];
+            for (float[][] plane : planes)
+                Arrays.fill(plane[0], Float.NaN);
+            for (int i = 0; i < 400; i++) {
+                planes[0][0][2 * i + 1] = i;
+                planes[1][0][i < 9 ? 4 * i : 2 * i + 1] = i + 100;
+            }
+            try (Fits fits = new Fits()) {
+                fits.addHDU(Fits.makeHDU(planes));
+                fits.addHDU(Fits.makeHDU(new float[][]{{1, 2, 3}, {4, 5, 6}, {7, 8, 9}}));
+                fits.write(path.toFile());
+            }
+            ImageProcessingSettings.FITSParameters settings = new ImageProcessingSettings(() -> {}).fitsParameters();
+            for (int plane = 0; plane < 3; plane++) {
+                FITSSource source = new FITSSource(path.toFile(), new ImageProcessingSettings.FITSSelection(0, plane));
+                try {
+                    ClipSet clips = source.clipSet();
+                    if (plane == 2) {
+                        if (settings.clipRange(clips) != null)
+                            throw new AssertionError("An all-NaN plane contributed a clipping range");
+                        continue;
+                    }
+                    int offset = plane * 100;
+                    if (!new ClipSet(new ClipSet.Range(offset, offset + 399), new ClipSet.Range(offset + 2, offset + 398)).equals(clips))
+                        throw new AssertionError("Sparse plane " + plane + " lost finite pixels: " + clips);
+                    try (ImageBufferOwner image = new ImageBufferOwner(source.decode(0, 0, ImageFilter.NONE, settings, settings.clipRange(clips)))) {
+                        ShortBuffer pixels = (ShortBuffer) image.buffer.buffer;
+                        float midtone = Float.float16ToFloat(pixels.get(401));
+                        if (pixels.get(800) != 0 || !(midtone > 0 && midtone < 1) || Float.float16ToFloat(pixels.get(799)) != 1)
+                            throw new AssertionError("Sparse image lost its background, midtone or peak");
+                    }
+                } finally {
+                    source.close();
+                }
+            }
+            FITSSource tiny = new FITSSource(path.toFile(), new ImageProcessingSettings.FITSSelection(1, 0));
+            try {
+                if (!new ClipSet.Range(1, 9).equals(settings.clipRange(tiny.clipSet())))
+                    throw new AssertionError("Small images must use all available pixels");
+            } finally {
+                tiny.close();
+            }
+        } finally {
+            Files.delete(path);
+        }
+    }
+
+    private static void checkLargeClippingSample() {
+        // A grid can miss an entire band of finite pixels. Later pixels must
+        // still contribute once the percentile array fills up.
+        float[] values = new float[1024 * 512];
+        Arrays.fill(values, 0, values.length / 2, 1);
+        for (int i = values.length / 2; i < values.length; i++)
+            values[i] = i;
+        MemorySegment pixels = MemorySegment.ofArray(values);
+        ClipSet clips = FITSData.calculateClipSet(pixels, 1);
+        if (clips.percentile05().lower() != 1 || clips.percentile05().upper() < 500_000
+                || !clips.equals(FITSData.calculateClipSet(pixels, 1)))
+            throw new AssertionError("Large clipping samples must cover the whole plane and repeat on reload");
     }
 
     private static void checkFaintAsinh(String filename) throws Exception {

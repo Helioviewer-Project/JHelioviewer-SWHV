@@ -32,6 +32,8 @@ import nom.tam.image.compression.hdu.CompressedImageHDU;
 // NTF reads headers once; CFITSIO reads pixels from Java-owned input storage.
 public final class FITSSource implements Source {
 
+    private static final int MIN_GRID_SAMPLES = 10;
+
     public record Image(int hdu, @Nullable String name, int planes) {
         public String label() {
             return hdu + " · " + (name == null || name.isBlank() ? "Image" : name.trim());
@@ -130,13 +132,7 @@ public final class FITSSource implements Source {
             planeName = header.getStringValue("OBSLAYR" + (selection.plane() + 1));
             xml = MetaDataXml.fromFits(header);
             levels = new ResolutionSet(new ImageGrid[]{new ImageGrid(0, width, height)}, 1);
-            if (bitpix == 8 || headerRange != null) {
-                clipSet = null;
-            } else {
-                try (Arena arena = Arena.ofShared()) {
-                    clipSet = FITSData.calculateSampledClipSet(readPixels(arena, Math.max(width / 256, 1), Math.max(height / 256, 1)));
-                }
-            }
+            clipSet = bitpix == 8 || headerRange != null ? null : readClipSet();
         } catch (Throwable error) {
             if (temporary) {
                 try {
@@ -159,6 +155,21 @@ public final class FITSSource implements Source {
 
     public ImageProcessingSettings.FITSSelection selection() {
         return selection;
+    }
+
+    private @Nullable ClipSet readClipSet() throws Exception {
+        int stepX = Math.max(data.width() / 256, 1);
+        int stepY = Math.max(data.height() / 256, 1);
+        try (Arena arena = Arena.ofShared()) {
+            if (stepX > 1 || stepY > 1) {
+                ClipSet sampled = FITSData.calculateClipSet(readPixels(arena, stepX, stepY), MIN_GRID_SAMPLES);
+                if (sampled != null)
+                    return sampled;
+            }
+            // Sparse data can fall between grid points. Once we have the full plane,
+            // even fewer than ten finite pixels are enough to compute its percentiles.
+            return FITSData.calculateClipSet(readPixels(arena, 1, 1), 1);
+        }
     }
 
     private static Path inflate(Path compressed) throws Exception {

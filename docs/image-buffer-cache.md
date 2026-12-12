@@ -91,8 +91,10 @@ worker. Each source produces an `ImageBuffer`:
   The caller owns the native float pixels in a separate shared arena. Outside the source
   lock, `FITSData` converts those pixels directly into a `WriteBuffer`. The float arena
   closes before `finish` applies any filter and transfers ownership. Automatic clipping
-  reads a strided sample grid and collects its finite values in a Java array for percentile
-  selection.
+  uses a strided grid. If it finds fewer than ten finite pixels, the source reads the
+  full selected plane before the timeline computes its median ranges. A full plane
+  needs only one finite pixel to contribute. The percentile array holds at most 262,144
+  floats (1 MiB). Larger sets of finite pixels use deterministic reservoir sampling.
 - Changing a layer's FITS selection replaces its timeline, including metadata,
   geometry, clipping and cache owner.
 - `RasterSource` uses raster arrays for gray and indexed images. Other images are converted

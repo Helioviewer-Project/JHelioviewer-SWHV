@@ -4,6 +4,7 @@ import java.lang.foreign.MemorySegment;
 import java.lang.foreign.ValueLayout;
 import java.nio.ByteBuffer;
 import java.nio.ShortBuffer;
+import java.util.SplittableRandom;
 import java.util.function.DoubleUnaryOperator;
 
 import javax.annotation.Nullable;
@@ -17,7 +18,7 @@ import org.helioviewer.jhv.thread.ParallelRange;
 
 record FITSData(int width, int height, int bitpix, @Nullable ClipSet.Range headerRange) {
 
-    private static final int MIN_SAMPLES = 10;
+    private static final int MAX_SAMPLES = 512 * 512;
     private static final int SCALE_LOOKUP_SIZE = 1 << 16;
     private static final short HALF_FLOAT_ZERO = Float.floatToFloat16(0f);
     private static final short HALF_FLOAT_ONE = Float.floatToFloat16(1f);
@@ -55,16 +56,29 @@ record FITSData(int width, int height, int bitpix, @Nullable ClipSet.Range heade
         }
     }
 
-    static ClipSet calculateSampledClipSet(MemorySegment pixels) {
-        float[] samples = new float[Math.toIntExact(pixels.byteSize() / Float.BYTES)];
+    static @Nullable ClipSet calculateClipSet(MemorySegment pixels, int minSamples) {
+        int length = Math.toIntExact(pixels.byteSize() / Float.BYTES);
+        float[] samples = new float[Math.min(length, MAX_SAMPLES)];
+        // The normal grid fits in full. If a fallback finds more finite values,
+        // reservoir sampling bounds heap usage and a fixed seed keeps reloads stable.
+        SplittableRandom random = new SplittableRandom(0);
         int count = 0;
-        for (int i = 0; i < samples.length; i++) {
+        for (int i = 0; i < length; i++) {
             float value = pixels.getAtIndex(ValueLayout.JAVA_FLOAT, i);
-            if (Float.isFinite(value))
-                samples[count++] = value;
+            if (!Float.isFinite(value))
+                continue;
+            if (count < samples.length) {
+                samples[count] = value;
+            } else {
+                int index = random.nextInt(count + 1);
+                if (index < samples.length)
+                    samples[index] = value;
+            }
+            count++;
         }
-        if (count < MIN_SAMPLES)
-            return new ClipSet(null, null);
+        if (count < minSamples)
+            return null;
+        count = Math.min(count, samples.length);
         return new ClipSet(percentileRange(samples, count, ImageProcessingSettings.ClippingMode.Percentile001.percentile()),
                 percentileRange(samples, count, ImageProcessingSettings.ClippingMode.Percentile05.percentile()));
     }
