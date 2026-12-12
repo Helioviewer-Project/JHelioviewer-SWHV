@@ -1,9 +1,9 @@
 package org.helioviewer.jhv.movie;
 
-import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
+import java.lang.foreign.Arena;
 import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
 import java.nio.file.DirectoryStream;
@@ -20,13 +20,13 @@ import java.util.concurrent.TimeUnit;
 
 import javax.annotation.Nullable;
 
+import org.helioviewer.jhv.app.Log;
 import org.helioviewer.jhv.app.Platform;
-import org.helioviewer.jhv.image.nio.MappedImageFactory;
 import org.helioviewer.jhv.io.Directories;
 import org.helioviewer.jhv.io.FileUtils;
 import org.helioviewer.jhv.time.TimeUtils;
 
-class ExportWriter {
+final class ExportWriter {
 
     private static final long FFMPEG_TIMEOUT_MINUTES = 30;
 
@@ -36,8 +36,7 @@ class ExportWriter {
     private final int h;
     private final int fps;
 
-    private File tempFile;
-    private @Nullable Exception failure;
+    private @Nullable Path dump;
 
     ExportWriter(ExportFormat _format, int _w, int _h, int _fps) {
         prefix = Directories.EXPORTS.getPath() + "JHV_" + TimeUtils.formatFilename(System.currentTimeMillis());
@@ -47,29 +46,27 @@ class ExportWriter {
         fps = _fps;
     }
 
-    void encode(BufferedImage frame) throws Exception {
-        if (tempFile == null) {
-            tempFile = File.createTempFile("dump", null, Directories.exportCacheDir);
-            tempFile.deleteOnExit();
+    // Each frame owns a disjoint range of the FFmpeg input. Closing the caller's arena
+    // unmaps just that range before the next capture, including on failure.
+    ByteBuffer mapFrame(Arena arena) throws IOException {
+        int bytes = Math.multiplyExact(Math.multiplyExact(w, h), 3);
+        if (dump == null) {
+            dump = Files.createTempFile(Directories.exportCacheDir.toPath(), "dump", null);
         }
-
-        try (FileChannel channel = FileChannel.open(tempFile.toPath(), StandardOpenOption.APPEND)) {
-            writeFully(channel, MappedImageFactory.getByteBuffer(frame).clear());
-        } catch (Exception e) {
-            tempFile.delete();
-            tempFile = null;
-            throw e;
+        try (FileChannel channel = FileChannel.open(dump, StandardOpenOption.READ, StandardOpenOption.WRITE)) {
+            return channel.map(FileChannel.MapMode.READ_WRITE, channel.size(), bytes, arena).asByteBuffer();
         }
     }
 
-    void recordFailure(Exception e) {
-        if (failure == null)
-            failure = e;
-    }
-
-    private static void writeFully(FileChannel channel, ByteBuffer data) throws Exception {
-        while (data.hasRemaining()) {
-            channel.write(data);
+    void discard() {
+        if (dump != null) {
+            try {
+                Files.deleteIfExists(dump);
+            } catch (IOException e) {
+                Log.warn("Cannot remove recording " + dump, e);
+                dump.toFile().deleteOnExit();
+            }
+            dump = null;
         }
     }
 
@@ -81,15 +78,8 @@ class ExportWriter {
             "-movflags", "+faststart"
     );
 
-    String close() throws Exception {
-        if (failure != null) {
-            if (tempFile != null) {
-                tempFile.delete();
-                tempFile = null;
-            }
-            throw failure;
-        }
-        if (tempFile == null)
+    String encode() throws Exception {
+        if (dump == null)
             throw new IllegalStateException("No frames were recorded.");
 
         try {
@@ -100,10 +90,7 @@ class ExportWriter {
             deleteOutputs();
             throw e;
         } finally {
-            if (tempFile != null) {
-                tempFile.delete();
-                tempFile = null;
-            }
+            discard();
         }
     }
 
@@ -133,7 +120,7 @@ class ExportWriter {
                 "-pix_fmt", "rgb24",
                 "-framerate", String.valueOf(fps),
                 "-s", w + "x" + h,
-                "-i", tempFile.getPath()
+                "-i", dump.toString()
         );
 
         List<String> command = new ArrayList<>();

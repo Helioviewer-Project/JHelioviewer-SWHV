@@ -14,6 +14,7 @@ public final class GL {
     public static String vendor = "";
     public static String version = "";
     public static int maxTextureSize;
+    static int maxRenderbufferSize;
 
     public static final int ARRAY_BUFFER = GLES30.GL_ARRAY_BUFFER;
     public static final int BACK = GLES30.GL_BACK;
@@ -114,6 +115,7 @@ public final class GL {
         version = formatVersionString(glGetString(VERSION));
         shadingLanguageVersion = glGetString(SHADING_LANGUAGE_VERSION);
         maxTextureSize = glGetInteger(MAX_TEXTURE_SIZE);
+        maxRenderbufferSize = glGetInteger(MAX_RENDERBUFFER_SIZE);
     }
 
     public static String contextDescription() {
@@ -301,10 +303,6 @@ public final class GL {
 
     public static void glFramebufferRenderbuffer(int target, int attachment, int renderbuffertarget, int renderbuffer) {
         GLES30.glFramebufferRenderbuffer(target, attachment, renderbuffertarget, renderbuffer);
-    }
-
-    public static void glFramebufferTexture2D(int target, int attachment, int textarget, int texture, int level) {
-        GLES30.glFramebufferTexture2D(target, attachment, textarget, texture, level);
     }
 
     public static int glGenBuffer() {

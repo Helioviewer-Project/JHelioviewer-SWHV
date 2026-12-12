@@ -1,6 +1,6 @@
 package org.helioviewer.jhv.movie;
 
-import java.awt.image.BufferedImage;
+import java.lang.foreign.Arena;
 import java.util.ArrayList;
 import java.util.concurrent.ExecutorService;
 
@@ -11,11 +11,9 @@ import org.helioviewer.jhv.app.Log;
 import org.helioviewer.jhv.app.state.ViewState;
 import org.helioviewer.jhv.display.Display;
 import org.helioviewer.jhv.display.DisplayController;
-import org.helioviewer.jhv.image.nio.MappedImageFactory;
 import org.helioviewer.jhv.opengl.GLGrab;
 import org.helioviewer.jhv.thread.AppThread;
 import org.helioviewer.jhv.timelines.chart.TimelineChart;
-import org.helioviewer.jhv.timelines.draw.DrawController;
 
 import org.json.JSONObject;
 
@@ -51,14 +49,10 @@ public final class ExportMovie {
             notifyStatusChanged();
             recordingSession.start();
         } catch (Exception e) {
-            Log.error(e);
-            RecordingSession failedSession = recordingSession;
-            recordingSession = null;
-            if (failedSession != null)
-                failedSession.disposeGrabber();
-            notifyStatusChanged();
-            String message = e.getMessage() == null || e.getMessage().isBlank() ? "Recording failed." : e.getMessage();
-            completion.finished(false, message, null);
+            if (recordingSession == null)
+                failed(completion, e);
+            else
+                recordingSession.fail(e);
         }
     }
 
@@ -124,11 +118,13 @@ public final class ExportMovie {
     }
 
     public static void shutdown() {
-        recordingSession = null;
+        if (recordingSession != null) {
+            recordingSession.writer.discard();
+            recordingSession = null;
+        }
         for (Runnable runnable : encodeExecutor.shutdownNow()) {
-            if (runnable instanceof FrameConsumer frameConsumer) {
-                frameConsumer.release();
-            }
+            if (runnable instanceof EncodeMovie movie)
+                movie.writer.discard();
         }
     }
 
@@ -218,7 +214,7 @@ public final class ExportMovie {
             if (mainCanvasVisible)
                 DisplayController.render();
             else if (timeline != null)
-                timeline.drawMovieLineRequest();
+                timeline.requestPresentation();
             else
                 captureFrame(); // report the missing source without touching GL
         }
@@ -228,13 +224,9 @@ public final class ExportMovie {
                 return;
 
             canvasFramePending = false;
-            BufferedImage frame = null;
-            boolean submitted = false;
-            try {
+            try (Arena frame = Arena.ofConfined()) {
                 if (!mainCanvasVisible && timeline == null)
                     throw new IllegalStateException("The timeline is not available.");
-                if (timeline != null)
-                    DrawController.flushGraphRequests();
                 int graphHeight = timeline == null ? 0 : mainCanvasVisible ?
                         Math.min(scaledHeight(timeline, width), height - 1) : height;
                 int sceneHeight = height - graphHeight;
@@ -242,34 +234,32 @@ public final class ExportMovie {
                     disposeGrabber();
                     grabber = new GLGrab(width, height, pixelsPerPoint, sceneHeight);
                 }
-                frame = MappedImageFactory.createRGBImage(width, height);
-                grabber.renderFrame(MappedImageFactory.getByteBuffer(frame), timeline);
-                encodeExecutor.execute(new FrameConsumer(writer, frame));
-                submitted = true;
+                grabber.renderFrame(writer.mapFrame(frame), timeline);
             } catch (Exception e) {
-                Log.error(e);
-                writer.recordFailure(e);
-                stopAfterFrame = true;
-            } finally {
-                if (!submitted)
-                    MappedImageFactory.free(frame);
+                fail(e);
+                return;
             }
 
-            if (stopAfterFrame)
+            if (stopAfterFrame) {
                 finish();
+                encodeExecutor.execute(new EncodeMovie(writer, completion));
+            }
         }
 
         private static int scaledHeight(TimelineChart chart, int width) {
             return (int) Math.round(chart.pixelHeight() / (double) chart.pixelWidth() * width);
         }
 
+        private void fail(Exception e) {
+            writer.discard();
+            finish();
+            failed(completion, e);
+        }
+
         private void finish() {
-            if (recordingSession != this)
-                return;
             recordingSession = null;
             disposeGrabber();
             notifyStatusChanged();
-            encodeExecutor.execute(new CloseWriter(writer, completion));
         }
 
         void disposeGrabber() {
@@ -280,38 +270,23 @@ public final class ExportMovie {
         }
     }
 
-    private record FrameConsumer(ExportWriter writer, BufferedImage frame) implements Runnable {
-        @Override
-        public void run() {
-            try {
-                writer.encode(frame);
-            } catch (Exception e) {
-                Log.error(e);
-                writer.recordFailure(e);
-            } finally {
-                release();
-            }
-        }
-
-        private void release() {
-            MappedImageFactory.free(frame);
-        }
+    private static void failed(Commands.Completion completion, Exception e) {
+        Log.error(e);
+        String message = e.getMessage();
+        completion.finished(false, message == null || message.isBlank() ? "Recording failed." : message, null);
     }
 
-    private record CloseWriter(ExportWriter writer,
-                               Commands.Completion completion) implements Runnable {
+    private record EncodeMovie(ExportWriter writer, Commands.Completion completion) implements Runnable {
         @Override
         public void run() {
+            String output;
             try {
-                String output = writer.close();
-                completion.finished(true, "Recording finished.", output);
+                output = writer.encode();
             } catch (Exception e) {
-                Log.error(e);
-                String message = e.getMessage() == null || e.getMessage().isBlank() ?
-                        "Recording failed." : e.getMessage();
-                completion.finished(false, message, null);
+                failed(completion, e);
+                return;
             }
-            System.gc();
+            completion.finished(true, "Recording finished.", output);
         }
     }
 

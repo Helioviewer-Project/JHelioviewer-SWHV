@@ -3,8 +3,10 @@ package org.helioviewer.jhv.timelines.band;
 import java.awt.Color;
 import java.awt.EventQueue;
 import java.awt.Font;
+import java.awt.Point;
 import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
+import java.lang.foreign.Arena;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -12,22 +14,36 @@ import java.nio.ByteBuffer;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.TimeUnit;
 import java.util.function.LongUnaryOperator;
 
 import javax.imageio.ImageIO;
 
 import org.helioviewer.jhv.app.AppInit;
 import org.helioviewer.jhv.app.Platform;
-import org.helioviewer.jhv.image.nio.MappedImageFactory;
+import org.helioviewer.jhv.display.DisplayController;
+import org.helioviewer.jhv.image.DecodedImage;
+import org.helioviewer.jhv.image.ImageFilter;
 import org.helioviewer.jhv.io.Directories;
+import org.helioviewer.jhv.layers.Frames;
+import org.helioviewer.jhv.layers.ImageData;
+import org.helioviewer.jhv.layers.ImageLayer;
+import org.helioviewer.jhv.layers.Layers;
+import org.helioviewer.jhv.metadata.FitsMetaData;
+import org.helioviewer.jhv.metadata.XMLMetaDataContainer;
 import org.helioviewer.jhv.opengl.GL;
 import org.helioviewer.jhv.opengl.GLGrab;
+import org.helioviewer.jhv.opengl.GLRenderer;
 import org.helioviewer.jhv.opengl.GLTimeline;
 import org.helioviewer.jhv.opengl.angle.AngleRenderer;
+import org.helioviewer.jhv.source.FITSSource;
+import org.helioviewer.jhv.thread.UiThread;
 import org.helioviewer.jhv.timelines.TimelineLayer;
 import org.helioviewer.jhv.timelines.chart.TimelineChart;
 import org.helioviewer.jhv.timelines.draw.ChartGraphics;
@@ -57,7 +73,6 @@ public final class TimelineRenderingBenchmark {
     private static final Field GRAPH = field(Band.class, "graphData");
     private static final Method SET_AXIS = method(TimeAxis.class, "set", long.class, long.class);
     private static final Method STACKED = method(GraphGeometry.class, "setStacked", boolean.class);
-    private static final Field CURRENT_TIME = field(DrawController.class, "currentTime");
 
     private static Method method(Class<?> type, String name, Class<?>... parameters) {
         try {
@@ -86,26 +101,194 @@ public final class TimelineRenderingBenchmark {
         Files.createDirectories(output);
         Directories.createPersistentDirs();
         Directories.createCacheDirs();
-        Path ffmpeg = Path.of(Directories.libCacheDir, "ffmpeg");
-        Files.copy(Path.of(args[1]), ffmpeg, StandardCopyOption.REPLACE_EXISTING);
-        if (!ffmpeg.toFile().setExecutable(true))
-            throw new IllegalStateException("Cannot make benchmark FFmpeg executable");
         AppInit.loadSpice();
         System.out.printf("JVM=%s OS=%s %s arch=%s%n", System.getProperty("java.runtime.version"),
                 System.getProperty("os.name"), System.getProperty("os.version"), System.getProperty("os.arch"));
-        try {
-            EventQueue.invokeAndWait(() -> {
-                try {
-                    run(output);
-                } catch (Exception e) {
-                    throw new RuntimeException(e);
+        if (Boolean.getBoolean("jhv.benchmark.playback")) {
+            Playback playback = UiThread.postAndWait(Playback::new);
+            try {
+                for (String mode : List.of("hidden", "cached", "streaming"))
+                    playback.measure(mode);
+                playback.interactions();
+            } finally {
+                UiThread.postAndWait(playback::close);
+            }
+        } else {
+            Path ffmpeg = Path.of(Directories.libCacheDir, "ffmpeg");
+            Files.copy(Path.of(args[1]), ffmpeg, StandardCopyOption.REPLACE_EXISTING);
+            if (!ffmpeg.toFile().setExecutable(true))
+                throw new IllegalStateException("Cannot make benchmark FFmpeg executable");
+            UiThread.postAndWait(() -> {
+                run(output);
+                return null;
+            });
+        }
+        // AWT and application executors may otherwise retain the benchmark process.
+        System.exit(0);
+    }
+
+    // Pace the UI thread from outside the event queue so timer callbacks run between frames.
+    private static final class Playback {
+        private static final int PLOT = 220;
+        private static final int FPS = 60;
+        private static final int FRAMES = FPS * 2;
+        private static final Field REVISION = field(TimelineChart.class, "revision");
+        private final int scale = Integer.getInteger("jhv.benchmark.scale", 2);
+        private final int width = WIDTH * scale;
+        private final int plotHeight = PLOT * scale;
+        private final int sceneHeight = (HEIGHT - PLOT) * scale;
+        private final TimelineChart chart = new TimelineChart(THEME, this::wake);
+        private final ImageData[] frames = new ImageData[2];
+        private final List<Band> bands;
+        private final ImageLayer layer;
+        private final AngleRenderer renderer;
+        private boolean visible;
+        private boolean pending;
+        private int extra;
+        private long input;
+        private final ArrayBlockingQueue<Long> response = new ArrayBlockingQueue<>(1);
+
+        private Playback() throws Exception {
+            DisplayController.setRenderRequestHandler(_ -> {});
+            renderer = AngleRenderer.pbuffer(width, HEIGHT * scale);
+            GLRenderer.reshape(width, sceneHeight);
+            layer = ImageLayer.create();
+            layer.setVisible(0);
+            Path file = Path.of("extra/test/data/solo_L2_eui-fsi174-image_20251002T150055171_V00.fits");
+            FITSSource source = new FITSSource(file.toFile());
+            try {
+                FitsMetaData metadata = new FitsMetaData(new XMLMetaDataContainer(source.xml(0)), file.toUri());
+                for (int i = 0; i < frames.length; i++) {
+                    DecodedImage decoded = new DecodedImage(source.decode(0, 0, ImageFilter.NONE, null, null), metadata.getGeometry());
+                    frames[i] = new ImageData(decoded, new Frames.Frame(metadata.getViewpoint().time,
+                            metadata, Frames.EMPTY_METAXML, null, i), metadata.getViewpoint());
+                }
+            } finally {
+                source.close();
+            }
+            bands = fixture(System.getProperty("jhv.benchmark.workload", "full"));
+            field(TimelineChart.class, "layers").set(chart, new ArrayList<TimelineLayer>(bands));
+            chart.resize(WIDTH, PLOT, width, plotHeight);
+            GraphGeometry geometry = DrawController.getGeometry();
+            geometry.layout(new ArrayList<TimelineLayer>(bands));
+            DrawController.setSelectedInterval(START, START + 50_000_000);
+            prepare(bands, geometry, scale);
+        }
+
+        private void wake() {
+            if (pending)
+                return;
+            pending = true;
+            EventQueue.invokeLater(() -> {
+                if (!pending)
+                    return;
+                extra++;
+                present();
+                if (input != 0) {
+                    response.add(System.nanoTime() - input);
+                    input = 0;
                 }
             });
-        } finally {
-            // AWT and application executors may otherwise retain the benchmark process.
-            System.out.flush();
         }
-        System.exit(0);
+
+        private void present() {
+            pending = false;
+            int bottom = visible ? plotHeight : 0;
+            GLRenderer.present(0, 0, bottom, width, sceneHeight);
+            if (visible)
+                GLTimeline.present(chart, 0, 0, 0, width, plotHeight, 0);
+            GLES30.glFinish();
+        }
+
+        private double frame(int i, boolean streaming) {
+            long start = System.nanoTime();
+            if (visible) {
+                DrawController.timeChanged(START + i * 300_000L);
+                if (streaming)
+                    DrawController.drawRequest();
+            }
+            ImageData image = frames[i % frames.length];
+            layer.handleData(image);
+            GLRenderer.display(image.viewpoint(), true);
+            present();
+            return (System.nanoTime() - start) / 1e6;
+        }
+
+        private void measure(String mode) throws Exception {
+            boolean streaming = mode.equals("streaming");
+            long revision = UiThread.postAndWait(() -> {
+                visible = !mode.equals("hidden");
+                chart.setActive(visible);
+                for (int i = 0; i < 20; i++) {
+                    if (streaming)
+                        chart.drawRequest();
+                    frame(i, streaming);
+                }
+                // Keep readback outside the timed interval. A missing layer can make a blank scene look fast.
+                ByteBuffer row = ByteBuffer.allocateDirect(width * 4);
+                GL.glReadPixels(0, (visible ? plotHeight : 0) + sceneHeight / 2, width, 1, GL.RGBA, GL.UNSIGNED_BYTE, row);
+                int changes = 0;
+                for (int x = 1; x < width; x++)
+                    if (row.getInt(x * 4) != row.getInt((x - 1) * 4))
+                        changes++;
+                if (changes < 16 || GL.glGetError() != GL.NO_ERROR)
+                    throw new AssertionError("Missing playback image or GL error");
+                extra = 0;
+                return REVISION.getLong(chart);
+            });
+            double[] cost = new double[FRAMES];
+            long start = System.nanoTime();
+            int late = 0;
+            for (int i = 0; i < FRAMES; i++) {
+                long due = start + i * 1_000_000_000L / FPS;
+                Thread.sleep(Duration.ofNanos(due - System.nanoTime()));
+                int index = i;
+                cost[i] = UiThread.postAndWait(() -> frame(index, streaming));
+                if (System.nanoTime() - due > 1_000_000_000L / FPS)
+                    late++;
+            }
+            int missed = late;
+            UiThread.postAndWait(() -> {
+                long builds = REVISION.getLong(chart) - revision;
+                if (GL.glGetError() != GL.NO_ERROR)
+                    throw new AssertionError("GL error during playback");
+                Arrays.sort(cost);
+                System.out.printf("PLAYBACK %s frames=%d median=%.3f p95=%.3f ms late=%d rebuilds=%d extra=%d%n",
+                        mode, FRAMES, cost[FRAMES / 2], cost[FRAMES * 95 / 100], missed, builds, extra);
+                return null;
+            });
+        }
+
+        private void interactions() throws Exception {
+            for (boolean zoom : new boolean[]{false, true}) {
+                double[] times = new double[11];
+                for (int i = 0; i < times.length; i++) {
+                    int direction = i % 2 == 0 ? 1 : -1;
+                    UiThread.postAndWait(() -> {
+                        input = System.nanoTime();
+                        if (zoom)
+                            DrawController.zoomXY(new Point(WIDTH / 2, PLOT / 2), direction, false, false, false);
+                        else
+                            DrawController.moveX(direction);
+                    });
+                    Long elapsed = response.poll(3, TimeUnit.SECONDS);
+                    if (elapsed == null)
+                        throw new AssertionError("Missing gesture presentation");
+                    times[i] = elapsed / 1e6;
+                }
+                System.out.printf("INPUT %s median=%.3f ms%n", zoom ? "zoom" : "pan", median(times));
+            }
+        }
+
+        private void close() {
+            chart.setActive(false);
+            pending = false;
+            bands.forEach(Band::remove);
+            Layers.remove(layer);
+            for (ImageData image : frames)
+                image.image().release();
+            renderer.destroy();
+        }
     }
 
     private static void run(Path output) throws Exception {
@@ -154,7 +337,7 @@ public final class TimelineRenderingBenchmark {
             STACKED.invoke(geometry, false);
             geometry.layout(List.of(band));
             SET_AXIS.invoke(DrawController.selectedAxis, START, START + 100_000);
-            CURRENT_TIME.setLong(null, START - 1000);
+            DrawController.timeChanged(START - 1000);
             prepare(List.of(band), geometry, scale);
             chart.drawRequest();
             present(chart);
@@ -312,7 +495,7 @@ public final class TimelineRenderingBenchmark {
                             chart.drawRequest();
                         }
                         long prepared = System.nanoTime();
-                        CURRENT_TIME.setLong(null, DrawController.selectedAxis.start() + duration * step / STEPS);
+                        DrawController.timeChanged(DrawController.selectedAxis.start() + duration * step / STEPS);
                         present(chart);
                         long painted = System.nanoTime();
                         if (action.startsWith("export")) {
@@ -352,11 +535,11 @@ public final class TimelineRenderingBenchmark {
         Class<?> formatType = Class.forName("org.helioviewer.jhv.movie.ExportFormat");
         Constructor<?> constructor = writerType.getDeclaredConstructor(formatType, int.class, int.class, int.class);
         constructor.setAccessible(true);
-        Method encode = method(writerType, "encode", BufferedImage.class);
-        Method close = method(writerType, "close");
+        Method mapFrame = method(writerType, "mapFrame", Arena.class);
+        Method encode = method(writerType, "encode");
         for (boolean redraw : new boolean[]{false, true}) {
             Object writer = constructor.newInstance(formatType.getField("H264").get(null), WIDTH, 696, 30);
-            double captured = 0, encoded = 0;
+            double captured = 0;
             long before = System.nanoTime();
             for (int i = 0; i < 60; i++) {
                 long frameStart = System.nanoTime();
@@ -366,27 +549,20 @@ public final class TimelineRenderingBenchmark {
                     prepare(bands, geometry, scale);
                     chart.drawRequest();
                 }
-                CURRENT_TIME.setLong(null, DrawController.selectedAxis.start() + 800_000 * i);
+                DrawController.timeChanged(DrawController.selectedAxis.start() + 800_000 * i);
                 present(chart);
-                BufferedImage frame = MappedImageFactory.createRGBImage(grab.w, grab.h);
-                long captureEnd;
-                try {
-                    grab.renderFrame(MappedImageFactory.getByteBuffer(frame), chart);
-                    captureEnd = System.nanoTime();
-                    encode.invoke(writer, frame);
-                } finally {
-                    MappedImageFactory.free(frame);
+                try (Arena arena = Arena.ofConfined()) {
+                    grab.renderFrame((ByteBuffer) mapFrame.invoke(writer, arena), chart);
                 }
-                captured += captureEnd - frameStart;
-                encoded += System.nanoTime() - captureEnd;
+                captured += System.nanoTime() - frameStart;
             }
-            long closeStart = System.nanoTime();
-            Path movie = Path.of((String) close.invoke(writer));
-            double closeMillis = (System.nanoTime() - closeStart) / 1e6;
+            long encodeStart = System.nanoTime();
+            Path movie = Path.of((String) encode.invoke(writer));
+            double encodeMillis = (System.nanoTime() - encodeStart) / 1e6;
             Files.move(movie, output.resolve(name + (redraw ? "-redraw.mp4" : "-cached.mp4")), StandardCopyOption.REPLACE_EXISTING);
-            System.out.printf("MOVIE %s %s capture=%.3f write=%.3f ms/frame ffmpeg=%.1f total=%.1f ms frames=60%n",
-                    name, redraw ? "redraw" : "cached", captured / 1e6 / 60, encoded / 1e6 / 60,
-                    closeMillis, (System.nanoTime() - before) / 1e6);
+            System.out.printf("MOVIE %s %s capture=%.3f ms/frame ffmpeg=%.1f total=%.1f ms frames=60%n",
+                    name, redraw ? "redraw" : "cached", captured / 1e6 / 60,
+                    encodeMillis, (System.nanoTime() - before) / 1e6);
         }
     }
 

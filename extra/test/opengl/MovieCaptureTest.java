@@ -1,0 +1,84 @@
+package org.helioviewer.jhv.movie;
+
+import java.awt.Color;
+import java.awt.Font;
+import java.lang.foreign.Arena;
+import java.nio.ByteBuffer;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Arrays;
+import java.util.stream.Stream;
+
+import org.helioviewer.jhv.app.AppInit;
+import org.helioviewer.jhv.app.Log;
+import org.helioviewer.jhv.app.Platform;
+import org.helioviewer.jhv.astronomy.Sun;
+import org.helioviewer.jhv.io.Directories;
+import org.helioviewer.jhv.opengl.GLGrab;
+import org.helioviewer.jhv.opengl.GLRenderer;
+import org.helioviewer.jhv.opengl.angle.AngleRenderer;
+import org.helioviewer.jhv.timelines.chart.TimelineChart;
+import org.helioviewer.jhv.timelines.draw.ChartGraphics;
+import org.helioviewer.jhv.timelines.draw.DrawController;
+
+public final class MovieCaptureTest {
+    // Deliberately leave both rows and frame offsets unaligned.
+    private static final int WIDTH = 321, SCENE = 160, GRAPH = 123, HEIGHT = SCENE + GRAPH;
+    private static final long START = 1_700_000_000_000L;
+
+    public static void main(String[] args) throws Exception {
+        Platform.init();
+        Directories.createPersistentDirs();
+        Log.init();
+        Directories.createCacheDirs();
+        AppInit.loadSpice();
+        AngleRenderer renderer = AngleRenderer.pbuffer(WIDTH, HEIGHT);
+        try {
+            GLRenderer.reshape(WIDTH, HEIGHT);
+            GLRenderer.display(Sun.StartEarth, true);
+            checkFrames();
+        } finally {
+            renderer.destroy();
+        }
+        System.out.println("PASS: combined RGB recording, cached graph, frame offsets and discard");
+    }
+
+    private static void checkFrames() throws Exception {
+        Font font = new Font("SansSerif", Font.PLAIN, 12);
+        TimelineChart chart = new TimelineChart(new ChartGraphics.Theme(Color.GRAY, Color.BLUE,
+                Color.DARK_GRAY, Color.WHITE, Color.WHITE, Color.BLUE, Color.MAGENTA, font, font), () -> {});
+        DrawController.setSelectedInterval(START, START + 3600000);
+        chart.resize(WIDTH, GRAPH, WIDTH, GRAPH);
+        GLGrab scene = new GLGrab(WIDTH, SCENE, 1);
+        GLGrab graph = new GLGrab(WIDTH, GRAPH, 1, 0);
+        GLGrab combined = new GLGrab(WIDTH, HEIGHT, 1, SCENE);
+        ExportWriter writer = new ExportWriter(ExportFormat.PNG, WIDTH, HEIGHT, 30);
+        Path dump;
+        try {
+            ByteBuffer sun = ByteBuffer.allocate(WIDTH * SCENE * 3);
+            ByteBuffer plot = ByteBuffer.allocate(WIDTH * GRAPH * 3);
+            scene.renderFrame(sun);
+            ByteBuffer expected = ByteBuffer.allocate(WIDTH * HEIGHT * 3 * 2);
+            for (int i = 1; i <= 2; i++) {
+                DrawController.timeChanged(START + i * 1200000);
+                graph.renderFrame(plot, chart);
+                expected.put(sun.rewind()).put(plot);
+                try (Arena frame = Arena.ofConfined()) {
+                    combined.renderFrame(writer.mapFrame(frame), chart);
+                }
+            }
+            try (Stream<Path> files = Files.list(Directories.exportCacheDir.toPath())) {
+                dump = files.filter(path -> path.getFileName().toString().startsWith("dump")).findFirst().orElseThrow();
+            }
+            if (!Arrays.equals(expected.array(), Files.readAllBytes(dump)))
+                throw new AssertionError("Combined recording differs from the individual scene and graph captures");
+        } finally {
+            writer.discard();
+            combined.dispose();
+            graph.dispose();
+            scene.dispose();
+        }
+        if (Files.exists(dump))
+            throw new AssertionError("Discard left a mapped recording on disk");
+    }
+}

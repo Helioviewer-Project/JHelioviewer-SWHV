@@ -8,12 +8,7 @@ import org.helioviewer.jhv.timelines.draw.DrawConstants;
 
 // The display cache belongs to the current renderer. Movie frames use only the painter.
 public final class GLTimeline {
-    private record Tile(int x, int y, int width, int height, int texture, int framebuffer) {
-        void delete() {
-            GL.glDeleteFramebuffer(framebuffer);
-            GL.glDeleteTexture(texture);
-        }
-    }
+    private record Tile(int x, int y, GLRenderTarget target) {}
 
     private static final ArrayList<Tile> tiles = new ArrayList<>();
     private static GLChart painter;
@@ -30,19 +25,11 @@ public final class GLTimeline {
     private static void allocate(int w, int h) {
         releaseTiles();
         try {
-            int limit = GL.maxTextureSize;
+            int limit = GL.maxRenderbufferSize;
             for (int y = 0; y < h; y += limit) {
                 for (int x = 0; x < w; x += limit) {
                     int tw = Math.min(w - x, limit), th = Math.min(h - y, limit);
-                    int texture = GLChart.texture();
-                    int framebuffer = GL.glGenFramebuffer();
-                    tiles.add(new Tile(x, y, tw, th, texture, framebuffer));
-                    GL.glBindBuffer(GL.PIXEL_UNPACK_BUFFER, 0);
-                    GL.glTexImage2D(GL.TEXTURE_2D, 0, GL.RGBA8, tw, th, 0, GL.RGBA, GL.UNSIGNED_BYTE, null);
-                    GL.glBindFramebuffer(GL.FRAMEBUFFER, framebuffer);
-                    GL.glFramebufferTexture2D(GL.FRAMEBUFFER, GL.COLOR_ATTACHMENT0, GL.TEXTURE_2D, texture, 0);
-                    if (GL.glCheckFramebufferStatus(GL.FRAMEBUFFER) != GL.FRAMEBUFFER_COMPLETE)
-                        throw new GLException("Incomplete timeline framebuffer " + tw + "x" + th);
+                    tiles.add(new Tile(x, y, new GLRenderTarget(tw, th, 0, false)));
                 }
             }
             width = w;
@@ -55,7 +42,7 @@ public final class GLTimeline {
 
     public static void releaseTiles() {
         for (Tile tile : tiles)
-            tile.delete();
+            tile.target.dispose();
         tiles.clear();
         owner = null;
         width = height = 0;
@@ -85,7 +72,7 @@ public final class GLTimeline {
         if (w <= 0 || h <= 0)
             return;
         scroll = Math.clamp(scroll, 0, Math.max(0, chart.pixelHeight() - h));
-        long current = chart.prepare();
+        long current = chart.prepareForDisplay();
         GLChart g = painter();
         double sx = chart.pixelWidth() / (double) chart.width();
         double sy = chart.pixelHeight() / (double) chart.height();
@@ -95,8 +82,8 @@ public final class GLTimeline {
             if (owner != chart || revision != current) {
                 revision = -1;
                 for (Tile tile : tiles) {
-                    GL.glBindFramebuffer(GL.FRAMEBUFFER, tile.framebuffer);
-                    drawBase(chart, 0, 0, tile.width, tile.height, sx, sy, -tile.x, -tile.y);
+                    tile.target.bind();
+                    drawBase(chart, 0, 0, tile.target.width, tile.target.height, sx, sy, -tile.x, -tile.y);
                 }
                 g.releaseUnusedCrops();
                 owner = chart;
@@ -106,22 +93,15 @@ public final class GLTimeline {
             GL.glBindFramebuffer(GL.FRAMEBUFFER, framebuffer);
         }
 
-        // This is a pixel-for-pixel copy. Clip the blit to the visible rows before drawing the overlays.
-        GL.glDisable(GL.SCISSOR_TEST);
-        for (Tile tile : tiles) {
-            int top = tile.y - scroll;
-            int first = Math.max(top, 0);
-            int last = Math.min(top + tile.height, h);
-            int columns = Math.min(tile.width, w - tile.x);
-            if (first >= last || columns <= 0)
-                continue;
-            GL.glBindFramebuffer(GL.READ_FRAMEBUFFER, tile.framebuffer);
-            GL.glBlitFramebuffer(0, tile.height + top - last, columns, tile.height + top - first,
-                    x + tile.x, y + h - last, x + tile.x + columns, y + h - first, GL.COLOR_BUFFER_BIT, GL.NEAREST);
-        }
-        GL.glBindFramebuffer(GL.READ_FRAMEBUFFER, framebuffer);
         g.begin(chart.theme(), x, y, w, h, sx, sy, 0, -scroll);
         try {
+            // The chart scissor clips partial tiles at the viewport edges.
+            for (Tile tile : tiles) {
+                GLRenderTarget target = tile.target;
+                int top = tile.y - scroll;
+                if (top < h && top + target.height > 0 && tile.x < w)
+                    target.blit(framebuffer, x + tile.x, y + h - top - target.height, target.width, target.height);
+            }
             chart.drawOverlay(g);
         } finally {
             g.end();

@@ -2,11 +2,13 @@ package org.helioviewer.jhv.opengl;
 
 import java.awt.Color;
 import java.awt.Font;
+import java.awt.Point;
 import java.awt.Rectangle;
 import java.awt.image.IndexColorModel;
-import java.lang.reflect.Method;
 import java.nio.ByteBuffer;
 import java.util.Arrays;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.TimeUnit;
 
 import org.helioviewer.jhv.app.AppInit;
 import org.helioviewer.jhv.app.Log;
@@ -15,6 +17,7 @@ import org.helioviewer.jhv.astronomy.Sun;
 import org.helioviewer.jhv.io.Directories;
 import org.helioviewer.jhv.layers.swek.SWEKIconImages;
 import org.helioviewer.jhv.opengl.angle.AngleRenderer;
+import org.helioviewer.jhv.thread.UiThread;
 import org.helioviewer.jhv.timelines.chart.TimelineChart;
 import org.helioviewer.jhv.timelines.draw.ChartGraphics;
 import org.helioviewer.jhv.timelines.draw.DrawController;
@@ -135,7 +138,7 @@ public final class TimelineRenderingTest {
 
     private static void checkCapture(int samples) {
         int w = 17, scene = 11, graph = 7;
-        GLFrameCapture capture = new GLFrameCapture(w, scene + graph, scene, samples);
+        GLGrab capture = new GLGrab(w, scene + graph, 1, scene, samples);
         ByteBuffer pixels = ByteBuffer.allocate(w * (scene + graph) * 3);
         try {
             for (int frame = 0; frame < 3; frame++) {
@@ -169,39 +172,78 @@ public final class TimelineRenderingTest {
     }
 
     private static void checkPlaybackWakes() throws Exception {
-        // Drive the timer callback between presentations without depending on wall-clock timing.
-        Method tick = DrawController.class.getDeclaredMethod("flushDrawRequests");
-        tick.setAccessible(true);
+        // Hold the real queued callback until the host has had a chance to draw.
+        Thread owner = Thread.currentThread();
+        LinkedBlockingQueue<Runnable> queue = new LinkedBlockingQueue<>();
+        UiThread.install(new UiThread.Impl() {
+            @Override public boolean isUiThread() { return Thread.currentThread() == owner; }
+            @Override public void post(Runnable task) { queue.add(task); }
+        });
         int[] wakes = {0};
         TimelineChart chart = new TimelineChart(THEME, () -> wakes[0]++);
         long start = 1_700_000_000_000L;
         DrawController.setSelectedInterval(start, start + 3600000);
         chart.resize(WIDTH, HEIGHT, WIDTH, HEIGHT);
-        tick.invoke(null);
-        DrawController.addDrawListener(chart);
+        chart.setActive(true);
         GLGrab grab = new GLGrab(WIDTH, HEIGHT, 1, 0);
         try {
+            int initial = wakes[0];
             DrawController.timeChanged(start + 1000);
+            Runnable tick = pendingWake(queue);
             GLTimeline.present(chart, 0, 0, 0, WIDTH, HEIGHT, 0);
-            tick.invoke(null);
-            check(wakes[0] == 0, "Timer requested a second swap for a displayed movie line");
-
-            DrawController.timeChanged(start + 600000);
-            grab.renderFrame(ByteBuffer.allocate(WIDTH * HEIGHT * 3), chart);
-            tick.invoke(null);
-            tick.invoke(null);
-            check(wakes[0] == 1, "An exported line still needs exactly one display wake");
+            tick.run();
+            check(wakes[0] == initial, "Timer requested a second swap for a displayed movie line");
 
             long revision = chart.prepare();
+            DrawController.timeChanged(start + 600000);
+            DrawController.drawRequest();
+            DrawController.drawRequest();
+            grab.renderFrame(ByteBuffer.allocate(WIDTH * HEIGHT * 3), chart);
+            check(chart.prepare() == revision + 1, "Export missed or repeated a pending graph update");
+            pendingWake(queue).run();
+            check(wakes[0] == initial + 1, "An exported graph still needs exactly one display wake");
+            check(queue.poll(120, TimeUnit.MILLISECONDS) == null, "Timer kept polling an idle graph");
+
             DrawController.drawRequest();
             DrawController.timeChanged(start - 600000);
+            tick = pendingWake(queue);
             GLTimeline.present(chart, 0, 0, 0, WIDTH, HEIGHT, 0);
-            tick.invoke(null);
-            check(wakes[0] == 2 && chart.prepare() > revision, "Clearing the line should leave the graph redraw pending");
+            tick.run();
+            check(wakes[0] == initial + 1 && chart.prepare() == revision + 2 && chart.linePosition() == -1,
+                    "Graph and line changes should share one presentation");
+            int beforeInput = wakes[0];
+            DrawController.drawRequest();
+            DrawController.moveX(1);
+            check(wakes[0] == beforeInput + 1, "Pending data delayed a pan");
+            long panned = chart.prepareForDisplay();
+            DrawController.zoomXY(new Point(WIDTH / 2, HEIGHT / 2), 1, false, false, false);
+            check(wakes[0] == beforeInput + 2 && chart.prepareForDisplay() == panned + 1, "Zoom waited for a timer");
+
+            long first = chart.prepareForDisplay();
+            long begin = System.nanoTime();
+            long last = first;
+            for (int i = 0; i < 100; i++) {
+                DrawController.drawRequest();
+                DrawController.timeChanged(start + i * 1000L);
+                last = chart.prepareForDisplay();
+            }
+            check(last - first <= 1 + (System.nanoTime() - begin) / 50_000_000L, "Rebuilt base on every data change");
+            DrawController.drawRequest();
+            tick = pendingWake(queue);
+            int hidden = wakes[0];
+            chart.setActive(false);
+            tick.run();
+            check(wakes[0] == hidden, "Queued wake survived deactivation");
         } finally {
-            DrawController.removeDrawListener(chart);
+            chart.setActive(false);
             grab.dispose();
         }
+    }
+
+    private static Runnable pendingWake(LinkedBlockingQueue<Runnable> queue) throws InterruptedException {
+        Runnable tick = queue.poll(3, TimeUnit.SECONDS);
+        check(tick != null, "Missing fallback wake");
+        return tick;
     }
 
     private static void checkGraph(TimelineChart chart) {
@@ -215,25 +257,7 @@ public final class TimelineRenderingTest {
         byte[] whole = read();
         int oldX = chart.linePosition();
         check(pixel(whole, oldX, 3) == 0xff00ff, "Missing movie line");
-        int limit = GL.maxTextureSize;
-        try {
-            GLTimeline.dispose();
-            GL.maxTextureSize = 128;
-            GLTimeline.present(chart, 0, 0, 0, WIDTH, HEIGHT, 0);
-            check(Arrays.equals(whole, read()), "Tile seams or changes to clipping");
-            GLTimeline.present(chart, 0, 0, 13, WIDTH, 120, 47);
-            byte[] scrolled = read();
-            int first = HEIGHT - 13 - 120;
-            for (int row = 0; row < HEIGHT; row++) {
-                int source = row >= first && row < first + 120 ? 47 + row - first : row;
-                int stride = WIDTH * 4;
-                int from = (HEIGHT - source - 1) * stride;
-                int to = (HEIGHT - row - 1) * stride;
-                check(Arrays.equals(whole, from, from + stride, scrolled, to, to + stride), "Scroll crop at " + row);
-            }
-        } finally {
-            GL.maxTextureSize = limit;
-        }
+        checkTiles(chart, whole);
         DrawController.timeChanged(start + 900000);
         GLTimeline.present(chart, 0, 0, 0, WIDTH, HEIGHT, 0);
         byte[] moved = read();
@@ -248,6 +272,33 @@ public final class TimelineRenderingTest {
             check((data.get(i) & 255) == 255 && data.get(i + 1) == 0 && (data.get(i + 2) & 255) == 255, "Timeline-only frame");
         } finally {
             grab.dispose();
+        }
+
+        chart.resize(213, 120, WIDTH, HEIGHT);
+        GLTimeline.dispose();
+        GLTimeline.present(chart, 0, 0, 0, WIDTH, HEIGHT, 0);
+        checkTiles(chart, read());
+    }
+
+    private static void checkTiles(TimelineChart chart, byte[] whole) {
+        int limit = GL.maxRenderbufferSize;
+        try {
+            GLTimeline.dispose();
+            GL.maxRenderbufferSize = 128;
+            GLTimeline.present(chart, 0, 0, 0, WIDTH, HEIGHT, 0);
+            check(Arrays.equals(whole, read()), "Tile seams or changes to clipping");
+            GLTimeline.present(chart, 0, 0, 13, WIDTH, 120, 47);
+            byte[] scrolled = read();
+            int first = HEIGHT - 13 - 120;
+            for (int row = 0; row < HEIGHT; row++) {
+                int source = row >= first && row < first + 120 ? 47 + row - first : row;
+                int stride = WIDTH * 4;
+                int from = (HEIGHT - source - 1) * stride;
+                int to = (HEIGHT - row - 1) * stride;
+                check(Arrays.equals(whole, from, from + stride, scrolled, to, to + stride), "Scroll crop at " + row);
+            }
+        } finally {
+            GL.maxRenderbufferSize = limit;
         }
     }
 }

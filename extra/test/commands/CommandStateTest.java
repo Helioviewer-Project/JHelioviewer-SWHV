@@ -51,6 +51,7 @@ public final class CommandStateTest {
                 DisplayController.setRenderRequestHandler(_ -> {});
                 checkMode(warnings);
                 checkPlayback(warnings);
+                checkRecordingFailures();
                 checkRecording(warnings);
                 checkExportFormats();
             });
@@ -131,6 +132,32 @@ public final class CommandStateTest {
         ViewState.applyPlayback(new JSONObject().put("speed", "121"));
         check(ViewState.playbackData().speed() == 120, "Speed maximum");
         System.out.println("PASS: strict integers, internal mode rejection, speed clamping and partial playback updates");
+    }
+
+    private static void checkRecordingFailures() {
+        List<Boolean> states = new ArrayList<>();
+        List<String> failures = new ArrayList<>();
+        ExportMovie.StatusListener listener = () -> states.add(ExportMovie.isRecording());
+        Commands.Completion completion = (success, message, output) -> {
+            check(!success && output == null && !ExportMovie.isRecording(), "Recording failure left an active session");
+            failures.add(message);
+        };
+        ExportMovie.addStatusListener(listener);
+        try {
+            JSONObject shot = new JSONObject().put("mode", "SHOT");
+            DisplayController.setRenderRequestHandler(_ -> { throw new IllegalStateException("Render request failed"); });
+            ExportMovie.start(completion, shot);
+            DisplayController.setRenderRequestHandler(_ -> {});
+            ExportMovie.start(completion, shot);
+            ExportMovie.setMainCanvasVisible(false);
+            check(failures.equals(List.of("Render request failed", "The timeline is not available.")),
+                    "Start and pending capture failures must each complete once");
+            check(states.equals(List.of(false, true, false, true, false)), "Unexpected recording status changes");
+        } finally {
+            DisplayController.setRenderRequestHandler(_ -> {});
+            ExportMovie.setMainCanvasVisible(true);
+            ExportMovie.removeStatusListener(listener);
+        }
     }
 
     private static void checkRecording(List<String> warnings) {

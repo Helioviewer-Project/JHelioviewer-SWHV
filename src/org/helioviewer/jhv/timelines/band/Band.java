@@ -256,16 +256,31 @@ public final class Band extends TimelineLayer {
     }
 
     private void drawPolylines(ChartGraphics g, List<Polyline> polylines) {
-        g.setColor(graphColor);
         for (Polyline line : polylines) {
             for (int i = 1; i < line.xPoints.length; i++) {
-                if (multicolor && line.values != null) {
-                    Color level = bandType.getLevelColor(line.values[i - 1]);
-                    g.setColor(level == null ? graphColor : level);
+                Color color = segmentColor(line, i - 1);
+                g.setColor(color);
+                int x = line.xPoints[i - 1], y = line.yPoints[i - 1];
+                if (line.xPoints[i] != x || color.getAlpha() != 255) {
+                    g.trace(x, y, line.xPoints[i], line.yPoints[i]);
+                    continue;
                 }
-                g.trace(line.xPoints[i - 1], line.yPoints[i - 1], line.xPoints[i], line.yPoints[i]);
+
+                // A continuous opaque run of one color in a column covers exactly its vertical extent.
+                int low = Math.min(y, line.yPoints[i]), high = Math.max(y, line.yPoints[i]);
+                while (i + 1 < line.xPoints.length && line.xPoints[i + 1] == x && color.equals(segmentColor(line, i))) {
+                    i++;
+                    low = Math.min(low, line.yPoints[i]);
+                    high = Math.max(high, line.yPoints[i]);
+                }
+                g.trace(x, low, x, high);
             }
         }
+    }
+
+    private Color segmentColor(Polyline line, int start) {
+        Color level = multicolor && line.values != null ? bandType.getLevelColor(line.values[start]) : null;
+        return level == null ? graphColor : level;
     }
 
     private void updateGraph() {

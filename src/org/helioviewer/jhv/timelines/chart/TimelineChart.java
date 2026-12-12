@@ -3,10 +3,12 @@ package org.helioviewer.jhv.timelines.chart;
 import java.awt.Point;
 import java.awt.Rectangle;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 
 import javax.annotation.Nullable;
 
 import org.helioviewer.jhv.movie.ExportMovie;
+import org.helioviewer.jhv.thread.UiTimer;
 import org.helioviewer.jhv.timelines.TimelineLayer;
 import org.helioviewer.jhv.timelines.TimelineLayers;
 import org.helioviewer.jhv.timelines.band.Band;
@@ -20,10 +22,14 @@ import org.helioviewer.jhv.timelines.draw.TimeAxis;
 public final class TimelineChart implements DrawController.Listener {
     public enum Cursor {DEFAULT, OPEN, CLOSED, RESIZE, HAND}
 
+    private static final int UPDATE_MS = 50;
+    private enum Update {NONE, DATA, IMMEDIATE}
+
     private enum DragMode {MOVIELINE, CHART, NODRAG}
 
     private final ChartGraphics.Theme theme;
     private final Runnable wake;
+    private final UiTimer fallback;
     private final TimelineLabelPainter labelPainter = new TimelineLabelPainter();
     private final List<TimelineLayer> layers = TimelineLayers.get();
     private final IntervalStrip strip = new IntervalStrip();
@@ -34,7 +40,8 @@ public final class TimelineChart implements DrawController.Listener {
     private DragMode dragMode = DragMode.NODRAG;
     private boolean active;
     private long revision;
-    private boolean dirty = true;
+    private Update update = Update.IMMEDIATE;
+    private long lastBuild;
     private TimeAxis axis;
     private TimeAxis.Mapper mapper;
     private int pixelWidth, pixelHeight;
@@ -42,6 +49,8 @@ public final class TimelineChart implements DrawController.Listener {
     public TimelineChart(ChartGraphics.Theme _theme, Runnable _wake) {
         theme = _theme;
         wake = _wake;
+        fallback = new UiTimer(UPDATE_MS, wake);
+        fallback.setRepeats(false);
     }
 
     public ChartGraphics.Theme theme() { return theme; }
@@ -61,7 +70,7 @@ public final class TimelineChart implements DrawController.Listener {
         DrawController.setGraphSize(w, h);
         if (mousePosition != null && !DrawController.getGeometry().isStacked())
             DrawController.setYAxisHighlight(DrawController.getGeometry().yAxisHit(mousePosition));
-        dirty = true;
+        update = Update.IMMEDIATE;
     }
 
     public void setActive(boolean value) {
@@ -70,36 +79,59 @@ public final class TimelineChart implements DrawController.Listener {
         active = value;
         if (active) {
             DrawController.addDrawListener(this);
-            DrawController.start();
             ExportMovie.setTimeline(this);
             drawRequest();
         } else {
             ExportMovie.setTimeline(null);
-            DrawController.stop();
+            fallback.stop();
             DrawController.removeDrawListener(this);
             cancel();
         }
     }
 
     @Override
-    public void layoutChanged() {
+    public void axesChanged() {
         drawRequest();
     }
 
     @Override
-    public void drawRequest() {
-        dirty = true;
-        wake.run();
+    public void dataChanged() {
+        if (update == Update.NONE)
+            update = Update.DATA;
+        fallback.start();
     }
 
     @Override
-    public void drawMovieLineRequest() {
-        wake.run();
+    public void movieLineChanged() {
+        fallback.start();
     }
 
+    public void drawRequest() {
+        update = Update.IMMEDIATE;
+        requestPresentation();
+    }
+
+    public void requestPresentation() {
+        if (active)
+            wake.run();
+    }
+
+    // A scene frame always presents the latest line. During a burst of data,
+    // reuse the base until the next update is due. Keep the wake if playback stops.
+    public long prepareForDisplay() {
+        if (update == Update.DATA && System.nanoTime() - lastBuild < TimeUnit.MILLISECONDS.toNanos(UPDATE_MS)) {
+            fallback.restart();
+            return revision;
+        }
+        fallback.stop();
+        return prepare();
+    }
+
+    // Recording needs all pending data and must leave the display wake alone.
     public long prepare() {
-        if (dirty) {
-            dirty = false;
+        if (update != Update.NONE) {
+            update = Update.NONE;
+            lastBuild = System.nanoTime();
             GraphGeometry geometry = DrawController.getGeometry();
             TimeAxis selected = DrawController.selectedAxis;
             axis = new TimeAxis(selected.start(), selected.end());
@@ -133,7 +165,6 @@ public final class TimelineChart implements DrawController.Listener {
             g.setColor(theme.movieLine());
             g.drawLine(position, 0, position, height());
         }
-        DrawController.movieLinePresented();
         labelPainter.drawMouseValues(g, DrawController.getGeometry(), axis, mousePosition, layers);
     }
 
@@ -218,7 +249,7 @@ public final class TimelineChart implements DrawController.Listener {
         if (DrawController.setYAxisHighlight(null) || changed)
             drawRequest();
         else
-            wake.run();
+            requestPresentation();
     }
 
     public Cursor press(Point p, boolean primary, boolean shift, boolean alt) {
@@ -266,7 +297,7 @@ public final class TimelineChart implements DrawController.Listener {
         if ((!geometry.isStacked() && DrawController.setYAxisHighlight(geometry.yAxisHit(p))) || eventChanged)
             drawRequest();
         else
-            wake.run();
+            requestPresentation();
         if (overMovieLine(p))
             return Cursor.RESIZE;
         if (getDrawableUnderMouse() != null)

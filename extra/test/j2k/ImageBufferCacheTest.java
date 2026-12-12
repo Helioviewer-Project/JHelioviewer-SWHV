@@ -1,9 +1,13 @@
 package org.helioviewer.jhv.image;
 
 import java.awt.EventQueue;
+import java.awt.image.BufferedImage;
 import java.lang.reflect.Constructor;
 import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.nio.ShortBuffer;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ArrayBlockingQueue;
@@ -17,8 +21,11 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BooleanSupplier;
 
+import javax.imageio.ImageIO;
+
 import org.helioviewer.jhv.image.lut.LUT;
 import org.helioviewer.jhv.layers.Frames;
+import org.helioviewer.jhv.source.RasterSource;
 import org.helioviewer.jhv.source.ResolutionSet;
 import org.helioviewer.jhv.source.Source;
 import org.helioviewer.jhv.thread.LatestWorker;
@@ -36,6 +43,7 @@ public final class ImageBufferCacheTest {
         decodeRequests();
         releasedImage();
         writeBuffers();
+        rasterPixels();
         closeManySources();
         explicitRemoval();
         heldAndQueuedImages();
@@ -223,6 +231,31 @@ public final class ImageBufferCacheTest {
 
     private static DecodedImage image() {
         return new DecodedImage(ImageBuffer.fromBytes(256, 256, new byte[256 * 256]), null);
+    }
+
+    private static void rasterPixels() throws Exception {
+        Path png = Files.createTempFile("rgba", ".png");
+        try {
+            BufferedImage image = new BufferedImage(2, 2, BufferedImage.TYPE_INT_ARGB);
+            image.setRGB(0, 0, 2, 2, new int[]{0xff123456, 0x80ff0080, 0x00ffffff, 0xff00ff00}, 0, 2);
+            ImageIO.write(image, "png", png.toFile());
+            RasterSource source = new RasterSource(png.toFile());
+            try {
+                ImageBuffer decoded = source.decode(0, 0, ImageFilter.NONE, null, null);
+                try {
+                    ByteBuffer rgba = ((ByteBuffer) decoded.buffer).duplicate().order(ByteOrder.BIG_ENDIAN);
+                    if (!rgba.isDirect() || rgba.getInt() != 0x123456ff || rgba.getInt() != 0x80004080
+                            || rgba.getInt() != 0 || rgba.getInt() != 0x00ff00ff || rgba.hasRemaining())
+                        throw new AssertionError("Unexpected premultiplied RGBA pixels");
+                } finally {
+                    decoded.free();
+                }
+            } finally {
+                source.close();
+            }
+        } finally {
+            Files.deleteIfExists(png);
+        }
     }
 
     private static void writeBuffers() throws Exception {

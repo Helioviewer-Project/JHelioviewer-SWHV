@@ -63,51 +63,17 @@ public final class GLRenderer {
         return screenView;
     }
 
-    // Retained scene for a host that presents it: display(viewpoint, true) renders here, present() blits it.
-    private static int sceneFramebuffer;
-    private static int sceneColorRenderbuffer;
-    private static int sceneDepthRenderbuffer;
-    private static int sceneWidth;
-    private static int sceneHeight;
+    private static GLRenderTarget scene;
 
     static int sceneFramebuffer() {
-        return sceneFramebuffer;
-    }
-
-    private static void allocateScene(int width, int height) {
-        disposeScene();
-        try {
-            sceneFramebuffer = GL.glGenFramebuffer();
-            GL.glBindFramebuffer(GL.FRAMEBUFFER, sceneFramebuffer);
-            sceneColorRenderbuffer = GL.glGenRenderbuffer();
-            GL.glBindRenderbuffer(GL.RENDERBUFFER, sceneColorRenderbuffer);
-            GL.glRenderbufferStorage(GL.RENDERBUFFER, GL.RGBA8, width, height);
-            GL.glFramebufferRenderbuffer(GL.FRAMEBUFFER, GL.COLOR_ATTACHMENT0, GL.RENDERBUFFER, sceneColorRenderbuffer);
-            sceneDepthRenderbuffer = GL.glGenRenderbuffer();
-            GLFrameCapture.attachDepthRenderbuffer(width, height, 0, sceneDepthRenderbuffer);
-            sceneWidth = width;
-            sceneHeight = height;
-        } catch (RuntimeException | Error e) {
-            disposeScene();
-            throw e;
-        } finally {
-            GL.glBindRenderbuffer(GL.RENDERBUFFER, 0);
-            GL.glBindFramebuffer(GL.FRAMEBUFFER, 0);
-        }
+        return scene == null ? 0 : scene.framebuffer;
     }
 
     private static void disposeScene() {
-        if (sceneDepthRenderbuffer != 0)
-            GL.glDeleteRenderbuffer(sceneDepthRenderbuffer);
-        if (sceneColorRenderbuffer != 0)
-            GL.glDeleteRenderbuffer(sceneColorRenderbuffer);
-        if (sceneFramebuffer != 0)
-            GL.glDeleteFramebuffer(sceneFramebuffer);
-        sceneDepthRenderbuffer = 0;
-        sceneColorRenderbuffer = 0;
-        sceneFramebuffer = 0;
-        sceneWidth = 0;
-        sceneHeight = 0;
+        if (scene != null) {
+            scene.dispose();
+            scene = null;
+        }
     }
 
     // Uploads set unpack state for their own rows; leave the defaults behind for other users of the context.
@@ -174,10 +140,14 @@ public final class GLRenderer {
         if (retain) {
             int width = Math.max(1, Display.fullViewport.width);
             int height = Math.max(1, Display.fullViewport.height);
-            if (width != sceneWidth || height != sceneHeight)
-                allocateScene(width, height);
+            if (scene == null || width != scene.width || height != scene.height) {
+                disposeScene();
+                scene = new GLRenderTarget(width, height, 0, true);
+            }
+            scene.bind();
+        } else {
+            GL.glBindFramebuffer(GL.FRAMEBUFFER, 0);
         }
-        GL.glBindFramebuffer(GL.FRAMEBUFFER, retain ? sceneFramebuffer : 0);
         setSceneState();
 
         if (Display.whiteBackground)
@@ -202,12 +172,8 @@ public final class GLRenderer {
 
     // Blits the last scene to a rectangle of a framebuffer, GL coordinates; a scissor box clips it.
     public static void present(int framebuffer, int x, int y, int width, int height) {
-        if (sceneFramebuffer == 0)
-            return;
-        GL.glBindFramebuffer(GL.READ_FRAMEBUFFER, sceneFramebuffer);
-        GL.glBindFramebuffer(GL.DRAW_FRAMEBUFFER, framebuffer);
-        GL.glBlitFramebuffer(0, 0, sceneWidth, sceneHeight, x, y, x + width, y + height, GL.COLOR_BUFFER_BIT, GL.NEAREST);
-        GL.glBindFramebuffer(GL.FRAMEBUFFER, framebuffer);
+        if (scene != null)
+            scene.blit(framebuffer, x, y, width, height);
     }
 
     public static void dispose() {

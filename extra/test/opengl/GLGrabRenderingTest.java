@@ -76,9 +76,9 @@ public final class GLGrabRenderingTest {
         int texture = GL.glGenTexture();
         GL.glActiveTexture(GL.TEXTURE0 + GLTexture.Unit.THREE.ordinal());
         GL.glBindTexture(GL.TEXTURE_2D, texture);
-        GLFrameCapture capture = null;
+        GLGrab capture = null;
         try {
-            capture = new GLFrameCapture(7, 5, 5, GLFrameCapture.EXPORT_SAMPLES);
+            capture = new GLGrab(7, 5, 1);
             check(GLES30.glGetInteger(GLES30.GL_ACTIVE_TEXTURE) == GL.TEXTURE0 + GLTexture.Unit.THREE.ordinal(), "Capture changed the active texture unit");
             check(GLES30.glGetInteger(GLES30.GL_TEXTURE_BINDING_2D) == texture, "Capture replaced the texture binding");
             capture.bindForRender();

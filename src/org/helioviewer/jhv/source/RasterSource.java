@@ -1,12 +1,19 @@
 package org.helioviewer.jhv.source;
 
 import java.awt.Graphics;
+import java.awt.Transparency;
+import java.awt.color.ColorSpace;
 import java.awt.image.BufferedImage;
 import java.awt.image.ColorModel;
+import java.awt.image.ComponentColorModel;
+import java.awt.image.DataBuffer;
 import java.awt.image.DataBufferByte;
 import java.awt.image.DataBufferUShort;
 import java.awt.image.IndexColorModel;
+import java.awt.image.Raster;
+import java.awt.image.SampleModel;
 import java.io.File;
+import java.nio.ByteBuffer;
 import java.util.Iterator;
 
 import javax.annotation.Nullable;
@@ -18,13 +25,11 @@ import javax.imageio.stream.FileImageInputStream;
 import javax.imageio.stream.ImageInputStream;
 
 import org.helioviewer.jhv.app.Log;
-import org.helioviewer.jhv.base.BufferUtils;
 import org.helioviewer.jhv.image.ClipSet;
 import org.helioviewer.jhv.image.ImageBuffer;
 import org.helioviewer.jhv.image.ImageFilter;
 import org.helioviewer.jhv.image.ImageProcessingSettings;
 import org.helioviewer.jhv.image.lut.LUT;
-import org.helioviewer.jhv.image.nio.NativeImageFactory;
 import org.helioviewer.jhv.wcs.ImageGrid;
 
 // One image readable by ImageIO; the file is read again for each decode.
@@ -124,20 +129,24 @@ public final class RasterSource implements Source {
                 return ImageBuffer.fromShorts(w, h, toHalfFloatInPlace(((DataBufferUShort) image.getRaster().getDataBuffer()).getData()), filter);
             }
             default -> {
-                BufferedImage conv = NativeImageFactory.createRGBAPremultipliedImage(w, h);
-                try {
-                    Graphics g = conv.getGraphics();
+                try (ImageBuffer.WriteBuffer output = ImageBuffer.createWriteBuffer(w, h, ImageBuffer.Format.RGBA32)) {
+                    // Java2D composites over transparent black directly in the final upload buffer.
+                    ByteBuffer pixels = output.clearPixels().byteBuffer();
+                    DataBuffer data = new DataBuffer(DataBuffer.TYPE_BYTE, pixels.capacity()) {
+                        @Override public int getElem(int bank, int i) { return pixels.get(i) & 255; }
+                        @Override public void setElem(int bank, int i, int value) { pixels.put(i, (byte) value); }
+                    };
+                    ColorModel rgba = new ComponentColorModel(ColorSpace.getInstance(ColorSpace.CS_sRGB),
+                            true, true, Transparency.TRANSLUCENT, DataBuffer.TYPE_BYTE);
+                    SampleModel model = rgba.createCompatibleSampleModel(w, h);
+                    BufferedImage target = new BufferedImage(rgba, Raster.createWritableRaster(model, data, null), true, null);
+                    Graphics g = target.getGraphics();
                     try {
                         g.drawImage(image, 0, 0, null);
                     } finally {
                         g.dispose();
                     }
-                    try (ImageBuffer.WriteBuffer output = ImageBuffer.createWriteBuffer(w, h, ImageBuffer.Format.RGBA32)) {
-                        BufferUtils.putRemaining(output.byteBuffer(), NativeImageFactory.getByteBuffer(conv));
-                        return output.finish();
-                    }
-                } finally {
-                    NativeImageFactory.free(conv);
+                    return output.finish();
                 }
             }
         }

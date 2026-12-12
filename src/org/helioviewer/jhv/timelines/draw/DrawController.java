@@ -20,11 +20,13 @@ import org.json.JSONObject;
 public final class DrawController {
 
     public interface Listener {
-        default void drawRequest() {}
+        default void dataChanged() {}
 
-        default void drawMovieLineRequest() {}
+        default void axesChanged() {}
 
-        default void layoutChanged() {}
+        default void movieLineChanged() {}
+
+        default void layoutChanged() { axesChanged(); }
 
         // Lock, stacking or Movie interval changed.
         default void optionsChanged() {}
@@ -159,7 +161,7 @@ public final class DrawController {
             GraphGeometry.LayerLayout layout = geometry.getLayerLayout(p);
             if (layout != null)
                 layout.layer().resetAxis();
-            drawRequest();
+            listeners.forEach(Listener::axesChanged);
             return;
         }
 
@@ -173,7 +175,7 @@ public final class DrawController {
                     layout.layer().resetAxis();
             }
         }
-        drawRequest();
+        listeners.forEach(Listener::axesChanged);
     }
 
     public static void moveY(Point p, double distanceY) {
@@ -191,7 +193,7 @@ public final class DrawController {
                     moveYAxis(layout, distanceY, geometry.graphHeight());
             }
         }
-        drawRequest();
+        listeners.forEach(Listener::axesChanged);
     }
 
     private static void zoomY(Point p, double scrollDistance) {
@@ -213,7 +215,7 @@ public final class DrawController {
                     zoomYAxis(layout, p, scrollDistance);
             }
         }
-        drawRequest();
+        listeners.forEach(Listener::axesChanged);
     }
 
     private static void moveYAxis(GraphGeometry.LayerLayout layout, double distanceY, int graphHeight) {
@@ -262,7 +264,7 @@ public final class DrawController {
         availableAxis.set(TimeUtils.floorDay(availableStart), TimeUtils.floorDay(availableEnd) + TimeUtils.DAY_IN_MILLIS);
 
         TimelineLayers.fetchData(selectedAxis);
-        drawRequest();
+        listeners.forEach(Listener::axesChanged);
     }
 
     public static void setGraphSize(int width, int height) {
@@ -296,13 +298,10 @@ public final class DrawController {
     }
 
     public static void timeChanged(long milli) {
+        if (currentTime == milli)
+            return;
         currentTime = milli;
-        drawMovieLine = true;
-    }
-
-    // A scene frame can present the new line before the next timer tick.
-    public static void movieLinePresented() {
-        drawMovieLine = false;
+        listeners.forEach(Listener::movieLineChanged);
     }
 
     public static int getMovieLinePosition(TimeAxis.Mapper mapper) {
@@ -347,39 +346,10 @@ public final class DrawController {
         geometry.layout(TimelineLayers.get());
         listeners.forEach(Listener::layoutChanged);
         TimelineLayers.get().forEach(TimelineLayer::graphGeometryChanged);
-        drawRequest();
     }
 
     public static void drawRequest() {
-        toDraw = true;
-    }
-
-    private static boolean toDraw;
-    private static boolean drawMovieLine;
-    // Coalesces draw requests while the graph pane is showing.
-    private static final UiTimer drawTimer = new UiTimer(50, DrawController::flushDrawRequests);
-
-    public static void flushGraphRequests() {
-        if (toDraw) {
-            toDraw = false;
-            listeners.forEach(Listener::drawRequest);
-        }
-    }
-
-    private static void flushDrawRequests() {
-        flushGraphRequests();
-        if (drawMovieLine) {
-            drawMovieLine = false;
-            listeners.forEach(Listener::drawMovieLineRequest);
-        }
-    }
-
-    public static void start() {
-        drawTimer.start();
-    }
-
-    public static void stop() {
-        drawTimer.stop();
+        listeners.forEach(Listener::dataChanged);
     }
 
     private DrawController() {}
