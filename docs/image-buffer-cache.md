@@ -79,13 +79,14 @@ worker. Each source produces an `ImageBuffer`:
   unfiltered gray or RGBA image straight into the final native buffer. Gray filtering reads
   that buffer into Java arrays and produces a half-float output; `WriteBuffer.finish(filter)`
   frees the input even when filtering fails. RGBA data bypasses gray filtering.
-- `FITSSource` retains the selected header's read plan. Java maps stable input for each
-  CFITSIO read and releases the mapping after all tile-aligned workers finish. Clipping
-  reads the existing sample grid directly, without allocating the full image. Gzip input
-  is inflated once into the file cache and removed on source close; close waits for an
-  active file read and unmapping. Conversion and filtering use the Java pixel array
-  outside that lock. Display pixels use a `WriteBuffer`, with the same filtering and
-  ownership transfer at `finish`.
+- `FITSSource` retains the selected header's read plan. Each CFITSIO read maps its
+  input until all tile workers finish. Gzip input is inflated once into the file cache.
+  Closing the source waits for the read and unmapping before deleting the staged file.
+  The caller owns the native float pixels in a separate shared arena. Outside the source
+  lock, `FITSData` converts those pixels directly into a `WriteBuffer`. The float arena
+  closes before `finish` applies any filter and transfers ownership. Automatic clipping
+  reads a strided sample grid and collects its finite values in a Java array for percentile
+  selection.
 - Changing a layer's FITS selection replaces its timeline, including metadata,
   geometry, clipping and cache owner.
 - `RasterSource` uses raster arrays for gray and indexed images. Other images are converted

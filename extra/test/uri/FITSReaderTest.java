@@ -1,6 +1,9 @@
 package org.helioviewer.jhv.source;
 
 import java.io.IOException;
+import java.lang.foreign.Arena;
+import java.lang.foreign.MemorySegment;
+import java.lang.foreign.ValueLayout;
 import java.lang.management.BufferPoolMXBean;
 import java.lang.management.ManagementFactory;
 import java.lang.reflect.Method;
@@ -57,12 +60,17 @@ public final class FITSReaderTest {
                 }
             }
             for (int plane = 0; plane < planes; plane++) {
-                float[] pixels = FITSReader.read(path, hdu, bitpix, width, height, plane, tileRows(path, hdu, height), 1, 1);
-                compare(pixels, expected, plane * width * height, bitpix, width * height);
-                float[] sampled = FITSReader.read(path, hdu, bitpix, width, height, plane, 1, 3, 4);
-                for (int y = 0, index = 0; y < height; y += 4)
-                    for (int x = 0; x < width; x += 3)
-                        compareOne(sampled, index++, expected, plane * width * height + y * width + x, bitpix);
+                try (Arena arena = Arena.ofShared()) {
+                    MemorySegment pixels = FITSReader.read(arena, path, hdu, bitpix, width, height, plane, tileRows(path, hdu, height), 1, 1);
+                    if (!pixels.isNative() || pixels.byteSize() != (long) width * height * Float.BYTES || mapped.getCount() != maps)
+                        throw new AssertionError("Expected native pixels independent of the file mapping: " + path);
+                    for (int j = 0; j < width * height; j++)
+                        compareOne(pixels, j, expected, plane * width * height + j, bitpix);
+                    MemorySegment sampled = FITSReader.read(arena, path, hdu, bitpix, width, height, plane, 1, 3, 4);
+                    for (int y = 0, index = 0; y < height; y += 4)
+                        for (int x = 0; x < width; x += 3)
+                            compareOne(sampled, index++, expected, plane * width * height + y * width + x, bitpix);
+                }
             }
             if (mapped.getCount() != maps)
                 throw new AssertionError("Mapping leaked after " + path);
@@ -131,8 +139,8 @@ public final class FITSReaderTest {
             Files.delete(brokenGzip);
             Path truncated = directory.resolve("truncated.fits");
             Files.write(truncated, new byte[4000]);
-            try {
-                FITSReader.read(truncated, 1, 16, 70, 35, 0, 1, 1, 1);
+            try (Arena arena = Arena.ofShared()) {
+                FITSReader.read(arena, truncated, 1, 16, 70, 35, 0, 1, 1, 1);
                 throw new AssertionError("Malformed input accepted");
             } catch (IllegalArgumentException expected) {
                 if (mapped.getCount() != maps)
@@ -162,7 +170,7 @@ public final class FITSReaderTest {
 
     private static void checkScaling() throws Exception {
         Path path = Files.createTempFile("jhv-scaled-pixels-", ".fits");
-        try {
+        try (Arena arena = Arena.ofShared()) {
             try (Fits fits = new Fits()) {
                 BasicHDU<?> image = Fits.makeHDU(new short[][]{{0, 1, 2, 3}, {4, 5, 6, 7}, {8, 9, 10, 11}, {12, 13, 14, 15}});
                 image.getHeader().addValue("BZERO", 10, null);
@@ -171,18 +179,18 @@ public final class FITSReaderTest {
                 fits.addHDU(image);
                 fits.write(path.toFile());
             }
-            float[] pixels = FITSReader.read(path, 1, 16, 4, 4, 0, 4, 1, 1);
-            for (int i = 0; i < pixels.length; i++) {
-                if (i == 2 ? !Float.isNaN(pixels[i]) : pixels[i] != 10 - 2 * i)
+            MemorySegment pixels = FITSReader.read(arena, path, 1, 16, 4, 4, 0, 4, 1, 1);
+            for (int i = 0; i < 16; i++) {
+                float value = pixels.getAtIndex(ValueLayout.JAVA_FLOAT, i);
+                if (i == 2 ? !Float.isNaN(value) : value != 10 - 2 * i)
                     throw new AssertionError("CFITSIO scaling or integer BLANK conversion");
             }
-            FITSData data = new FITSData(4, 4, false, null);
-            ClipSet clips = data.calculateSampledClipSet(pixels);
+            ClipSet clips = FITSData.calculateSampledClipSet(pixels);
             if (!new ClipSet.Range(-20, 10).equals(clips.percentile05()))
                 throw new AssertionError("Clipping must use scaled finite pixels");
             float[] extremes = {Float.NaN, Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY,
                     -3e9f, (float) Integer.MIN_VALUE, -2e9f, -1e9f, 0, 1, 2, 3, 4, 5, Float.MAX_VALUE};
-            clips = data.calculateSampledClipSet(extremes);
+            clips = FITSData.calculateSampledClipSet(MemorySegment.ofArray(extremes));
             if (!new ClipSet.Range(-3e9f, Float.MAX_VALUE).equals(clips.percentile05()))
                 throw new AssertionError("Finite values must not collide with undefined-pixel sentinels");
         } finally {
@@ -194,7 +202,7 @@ public final class FITSReaderTest {
     private static void checkInfinities() throws Exception {
         for (boolean wide : new boolean[]{false, true}) {
             Path path = Files.createTempFile("jhv-infinite-pixels-", ".fits");
-            try {
+            try (Arena arena = Arena.ofShared()) {
                 try (Fits fits = new Fits()) {
                     Object values = wide ? new double[][]{{Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY, .5}}
                             : new float[][]{{Float.NaN, Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY, .5f}};
@@ -204,10 +212,10 @@ public final class FITSReaderTest {
                     fits.addHDU(image);
                     fits.write(path.toFile());
                 }
-                float[] actual = FITSReader.read(path, 1, wide ? -64 : -32, 4, 1, 0, 1, 1, 1);
-                if (!Float.isNaN(actual[0])
-                        || actual[1] != Float.POSITIVE_INFINITY
-                        || actual[2] != Float.NEGATIVE_INFINITY)
+                MemorySegment actual = FITSReader.read(arena, path, 1, wide ? -64 : -32, 4, 1, 0, 1, 1, 1);
+                if (!Float.isNaN(actual.getAtIndex(ValueLayout.JAVA_FLOAT, 0))
+                        || actual.getAtIndex(ValueLayout.JAVA_FLOAT, 1) != Float.POSITIVE_INFINITY
+                        || actual.getAtIndex(ValueLayout.JAVA_FLOAT, 2) != Float.NEGATIVE_INFINITY)
                     throw new AssertionError("Reader must preserve NaN and both infinity signs");
                 FITSSource source = new FITSSource(path.toFile());
                 try {
@@ -323,12 +331,7 @@ public final class FITSReaderTest {
         }
     }
 
-    private static void compare(float[] actual, ByteBuffer expected, int first, int bitpix, int count) {
-        for (int i = 0; i < count; i++)
-            compareOne(actual, i, expected, first + i, bitpix);
-    }
-
-    private static void compareOne(float[] actual, int index, ByteBuffer expected, int offset, int bitpix) {
+    private static void compareOne(MemorySegment actual, int index, ByteBuffer expected, int offset, int bitpix) {
         float value = switch (bitpix) {
             case 8 -> expected.get(offset) & 0xFF;
             case 16 -> expected.getShort(offset * 2);
@@ -338,7 +341,7 @@ public final class FITSReaderTest {
             case -64 -> (float) expected.getDouble(offset * 8);
             default -> throw new AssertionError("Unsupported BITPIX");
         };
-        if (Float.floatToIntBits(actual[index]) != Float.floatToIntBits(value))
+        if (Float.floatToIntBits(actual.getAtIndex(ValueLayout.JAVA_FLOAT, index)) != Float.floatToIntBits(value))
             throw new AssertionError("Pixel " + offset + " differs for BITPIX " + bitpix);
     }
 

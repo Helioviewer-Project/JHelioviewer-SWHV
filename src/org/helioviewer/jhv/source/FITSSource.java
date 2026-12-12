@@ -2,6 +2,8 @@ package org.helioviewer.jhv.source;
 
 import java.io.File;
 import java.io.InputStream;
+import java.lang.foreign.Arena;
+import java.lang.foreign.MemorySegment;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -45,7 +47,6 @@ public final class FITSSource implements Source {
     private final ImageProcessingSettings.FITSSelection selection;
     private final Path path;
     private final boolean temporary;
-    private final int bitpix;
     private final int tileRows;
     private final FITSData data;
     private final String xml;
@@ -105,20 +106,25 @@ public final class FITSSource implements Source {
             }
             int width = header.getIntValue("NAXIS1", 0);
             int height = header.getIntValue("NAXIS2", 0);
-            Math.multiplyExact(width, height); // Java primitive-array limit.
-            bitpix = header.getIntValue("BITPIX");
+            Math.multiplyExact(width, height); // Display buffers use int pixel indices.
+            int bitpix = header.getIntValue("BITPIX");
             if (bitpix != 8 && bitpix != 16 && bitpix != 32 && bitpix != 64 && bitpix != -32 && bitpix != -64)
                 throw new IllegalArgumentException("Unsupported FITS BITPIX: " + bitpix);
             tileRows = Math.clamp(selectedTileRows, 1, height);
             float min = header.getFloatValue("HV_DMIN", Float.MAX_VALUE);
             float max = header.getFloatValue("HV_DMAX", Float.MAX_VALUE);
             ClipSet.Range headerRange = min == Float.MAX_VALUE || max == Float.MAX_VALUE ? null : new ClipSet.Range(min, max);
-            data = new FITSData(width, height, bitpix == 8, headerRange);
+            data = new FITSData(width, height, bitpix, headerRange);
             planeName = header.getStringValue("OBSLAYR" + (selection.plane() + 1));
             xml = MetaDataXml.fromFits(header);
             levels = new ResolutionSet(new ImageGrid[]{new ImageGrid(0, width, height)}, 1);
-            clipSet = bitpix == 8 || headerRange != null ? null : data.calculateSampledClipSet(
-                    readPixels(Math.max((int) (4L * width / 1024), 1), Math.max((int) (4L * height / 1024), 1)));
+            if (bitpix == 8 || headerRange != null) {
+                clipSet = null;
+            } else {
+                try (Arena arena = Arena.ofShared()) {
+                    clipSet = FITSData.calculateSampledClipSet(readPixels(arena, Math.max(width / 256, 1), Math.max(height / 256, 1)));
+                }
+            }
         } catch (Throwable error) {
             if (temporary) {
                 try {
@@ -193,13 +199,14 @@ public final class FITSSource implements Source {
     @Override
     public ImageBuffer decode(int frame, int level, ImageFilter filter,
                               @Nullable ImageProcessingSettings.FITSParameters fits, @Nullable ClipSet.Range clip) throws Exception {
-        float[] pixels;
-        synchronized (this) {
-            if (closed)
-                throw new IllegalStateException("FITS source is closed");
-            pixels = readPixels(1, 1);
+        ClipSet.Range range = data.headerRange() != null ? data.headerRange() : clip;
+        ImageBuffer.Format format = data.bitpix() == 8 || range == null ? ImageBuffer.Format.Gray8 : ImageBuffer.Format.Gray16F;
+        try (ImageBuffer.WriteBuffer output = ImageBuffer.createWriteBuffer(data.width(), data.height(), format)) {
+            try (Arena arena = Arena.ofShared()) {
+                data.writePixels(readPixels(arena, 1, 1), output, fits, range);
+            }
+            return output.finish(filter);
         }
-        return data.decode(pixels, filter, fits, clip);
     }
 
     @Override
@@ -216,8 +223,11 @@ public final class FITSSource implements Source {
         }
     }
 
-    private float[] readPixels(int stepX, int stepY) throws Exception {
-        return FITSReader.read(path, selection.hdu() + 1, bitpix, data.width(), data.height(), selection.plane(), tileRows, stepX, stepY);
+    private synchronized MemorySegment readPixels(Arena arena, int stepX, int stepY) throws Exception {
+        if (closed)
+            throw new IllegalStateException("FITS source is closed");
+        return FITSReader.read(arena, path, selection.hdu() + 1, data.bitpix(), data.width(), data.height(),
+                selection.plane(), tileRows, stepX, stepY);
     }
 
     private static int findHDU(BasicHDU<?>[] hdus, List<Image> images) throws Exception {

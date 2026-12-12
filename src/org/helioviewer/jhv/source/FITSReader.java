@@ -50,15 +50,16 @@ public final class FITSReader {
                         ValueLayout.JAVA_LONG, ValueLayout.ADDRESS));
     }
 
-    static float[] read(Path path, int hdu, int bitpix, int width, int height, int plane,
-                       int tileRows, int stepX, int stepY) throws IOException, InterruptedException {
+    // The caller's shared arena owns the pixels. The file mapping ends with this read.
+    static MemorySegment read(Arena pixels, Path path, int hdu, int bitpix, int width, int height, int plane,
+                              int tileRows, int stepX, int stepY) throws IOException, InterruptedException {
         if (Thread.currentThread().isInterrupted())
             throw new InterruptedException();
         try (FileChannel channel = FileChannel.open(path, StandardOpenOption.READ); Arena arena = Arena.ofShared()) {
             // Inputs remain stable during reads. Arena closure unmaps before the channel closes.
             MemorySegment input = channel.map(FileChannel.MapMode.READ_ONLY, 0, channel.size(), arena);
             int count = Math.multiplyExact((width - 1) / stepX + 1, (height - 1) / stepY + 1);
-            MemorySegment output = arena.allocate(Math.multiplyExact((long) count, Float.BYTES), Float.BYTES);
+            MemorySegment output = pixels.allocate(ValueLayout.JAVA_FLOAT, count);
             if (stepX != 1 || stepY != 1) {
                 invoke(input, hdu, bitpix, width, height, plane, 0, height, stepX, stepY, output);
             } else {
@@ -88,7 +89,7 @@ public final class FITSReader {
             }
             if (Thread.currentThread().isInterrupted())
                 throw new InterruptedException();
-            return output.toArray(ValueLayout.JAVA_FLOAT);
+            return output;
         }
     }
 

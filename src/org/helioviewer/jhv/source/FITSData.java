@@ -1,5 +1,7 @@
 package org.helioviewer.jhv.source;
 
+import java.lang.foreign.MemorySegment;
+import java.lang.foreign.ValueLayout;
 import java.nio.ByteBuffer;
 import java.nio.ShortBuffer;
 
@@ -8,43 +10,43 @@ import javax.annotation.Nullable;
 import org.helioviewer.jhv.base.ArrayUtils;
 import org.helioviewer.jhv.image.ClipSet;
 import org.helioviewer.jhv.image.ImageBuffer;
-import org.helioviewer.jhv.image.ImageFilter;
 import org.helioviewer.jhv.image.ImageProcessingSettings;
 import org.helioviewer.jhv.math.MathUtils;
 import org.helioviewer.jhv.thread.ParallelRange;
 
-record FITSData(int width, int height, boolean byteImage, @Nullable ClipSet.Range headerRange) {
+record FITSData(int width, int height, int bitpix, @Nullable ClipSet.Range headerRange) {
 
     private static final int MIN_SAMPLES = 10;
     private static final int SCALE_LOOKUP_SIZE = 1 << 16;
     private static final short HALF_FLOAT_ZERO = Float.floatToFloat16(0f);
     private static final short HALF_FLOAT_ONE = Float.floatToFloat16(1f);
 
-    ImageBuffer decode(float[] pixels, ImageFilter filter, ImageProcessingSettings.FITSParameters state, @Nullable ClipSet.Range clipRange) throws Exception {
-        ClipSet.Range range = headerRange != null ? headerRange : clipRange;
-        ImageBuffer.Format format = byteImage || range == null ? ImageBuffer.Format.Gray8 : ImageBuffer.Format.Gray16F;
-        try (ImageBuffer.WriteBuffer outBuffer = ImageBuffer.createWriteBuffer(width, height, format)) {
-            if (byteImage) {
-                ByteBuffer output = outBuffer.byteBuffer();
-                for (int y = 0; y < height; y++)
-                    for (int x = 0; x < width; x++)
-                        output.put(width * (height - 1 - y) + x, (byte) pixels[width * y + x]);
-            } else if (range == null) {
-                outBuffer.clearPixels();
-            } else {
-                float min = range.lower();
-                float max = range.upper();
-                if (min >= max)
-                    max = min + 1;
-                convertPixels(pixels, outBuffer.shortBuffer(), min, max, state);
+    void writePixels(MemorySegment pixels, ImageBuffer.WriteBuffer output, ImageProcessingSettings.FITSParameters state,
+                     @Nullable ClipSet.Range range) {
+        if (bitpix == 8) {
+            ByteBuffer bytes = output.byteBuffer();
+            for (int y = 0; y < height; y++) {
+                int inLine = width * y;
+                int outLine = width * (height - 1 - y);
+                for (int x = 0; x < width; x++)
+                    bytes.put(outLine + x, (byte) pixels.getAtIndex(ValueLayout.JAVA_FLOAT, inLine + x));
             }
-            return outBuffer.finish(filter);
+        } else if (range == null) {
+            output.clearPixels();
+        } else {
+            float min = range.lower();
+            float max = range.upper();
+            if (min >= max)
+                max = min + 1;
+            convertPixels(pixels, output.shortBuffer(), min, max, state);
         }
     }
 
-    ClipSet calculateSampledClipSet(float[] samples) {
+    static ClipSet calculateSampledClipSet(MemorySegment pixels) {
+        float[] samples = new float[Math.toIntExact(pixels.byteSize() / Float.BYTES)];
         int count = 0;
-        for (float value : samples) {
+        for (int i = 0; i < samples.length; i++) {
+            float value = pixels.getAtIndex(ValueLayout.JAVA_FLOAT, i);
             if (Float.isFinite(value))
                 samples[count++] = value;
         }
@@ -54,7 +56,7 @@ record FITSData(int width, int height, boolean byteImage, @Nullable ClipSet.Rang
                 percentileRange(samples, count, ImageProcessingSettings.ClippingMode.Percentile05.percentile()));
     }
 
-    private void convertPixels(float[] pixels, ShortBuffer outData, float min, float max, ImageProcessingSettings.FITSParameters state) throws Exception {
+    private void convertPixels(MemorySegment pixels, ShortBuffer outData, float min, float max, ImageProcessingSettings.FITSParameters state) {
         float range = max - min;
         double toIndex = SCALE_LOOKUP_SIZE / (double) range;
         NormalizedLookup lookup = normalizedLookup(normalizedMapping(state, range));
@@ -63,7 +65,7 @@ record FITSData(int width, int height, boolean byteImage, @Nullable ClipSet.Rang
                 int inLine = width * j;
                 int outLine = width * (height - 1 - j);
                 for (int i = 0; i < width; i++) {
-                    float value = pixels[inLine + i];
+                    float value = pixels.getAtIndex(ValueLayout.JAVA_FLOAT, inLine + i);
                     outData.put(outLine + i, Float.isInfinite(value) ? HALF_FLOAT_ONE
                             : lookup.mapIndex((value - min) * toIndex));
                 }
