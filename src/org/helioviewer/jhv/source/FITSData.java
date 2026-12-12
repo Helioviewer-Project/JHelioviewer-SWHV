@@ -21,9 +21,27 @@ record FITSData(int width, int height, int bitpix, @Nullable ClipSet.Range heade
     private static final short HALF_FLOAT_ZERO = Float.floatToFloat16(0f);
     private static final short HALF_FLOAT_ONE = Float.floatToFloat16(1f);
 
+    private @Nullable ClipSet.Range displayRange(@Nullable ClipSet.Range clip) {
+        if (bitpix == 8)
+            return null;
+        return headerRange != null ? headerRange : clip;
+    }
+
+    ImageBuffer.WriteBuffer createBuffer(@Nullable ClipSet.Range clip) {
+        ImageBuffer.Format format = displayRange(clip) == null ? ImageBuffer.Format.Gray8 : ImageBuffer.Format.Gray16F;
+        return ImageBuffer.createWriteBuffer(width, height, format);
+    }
+
     void writePixels(MemorySegment pixels, ImageBuffer.WriteBuffer output, ImageProcessingSettings.FITSParameters state,
-                     @Nullable ClipSet.Range range) {
-        if (bitpix == 8) {
+                     @Nullable ClipSet.Range clip) {
+        ClipSet.Range range = displayRange(clip);
+        if (range != null) {
+            float min = range.lower();
+            float max = range.upper();
+            if (min >= max)
+                max = min + 1;
+            convertPixels(pixels, output.shortBuffer(), min, max, state);
+        } else if (bitpix == 8) {
             ByteBuffer bytes = output.byteBuffer();
             for (int y = 0; y < height; y++) {
                 int inLine = width * y;
@@ -31,14 +49,8 @@ record FITSData(int width, int height, int bitpix, @Nullable ClipSet.Range heade
                 for (int x = 0; x < width; x++)
                     bytes.put(outLine + x, (byte) pixels.getAtIndex(ValueLayout.JAVA_FLOAT, inLine + x));
             }
-        } else if (range == null) {
-            output.clearPixels();
         } else {
-            float min = range.lower();
-            float max = range.upper();
-            if (min >= max)
-                max = min + 1;
-            convertPixels(pixels, output.shortBuffer(), min, max, state);
+            output.clearPixels();
         }
     }
 

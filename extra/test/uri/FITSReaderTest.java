@@ -79,6 +79,7 @@ public final class FITSReaderTest {
         checkInfinities();
         checkScaling();
         checkSelection();
+        checkMixedImages();
         checkCoupledCube();
         FITSSource ccor = new FITSSource(data.getParent().resolve("CCOR2_1A_20260902T211514_V00_NC.fits").toFile());
         try {
@@ -220,11 +221,14 @@ public final class FITSReaderTest {
                 FITSSource source = new FITSSource(path.toFile());
                 try {
                     ImageProcessingSettings.FITSParameters settings = new ImageProcessingSettings(() -> {}).fitsParameters();
-                    try (ImageBufferOwner owner = new ImageBufferOwner(source.decode(0, 0, ImageFilter.NONE, settings, null))) {
+                    ClipSet.Range clip = new ClipSet.Range(10, 20);
+                    try (ImageBufferOwner owner = new ImageBufferOwner(source.decode(0, 0, ImageFilter.NONE, settings, clip))) {
                         ShortBuffer pixels = (ShortBuffer) owner.buffer.buffer;
                         if (Float.float16ToFloat(pixels.get(0)) != 0 || Float.float16ToFloat(pixels.get(1)) != 1
                                 || Float.float16ToFloat(pixels.get(2)) != 1)
                             throw new AssertionError("NaN must display low; both infinities must display high");
+                        if (!(Float.float16ToFloat(pixels.get(3)) > 0))
+                            throw new AssertionError("Header range must take precedence over the supplied clip");
                     }
                 } finally {
                     source.close();
@@ -291,6 +295,49 @@ public final class FITSReaderTest {
             Files.delete(path);
         }
         System.out.println("PASS source HDU/plane selection, metadata, defaults and bounds");
+    }
+
+    private static void checkMixedImages() throws Exception {
+        Path path = Files.createTempFile("jhv-mixed-images-", ".fits");
+        try {
+            try (Fits fits = new Fits();
+                 Fits whole = new Fits(data.resolve("rice-whole.fits").toFile());
+                 Fits blocks = new Fits(data.resolve("rice-block.fits").toFile())) {
+                fits.addHDU(Fits.makeHDU(new byte[][]{{73}}));
+                fits.addHDU(whole.read()[1]);
+                fits.addHDU(blocks.read()[1]);
+                fits.write(path.toFile());
+            }
+            ImageProcessingSettings.FITSParameters settings = new ImageProcessingSettings(() -> {}).fitsParameters();
+            for (ImageProcessingSettings.FITSSelection requested : new ImageProcessingSettings.FITSSelection[]{
+                    null, new ImageProcessingSettings.FITSSelection(0, 0), new ImageProcessingSettings.FITSSelection(2, 2)}) {
+                FITSSource source = new FITSSource(path.toFile(), requested);
+                try {
+                    ImageProcessingSettings.FITSSelection expected = requested == null
+                            ? new ImageProcessingSettings.FITSSelection(1, 0) : requested;
+                    if (!source.selection().equals(expected) || source.images().size() != 3
+                            || source.images().get(1).planes() != 3 || source.images().get(2).planes() != 3)
+                        throw new AssertionError("Mixed FITS selection or compressed cube dimensions");
+                    ClipSet.Range clip = requested == null ? null : new ClipSet.Range(0, 100);
+                    try (ImageBufferOwner owner = new ImageBufferOwner(source.decode(0, 0, ImageFilter.NONE, settings, clip))) {
+                        ImageBuffer image = owner.buffer;
+                        if (expected.hdu() == 0) {
+                            if (image.format != ImageBuffer.Format.Gray8 || ((ByteBuffer) image.buffer).get(0) != 73)
+                                throw new AssertionError("Byte pixels must ignore clipping");
+                        } else if (clip == null) {
+                            if (image.format != ImageBuffer.Format.Gray8 || !image.buffer.equals(ByteBuffer.allocate(70 * 35)))
+                                throw new AssertionError("Missing range must produce a cleared byte buffer");
+                        } else if (image.format != ImageBuffer.Format.Gray16F || image.width != 70 || image.height != 35) {
+                            throw new AssertionError("Compressed cube display format or axes");
+                        }
+                    }
+                } finally {
+                    source.close();
+                }
+            }
+        } finally {
+            Files.delete(path);
+        }
     }
 
     private static void checkCoupledCube() throws Exception {

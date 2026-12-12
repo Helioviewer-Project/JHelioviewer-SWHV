@@ -79,8 +79,11 @@ worker. Each source produces an `ImageBuffer`:
   unfiltered gray or RGBA image straight into the final native buffer. Gray filtering reads
   that buffer into Java arrays and produces a half-float output; `WriteBuffer.finish(filter)`
   frees the input even when filtering fails. RGBA data bypasses gray filtering.
-- `FITSSource` retains the selected header's read plan. Each CFITSIO read maps its
-  input until all tile workers finish. Gzip input is inflated once into the file cache.
+- `FITSSource` discovers image dimensions and plane counts before reconstructing the
+  selected compressed header. Automatic selection prefers the first supported compressed
+  image and falls back to the first supported image. Strided and single-tile reads use
+  one CFITSIO call. Multi-tile reads keep the input mapped until all tile workers finish.
+  Gzip input is inflated once into the file cache.
   Closing the source waits for the read and unmapping before deleting the staged file.
   The caller owns the native float pixels in a separate shared arena. Outside the source
   lock, `FITSData` converts those pixels directly into a `WriteBuffer`. The float arena

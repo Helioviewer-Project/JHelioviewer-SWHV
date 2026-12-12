@@ -60,7 +60,7 @@ public final class FITSReader {
             MemorySegment input = channel.map(FileChannel.MapMode.READ_ONLY, 0, channel.size(), arena);
             int count = Math.multiplyExact((width - 1) / stepX + 1, (height - 1) / stepY + 1);
             MemorySegment output = pixels.allocate(ValueLayout.JAVA_FLOAT, count);
-            if (stepX != 1 || stepY != 1) {
+            if (tileRows >= height || stepX != 1 || stepY != 1) {
                 invoke(input, hdu, bitpix, width, height, plane, 0, height, stepX, stepY, output);
             } else {
                 int tiles = (height - 1) / tileRows + 1;

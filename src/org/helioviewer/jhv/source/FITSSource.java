@@ -70,31 +70,43 @@ public final class FITSSource implements Source {
             try (Fits fits = new Fits(path.toFile())) {
                 BasicHDU<?>[] hdus = fits.read(); // File-backed payloads stay deferred.
                 List<Image> available = new ArrayList<>();
+                Image selected = null;
                 for (int i = 0; i < hdus.length; i++) {
-                    if (!(hdus[i] instanceof ImageHDU) && !(hdus[i] instanceof CompressedImageHDU))
+                    BasicHDU<?> hdu = hdus[i];
+                    // nom.tam returns dimensions in Java order, with the plane count first for cubes.
+                    int[] axes = switch (hdu) {
+                        case CompressedImageHDU compressed -> compressed.getImageAxes();
+                        case ImageHDU image -> image.getAxes();
+                        default -> null;
+                    };
+                    if (axes == null || (axes.length != 2 && axes.length != 3)
+                            || axes[0] <= 0 || axes[1] <= 0 || (axes.length == 3 && axes[2] <= 0))
                         continue;
-                    Header image = hdus[i] instanceof CompressedImageHDU compressed
-                            ? compressed.getImageHeader() : hdus[i].getHeader();
-                    int axes = image.getIntValue("NAXIS");
-                    if ((axes == 2 || axes == 3) && image.getIntValue("NAXIS1") > 0 && image.getIntValue("NAXIS2") > 0
-                            && (axes == 2 || image.getIntValue("NAXIS3") > 0)) {
-                        String name = hdus[i].getHeader().getStringValue("EXTNAME");
-                        available.add(new Image(i, name, axes == 3 ? image.getIntValue("NAXIS3") : 1));
-                    }
+
+                    Image image = new Image(i, hdu.getHeader().getStringValue("EXTNAME"), axes.length == 3 ? axes[0] : 1);
+                    available.add(image);
+                    boolean preferred = requested == null ? hdu instanceof CompressedImageHDU : i == requested.hdu();
+                    if (selected == null && preferred)
+                        selected = image;
                 }
                 images = List.copyOf(available);
-                int selected = requested == null ? findHDU(hdus, images) : requested.hdu();
-                Image image = images.stream().filter(candidate -> candidate.hdu() == selected).findFirst()
-                        .orElseThrow(() -> new IllegalArgumentException("No supported image at FITS HDU " + selected));
+                if (selected == null) {
+                    if (requested != null)
+                        throw new IllegalArgumentException("No supported image at FITS HDU " + requested.hdu());
+                    if (images.isEmpty())
+                        throw new Exception("No supported 2D image or 3D cube found");
+                    selected = images.getFirst();
+                }
                 int plane = requested == null ? 0 : requested.plane();
-                if (plane < 0 || plane >= image.planes())
-                    throw new IllegalArgumentException("Invalid plane " + (plane + 1) + " for FITS HDU " + selected);
-                selection = new ImageProcessingSettings.FITSSelection(selected, plane);
-                if (hdus[selected] instanceof CompressedImageHDU compressed) {
+                if (plane < 0 || plane >= selected.planes())
+                    throw new IllegalArgumentException("Invalid plane " + (plane + 1) + " for FITS HDU " + selected.hdu());
+                selection = new ImageProcessingSettings.FITSSelection(selected.hdu(), plane);
+                BasicHDU<?> hdu = hdus[selected.hdu()];
+                if (hdu instanceof CompressedImageHDU compressed) {
                     header = compressed.getImageHeader();
                     selectedTileRows = compressed.getHeader().getIntValue("ZTILE2", 1);
                 } else {
-                    header = hdus[selected].getHeader();
+                    header = hdu.getHeader();
                     selectedTileRows = header.getIntValue("NAXIS2");
                 }
             }
@@ -199,11 +211,9 @@ public final class FITSSource implements Source {
     @Override
     public ImageBuffer decode(int frame, int level, ImageFilter filter,
                               @Nullable ImageProcessingSettings.FITSParameters fits, @Nullable ClipSet.Range clip) throws Exception {
-        ClipSet.Range range = data.headerRange() != null ? data.headerRange() : clip;
-        ImageBuffer.Format format = data.bitpix() == 8 || range == null ? ImageBuffer.Format.Gray8 : ImageBuffer.Format.Gray16F;
-        try (ImageBuffer.WriteBuffer output = ImageBuffer.createWriteBuffer(data.width(), data.height(), format)) {
+        try (ImageBuffer.WriteBuffer output = data.createBuffer(clip)) {
             try (Arena arena = Arena.ofShared()) {
-                data.writePixels(readPixels(arena, 1, 1), output, fits, range);
+                data.writePixels(readPixels(arena, 1, 1), output, fits, clip);
             }
             return output.finish(filter);
         }
@@ -228,16 +238,6 @@ public final class FITSSource implements Source {
             throw new IllegalStateException("FITS source is closed");
         return FITSReader.read(arena, path, selection.hdu() + 1, data.bitpix(), data.width(), data.height(),
                 selection.plane(), tileRows, stepX, stepY);
-    }
-
-    private static int findHDU(BasicHDU<?>[] hdus, List<Image> images) throws Exception {
-        for (Image image : images) {
-            if (hdus[image.hdu()] instanceof CompressedImageHDU)
-                return image.hdu();
-        }
-        if (images.isEmpty())
-            throw new Exception("No supported 2D image or 3D cube found");
-        return images.getFirst().hdu();
     }
 
 }
