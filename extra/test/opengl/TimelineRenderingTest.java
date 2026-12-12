@@ -97,7 +97,8 @@ public final class TimelineRenderingTest {
         g.setColor(Color.BLUE);
         g.fillRect(110, 0, 100, 90);
         float[] shades = {0, .5f, 1, Float.NaN};
-        g.slice(new Rectangle(115, 10, 4, 5), new float[][]{null, shades, shades, null}, new int[]{2, 1, 0, 3, -1});
+        float[] clipped = {-.25f, .75f, 1.25f, .4999f};
+        g.slice(new Rectangle(115, 10, 5, 5), new float[][]{null, shades, shades, clipped, null}, new int[]{2, 1, 0, 3, -1});
         byte[] ramp = new byte[256];
         for (int i = 0; i < 256; i++)
             ramp[i] = (byte) i;
@@ -132,6 +133,8 @@ public final class TimelineRenderingTest {
         check(pixel(image, 115, 10) == 255 && pixel(image, 116, 10) == 0xffffff
                 && pixel(image, 117, 11) == 0x808080 && pixel(image, 116, 12) == 0
                 && pixel(image, 116, 13) == 255 && pixel(image, 117, 14) == 255, "Slice indices and gaps");
+        check(pixel(image, 118, 10) == 0xffffff && pixel(image, 118, 12) == 0, "Slice shade clipping");
+        check(pixel(image, 118, 11) == 0xbfbfbf && pixel(image, 118, 13) == 0x808080, "Half-float slice rounding");
         check(pixel(image, 130, 30) == 0x808080 && pixel(image, 149, 49) == 0x404040, "Radio flip or palette");
         check(pixel(image, 155, 20) == 0x4000bf, "Event icon filtering and premultiplied alpha");
         boolean label = false, vertical = false;

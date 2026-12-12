@@ -84,7 +84,8 @@ public final class ReferenceChart implements ChartGraphics {
                 continue;
             for (int y = 0; y < bins.length; y++) {
                 if (bins[y] >= 0 && !Float.isNaN(values[bins[y]])) {
-                    int gray = Math.clamp((int) (values[bins[y]] * 256), 0, 255);
+                    float shade = Math.clamp(values[bins[y]], 0f, 1f);
+                    int gray = Math.round(Float.float16ToFloat(Float.floatToFloat16(shade)) * 255);
                     image.setRGB(x, y, 0xff000000 | gray * 0x010101);
                 }
             }

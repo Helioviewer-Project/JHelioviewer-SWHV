@@ -368,18 +368,19 @@ public final class GLChart extends GLSLShader implements ChartGraphics {
         GL.glBindTexture(GL.TEXTURE_2D, lookup);
         GL.glTexImage2D(GL.TEXTURE_2D, 0, GL.R32F, stride, 2, 0, GL.RED, GL.FLOAT, map.rewind());
 
-        // Every gray level is valid, so keep validity in a separate channel.
-        ByteBuffer data = scratch(count * indices.size() * 2);
+        // The quantile stretch can produce negative shades. Clamp them to black and reserve -1 for gaps.
+        int columnBytes = count * Short.BYTES;
+        ByteBuffer data = scratch(columnBytes * indices.size());
         for (float[] values : indices.keySet()) {
-            data.position(indices.get(values) * count * 2);
+            data.position(indices.get(values) * columnBytes);
             for (float value : values) {
-                data.put((byte) Math.clamp((int) (value * 256), 0, 255));
-                data.put((byte) (Float.isNaN(value) ? 0 : 255));
+                float shade = Float.isNaN(value) ? -1f : Math.clamp(value, 0f, 1f);
+                data.putShort(Float.floatToFloat16(shade));
             }
         }
         GL.glActiveTexture(GL.TEXTURE0);
         GL.glBindTexture(GL.TEXTURE_2D, shades);
-        GL.glTexImage2D(GL.TEXTURE_2D, 0, GL.RG8, count, indices.size(), 0, GL.RG, GL.UNSIGNED_BYTE, data.rewind());
+        GL.glTexImage2D(GL.TEXTURE_2D, 0, GL.R16F, count, indices.size(), 0, GL.RED, GL.HALF_FLOAT, data.rewind());
         instance(SLICE, shades, left + start, top + first, left + end, top + last, 0, 0, 1, 1, Color.WHITE);
         flush();
     }

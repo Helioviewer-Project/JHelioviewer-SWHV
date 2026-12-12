@@ -36,8 +36,8 @@ void main() {
         int column = int(texelFetch(lookup, ivec2(p.x, 0), 0).r);
         int bin = int(texelFetch(lookup, ivec2(p.y, 1), 0).r);
         if (column < 0 || bin < 0) discard;
-        vec2 shade = texelFetch(source, ivec2(bin, column), 0).rg;
-        if (shade.g == 0.0) discard;
-        result = vec4(vec3(shade.r), 1.0);
+        float shade = texelFetch(source, ivec2(bin, column), 0).r;
+        if (shade < 0.0) discard;
+        result = vec4(vec3(shade), 1.0);
     }
 }
