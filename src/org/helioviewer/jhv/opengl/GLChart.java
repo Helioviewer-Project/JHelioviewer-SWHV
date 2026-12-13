@@ -7,11 +7,11 @@ import java.awt.Graphics2D;
 import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
-import java.awt.image.IndexColorModel;
 import java.nio.ByteBuffer;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
 
+import org.helioviewer.jhv.image.lut.LUT;
 import org.helioviewer.jhv.layers.swek.SWEKIconImages;
 import org.helioviewer.jhv.timelines.draw.ChartGraphics;
 
@@ -33,6 +33,7 @@ public final class GLChart extends GLSLShader implements ChartGraphics {
     private int vbo;
     private int lookup;
     private int shades;
+    private LUT lastLut;
     private int kindRef;
     private int extentRef;
     private int kind;
@@ -86,6 +87,7 @@ public final class GLChart extends GLSLShader implements ChartGraphics {
         crops.values().forEach(GL::glDeleteTexture);
         GL.glDeleteTexture(lookup);
         GL.glDeleteTexture(shades);
+        lastLut = null;
         GL.glDeleteBuffer(vbo);
         GL.glDeleteVertexArray(vao);
         MemoryUtil.memFree(buffer);
@@ -292,15 +294,17 @@ public final class GLChart extends GLSLShader implements ChartGraphics {
     }
 
     @Override
-    public void radio(byte[] samples, int w, int h, IndexColorModel palette, int x0, int y0, int x1, int y1) {
+    public void radio(byte[] samples, int w, int h, LUT palette, int x0, int y0, int x1, int y1) {
         used.put(samples, true);
         flush();
-        ByteBuffer colors = scratch(256 * 4);
-        for (int i = 0; i < 256; i++)
-            colors.put((byte) palette.getRed(i)).put((byte) palette.getGreen(i)).put((byte) palette.getBlue(i)).put((byte) 255);
         GL.glActiveTexture(GL.TEXTURE0 + 1);
         GL.glBindTexture(GL.TEXTURE_2D, lookup);
-        GL.glTexImage2D(GL.TEXTURE_2D, 0, GL.RGBA8, 256, 1, 0, GL.RGBA, GL.UNSIGNED_BYTE, colors.flip());
+        if (lastLut != palette) {
+            lastLut = null;
+            ByteBuffer colors = palette.rgba();
+            GL.glTexImage2D(GL.TEXTURE_2D, 0, GL.RGBA8, colors.remaining() / 4, 1, 0, GL.RGBA, GL.UNSIGNED_BYTE, colors);
+            lastLut = palette;
+        }
         int limit = GL.maxTextureSize;
         double stepX = ((double) px(x1) - px(x0)) / w, stepY = ((double) py(y1) - py(y0)) / h;
         for (int y = 0; y < h; y += limit) {
@@ -364,6 +368,7 @@ public final class GLChart extends GLSLShader implements ChartGraphics {
         map.position(stride * Float.BYTES);
         for (int i = first; i < last; i++)
             map.putFloat(bins[i]);
+        lastLut = null;
         GL.glActiveTexture(GL.TEXTURE0 + 1);
         GL.glBindTexture(GL.TEXTURE_2D, lookup);
         GL.glTexImage2D(GL.TEXTURE_2D, 0, GL.R32F, stride, 2, 0, GL.RED, GL.FLOAT, map.rewind());

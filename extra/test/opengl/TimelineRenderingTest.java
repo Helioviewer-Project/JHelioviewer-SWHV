@@ -4,7 +4,6 @@ import java.awt.Color;
 import java.awt.Font;
 import java.awt.Point;
 import java.awt.Rectangle;
-import java.awt.image.IndexColorModel;
 import java.nio.ByteBuffer;
 import java.util.Arrays;
 import java.util.concurrent.LinkedBlockingQueue;
@@ -14,6 +13,7 @@ import org.helioviewer.jhv.app.AppInit;
 import org.helioviewer.jhv.app.Log;
 import org.helioviewer.jhv.app.Platform;
 import org.helioviewer.jhv.astronomy.Sun;
+import org.helioviewer.jhv.image.lut.LUT;
 import org.helioviewer.jhv.io.Directories;
 import org.helioviewer.jhv.layers.swek.SWEKIconImages;
 import org.helioviewer.jhv.opengl.angle.AngleRenderer;
@@ -103,7 +103,7 @@ public final class TimelineRenderingTest {
         for (int i = 0; i < 256; i++)
             ramp[i] = (byte) i;
         byte[] crop = {0, 64, (byte) 128, (byte) 255};
-        IndexColorModel palette = new IndexColorModel(8, 256, ramp, ramp, ramp);
+        LUT palette = LUT.fromOpaqueRgb("ramp", ramp, ramp, ramp);
         g.radio(crop, 2, 2, palette, 130, 50, 150, 30);
         g.setColor(Color.WHITE);
         g.drawString("μ T°", 160, 45);

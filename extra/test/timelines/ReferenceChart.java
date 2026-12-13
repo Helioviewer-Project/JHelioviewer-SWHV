@@ -9,9 +9,9 @@ import java.awt.Rectangle;
 import java.awt.Stroke;
 import java.awt.geom.AffineTransform;
 import java.awt.image.BufferedImage;
-import java.awt.image.DataBufferByte;
-import java.awt.image.IndexColorModel;
+import java.nio.ByteBuffer;
 
+import org.helioviewer.jhv.image.lut.LUT;
 import org.helioviewer.jhv.timelines.draw.ChartGraphics;
 
 // Offline geometry tests can inspect chart operations independently of the GL implementation.
@@ -69,9 +69,19 @@ public final class ReferenceChart implements ChartGraphics {
     }
 
     @Override
-    public void radio(byte[] samples, int w, int h, IndexColorModel palette, int x0, int y0, int x1, int y1) {
-        BufferedImage image = new BufferedImage(w, h, BufferedImage.TYPE_BYTE_INDEXED, palette);
-        System.arraycopy(samples, 0, ((DataBufferByte) image.getRaster().getDataBuffer()).getData(), 0, w * h);
+    public void radio(byte[] samples, int w, int h, LUT palette, int x0, int y0, int x1, int y1) {
+        ByteBuffer rgba = palette.rgba();
+        int entries = rgba.remaining() / 4;
+        BufferedImage image = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+                int index = Math.min((int) ((samples[y * w + x] & 0xff) / 255. * entries), entries - 1);
+                int offset = index * 4;
+                int argb = (rgba.get(offset + 3) & 0xff) << 24 | (rgba.get(offset) & 0xff) << 16
+                        | (rgba.get(offset + 1) & 0xff) << 8 | (rgba.get(offset + 2) & 0xff);
+                image.setRGB(x, y, argb);
+            }
+        }
         g.drawImage(image, x0, y0, x1, y1, 0, 0, w, h, null);
     }
 

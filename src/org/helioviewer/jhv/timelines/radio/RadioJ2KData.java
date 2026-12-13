@@ -178,7 +178,7 @@ class RadioJ2KData {
         long imStart = (long) (startDate + timeWidth * firstColumn / j2kWidth);
         long imEnd = (long) (startDate + timeWidth * endColumn / j2kWidth);
 
-        g.radio(samples, displayedCrop.width, displayedCrop.height, owner.getColorModel(),
+        g.radio(samples, displayedCrop.width, displayedCrop.height, owner.getLUT(),
                 xMapper.toPixel(imStart),
                 yMapper.dataToPixel(startFreq),
                 xMapper.toPixel(imEnd),

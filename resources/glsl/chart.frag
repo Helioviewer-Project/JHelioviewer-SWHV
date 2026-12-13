@@ -29,8 +29,7 @@ void main() {
     } else if (kind == 4) {
         result *= texture(source, uv);
     } else if (kind == 5) {
-        int index = int(texture(source, uv).r * 255.0 + 0.5);
-        result = texelFetch(lookup, ivec2(index, 0), 0);
+        result = texture(lookup, vec2(texture(source, uv).r, 0.5));
     } else if (kind == 6) {
         ivec2 p = ivec2(pixel - a);
         int column = int(texelFetch(lookup, ivec2(p.x, 0), 0).r);

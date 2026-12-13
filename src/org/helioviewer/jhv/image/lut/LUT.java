@@ -70,19 +70,6 @@ public record LUT(String name, ByteBuffer rgba) {
         this(name, packArgbToRgba(lut8));
     }
 
-    public int[] lut8() {
-        int[] lut8 = new int[rgba.remaining() / 4];
-        int position = rgba.position();
-        for (int i = 0; i < lut8.length; i++) {
-            int red = rgba.get(position++) & 0xFF;
-            int green = rgba.get(position++) & 0xFF;
-            int blue = rgba.get(position++) & 0xFF;
-            int alpha = rgba.get(position++) & 0xFF;
-            lut8[i] = (alpha << 24) | (red << 16) | (green << 8) | blue;
-        }
-        return lut8;
-    }
-
     @Override
     public ByteBuffer rgba() {
         return rgba.duplicate();

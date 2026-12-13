@@ -4,9 +4,10 @@ import java.awt.Color;
 import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.Rectangle;
-import java.awt.image.IndexColorModel;
 
 import javax.annotation.Nullable;
+
+import org.helioviewer.jhv.image.lut.LUT;
 
 // Logical coordinates, origin at the top left. Traces are always one device pixel wide.
 public interface ChartGraphics {
@@ -32,6 +33,6 @@ public interface ChartGraphics {
     void drawCircle(int x, int y, int diameter);
     void trace(int x0, int y0, int x1, int y1);
 
-    void radio(byte[] samples, int width, int height, IndexColorModel palette, int x0, int y0, int x1, int y1);
+    void radio(byte[] samples, int width, int height, LUT palette, int x0, int y0, int x1, int y1);
     void slice(Rectangle area, float[][] columns, int[] bins);
 }

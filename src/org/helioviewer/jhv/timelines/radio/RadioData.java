@@ -3,8 +3,6 @@ package org.helioviewer.jhv.timelines.radio;
 import java.awt.Color;
 import java.awt.Rectangle;
 import java.awt.geom.Rectangle2D;
-import java.awt.image.DataBuffer;
-import java.awt.image.IndexColorModel;
 import java.net.URI;
 import java.util.HashMap;
 import java.util.Iterator;
@@ -53,7 +51,6 @@ public final class RadioData extends TimelineLayer {
             .build();
     private final HashMap<Long, RadioJP2Download> downloads = new HashMap<>();
     private LUT lut;
-    private IndexColorModel colorModel;
 
     public RadioData(JSONObject jo) {
         lut = LUT.spectral();
@@ -62,7 +59,6 @@ public final class RadioData extends TimelineLayer {
             if (configured != null)
                 lut = configured;
         }
-        colorModel = createIndexColorModelFromLUT(lut);
         setEnabled(false);
     }
 
@@ -71,23 +67,13 @@ public final class RadioData extends TimelineLayer {
         jo.put("colormap", lut.name());
     }
 
-    private static IndexColorModel createIndexColorModelFromLUT(LUT lut) {
-        int[] source = lut.lut8();
-        return new IndexColorModel(8, source.length, source, 0, false, -1, DataBuffer.TYPE_BYTE);
-    }
-
     public LUT getLUT() {
         return lut;
     }
 
     public void setLUT(LUT _lut) {
         lut = _lut;
-        colorModel = createIndexColorModelFromLUT(lut);
         DrawController.drawRequest();
-    }
-
-    IndexColorModel getColorModel() {
-        return colorModel;
     }
 
     @Nullable
