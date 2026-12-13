@@ -1,7 +1,5 @@
 package org.helioviewer.jhv.layers;
 
-import java.awt.Color;
-
 import org.helioviewer.jhv.base.Colors;
 import org.helioviewer.jhv.display.Display;
 import org.helioviewer.jhv.display.DisplayController;
@@ -19,8 +17,8 @@ public final class MiniviewLayer extends AbstractLayer {
     public static final int MAX_SCALE = 15;
     private int scale = 10;
 
-    private static final byte[] colorCircle = Colors.bytes(Color.RED, 0.2);
-    private static final byte[] colorRectangle = Colors.bytes(Color.GREEN, 0.2);
+    private static final byte[] colorCircle = Colors.Red.bytes(0.2);
+    private static final byte[] colorRectangle = Colors.Green.bytes(0.2);
     private final GLSLShape circle = new GLSLShape(false);
     private final GLSLShape rectangle = new GLSLShape(false);
 
