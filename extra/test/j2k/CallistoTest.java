@@ -5,6 +5,7 @@ import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.nio.ByteBuffer;
 import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.util.ArrayList;
@@ -140,7 +141,13 @@ public final class CallistoTest {
                     setLUT.invoke(owner, LUT.gray());
                     byte[] after = (byte[]) field(data[0], "samples");
                     int sample = initialPixels[0] & 0xff;
-                    if (after != before || owner.getColorModel().getRGB(after[0] & 255) != (0xff000000 | sample << 16 | sample << 8 | sample))
+                    int offset = (after[0] & 0xff) * 4;
+                    ByteBuffer rgba = owner.getLUT().rgba();
+                    if (after != before
+                            || (rgba.get(offset) & 0xff) != sample
+                            || (rgba.get(offset + 1) & 0xff) != sample
+                            || (rgba.get(offset + 2) & 0xff) != sample
+                            || (rgba.get(offset + 3) & 0xff) != 0xff)
                         throw new AssertionError("Eviction or LUT change lost the displayed scalar raster");
                     ImageGrid coarse = source.level(0, 5);
                     RadioJ2KData.Crop coarseCrop = RadioJ2KData.levelCrop(0, size.width(), size.width(), coarse);
