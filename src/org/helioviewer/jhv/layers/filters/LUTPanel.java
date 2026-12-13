@@ -7,9 +7,9 @@ import javax.swing.JLabel;
 
 import org.helioviewer.jhv.display.DisplayController;
 import org.helioviewer.jhv.gui.component.Buttons;
+import org.helioviewer.jhv.gui.component.LUTComboBox;
 import org.helioviewer.jhv.image.ImageDisplaySettings;
 import org.helioviewer.jhv.image.lut.LUT;
-import org.helioviewer.jhv.image.lut.LUTComboBox;
 import org.helioviewer.jhv.layers.ImageLayer;
 
 import com.jidesoft.swing.JideToggleButton;

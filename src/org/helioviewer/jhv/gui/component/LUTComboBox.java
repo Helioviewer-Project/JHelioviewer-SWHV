@@ -1,4 +1,4 @@
-package org.helioviewer.jhv.image.lut;
+package org.helioviewer.jhv.gui.component;
 
 import java.awt.Dimension;
 import java.awt.event.ItemEvent;
@@ -6,6 +6,8 @@ import java.util.HashMap;
 
 import javax.swing.DefaultComboBoxModel;
 import javax.swing.JComboBox;
+
+import org.helioviewer.jhv.image.lut.LUT;
 
 @SuppressWarnings("serial")
 public final class LUTComboBox extends JComboBox<String> {
