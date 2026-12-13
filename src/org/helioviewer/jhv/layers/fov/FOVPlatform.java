@@ -1,6 +1,5 @@
 package org.helioviewer.jhv.layers.fov;
 
-import java.awt.Color;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -155,8 +154,8 @@ public final class FOVPlatform {
         DisplayController.display();
     }
 
-    public Color getColor() {
-        return new Color(color[0] & 0xff, color[1] & 0xff, color[2] & 0xff);
+    public byte[] getColor() {
+        return color;
     }
 
     public double getCenterX() {

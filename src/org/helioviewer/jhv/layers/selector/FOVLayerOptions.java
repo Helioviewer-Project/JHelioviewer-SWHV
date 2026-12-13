@@ -1,5 +1,6 @@
 package org.helioviewer.jhv.layers.selector;
 
+import java.awt.Color;
 import java.awt.Dimension;
 import java.util.List;
 
@@ -81,10 +82,11 @@ final class FOVLayerOptions extends FormPanel {
         layout.setVerticalGroup(rows);
 
         // The bar has the color the platform's outlines are drawn with.
+        byte[] c = platform.getColor();
         group.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createEmptyBorder(gap, 0, 0, 0),
                 BorderFactory.createCompoundBorder(
-                        BorderFactory.createMatteBorder(0, 3, 0, 0, platform.getColor()),
+                        BorderFactory.createMatteBorder(0, 3, 0, 0, new Color(c[0] & 0xff, c[1] & 0xff, c[2] & 0xff)),
                         BorderFactory.createEmptyBorder(0, 4, 0, 0))));
         return group;
     }
