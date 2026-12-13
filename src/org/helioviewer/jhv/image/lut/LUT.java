@@ -32,11 +32,6 @@ public record LUT(String name, ByteBuffer rgba) {
         rgba = rgba.asReadOnlyBuffer();
     }
 
-    private static final String[] GGR_LUTS = {
-            "AIA94", "AIA131", "AIA171", "AIA193", "AIA211",
-            "AIA304", "AIA335", "AIA1600", "AIA1700", "AIA4500"
-    };
-
     private record ColorRule(@Nullable String observatory, @Nullable String instrument, @Nullable String detector,
                              @Nullable String measurement, LUT lut) {
         private ColorRule {
@@ -111,27 +106,8 @@ public record LUT(String name, ByteBuffer rgba) {
 
     private static Map<String, LUT> loadLuts() {
         Map<String, LUT> loadedLuts = LUTReader.read("/luts/standard-luts.txt");
-
-        for (String file : GGR_LUTS) {
-            try (InputStream is = FileUtils.getResource("/luts/" + file + ".ggr")) {
-                LUT l = readGimpGradient(is);
-                loadedLuts.put(l.name, l);
-            } catch (Exception e) {
-                Log.warn("Could not restore gimp gradient file " + file, e);
-            }
-        }
-
         LUTReader.read(new File(Directories.SETTINGS.getPath(), "user-luts.txt"), loadedLuts);
         return loadedLuts;
-    }
-
-    private static LUT readGimpGradient(InputStream is) throws Exception {
-        GimpGradient gg = new GimpGradient(new BufferedReader(new InputStreamReader(is, StandardCharsets.UTF_8)));
-        int[] lut8 = new int[256];
-        for (int i = 0; i < 256; i++) {
-            lut8[i] = gg.getGradientColor(i / 255.);
-        }
-        return new LUT(gg.getName(), lut8);
     }
 
     private static List<ColorRule> readColorRules(Map<String, LUT> availableLuts) {
