@@ -68,12 +68,8 @@ To also retrieve from ROB using the actual JPIP socket, client, disk cache and d
 python3 extra/test/j2k/run_j2k_tests.py --live
 ```
 
-The native libraries come from `lib/jhv/<platform>/`. `--bridge PATH`
-overrides its bridge with a supplied library; `--decoder kdu` (the default) selects
-`libjhvj2k_kdu`, and `--decoder openjpeg` selects `libjhvj2k_opj`.
-Kakadu still comes from that directory
-and must be compatible with that bridge.
-The live runner supports macOS arm64, macOS x86-64 and Linux x86-64.
+The native tests use the OpenJPEG bridge in `lib/jhv/<platform>/`.
+Use `--bridge PATH` to test a freshly built OpenJPEG library.
 GC-dependent abandoned-timeline cleanup is opt-in with `--live --cleaner`.
 The live decoder test has a 480-second internal deadline,
 with a 510-second process timeout so it can report its own failure first.
@@ -138,17 +134,16 @@ The live suite also downloads a Callisto JP2 through the ROB API and checks hori
 crops at the origin, interior, and right edge against a full-image decode. It exercises
 all six Callisto resolution levels (0 through 5), including nonaligned requested regions.
 At the same level, OpenJPEG can copy the displayed overlap and decode
-only the exposed edge. Kakadu decodes the complete window because it can
-round narrow strips differently. The test checks both pan directions, a
+only the exposed edge. The test checks both pan directions, a
 one-column move, a return to the start of the day, a contained crop,
 expansion on both sides and a disjoint jump against the full image. It also
 checks that the previous pixels stay unchanged.
 
 To run just the crop portion of the native radio checks after the offline
-suite, supply a local day. Repeat with `--decoder kdu` for Kakadu.
+suite, supply a local day.
 
 ```sh
-python3 extra/test/j2k/run_j2k_tests.py --callisto /path/to/day.jp2 --decoder openjpeg
+python3 extra/test/j2k/run_j2k_tests.py --callisto /path/to/day.jp2
 ```
 
 Full-image hashes are printed for comparison when changing the decoder. These checks cover
@@ -164,49 +159,67 @@ requests those two days and their neighbours. Panning to an earlier month drops 
 requests, and disabling the layer clears the new ones; their download threads must stop. Immutable fixture arrays are reused
 across day entries to exercise cache weights without allocating 438 MiB of pixels.
 
-`run_native_test.sh` requires at least one JP2/JPX file argument, `KDU_VENDOR` to
-name a supplied Kakadu SDK, and the esajpip server build dependencies. On the
-macOS and Linux hosts supported by `native/jpeg2000/build.sh`, run:
+## Native validation
+
+Run the OpenJPEG tests on the platform and architecture of the bridge with
+JDK 25, Python 3 and the esajpip test fixtures. The runner compiles the Java
+binding and tests in a temporary directory. The standard tests require
+neither server build dependencies nor a second decoder.
 
 ```sh
-KDU_VENDOR=/path/to/kakadu-sdk bash extra/test/j2k/run_native_test.sh /path/to/movie.jpx
+python3 extra/test/j2k/check_native_build.py /path/to/bridge-directory --esajpip ../esajpip
 ```
 
-It builds the bridge and checks it, through `J2KNative`, against Kakadu's
-compositor as an independent decoder: geometry and pixels of every frame and level of the
-given files, JPIP responses written by esajpip's server code, cache entries, refusals and
-failures. One-byte frames, including indexed frames, use the compositor's
-raw-component path; color frames use its rendered-layer path.
-The compositor's Java binding, `extra/test/j2k/lib/kdu_jni.jar`, is used by tests only.
-The Java process has a 600-second timeout; set `JHV_NATIVE_TEST_TIMEOUT` to change
-that budget for a larger supplied corpus. This also bounds a stalled native compositor call.
+The suite decodes each frame and resolution of the RGB, grayscale and JPX
+fixtures. It compares crop bytes with the same rows of a full decode, checks
+interleaved upgrades and jobs after source close, retries failed requests
+and runs 200 open/decode/close cycles. File descriptor counts are checked
+on Unix. Use `--images` followed by additional JP2 or JPX paths to expand
+the corpus.
 
-For prebuilt KDU and bridge libraries, use the same native test without building
-the server or generating JPIP responses:
+For an independent comparison, provide an external directory containing
+`kdu_jni.jar` and the matching `libkdu_jni.dylib`, `libkdu_jni.so` or
+`kdu_jni.dll`. Windows also needs `kdu_v7AR.dll`. Keep this directory outside
+the application and build artifacts.
 
 ```sh
-python3 extra/test/j2k/check_native_build.py /path/to/platform-libraries --esajpip ../esajpip-SWHV
+export KDU_VALIDATION_DIR=/path/to/reference-directory
+python3 extra/test/j2k/check_native_build.py /path/to/bridge-directory --esajpip ../esajpip \
+    --reference "$KDU_VALIDATION_DIR" --tolerance 8
 ```
 
-This requires Python 3, JDK 25 and the existing RGB, grayscale and JPX fixtures
-in the esajpip checkout. It compiles the binding and native test itself; neither
-compiled JHV classes nor server build dependencies are needed.
-Run it on the platform and architecture matching the supplied libraries. The
-packaged targets are macOS arm64, macOS x86-64, Linux x86-64 and Windows x86-64.
-On Windows it loads the core DLL before JNI/support and the bridge;
-the file-descriptor count check applies only on Unix.
+Only `--reference` compiles `KakaduReference.java` and launches a separate
+JVM with those dependencies. It compares dimensions and grid origins exactly
+and allows an absolute per-byte difference of 8 by default. This tolerance
+applies only to comparisons with the compositor. The compositor uses the raw
+component for grayscale and palette indices and the rendered layer for color.
+
+For JPIP replay on macOS and Linux, install the esajpip server build
+dependencies and run
+
+```sh
+ESAJPIP=../esajpip bash extra/test/j2k/run_native_test.sh /path/to/movie.jpx
+```
+
+File arguments are optional. The shell runner builds the bridge and response
+writer, checks remote readiness, continuation, cache entries, refusals and
+pixels, and adds the reference comparison if `KDU_VALIDATION_DIR` is set.
+It keeps build products in `tmp/j2k-native` or `BUILD`. The runner removes
+temporary fixtures and responses on exit. Set `JHV_NATIVE_TEST_TIMEOUT` in
+seconds to change the decoding timeout for a larger corpus.
+
 With a 64 MiB Java heap, it also checks response parsing through the FFM binding:
 every truncated prefix of a valid sample response, unknown classes, reserved headers,
 overlong VBAS, a missing payload declared as nearly 2 GiB, and defined and invalid
 EOR reasons. Native allocation is outside the Java heap limit; the missing-payload
 case must return a refusal.
 Response checks have a 30-second process timeout; fixture decoding has a separate
-300-second timeout, and compilation has a 60-second timeout.
+300-second timeout by default (600 seconds for replay), and compilation has a 60-second timeout.
 Palette files generated in a temporary directory assert fixed RGBA bytes for channel
 ordering, grayscale replication, signed and unsigned sample conversion, opaque alpha
 and last-entry padding.
 Every palette file must decode to the fixed raw indices 0,1,2,3. One eight-bit
-palette file also runs the compositor comparison and concurrent-job lifetime checks;
+palette file also runs the optional compositor comparison and concurrent-job lifetime checks;
 the two-bit file uses its fixed index expectation because the compositor scales
 two-bit samples to grayscale.
 Short palette output buffers, signed indices and index depths above eight bits
@@ -214,18 +227,15 @@ must be rejected. The generated files are removed afterward.
 
 The Python runners put generated files in temporary directories and clean them up
 on normal exit. The offline/live runner isolates both application settings and
-caches beneath its temporary directory. The shell test keeps its build and generated
-responses in `tmp/j2k-native`, or the directory named by `BUILD`; `ESAJPIP` overrides
-its default source checkout, `../esajpip-SWHV`.
+caches beneath its temporary directory.
 
 This suite does not cover all reader lifecycle races, GUI rendering, all HTTP framing errors,
 or GUI playback with 8 GiB of actual cached pixels. Live pixel hashes compare runs
-of the same decoder, while the native test compares against Kakadu's compositor.
+of the same decoder, while the optional reference test uses an independent compositor.
 The offline frame-decoder check verifies reduced-grid RHEF placement, retention of the
 original image bounds used by cutouts, and reuse of that result on a cache hit.
 Resolution checks include even and odd dimensions, nonzero origins and unequal
-physical pixel sizes. The native test independently compares per-level origins and
-dimensions against Kakadu's codestream geometry.
+physical pixel sizes. The optional comparison also verifies each level against the reference codestream geometry.
 The separate OpenGL suite (`python3 extra/test/run_tests.py opengl`) compares reduced
 ramps with a full-resolution reference in every projection mode, including sharpening,
 difference images at different levels, and unchanged detector-mask and slit coverage.

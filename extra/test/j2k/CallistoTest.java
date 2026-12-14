@@ -31,13 +31,12 @@ import org.helioviewer.jhv.timelines.draw.TimeAxis;
 import org.helioviewer.jhv.timelines.draw.YAxis;
 import org.helioviewer.jhv.wcs.ImageGrid;
 
-// Arguments: Kakadu library, bridge library, Callisto JP2 file.
+// Arguments: OpenJPEG bridge library, Callisto JP2 file.
 public final class CallistoTest {
 
     public static void main(String[] arguments) throws Exception {
         System.load(arguments[0]);
-        System.load(arguments[1]);
-        J2KSource source = new J2KSource(Path.of(arguments[2]));
+        J2KSource source = new J2KSource(Path.of(arguments[1]));
         try {
             String xml = source.xml(0);
             if (xml == null || !xml.contains("STARTFRQ"))
@@ -74,8 +73,8 @@ public final class CallistoTest {
                 System.out.println("PASS: Callisto level=" + level + " origin, interior and right-edge crops sha256="
                         + HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(full)));
             }
-            if (arguments.length == 3)
-                radioCache(Path.of(arguments[2]), source, size);
+            if (arguments.length == 2)
+                radioCache(Path.of(arguments[1]), source, size);
         } finally {
             source.close();
         }

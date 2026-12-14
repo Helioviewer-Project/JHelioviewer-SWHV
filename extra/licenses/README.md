@@ -61,7 +61,7 @@ Shared license texts remain until their last user is gone.
 
 ## Protected files
 
-`JHelioviewer.txt`, `EULA.txt`, and `Kakadu.txt` are never written, renamed, or
+`JHelioviewer.txt` and `EULA.txt` are never written, renamed, or
 deleted. `FFmpeg-Notices.txt` remains owned by `update_ffmpeg.py` and is also left
 untouched. Its shared GPL text stays in the distribution as long as that notice
 exists.

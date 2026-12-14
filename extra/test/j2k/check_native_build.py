@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check prebuilt KDU and bridge libraries through JHV's FFM binding."""
+"""Check the OpenJPEG bridge through JHV's FFM binding."""
 
 import argparse
 import os
@@ -103,7 +103,8 @@ def resolution_fixtures(folder):
     coding3 = markers3[0x52] + markers3[0x5c]
     image("tile-cod", 3, main4, [tile(tile3, coding3)])
     image("tile-coc", 3, main4, [tile(tile3, coc(markers3) + qcc(markers3))])
-    image("coc-over-cod", 4, main4,
+    # OpenJPEG checks the lower tile COD before the later COC.
+    image("coc-over-cod", 3, main4,
           [tile(tile4, markers3[0x52] + coc(markers4) + markers3[0x5c] + qcc(markers4))])
     image("main-coc", 3, main4 + coc(markers3) + qcc(markers3), [tile3])
     wide = bytearray(main4)
@@ -133,14 +134,38 @@ def resolution_fixtures(folder):
     image("unused-component", 3, mixed_main, [mixed_tile], components=2)
 
 
+def replay_fixtures(folder, image, writer):
+    responses = folder / "responses"
+    responses.mkdir()
+    subprocess.run([writer, "--write-responses", responses], check=True, timeout=60)
+    source = image.read_bytes()
+
+    def boxes(data):
+        at = 0
+        while at < len(data):
+            size, kind = struct.unpack_from('>I4s', data, at)
+            head = 8
+            if size == 1: size, head = struct.unpack_from('>Q', data, at + 8)[0], 16
+            if size == 0: size = len(data) - at
+            yield kind, data[at + head:at + size]
+            at += size
+    def box(kind, payload): return struct.pack('>I4s', 8 + len(payload), kind) + payload
+    def rebuilt(change): return b''.join(box(kind, change(kind, payload)) for kind, payload in boxes(source))
+    def sycc(kind, payload):
+        if kind != b'jp2h': return payload
+        return b''.join(box(k, bytes([1, 0, 0]) + struct.pack('>I', 18) if k == b'colr' else v) for k, v in boxes(payload))
+    (folder / 'sycc.jp2').write_bytes(rebuilt(sycc))
+    (folder / 'malformed.jp2').write_bytes(rebuilt(lambda kind, payload: b'\xffO\xffQ\x00\x02' if kind == b'jp2c' else payload))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("libraries", type=Path, help="directory containing the built native libraries")
     parser.add_argument("--esajpip", type=Path, required=True, help="esajpip source checkout")
-    parser.add_argument("--decoder", choices=("kdu", "openjpeg"), default="kdu",
-                        help="bridge to validate (default: kdu)")
-    parser.add_argument("--tolerance", type=int, default=0,
-                        help="largest per-byte difference from Kakadu's compositor, for an OpenJPEG bridge")
+    parser.add_argument("--reference", type=Path, help="directory with the optional Kakadu reference JAR and natives")
+    parser.add_argument("--tolerance", type=int, default=8, help="largest per-byte difference for the reference check")
+    parser.add_argument("--response-writer", type=Path, help="esajpip test_client_source executable for JPIP replay")
+    parser.add_argument("--images", nargs="+", type=Path, help="additional JP2/JPX inputs")
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[3]
     fixtures = args.esajpip.resolve() / "tests"
@@ -150,29 +175,49 @@ def main():
         fixtures / "transcode/fixtures/kakadu/solo_fsi174_127x129_RLCP_PLT.jp2",
         fixtures / "merge/fixtures/expected/merged.jpx",
     ]
+    if args.images:
+        images.extend(image.resolve() for image in args.images)
+    if not 0 <= args.tolerance <= 255:
+        parser.error("tolerance must be between 0 and 255")
     for image in images:
         if not image.is_file():
             parser.error(f"missing fixture: {image}")
-    jars = sorted((root / "lib").glob("annotations-*.jar"))
-    jars.append(root / "extra/test/j2k/lib/kdu_jni.jar")
-    classpath = os.pathsep.join(str(path) for path in jars)
+    libraries = args.libraries.resolve()
+    tests = root / "extra/test/j2k"
+    timeout = int(os.environ.get("JHV_NATIVE_TEST_TIMEOUT", "300"))
     with tempfile.TemporaryDirectory(prefix="jhv-native-check-") as directory:
-        palette_fixtures(Path(directory))
-        resolution_fixtures(Path(directory))
-        subprocess.run([
-            "javac", "--release", "25", "-nowarn", "-cp", classpath, "-d", directory,
-            str(root / "src/org/helioviewer/jhv/wcs/ImageGrid.java"),
-            str(root / "src/org/helioviewer/jhv/source/J2KNative.java"),
-            str(root / "extra/test/j2k/J2KNativeTest.java"),
-        ], check=True, timeout=60)
-        bridge = "jhvj2k_kdu" if args.decoder == "kdu" else "jhvj2k_opj"
-        java_args = ["--enable-native-access=ALL-UNNAMED", f"-Dj2k.bridge={bridge}", f"-Dj2k.tolerance={args.tolerance}", "-cp", classpath + os.pathsep + directory,
-                     "org.helioviewer.jhv.source.J2KNativeTest"]
-        subprocess.run(["java", "-Xmx64m", *java_args, "--responses", str(args.libraries.resolve())], check=True, timeout=30)
-        subprocess.run([
-            "java", *java_args, "--local",
-            str(args.libraries.resolve()), directory, *(str(image) for image in images),
-        ], check=True, timeout=300)
+        folder = Path(directory)
+        palette_fixtures(folder)
+        resolution_fixtures(folder)
+        if args.response_writer:
+            replay_fixtures(folder, images[0], args.response_writer.resolve())
+        classpath = os.pathsep.join(map(str, [folder, *sorted((root / "lib").glob("annotations-*.jar"))]))
+        javac = ["javac", "--release", "25", "-nowarn", "-d", directory, "-cp"]
+        subprocess.run([*javac, classpath, root / "src/org/helioviewer/jhv/wcs/ImageGrid.java",
+                        root / "src/org/helioviewer/jhv/source/J2KNative.java", tests / "J2KNativeTest.java"],
+                       check=True, timeout=60)
+        java = ["java", "--enable-native-access=ALL-UNNAMED"]
+        main_class = "org.helioviewer.jhv.source.J2KNativeTest"
+        subprocess.run([*java, "-Xmx64m", "-cp", classpath, main_class, "--responses", libraries],
+                       check=True, timeout=30)
+        mode = "--replay" if args.response_writer else "--local"
+        subprocess.run([*java, "-cp", classpath, main_class, mode, libraries, folder, *images],
+                       check=True, timeout=timeout)
+
+        if args.reference:
+            reference = args.reference.resolve()
+            jar = reference / "kdu_jni.jar"
+            if not jar.is_file():
+                parser.error(f"missing reference JAR: {jar}")
+            classpath += os.pathsep + str(jar)
+            subprocess.run([*javac, classpath, tests / "KakaduReference.java"], check=True, timeout=60)
+            images.append(folder / "small.jp2")
+            images.extend(sorted(folder.glob("resolutions-[1-9]*.jp2")))
+            if args.response_writer:
+                images.append(folder / "sycc.jp2")
+            subprocess.run([*java, f"-Djava.library.path={reference}", f"-Dj2k.tolerance={args.tolerance}", "-cp", classpath,
+                            "org.helioviewer.jhv.source.KakaduReference", reference, libraries, *images],
+                           check=True, timeout=timeout)
 
 
 if __name__ == "__main__":

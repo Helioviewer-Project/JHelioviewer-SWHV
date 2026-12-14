@@ -38,7 +38,6 @@ class LicenseSyncTest(unittest.TestCase):
         for name in (
             "JHelioviewer.txt",
             "EULA.txt",
-            "Kakadu.txt",
             "FFmpeg-Notices.txt",
         ):
             (self.output / name).write_text("Do not alter " + name)
@@ -347,8 +346,7 @@ class LicenseSyncTest(unittest.TestCase):
     def test_protected_files_cannot_be_supplement_targets(self):
         for name in (
             "JHelioviewer.txt",
-            "EULA.txt",
-            "KAKADU.txt",
+            "eula.txt",
             "FFmpeg-Notices.txt",
         ):
             with self.subTest(name=name):

@@ -121,8 +121,7 @@ F.x = s · Xr - X0 + 0.5
 
 Y follows the same rule. The native bridge reports the full-resolution origin and each level's dimensions.
 [`J2KNative.frame`](../src/org/helioviewer/jhv/source/J2KNative.java) turns them into `ImageGrid` values
-at the binding boundary, so Kakadu's absolute coordinates stop there. Decode requests are relative to the
-level; the bridge adds the level origin.
+at the binding boundary. Decode requests are relative to the level. The bridge adds the level origin.
 
 Example: a zero-origin image 129 pixels wide has 17 samples at level 3, centered at `0.5, 8.5, …, 128.5`.
 Stretching 17 texels between the edges 0 and 129 gives other centers and another spacing. Even with

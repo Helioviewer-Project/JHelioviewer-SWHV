@@ -190,7 +190,7 @@ final class J2KNative implements AutoCloseable {
         }
 
         // Fills a direct buffer with Gray8 or RGBA rows of a region of the level
-        // without changing its position. Returns Kakadu's warning, if any.
+        // without changing its position. Returns the decoder warning, if any.
         @Nullable
         String run(int x, int y, int width, int height, ByteBuffer output) throws IOException {
             try (Arena arena = Arena.ofConfined()) {

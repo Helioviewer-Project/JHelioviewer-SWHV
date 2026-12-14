@@ -1,5 +1,5 @@
 /* JHV's JPEG 2000 engine: the esajpip C client reads local files and JPIP data,
- * Kakadu or OpenJPEG decodes. Lengths are bytes. Errors are text in a 256-byte buffer;
+ * OpenJPEG decodes. Lengths are bytes. Errors are text in a 256-byte buffer;
  * negative results or NULL mean failure. No exception crosses this boundary.
  * The host serializes calls on one source, including close and begin_decode.
  * A decode job retains its source and may run while the source is used or closed. */

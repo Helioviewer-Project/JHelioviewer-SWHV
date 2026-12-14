@@ -3,7 +3,6 @@
 #include <cstdio>
 #include <cstring>
 #include <memory>
-#include <mutex>
 
 static_assert(sizeof(size_t) == sizeof(uint64_t), "JHV supports 64-bit native hosts");
 static_assert(sizeof(jhv_j2k_frame_info) == 296 && offsetof(jhv_j2k_frame_info, width) == 20 &&
@@ -61,8 +60,6 @@ int jhv_j2k_source::inspect(hvc *, size_t frame, void *context,
 
 jhv_j2k *jhv_j2k_open(const char *path, char *error) {
     return guarded(error, static_cast<jhv_j2k *>(nullptr), [&] {
-        static std::once_flag once;
-        std::call_once(once, jhv_decoder_init);
         std::unique_ptr<jhv_j2k> handle(new jhv_j2k);
         handle->source = path ? std::make_shared<jhv_j2k_source>(path) : std::make_shared<jhv_j2k_source>();
         return handle.release();
@@ -151,7 +148,7 @@ jhv_j2k_job *jhv_j2k_begin_decode(jhv_j2k *source, int frame, int level, char *e
 }
 int64_t jhv_j2k_decode(jhv_j2k_job *job, int x, int y, int width, int height,
                      uint8_t *out, uint64_t capacity, char *error) {
-    int64_t size = guarded<int64_t>(error, -1, [&] {
+    return guarded<int64_t>(error, -1, [&] {
         jhv_j2k_level region = {x, y, width, height};
         const jhv_j2k_source::description &description = job->description;
         const jhv_j2k_geometry &geometry = description.geometry;
@@ -170,7 +167,5 @@ int64_t jhv_j2k_decode(jhv_j2k_job *job, int x, int y, int width, int height,
         if (reason) throw std::runtime_error(reason);
         return static_cast<int64_t>(required);
     });
-    if (size >= 0) jhv_decoder_warnings(error);
-    return size;
 }
 void jhv_j2k_end_decode(jhv_j2k_job *job) { delete job; }

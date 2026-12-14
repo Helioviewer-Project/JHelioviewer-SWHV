@@ -112,25 +112,13 @@ jobs:
       - name: Check FFM loading and decoded pixels
         shell: bash
         run: |
-          case "$TARGET" in
-            macos-arm64) reference=macos-arm64; names=(libkdu_jni.dylib) ;;
-            macos-x64) reference=macos-amd64; names=(libkdu_jni.dylib) ;;
-            linux-x64) reference=linux-amd64; names=(libkdu_jni.so) ;;
-            linux-arm64) reference=linux-arm64; names=(libkdu_jni.so) ;;
-            windows-x64) reference=windows-amd64; names=(kdu_v7AR.dll kdu_jni.dll) ;;
-            windows-arm64) reference=windows-arm64; names=(kdu_v7AR.dll kdu_jni.dll) ;;
-          esac
-          for name in "${names[@]}"; do
-            cp "jhv/lib/jhv/$reference/$name" "$OUTPUT_DIR/$TARGET/"
-          done
-          python jhv/extra/test/j2k/check_native_build.py "$OUTPUT_DIR/$TARGET" \
-            --esajpip "$ESAJPIP_SOURCE" --decoder openjpeg --tolerance 8
-          for name in "${names[@]}"; do
-            rm "$OUTPUT_DIR/$TARGET/$name"
-          done
+          python jhv/extra/test/j2k/check_native_build.py "$OUTPUT_DIR/$TARGET" --esajpip "$ESAJPIP_SOURCE"
+          python jhv/extra/jpeg2000/prepare_natives.py "$OUTPUT_DIR" "$RUNNER_TEMP/staged" --platform "$TARGET"
       - uses: actions/upload-artifact@v6
         with:
           name: jhv-openjpeg-${{ matrix.target }}
-          path: build/openjpeg-natives/${{ matrix.target }}/
+          path: |
+            build/openjpeg-natives/${{ matrix.target }}/build-info.txt
+            build/openjpeg-natives/${{ matrix.target }}/*jhvj2k_opj.*
           if-no-files-found: error
           retention-days: 7

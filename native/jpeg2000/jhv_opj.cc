@@ -295,8 +295,6 @@ public:
     hvc_decoder *get() const { return held.decoder; }
 };
 
-void jhv_decoder_init() {}
-
 // Keep one warm workspace between sources. Release surplus pools only
 // once both associated frames have expired. Joining workers can block.
 void jhv_decoder_trim() noexcept {
@@ -317,24 +315,28 @@ void jhv_decoder_trim() noexcept {
 
 static const char *read_geometry(const header &h, const hv_render &render, jhv_j2k_geometry &out) {
     jhv_j2k_geometry value = jhv_j2k_geometry();
-    int components[3] = {};
-    if (const char *reason = jhv_decoder_layout(render, h.image->numcomps, components, value))
-        return reason;
     bool indexed = render.channel[0].palette_column >= 0;
-    const opj_image_comp_t &first = h.image->comps[components[0]];
-    if (indexed && (first.sgnd || first.prec > 8))
-        return "palette indices require one unsigned component of at most 8 bits";
-
-    // Include local tile overrides and the decoder's component-wide limit.
-    value.resolutions = static_cast<int>(h.resolution_limit);
-    value.layers = static_cast<int>(h.layers);
-    for (int plane = 0; plane < value.plane_count; plane++) {
-        const opj_image_comp_t &component = h.image->comps[components[plane]];
+    value.channels = indexed ? 1 : static_cast<int>(render.channel_count);
+    for (size_t c = 0; c < render.channel_count; c++) {
+        const auto &channel = render.channel[c];
+        if ((channel.palette_column >= 0) != indexed)
+            return "unsupported mix of palette and direct channels";
+        if (channel.component >= h.image->numcomps)
+            return "selected component does not exist";
+        if (indexed && channel.component != render.channel[0].component)
+            return "unsupported palette on several components";
+        const opj_image_comp_t &component = h.image->comps[channel.component];
+        if (indexed && (component.sgnd || component.prec > 8))
+            return "palette indices require one unsigned component of at most 8 bits";
         if (component.dx != 1 || component.dy != 1)
             return "selected output components require resampling";
         if (component.prec < 1 || component.prec > 31)
             return "unsupported decoder sample precision";
     }
+
+    // Include local tile overrides and the decoder's component-wide limit.
+    value.resolutions = static_cast<int>(h.resolution_limit);
+    value.layers = static_cast<int>(h.layers);
     if (value.resolutions > 31)
         return "unsupported decoder sampling range";
     // Unit sampling: every plane covers the image area.
@@ -353,10 +355,19 @@ static const char *read_geometry(const header &h, const hv_render &render, jhv_j
 void jhv_decoder_describe(decoder_input &input, hvc *client, size_t frame,
                           hv_render &render, jhv_j2k_geometry &out) {
     header h(input);
-    jhv_decoder_select(client, frame, h.image->numcomps,
-        [&](const hv_render &selected, jhv_j2k_geometry &geometry) {
-            return read_geometry(h, selected, geometry);
-        }, render, out);
+    auto first_component = [&] {
+        render = hv_render();
+        render.colour_space = 17;
+        render.channel_count = 1;
+        render.channel[0].palette_column = -1;
+    };
+    if (hvc_render_read(client, frame, h.image->numcomps, &render)) first_component();
+    const char *reason = read_geometry(h, render, out);
+    if (reason && render.channel_count > 1 && render.channel[0].palette_column < 0) {
+        first_component();
+        reason = read_geometry(h, render, out);
+    }
+    if (reason) throw std::runtime_error(reason);
     out.coded_components = static_cast<int>(h.image->numcomps);
 }
 
@@ -391,5 +402,3 @@ const char *jhv_decoder_decode(decoder_input &input, const hv_render &render, co
         return "JPEG 2000 decode does not match the region";
     return NULL;
 }
-
-void jhv_decoder_warnings(char *) {}

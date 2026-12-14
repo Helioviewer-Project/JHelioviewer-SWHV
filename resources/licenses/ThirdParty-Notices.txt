@@ -414,11 +414,6 @@ lib/jhv/linux-amd64/libjhvfits.so
 
 Supplemental notices: CFITSIO.txt.
 
-lib/jhv/linux-amd64/libjhvj2k_kdu.so
-------------------------------------
-
-Supplemental notices: esajpip.txt.
-
 lib/jhv/linux-amd64/libjhvj2k_opj.so
 ------------------------------------
 
@@ -428,11 +423,6 @@ lib/jhv/linux-amd64/libjhvwcs.so
 --------------------------------
 
 Supplemental notices: WCSLIB.txt.
-
-lib/jhv/linux-amd64/libkdu_jni.so
----------------------------------
-
-Separately maintained notices: Kakadu.txt.
 
 lib/jhv/linux-arm64/ffmpeg
 --------------------------
@@ -459,11 +449,6 @@ lib/jhv/linux-arm64/libjhvfits.so
 
 Supplemental notices: CFITSIO.txt.
 
-lib/jhv/linux-arm64/libjhvj2k_kdu.so
-------------------------------------
-
-Supplemental notices: esajpip.txt.
-
 lib/jhv/linux-arm64/libjhvj2k_opj.so
 ------------------------------------
 
@@ -473,11 +458,6 @@ lib/jhv/linux-arm64/libjhvwcs.so
 --------------------------------
 
 Supplemental notices: WCSLIB.txt.
-
-lib/jhv/linux-arm64/libkdu_jni.so
----------------------------------
-
-Separately maintained notices: Kakadu.txt.
 
 lib/jhv/macos-amd64/ffmpeg
 --------------------------
@@ -504,11 +484,6 @@ lib/jhv/macos-amd64/libjhvfits.dylib
 
 Supplemental notices: CFITSIO.txt.
 
-lib/jhv/macos-amd64/libjhvj2k_kdu.dylib
----------------------------------------
-
-Supplemental notices: esajpip.txt.
-
 lib/jhv/macos-amd64/libjhvj2k_opj.dylib
 ---------------------------------------
 
@@ -518,11 +493,6 @@ lib/jhv/macos-amd64/libjhvwcs.dylib
 -----------------------------------
 
 Supplemental notices: WCSLIB.txt.
-
-lib/jhv/macos-amd64/libkdu_jni.dylib
-------------------------------------
-
-Separately maintained notices: Kakadu.txt.
 
 lib/jhv/macos-arm64/ffmpeg
 --------------------------
@@ -549,11 +519,6 @@ lib/jhv/macos-arm64/libjhvfits.dylib
 
 Supplemental notices: CFITSIO.txt.
 
-lib/jhv/macos-arm64/libjhvj2k_kdu.dylib
----------------------------------------
-
-Supplemental notices: esajpip.txt.
-
 lib/jhv/macos-arm64/libjhvj2k_opj.dylib
 ---------------------------------------
 
@@ -563,11 +528,6 @@ lib/jhv/macos-arm64/libjhvwcs.dylib
 -----------------------------------
 
 Supplemental notices: WCSLIB.txt.
-
-lib/jhv/macos-arm64/libkdu_jni.dylib
-------------------------------------
-
-Separately maintained notices: Kakadu.txt.
 
 lib/jhv/windows-amd64/JNISpice.dll
 ----------------------------------
@@ -584,11 +544,6 @@ lib/jhv/windows-amd64/jhvfits.dll
 
 Supplemental notices: CFITSIO.txt.
 
-lib/jhv/windows-amd64/jhvj2k_kdu.dll
-------------------------------------
-
-Supplemental notices: esajpip.txt.
-
 lib/jhv/windows-amd64/jhvj2k_opj.dll
 ------------------------------------
 
@@ -598,16 +553,6 @@ lib/jhv/windows-amd64/jhvwcs.dll
 --------------------------------
 
 Supplemental notices: WCSLIB.txt.
-
-lib/jhv/windows-amd64/kdu_jni.dll
----------------------------------
-
-Separately maintained notices: Kakadu.txt.
-
-lib/jhv/windows-amd64/kdu_v7AR.dll
-----------------------------------
-
-Separately maintained notices: Kakadu.txt.
 
 lib/jhv/windows-amd64/libEGL.dll
 --------------------------------
@@ -634,11 +579,6 @@ lib/jhv/windows-arm64/jhvfits.dll
 
 Supplemental notices: CFITSIO.txt.
 
-lib/jhv/windows-arm64/jhvj2k_kdu.dll
-------------------------------------
-
-Supplemental notices: esajpip.txt.
-
 lib/jhv/windows-arm64/jhvj2k_opj.dll
 ------------------------------------
 
@@ -648,16 +588,6 @@ lib/jhv/windows-arm64/jhvwcs.dll
 --------------------------------
 
 Supplemental notices: WCSLIB.txt.
-
-lib/jhv/windows-arm64/kdu_jni.dll
----------------------------------
-
-Separately maintained notices: Kakadu.txt.
-
-lib/jhv/windows-arm64/kdu_v7AR.dll
-----------------------------------
-
-Separately maintained notices: Kakadu.txt.
 
 lib/jhv/windows-arm64/libEGL.dll
 --------------------------------

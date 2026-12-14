@@ -11,7 +11,6 @@ struct jhv_j2k_level {
 
 struct jhv_j2k_geometry {
     int coded_components;      // SIZ count before transforms/channel selection
-    int plane_count;
     int channels;               // decoded output: 1 gray or palette indices, 3 color
     int resolutions, layers;
     jhv_j2k_level level[33];    // exact decoder coordinates, full resolution first
@@ -46,9 +45,6 @@ public:
     }
 };
 
-// The decoder of this build, Kakadu or OpenJPEG. Failures throw std::exception.
-// jhv_decoder_init runs once before any other call.
-void jhv_decoder_init();
 // Release unused workspaces after the last job for a source has gone away.
 void jhv_decoder_trim() noexcept;
 // Select rendering and geometry using one parsed header. A palette's channels
@@ -57,52 +53,11 @@ void jhv_decoder_trim() noexcept;
 void jhv_decoder_describe(decoder_input &input, hvc *client, size_t frame,
                           hv_render &render, jhv_j2k_geometry &out);
 
-// Shared display layout; sampling, precision and geometry stay in each backend.
-inline const char *jhv_decoder_layout(const hv_render &render, size_t output_components,
-                                      int components[3], jhv_j2k_geometry &value) {
-    bool indexed = render.channel[0].palette_column >= 0;
-    for (size_t c = 0; c < render.channel_count; c++) {
-        if ((render.channel[c].palette_column >= 0) != indexed)
-            return "unsupported mix of palette and direct channels";
-        if (render.channel[c].component >= output_components)
-            return "selected component does not exist";
-        int component = static_cast<int>(render.channel[c].component);
-        int plane = 0;
-        while (plane < value.plane_count && components[plane] != component) plane++;
-        if (plane == value.plane_count) components[value.plane_count++] = component;
-    }
-    if (indexed && value.plane_count != 1)
-        return "unsupported palette on several components";
-    value.channels = indexed ? 1 : static_cast<int>(render.channel_count);
-    return NULL;
-}
-
-// Shared selection policy for either backend's already-open header.
-// read_geometry returns NULL, or a rendering limitation with out unchanged.
-// It must support retrying with the first component on the same header.
-template<class F> void jhv_decoder_select(hvc *client, size_t frame, size_t components,
-                                         F read_geometry, hv_render &render, jhv_j2k_geometry &out) {
-    auto first_component = [&] {
-        render = hv_render();
-        render.colour_space = 17;
-        render.channel_count = 1;
-        render.channel[0].palette_column = -1;
-    };
-    if (hvc_render_read(client, frame, components, &render)) first_component();
-    const char *reason = read_geometry(render, out);
-    if (reason && render.channel_count > 1 && render.channel[0].palette_column < 0) {
-        first_component();
-        reason = read_geometry(render, out);
-    }
-    if (reason) throw std::runtime_error(reason);
-}
 // Gray8 rows for grayscale and palette indices, RGBA rows with opaque alpha
 // for sRGB, of a nonempty region of level reduce relative to its top-left
 // pixel. The common native boundary validates reduction, region and capacity
 // before calling. Returns NULL, or why the output is incomplete.
 const char *jhv_decoder_decode(decoder_input &input, const hv_render &render, const jhv_j2k_geometry &geometry,
                                int reduce, const jhv_j2k_level &region, uint8_t *output, size_t capacity);
-// Append pending decoder warnings to a 256-byte text.
-void jhv_decoder_warnings(char *text);
 
 #endif

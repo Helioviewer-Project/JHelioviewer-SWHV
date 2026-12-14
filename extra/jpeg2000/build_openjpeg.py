@@ -58,7 +58,7 @@ def main():
         name = "jhvj2k_opj.dll"
 
     subprocess.run(["cmake", "-S", str(root / "native/jpeg2000"), "-B", str(build),
-                    "-DCMAKE_BUILD_TYPE=Release", "-DJHV_J2K_DECODER=openjpeg",
+                    "-DCMAKE_BUILD_TYPE=Release",
                     "-DESAJPIP_CLIENT_ONLY=ON", "-DESAJPIP=" + str(esajpip), *options], check=True)
     subprocess.run(["cmake", "--build", str(build), "--target", "jhvj2k", "--parallel",
                     os.environ.get("CMAKE_BUILD_PARALLEL_LEVEL", "8")], check=True)
@@ -66,6 +66,8 @@ def main():
     if args.target.startswith("macos-"):
         if output("lipo", "-archs", str(library)) != architecture:
             raise ValueError("unexpected macOS bridge architecture")
+        if "kdu" in output("otool", "-L", str(library)).lower().split("\n", 1)[-1]:
+            raise ValueError("unexpected Kakadu dependency")
         headers = output("otool", "-l", str(library))
         if not re.search(r"\bminos\s+13\.0\b", headers):
             raise ValueError("bridge must target macOS 13.0")
@@ -76,6 +78,8 @@ def main():
         if any(tuple(int(value or 0) for value in version) > (2, 17, 0) for version in versions):
             raise ValueError("bridge requires a glibc newer than 2.17")
         dynamic = output("readelf", "-d", str(library))
+        if "kdu" in dynamic.lower():
+            raise ValueError("unexpected Kakadu dependency")
         if "libstdc++" in dynamic or "libgcc_s" in dynamic:
             raise ValueError("GNU runtimes must be linked statically")
     else:

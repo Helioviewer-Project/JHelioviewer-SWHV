@@ -452,19 +452,6 @@
       ]
     },
     {
-      "path": "lib/jhv/linux-amd64/libjhvj2k_kdu.so",
-      "sha256": "06dec6cd8502a71d42828e9da0fa2381982d6ac635537abfbf344f449b031530",
-      "embedded_notices": [],
-      "declarations": [],
-      "supplemental_notices": [
-        "extra/licenses/esajpip.txt"
-      ],
-      "external_notices": [],
-      "native_members": [
-        "lib/jhv/linux-amd64/libjhvj2k_kdu.so"
-      ]
-    },
-    {
       "path": "lib/jhv/linux-amd64/libjhvj2k_opj.so",
       "sha256": "2e9dc0411d47ea304757ff92cda2c397f460e45d21717c3629531032ba92418d",
       "embedded_notices": [],
@@ -489,19 +476,6 @@
       "external_notices": [],
       "native_members": [
         "lib/jhv/linux-amd64/libjhvwcs.so"
-      ]
-    },
-    {
-      "path": "lib/jhv/linux-amd64/libkdu_jni.so",
-      "sha256": "d86a31ccc785de9b47086a617598381ae2489dd9a2660e77ce9fdaa6b0e93a06",
-      "embedded_notices": [],
-      "declarations": [],
-      "supplemental_notices": [],
-      "external_notices": [
-        "resources/licenses/Kakadu.txt"
-      ],
-      "native_members": [
-        "lib/jhv/linux-amd64/libkdu_jni.so"
       ]
     },
     {
@@ -570,19 +544,6 @@
       ]
     },
     {
-      "path": "lib/jhv/linux-arm64/libjhvj2k_kdu.so",
-      "sha256": "3adf4abac502761b32e34a2f48ecdc10b9bca246a0c2b8ad524adbef919c4988",
-      "embedded_notices": [],
-      "declarations": [],
-      "supplemental_notices": [
-        "extra/licenses/esajpip.txt"
-      ],
-      "external_notices": [],
-      "native_members": [
-        "lib/jhv/linux-arm64/libjhvj2k_kdu.so"
-      ]
-    },
-    {
       "path": "lib/jhv/linux-arm64/libjhvj2k_opj.so",
       "sha256": "4e8b11f0cbc1af3f7d43aed59ec82b0694116393eb5282a059265aeee85c7a15",
       "embedded_notices": [],
@@ -607,19 +568,6 @@
       "external_notices": [],
       "native_members": [
         "lib/jhv/linux-arm64/libjhvwcs.so"
-      ]
-    },
-    {
-      "path": "lib/jhv/linux-arm64/libkdu_jni.so",
-      "sha256": "eea878776cf1b4cac071517eb4f28ef2f65b2a9fc48becd693bdfbb0d64e92aa",
-      "embedded_notices": [],
-      "declarations": [],
-      "supplemental_notices": [],
-      "external_notices": [
-        "resources/licenses/Kakadu.txt"
-      ],
-      "native_members": [
-        "lib/jhv/linux-arm64/libkdu_jni.so"
       ]
     },
     {
@@ -688,19 +636,6 @@
       ]
     },
     {
-      "path": "lib/jhv/macos-amd64/libjhvj2k_kdu.dylib",
-      "sha256": "ad0d0fe0adea5ede94eb69792979269a8668f6c6a6dec8b6d4e4895ec3e71335",
-      "embedded_notices": [],
-      "declarations": [],
-      "supplemental_notices": [
-        "extra/licenses/esajpip.txt"
-      ],
-      "external_notices": [],
-      "native_members": [
-        "lib/jhv/macos-amd64/libjhvj2k_kdu.dylib"
-      ]
-    },
-    {
       "path": "lib/jhv/macos-amd64/libjhvj2k_opj.dylib",
       "sha256": "65721b9e3185be264d6b2aa41d6fa7164c9cce5484a58214ee6d2a0f1aad95f7",
       "embedded_notices": [],
@@ -725,19 +660,6 @@
       "external_notices": [],
       "native_members": [
         "lib/jhv/macos-amd64/libjhvwcs.dylib"
-      ]
-    },
-    {
-      "path": "lib/jhv/macos-amd64/libkdu_jni.dylib",
-      "sha256": "577ef9be8f8d290bb3b95ec025b71591a8a5a3062a93e8cc9d55cae1bd4e7fbd",
-      "embedded_notices": [],
-      "declarations": [],
-      "supplemental_notices": [],
-      "external_notices": [
-        "resources/licenses/Kakadu.txt"
-      ],
-      "native_members": [
-        "lib/jhv/macos-amd64/libkdu_jni.dylib"
       ]
     },
     {
@@ -806,19 +728,6 @@
       ]
     },
     {
-      "path": "lib/jhv/macos-arm64/libjhvj2k_kdu.dylib",
-      "sha256": "579728df23e21450bd494ac7b5ee28ac4ab9a6c312cf3674511b830d2a037814",
-      "embedded_notices": [],
-      "declarations": [],
-      "supplemental_notices": [
-        "extra/licenses/esajpip.txt"
-      ],
-      "external_notices": [],
-      "native_members": [
-        "lib/jhv/macos-arm64/libjhvj2k_kdu.dylib"
-      ]
-    },
-    {
       "path": "lib/jhv/macos-arm64/libjhvj2k_opj.dylib",
       "sha256": "ef3d7b18dddf6f81e48881ea4ca730079cf315c61323564b8524bc8f79768e66",
       "embedded_notices": [],
@@ -843,19 +752,6 @@
       "external_notices": [],
       "native_members": [
         "lib/jhv/macos-arm64/libjhvwcs.dylib"
-      ]
-    },
-    {
-      "path": "lib/jhv/macos-arm64/libkdu_jni.dylib",
-      "sha256": "8ce86f5ed5b9119aa5b9221ed143d646372b21cbb3d61a9b54a18568d955bdaa",
-      "embedded_notices": [],
-      "declarations": [],
-      "supplemental_notices": [],
-      "external_notices": [
-        "resources/licenses/Kakadu.txt"
-      ],
-      "native_members": [
-        "lib/jhv/macos-arm64/libkdu_jni.dylib"
       ]
     },
     {
@@ -898,19 +794,6 @@
       ]
     },
     {
-      "path": "lib/jhv/windows-amd64/jhvj2k_kdu.dll",
-      "sha256": "df04accdd0247eba78d6424cc874159e03cbe83745176220bc948e355c4ae319",
-      "embedded_notices": [],
-      "declarations": [],
-      "supplemental_notices": [
-        "extra/licenses/esajpip.txt"
-      ],
-      "external_notices": [],
-      "native_members": [
-        "lib/jhv/windows-amd64/jhvj2k_kdu.dll"
-      ]
-    },
-    {
       "path": "lib/jhv/windows-amd64/jhvj2k_opj.dll",
       "sha256": "2d9c2241f5b5ae527ba6126f0f41bc74133d8a262560658b5c95486b86752db8",
       "embedded_notices": [],
@@ -935,32 +818,6 @@
       "external_notices": [],
       "native_members": [
         "lib/jhv/windows-amd64/jhvwcs.dll"
-      ]
-    },
-    {
-      "path": "lib/jhv/windows-amd64/kdu_jni.dll",
-      "sha256": "b6a4d16d4dadfec685dcb8e3109817188f0daf1fc878efc344f1438f27592520",
-      "embedded_notices": [],
-      "declarations": [],
-      "supplemental_notices": [],
-      "external_notices": [
-        "resources/licenses/Kakadu.txt"
-      ],
-      "native_members": [
-        "lib/jhv/windows-amd64/kdu_jni.dll"
-      ]
-    },
-    {
-      "path": "lib/jhv/windows-amd64/kdu_v7AR.dll",
-      "sha256": "f4b9c4957b081fcb354154c462f51a6b7075b780332c7461b286831b655402d6",
-      "embedded_notices": [],
-      "declarations": [],
-      "supplemental_notices": [],
-      "external_notices": [
-        "resources/licenses/Kakadu.txt"
-      ],
-      "native_members": [
-        "lib/jhv/windows-amd64/kdu_v7AR.dll"
       ]
     },
     {
@@ -1029,19 +886,6 @@
       ]
     },
     {
-      "path": "lib/jhv/windows-arm64/jhvj2k_kdu.dll",
-      "sha256": "77fa6b67c746a67027833c59757896f4ee82ea28c1384a05bec874d62a87132b",
-      "embedded_notices": [],
-      "declarations": [],
-      "supplemental_notices": [
-        "extra/licenses/esajpip.txt"
-      ],
-      "external_notices": [],
-      "native_members": [
-        "lib/jhv/windows-arm64/jhvj2k_kdu.dll"
-      ]
-    },
-    {
       "path": "lib/jhv/windows-arm64/jhvj2k_opj.dll",
       "sha256": "b3e9f3104d236a3286119165e00018813bb134a6d86c9fc19eb1c550469b08e3",
       "embedded_notices": [],
@@ -1066,32 +910,6 @@
       "external_notices": [],
       "native_members": [
         "lib/jhv/windows-arm64/jhvwcs.dll"
-      ]
-    },
-    {
-      "path": "lib/jhv/windows-arm64/kdu_jni.dll",
-      "sha256": "0c7c84f22cf770b049784b4c7bf26690bb52ee490345250913a51b267b890411",
-      "embedded_notices": [],
-      "declarations": [],
-      "supplemental_notices": [],
-      "external_notices": [
-        "resources/licenses/Kakadu.txt"
-      ],
-      "native_members": [
-        "lib/jhv/windows-arm64/kdu_jni.dll"
-      ]
-    },
-    {
-      "path": "lib/jhv/windows-arm64/kdu_v7AR.dll",
-      "sha256": "12df31647a4431b99524693bd5ed830ed3eb713de11c5626610343a569d0c223",
-      "embedded_notices": [],
-      "declarations": [],
-      "supplemental_notices": [],
-      "external_notices": [
-        "resources/licenses/Kakadu.txt"
-      ],
-      "native_members": [
-        "lib/jhv/windows-arm64/kdu_v7AR.dll"
       ]
     },
     {

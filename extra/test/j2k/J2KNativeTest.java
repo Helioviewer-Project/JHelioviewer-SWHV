@@ -24,36 +24,12 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 
-import org.helioviewer.jhv.wcs.ImageGrid;
-
 import com.sun.management.UnixOperatingSystemMXBean;
 
-import kdu_jni.Jp2_family_src;
-import kdu_jni.Jpx_input_box;
-import kdu_jni.Jpx_source;
-import kdu_jni.Kdu_codestream;
-import kdu_jni.Kdu_compositor_buf;
-import kdu_jni.Kdu_dims;
-import kdu_jni.Kdu_global;
-import kdu_jni.Kdu_quality_limiter;
-import kdu_jni.Kdu_region_compositor;
-
-// Checks the native bridge through J2KNative. Kakadu's Java classes serve only
-// as the pixel reference: the compositor, driven as JHV's former decoder drove it.
 public final class J2KNativeTest {
-
-    // Largest per-byte difference from Kakadu's compositor: 0 for a Kakadu bridge.
-    private static final int TOLERANCE = Integer.getInteger("j2k.tolerance", 0);
 
     private static void check(boolean ok, String message) {
         if (!ok) throw new AssertionError(message);
-    }
-
-    private static boolean near(byte[] actual, byte[] expected) {
-        if (actual.length != expected.length) return false;
-        for (int i = 0; i < actual.length; i++)
-            if (Math.abs((actual[i] & 0xff) - (expected[i] & 0xff)) > TOLERANCE) return false;
-        return true;
     }
 
     private static ByteBuffer body(Path file) throws IOException {
@@ -66,7 +42,7 @@ public final class J2KNativeTest {
         }
     }
 
-    private static byte[] pixels(J2KNative source, int frame, int level) throws IOException {
+    static byte[] pixels(J2KNative source, int frame, int level) throws IOException {
         J2KNative.Frame info = source.frame(frame);
         int width = info.levels()[level].width(), height = info.levels()[level].height();
         int size = width * height * info.channels();
@@ -83,90 +59,31 @@ public final class J2KNativeTest {
         return bytes;
     }
 
-    private record Reference(int width, int height, byte[] pixels) {}
-
-    // One component of the codestream for one-byte frames, the rendered layer otherwise.
-    private static Reference reference(Path path, int frame, J2KNative.Frame info, int level, int access) throws Exception {
-        Jp2_family_src family = new Jp2_family_src();
-        Jpx_source file = new Jpx_source();
-        Kdu_region_compositor compositor = null;
-        Kdu_quality_limiter limiter = new Kdu_quality_limiter(1f / 256);
-        Kdu_dims dims = new Kdu_dims();
-        Kdu_dims empty = new Kdu_dims();
-        Kdu_dims changed = new Kdu_dims();
-        Kdu_codestream stream = new Kdu_codestream();
-        Jpx_input_box input = null;
-        try {
-            family.Open(path.toString());
-            check(file.Open(family, false) > 0, "reference JPX open failed");
-            input = file.Access_codestream(Math.toIntExact(info.stream())).Open_stream();
-            stream.Create(input);
-            stream.Get_dims(0, dims, true);
-            int fullX = dims.Access_pos().Get_x(), fullY = dims.Access_pos().Get_y();
-            stream.Apply_input_restrictions(0, 0, level, 0, null, Kdu_global.KDU_WANT_OUTPUT_COMPONENTS);
-            stream.Get_dims(0, dims, true);
-            ImageGrid grid = info.levels()[level];
-            check(grid.firstX() == dims.Access_pos().Get_x() * grid.step() - fullX + .5
-                    && grid.firstY() == dims.Access_pos().Get_y() * grid.step() - fullY + .5
-                    && grid.width() == dims.Access_size().Get_x() && grid.height() == dims.Access_size().Get_y(),
-                    "decoder grid differs from Kakadu: " + path + " frame " + frame + " level " + level);
-            stream.Destroy();
-            compositor = new Kdu_region_compositor(file);
-            compositor.Set_quality_limiting(limiter, -1, -1);
-            boolean gray = info.channels() == 1;
-            if (gray)
-                compositor.Add_primitive_ilayer(Math.toIntExact(info.stream()), new int[]{0}, access, empty, empty);
-            else
-                compositor.Add_ilayer(frame, empty, empty);
-            compositor.Set_scale(false, false, false, 1f / (1 << level));
-            check(compositor.Get_total_composition_dims(dims), "reference level failed");
-            compositor.Set_buffer_surface(dims);
-            Kdu_compositor_buf buffer = compositor.Get_composition_buffer(changed, true);
-            while (!compositor.Is_processing_complete())
-                check(compositor.Process(1_000_000, changed), "reference decoding failed");
-            int width = dims.Access_size().Get_x(), height = dims.Access_size().Get_y();
-            int[] words = new int[width * height];
-            check(buffer.Get_region(dims, words), "reference pixels unavailable");
-            byte[] out = new byte[words.length * info.channels()];
-            for (int i = 0; i < words.length; i++) {
-                if (gray) {
-                    out[i] = (byte) words[i];
-                } else {
-                    out[4 * i] = (byte) (words[i] >>> 16);
-                    out[4 * i + 1] = (byte) (words[i] >>> 8);
-                    out[4 * i + 2] = (byte) words[i];
-                    out[4 * i + 3] = (byte) (words[i] >>> 24);
-                }
-            }
-            return new Reference(width, height, out);
-        } finally {
-            if (compositor != null) compositor.Native_destroy();
-            if (stream.Exists()) stream.Destroy();
-            if (input != null) input.Native_destroy();
-            limiter.Native_destroy();
-            changed.Native_destroy();
-            empty.Native_destroy();
-            dims.Native_destroy();
-            file.Native_destroy();
-            family.Native_destroy();
-        }
-    }
-
-    private static void compare(Path path, J2KNative source, int access) throws Exception {
+    // A region must match the corresponding rows of a full decode exactly.
+    private static void checkLevels(Path path, J2KNative source) throws Exception {
         int frames = source.frames();
+        check(frames > 0, "no frames: " + path);
         for (int frame = 0; frame < frames; frame++) {
             source.xml(frame);
             source.palette(frame);
             J2KNative.Frame info = source.frame(frame);
-            int levels = info.levels().length;
-            check(levels > 0 && info.ready() == levels, "local frame not ready");
-            for (int level = 0; level < levels; level++) {
-                Reference expected = reference(path, frame, info, level, access);
-                String where = path + " frame " + frame + " level " + level;
-                check(info.levels()[level].width() == expected.width() && info.levels()[level].height() == expected.height(),
-                        "geometry differs from Kakadu's compositor: " + where);
-                check(near(pixels(source, frame, level), expected.pixels()),
-                        "pixels differ from Kakadu's compositor: " + where);
+            check(info.ready() == info.levels().length && info.ready() > 0, "local frame not ready");
+            for (int level = 0; level < info.ready(); level++) {
+                byte[] full = pixels(source, frame, level);
+                int width = info.levels()[level].width(), height = info.levels()[level].height();
+                int x = width / 4, y = height / 4;
+                int w = Math.max(1, width / 2), h = Math.max(1, height / 2);
+                int stride = w * info.channels();
+                ByteBuffer crop = ByteBuffer.allocateDirect(stride * h);
+                try (J2KNative.Decode job = source.beginDecode(frame, level)) {
+                    check(job.run(x, y, w, h, crop) == null, "crop warning: " + path);
+                }
+                ByteBuffer expected = ByteBuffer.wrap(full);
+                for (int row = 0; row < h; row++) {
+                    int start = ((y + row) * width + x) * info.channels();
+                    check(crop.slice(row * stride, stride).equals(expected.slice(start, stride)),
+                            "crop mismatch: " + path + " frame " + frame + " level " + level + " row " + row);
+                }
             }
         }
     }
@@ -181,7 +98,7 @@ public final class J2KNativeTest {
                  J2KNative.Decode second = source.beginDecode(0, level);
                  ExecutorService pool = Executors.newFixedThreadPool(2)) {
                 // Inspect later frames while the jobs retain their first frame's description.
-                compare(path, source, Kdu_global.KDU_WANT_CODESTREAM_COMPONENTS);
+                checkLevels(path, source);
                 source.close();
                 List<Future<byte[]>> results = new ArrayList<>();
                 for (J2KNative.Decode job : List.of(first, second)) {
@@ -201,7 +118,7 @@ public final class J2KNativeTest {
             try { source.frames(); throw new AssertionError("closed source accepted"); }
             catch (CancellationException expectedFailure) { /* Expected. */ }
         }
-        System.out.println("geometry and pixels at every level against Kakadu's compositor, jobs after close: " + path);
+        System.out.println("exact crops at every level, jobs after close: " + path);
     }
 
     private static void interleaved(Path first, Path second) throws Exception {
@@ -424,23 +341,23 @@ public final class J2KNativeTest {
         }
     }
 
-    // A color description the client does not support, and a codestream Kakadu refuses.
+    // A color description the client does not support, and a malformed codestream.
     private static void unsupported(Path folder) throws Exception {
         Path sycc = folder.resolve("sycc.jp2");
         try (J2KNative source = new J2KNative(sycc)) {
             check(source.frame(0).channels() == 1, "unsupported color description not reduced to its first component");
-            compare(sycc, source, Kdu_global.KDU_WANT_OUTPUT_COMPONENTS);
+            checkLevels(sycc, source);
         }
         try (J2KNative source = new J2KNative(folder.resolve("malformed.jp2"))) {
             for (int i = 0; i < 2; i++) {
                 try { source.frame(0); throw new AssertionError("malformed codestream described"); }
                 catch (IOException expected) {
-                    check(!expected.getMessage().startsWith("JPEG 2000 decoder error"), "Kakadu's text missing: " + expected.getMessage());
+                    check(!expected.getMessage().startsWith("JPEG 2000 decoder error"), "decoder diagnostic missing: " + expected.getMessage());
                 }
             }
             check(source.frames() == 1, "failed inspection lost the source");
         }
-        System.out.println("first component for an unsupported color description, Kakadu's error text");
+        System.out.println("first component for an unsupported color description, malformed codestream diagnostics");
     }
 
     // Responses written by esajpip's server code for one image, against that image read locally.
@@ -498,16 +415,10 @@ public final class J2KNativeTest {
     }
 
     private static void resolutionOverrides(Path folder) throws Exception {
-        boolean openjpeg = "jhvj2k_opj".equals(System.getProperty("j2k.bridge"));
         try (DirectoryStream<Path> paths = Files.newDirectoryStream(folder, "resolutions-*.jp2")) {
             for (Path path : paths) {
                 int expectedLevels = Integer.parseInt(path.getFileName().toString().split("-")[1]);
-                // OPJ checks a lower tile COD before later COC, and every component.
-                if (openjpeg
-                        && path.getFileName().toString().endsWith("coc-over-cod.jp2"))
-                    expectedLevels = 3;
                 if (expectedLevels == 0) {
-                    if (!openjpeg) continue;
                     try (J2KNative source = new J2KNative(path)) {
                         source.frame(0);
                         throw new AssertionError("invalid tile header accepted: " + path);
@@ -527,41 +438,24 @@ public final class J2KNativeTest {
         }
     }
 
-    // Arguments: Kakadu library, bridge library, folder made by run_native_test.sh, its image, then JP2/JPX files.
     public static void main(String[] args) throws Exception {
-        // Check a prebuilt set without building the server or generating responses.
-        if (args[0].equals("--local") || args[0].equals("--responses")) {
-            Path libraries = Path.of(args[1]);
-            if (System.getProperty("os.name").startsWith("Windows"))
-                System.load(libraries.resolve("kdu_v7AR.dll").toString());
-            System.load(libraries.resolve(System.mapLibraryName("kdu_jni")).toString());
-            System.load(libraries.resolve(System.mapLibraryName(System.getProperty("j2k.bridge", "jhvj2k_kdu"))).toString());
-            if (args[0].equals("--responses")) {
-                responseParsing();
-                return;
-            }
-            responseProgress();
-            palettes(Path.of(args[2]));
-            resolutionOverrides(Path.of(args[2]));
-            headerFallback(Path.of(args[2]), Path.of(args[3]));
-            for (int i = 3; i < args.length; i++)
-                local(Path.of(args[i]));
-            if (args.length > 5)
-                interleaved(Path.of(args[3]), Path.of(args[5]));
-            failures(Path.of(args[3]));
+        System.load(Path.of(args[1]).resolve(System.mapLibraryName("jhvj2k_opj")).toString());
+        if (args[0].equals("--responses")) {
+            responseParsing();
             return;
         }
-        System.load(args[0]);
-        System.load(args[1]);
-        responseParsing();
         responseProgress();
-        Path folder = Path.of(args[2]), image = Path.of(args[4]);
+        Path folder = Path.of(args[2]), rgb = Path.of(args[3]);
+        palettes(folder);
+        resolutionOverrides(folder);
+        headerFallback(folder, rgb);
         for (int i = 3; i < args.length; i++)
             local(Path.of(args[i]));
-        failures(image);
-        unsupported(folder);
-        headerFallback(folder, Path.of(args[3]));
-        remote(folder, Path.of(args[3]));
+        interleaved(rgb, Path.of(args[5]));
+        failures(rgb);
+        if (args[0].equals("--replay")) {
+            unsupported(folder);
+            remote(folder, rgb);
+        }
     }
-
 }

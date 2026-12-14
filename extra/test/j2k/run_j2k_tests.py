@@ -19,8 +19,7 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--live", action="store_true", help="also test live ROB retrieval (requires network and the native libraries)")
 parser.add_argument("--callisto", type=Path, help="check crops offline against a local Callisto day")
 parser.add_argument("--cleaner", action="store_true", help="with --live, also exercise GC-dependent abandoned-view cleanup")
-parser.add_argument("--bridge", help="bridge library to use instead of the selected one in lib/jhv")
-parser.add_argument("--decoder", choices=("kdu", "openjpeg"), default="kdu", help="native decoder (default: kdu)")
+parser.add_argument("--bridge", help="bridge library to use instead of the one in lib/jhv")
 args = parser.parse_args()
 if args.cleaner and not args.live:
     parser.error("--cleaner requires --live")
@@ -84,22 +83,14 @@ with tempfile.TemporaryDirectory(prefix="jhv-jpip-tests-") as temporary:
     if args.live or args.callisto:
         system = platform.system()
         machine = platform.machine().lower()
-        if system == "Darwin":
-            target = "macos-arm64" if machine == "arm64" else "macos"
-            suffix = ".dylib"
-        elif system == "Linux" and machine in ("x86_64", "amd64"):
-            target, suffix = "linux", ".so"
-        else:
-            parser.error("Native tests currently support macOS and Linux x86-64")
-        # The bridge finds Kakadu next to itself.
-        bridge = "libjhvj2k_kdu" if args.decoder == "kdu" else "libjhvj2k_opj"
-        libraries = [str(work / ("libkdu_jni" + suffix)), str(work / (bridge + suffix))]
-        native_directory = root / "lib/jhv" / (target if target == "macos-arm64" else target + "-amd64")
-        Path(libraries[0]).write_bytes((native_directory / ("libkdu_jni" + suffix)).read_bytes())
-        Path(libraries[1]).write_bytes(Path(args.bridge).read_bytes() if args.bridge
-                                      else (native_directory / (bridge + suffix)).read_bytes())
-        radio = [*java, "-Xmx512m", "-Djhv.j2k.decoder=" + args.decoder,
-                 "org.helioviewer.jhv.timelines.radio.CallistoTest", *libraries]
+        if machine not in ("arm64", "aarch64", "x86_64", "amd64") or system not in ("Darwin", "Linux", "Windows"):
+            parser.error("Unsupported platform for native tests")
+        os_name, library = {"Darwin": ("macos", "libjhvj2k_opj.dylib"),
+                            "Linux": ("linux", "libjhvj2k_opj.so"),
+                            "Windows": ("windows", "jhvj2k_opj.dll")}[system]
+        arch = "arm64" if machine in ("arm64", "aarch64") else "amd64"
+        bridge = Path(args.bridge).resolve() if args.bridge else root / "lib/jhv" / f"{os_name}-{arch}" / library
+        radio = [*java, "-Xmx512m", "org.helioviewer.jhv.timelines.radio.CallistoTest", str(bridge)]
         if args.callisto:
             subprocess.run([*radio, str(args.callisto), "--crops-only"], check=True, timeout=180)
     if args.live:
@@ -111,7 +102,7 @@ with tempfile.TemporaryDirectory(prefix="jhv-jpip-tests-") as temporary:
         with urlopen(movie_request, timeout=180) as response:
             movie = json.load(response)["uri"]
         print("Running J2KReaderTest (single image and movie)", flush=True)
-        subprocess.run([*java, "-Xmx512m", "org.helioviewer.jhv.source.J2KReaderTest", *libraries, uri, movie],
+        subprocess.run([*java, "-Xmx512m", "org.helioviewer.jhv.source.J2KReaderTest", str(bridge), uri, movie],
                        check=True, timeout=360)
         callisto = "https://api.swhv.oma.be/hv_docpage/v2/getJP2Image/?sourceId=5000&date=2026-09-09T00:00:00Z"
         print("Retrieving " + callisto, flush=True)
@@ -119,7 +110,7 @@ with tempfile.TemporaryDirectory(prefix="jhv-jpip-tests-") as temporary:
             (work / "callisto.jp2").write_bytes(response.read())
         subprocess.run([*java, "-Xmx512m", "-Djhv.test.timeoutSeconds=480",
                         "-Djhv.test.cleaner=" + str(args.cleaner).lower(),
-                        "org.helioviewer.jhv.layers.FrameDecoderTest", *libraries, movie, uri, str(work / "callisto.jp2")],
+                        "org.helioviewer.jhv.layers.FrameDecoderTest", str(bridge), movie, uri, str(work / "callisto.jp2")],
                        check=True, timeout=510)
 
         subprocess.run([*radio, str(work / "callisto.jp2")], check=True, timeout=180)

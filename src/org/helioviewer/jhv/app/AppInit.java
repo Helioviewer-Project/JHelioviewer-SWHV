@@ -28,8 +28,6 @@ import nom.tam.fits.FitsFactory;
 
 public final class AppInit {
 
-    public static final String J2K_DECODER = System.getProperty("jhv.j2k.decoder", "openjpeg");
-
     public static void prologue(boolean headless, String[] arguments) throws Exception {
         System.setProperty("user.timezone", TimeZone.getDefault().getID());
         TimeZone.setDefault(TimeZone.getTimeZone("UTC"));
@@ -51,7 +49,7 @@ public final class AppInit {
 
     // Shared image and cache prerequisites. Native hosts own their UI and service lifetime.
     public static void initDomain() throws Exception {
-        loadLibs(Platform.getResourceDir());
+        loadLib("jhvj2k_opj", Platform.getResourceDir());
 
         try {
             JPIPCacheManager.init();
@@ -77,21 +75,6 @@ public final class AppInit {
             Files.copy(in, libraryPath, StandardCopyOption.REPLACE_EXISTING);
             System.load(libraryPath.toString());
         }
-    }
-
-    private static void loadLibs(String resourceDir) throws Exception {
-        String bridge = switch (J2K_DECODER) {
-            case "kdu" -> "jhvj2k_kdu";
-            case "openjpeg" -> "jhvj2k_opj";
-            default -> throw new IllegalArgumentException("jhv.j2k.decoder must be kdu or openjpeg");
-        };
-        if (bridge.equals("jhvj2k_kdu")) {
-            if (Platform.isWindows()) {
-                loadLib("kdu_v7AR", resourceDir);
-            }
-            loadLib("kdu_jni", resourceDir);
-        }
-        loadLib(bridge, resourceDir);
     }
 
     public static void loadSpice() throws Exception {

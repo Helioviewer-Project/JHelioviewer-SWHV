@@ -5,7 +5,6 @@ import java.io.IOException;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
-import org.helioviewer.jhv.app.AppInit;
 import org.helioviewer.jhv.io.APIRequest;
 import org.helioviewer.jhv.io.DataUri;
 import org.helioviewer.jhv.math.MathUtils;
@@ -132,10 +131,7 @@ class RadioJ2KData {
 
     static byte[] decodeCrop(J2KSource source, Crop crop, @Nullable Crop previous,
                              @Nullable byte[] previousPixels) throws IOException {
-        // Kakadu can round a narrow strip differently from the same
-        // columns in a larger request. Keep its original window intact.
-        if (!AppInit.J2K_DECODER.equals("openjpeg") || previous == null ||
-                previousPixels == null || previous.level != crop.level ||
+        if (previous == null || previousPixels == null || previous.level != crop.level ||
                 previous.height != crop.height || previousPixels.length != previous.width * previous.height)
             return source.decodeRegion(0, crop.level, crop.x, 0, crop.width, crop.height);
 
