@@ -53,10 +53,29 @@ public final class CallistoTest {
                     RadioJ2KData.Crop crop = RadioJ2KData.levelCrop(x, size.width() / 5, size.width(), reduced);
                     compare(full, reduced, source.decodeRegion(0, crop.level(), crop.x(), 0, crop.width(), crop.height()), crop);
                 }
+                // Pan right, reverse, shrink inside the old window, expand both
+                // edges, then jump to a disjoint window. Cached pixels stay intact.
+                int w = reduced.width() / 4;
+                RadioJ2KData.Crop previous = null;
+                byte[] pixels = null;
+                // Returning to the day's start exposes just 32 full-resolution
+                // columns, or one column at the coarsest level.
+                int edge = 32 >> level;
+                for (int[] span : new int[][]{{edge, 7232 >> level}, {0, 4832 >> level},
+                        {0, w}, {w / 3, w}, {w / 3 + 1, w}, {1, w}, {9, w / 2}, {0, w}, {3 * w, w}}) {
+                    RadioJ2KData.Crop next = new RadioJ2KData.Crop(level, span[0], span[1], reduced.height());
+                    byte[] result = RadioJ2KData.decodeCrop(source, next, previous, pixels);
+                    compare(full, reduced, result, next);
+                    if (previous != null)
+                        compare(full, reduced, pixels, previous);
+                    previous = next;
+                    pixels = result;
+                }
                 System.out.println("PASS: Callisto level=" + level + " origin, interior and right-edge crops sha256="
                         + HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(full)));
             }
-            radioCache(Path.of(arguments[2]), source, size);
+            if (arguments.length == 3)
+                radioCache(Path.of(arguments[2]), source, size);
         } finally {
             source.close();
         }

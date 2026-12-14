@@ -28,6 +28,8 @@ import nom.tam.fits.FitsFactory;
 
 public final class AppInit {
 
+    public static final String J2K_DECODER = System.getProperty("jhv.j2k.decoder", "openjpeg");
+
     public static void prologue(boolean headless, String[] arguments) throws Exception {
         System.setProperty("user.timezone", TimeZone.getDefault().getID());
         TimeZone.setDefault(TimeZone.getTimeZone("UTC"));
@@ -78,7 +80,7 @@ public final class AppInit {
     }
 
     private static void loadLibs(String resourceDir) throws Exception {
-        String bridge = switch (System.getProperty("jhv.j2k.decoder", "openjpeg")) {
+        String bridge = switch (J2K_DECODER) {
             case "kdu" -> "jhvj2k_kdu";
             case "openjpeg" -> "jhvj2k_opj";
             default -> throw new IllegalArgumentException("jhv.j2k.decoder must be kdu or openjpeg");

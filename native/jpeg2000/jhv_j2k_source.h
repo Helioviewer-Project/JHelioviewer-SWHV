@@ -32,7 +32,10 @@ public:
     jhv_j2k_source() : client(hvc_create(inspect, this)) {
         if (!client) throw std::bad_alloc();
     }
-    ~jhv_j2k_source() { hvc_destroy(client); }
+    ~jhv_j2k_source() {
+        hvc_destroy(client);
+        jhv_decoder_trim();
+    }
     jhv_j2k_source(const jhv_j2k_source &) = delete;
     jhv_j2k_source &operator=(const jhv_j2k_source &) = delete;
     hvc *raw() { return client; }

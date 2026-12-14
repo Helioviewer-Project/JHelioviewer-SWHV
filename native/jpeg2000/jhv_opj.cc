@@ -190,42 +190,130 @@ private:
     }
 };
 
-// Idle decoder workspaces, reused across decodes; at most one per concurrent decode.
+// Keep at most one workspace per concurrent decode. Weak references
+// distinguish frames without keeping a closed source or its files alive.
+struct frame_key {
+    std::weak_ptr<const jhv_j2k_geometry> owner;
+    uintptr_t address = 0;
+
+    bool matches(const jhv_j2k_geometry &geometry) const {
+        return address == reinterpret_cast<uintptr_t>(&geometry) && !owner.expired();
+    }
+};
+
+struct workspace {
+    hvc_decoder *decoder = nullptr;
+    frame_key frame, previous;
+    bool reduced = false;
+
+    bool expired() const {
+        return frame.owner.expired() && previous.owner.expired();
+    }
+};
 static std::mutex idle_lock;
-static std::vector<hvc_decoder *> idle;
+static std::vector<workspace> idle;
 
 class lease {
-    hvc_decoder *held = nullptr;
+    workspace held;
 public:
-    lease() {
+    explicit lease(const jhv_j2k_geometry &geometry) {
         {
             std::lock_guard<std::mutex> lock(idle_lock);
             if (!idle.empty()) {
-                held = idle.back();
+                // Inspect identities without taking a strong reference. A
+                // last reference could run source destruction under this lock.
+                auto selected = idle.end() - 1;
+                int best = 0;
+                for (auto it = idle.begin(); it != idle.end(); ++it) {
+                    if (it->frame.matches(geometry)) {
+                        selected = it;
+                        break;
+                    }
+                    int score = it->previous.matches(geometry) ? 2 :
+                                it->expired() ? 1 : 0;
+                    if (score > best) {
+                        selected = it;
+                        best = score;
+                    }
+                }
+                held = *selected;
+                *selected = idle.back();
                 idle.pop_back();
                 return;
             }
         }
-        // The decoding thread waits for its workers; limit each decode to eight.
+        // The coordinator can also decode blocks while waiting for the pool.
         int threads = static_cast<int>(std::min(8u, std::thread::hardware_concurrency()));
-        held = hvc_decoder_create(threads);
-        if (!held) held = hvc_decoder_create(0);
-        if (!held) throw std::bad_alloc();
+        held.decoder = hvc_decoder_create(threads);
+        if (!held.decoder) held.decoder = hvc_decoder_create(0);
+        if (!held.decoder) throw std::bad_alloc();
     }
     ~lease() {
         try {
             std::lock_guard<std::mutex> lock(idle_lock);
-            idle.push_back(held);
+            // The last idle workspace may have expired while this one
+            // was leased. Replace it and join its workers outside the lock.
+            if (idle.size() == 1 && idle.front().expired()) {
+                std::swap(held, idle.front());
+            } else {
+                idle.push_back(held);
+                return;
+            }
         } catch (...) {
-            hvc_decoder_destroy(held);
+            // The pool could not grow. Retire this workspace instead.
         }
+        hvc_decoder_destroy(held.decoder);
     }
     lease(const lease &) = delete;
     lease &operator=(const lease &) = delete;
-    hvc_decoder *get() const { return held; }
+    const uint8_t *bytes(const decoder_input &input, int reduce) {
+        bool same = input.frame && held.frame.matches(*input.frame);
+        bool swap = !same && input.frame && (held.previous.matches(*input.frame) ||
+                    (reduce > 0 && held.reduced && !held.frame.owner.expired()));
+        frame_key prior = held.frame;
+        const uint8_t *data = input.data();
+        if (!data) {
+            // Local files are immutable until close. Only the most recent
+            // frame owns this buffer. JPIP always uses the job's snapshot.
+            size_t size = input.size();
+            uint8_t *copy = static_cast<uint8_t *>(hvc_decoder_input(held.decoder, size));
+            if (!copy) throw std::bad_alloc();
+            if (!same) {
+                held.frame = frame_key();
+                if (input.read(0, copy, size) != size)
+                    throw std::runtime_error("JPEG 2000 codestream ended early");
+            }
+            data = copy;
+        }
+        // Only switch caches after a successful read. Both share the pool.
+        if (swap && hvc_decoder_swap_codeblocks(held.decoder)) held.previous = prior;
+        held.frame.owner = input.frame;
+        held.frame.address = reinterpret_cast<uintptr_t>(input.frame.get());
+        held.reduced = reduce > 0;
+        return data;
+    }
+    hvc_decoder *get() const { return held.decoder; }
 };
 
 void jhv_decoder_init() {}
+
+// Keep one warm workspace between sources. Release surplus pools only
+// once both associated frames have expired. Joining workers can block.
+void jhv_decoder_trim() noexcept {
+    for (;;) {
+        hvc_decoder *retired;
+        {
+            std::lock_guard<std::mutex> lock(idle_lock);
+            if (idle.size() <= 1) return;
+            auto it = std::find_if(idle.begin(), idle.end(), [](const workspace &w) { return w.expired(); });
+            if (it == idle.end()) return;
+            retired = it->decoder;
+            *it = idle.back();
+            idle.pop_back();
+        }
+        hvc_decoder_destroy(retired);
+    }
+}
 
 static const char *read_geometry(const header &h, const hv_render &render, jhv_j2k_geometry &out) {
     jhv_j2k_geometry value = jhv_j2k_geometry();
@@ -287,19 +375,9 @@ const char *jhv_decoder_decode(decoder_input &input, const hv_render &render, co
         static_cast<uint32_t>(std::min<uint64_t>(x1 << reduce, right) - full.x),
         static_cast<uint32_t>(std::min<uint64_t>(y1 << reduce, bottom) - full.y)};
 
-    lease decoder;
-    const uint8_t *data = input.data();
+    lease decoder(geometry);
+    const uint8_t *data = decoder.bytes(input, reduce);
     size_t size = input.size();
-    if (!data) {
-        uint8_t *copy = static_cast<uint8_t *>(hvc_decoder_input(decoder.get(), size));
-        if (!copy && size) throw std::bad_alloc();
-        for (size_t at = 0; at < size;) {
-            size_t count = input.read(at, copy + at, size - at);
-            if (!count) throw std::runtime_error("JPEG 2000 codestream ended early");
-            at += count;
-        }
-        data = copy;
-    }
     char error[256];
     hvc_image image;
     // OpenJPEG decodes a whole level faster without a decode area.

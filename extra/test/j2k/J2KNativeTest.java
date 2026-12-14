@@ -204,6 +204,21 @@ public final class J2KNativeTest {
         System.out.println("geometry and pixels at every level against Kakadu's compositor, jobs after close: " + path);
     }
 
+    private static void interleaved(Path first, Path second) throws Exception {
+        byte[] expectedA;
+        byte[] expectedB;
+        try (J2KNative a = new J2KNative(first); J2KNative b = new J2KNative(second)) {
+            expectedA = pixels(a, 0, 0);
+            expectedB = pixels(b, 0, 0);
+        }
+        try (J2KNative a = new J2KNative(first); J2KNative b = new J2KNative(second)) {
+            pixels(a, 0, 1);
+            pixels(b, 0, 1);
+            check(Arrays.equals(expectedA, pixels(a, 0, 0)), "first interleaved upgrade");
+            check(Arrays.equals(expectedB, pixels(b, 0, 0)), "second interleaved upgrade");
+        }
+    }
+
     private static void failures(Path image) throws Exception {
         try (J2KNative missing = new J2KNative(image.resolveSibling("missing.jp2"))) { throw new AssertionError("missing file opened"); }
         catch (IOException expected) { /* Expected. */ }
@@ -531,6 +546,8 @@ public final class J2KNativeTest {
             headerFallback(Path.of(args[2]), Path.of(args[3]));
             for (int i = 3; i < args.length; i++)
                 local(Path.of(args[i]));
+            if (args.length > 5)
+                interleaved(Path.of(args[3]), Path.of(args[5]));
             failures(Path.of(args[3]));
             return;
         }

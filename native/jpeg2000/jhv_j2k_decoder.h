@@ -1,6 +1,7 @@
 #ifndef JHV_J2K_DECODER_H
 #define JHV_J2K_DECODER_H
 #include <cstdint>
+#include <memory>
 #include <stdexcept>
 #include "client/hvc_decode.h"
 
@@ -21,7 +22,12 @@ class decoder_input {
     hvc_input *input;
     size_t length;
 public:
-    decoder_input(hvc *_client, size_t _frame, int _reduce) : input(hvc_input_open(_client, _frame, _reduce)) {
+    // Decode jobs retain the source through its stable frame description.
+    // Header inspection already runs inside the source and needs no owner.
+    const std::shared_ptr<const jhv_j2k_geometry> frame;
+    decoder_input(hvc *_client, size_t _frame, int _reduce,
+                  const std::shared_ptr<const jhv_j2k_geometry> &_owner = {})
+        : input(hvc_input_open(_client, _frame, _reduce)), frame(_owner) {
         if (!input) throw std::runtime_error(hvc_error(_client));
         length = hvc_input_size(input);
     }
@@ -43,6 +49,8 @@ public:
 // The decoder of this build, Kakadu or OpenJPEG. Failures throw std::exception.
 // jhv_decoder_init runs once before any other call.
 void jhv_decoder_init();
+// Release unused workspaces after the last job for a source has gone away.
+void jhv_decoder_trim() noexcept;
 // Select rendering and geometry using one parsed header. A palette's channels
 // share one unsigned index plane of at most 8 bits. Unsupported color layouts
 // fall back to the first component, as for an unsupported color description.

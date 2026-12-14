@@ -11,14 +11,13 @@ static_assert(sizeof(jhv_j2k_frame_info) == 296 && offsetof(jhv_j2k_frame_info, 
 
 struct jhv_j2k { std::shared_ptr<jhv_j2k_source> source; };
 struct jhv_j2k_job {
-    // Destruction closes the input before releasing its source.
-    std::shared_ptr<jhv_j2k_source> owner;
     const jhv_j2k_source::description &description;
     decoder_input input;
     int level;
     jhv_j2k_job(const std::shared_ptr<jhv_j2k_source> &_source, int _frame, int _level)
-        : owner(_source), description(_source->described(_frame)),
-          input(_source->raw(), _frame, _level), level(_level) {}
+        : description(_source->described(_frame)),
+          input(_source->raw(), _frame, _level,
+                std::shared_ptr<const jhv_j2k_geometry>(_source, &description.geometry)), level(_level) {}
 };
 
 // Contain C++ and decoder exceptions at the C API and inspector boundaries.

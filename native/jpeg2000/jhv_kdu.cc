@@ -62,6 +62,8 @@ template<class F> static auto with_stream(decoder_input &input, F use) -> declty
     }
 }
 
+void jhv_decoder_trim() noexcept {}
+
 void jhv_decoder_init() {
     errors().configure(32, false, true);
     warnings().configure(32, false, false);

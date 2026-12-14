@@ -137,9 +137,23 @@ downloading starts. Ordered movies retain their per-frame disk keys.
 The live suite also downloads a Callisto JP2 through the ROB API and checks horizontal
 crops at the origin, interior, and right edge against a full-image decode. It exercises
 all six Callisto resolution levels (0 through 5), including nonaligned requested regions.
+At the same level, OpenJPEG can copy the displayed overlap and decode
+only the exposed edge. Kakadu decodes the complete window because it can
+round narrow strips differently. The test checks both pan directions, a
+one-column move, a return to the start of the day, a contained crop,
+expansion on both sides and a disjoint jump against the full image. It also
+checks that the previous pixels stay unchanged.
+
+To run just the crop portion of the native radio checks after the offline
+suite, supply a local day. Repeat with `--decoder kdu` for Kakadu.
+
+```sh
+python3 extra/test/j2k/run_j2k_tests.py --callisto /path/to/day.jp2 --decoder openjpeg
+```
+
 Full-image hashes are printed for comparison when changing the decoder. These checks cover
 crop/full-image consistency, not independent pixel correctness or RGB composition. The Callisto test process has a 180-second timeout.
-The same fixture checks the shared radio crop cache under its 438 MiB byte budget:
+The live run uses the same fixture to check the shared radio crop cache under its 438 MiB byte budget:
 values are soft so GC can reclaim unused crops
 under memory pressure, and eviction follows recency across seven days.
 Removing a day purges only its crops, and removed days cannot accept late decode results.
@@ -215,3 +229,31 @@ dimensions against Kakadu's codestream geometry.
 The separate OpenGL suite (`python3 extra/test/run_tests.py opengl`) compares reduced
 ramps with a full-resolution reference in every projection mode, including sharpening,
 difference images at different levels, and unchanged detector-mask and slit coverage.
+
+## OpenJPEG decode benchmark
+
+Build two Release bridges in separate directories with the same toolchain.
+Pass their library paths and local JP2 files or a JPX movie to the runner.
+For example, with the paths in `BASE` and `CANDIDATE`, use separate processes
+for first visits, immediate upgrades and horizontal pans.
+
+```sh
+python3 extra/test/j2k/benchmark_openjpeg.py "$BASE" "$CANDIDATE" movie.jpx --frames 64
+python3 extra/test/j2k/benchmark_openjpeg.py "$BASE" "$CANDIDATE" movie.jpx --frames 64 --levels 1 0
+python3 extra/test/j2k/benchmark_openjpeg.py "$BASE" "$CANDIDATE" a.jp2 b.jp2 --levels 1 0 --interleave 2
+python3 extra/test/j2k/benchmark_openjpeg.py "$BASE" "$CANDIDATE" callisto*.jp2 --pan 7776 2624
+```
+
+The runner reads the input files once before timing to warm the file cache.
+It compares output geometry and SHA-256 for each request and reports
+the median time per input file and level in `jhv_j2k_decode`, including local codestream copying. Opening,
+job creation, output allocation, hashing and job release are outside the timer.
+Levels are reductions, finest first at 0. With `--levels 1 0`, the level 0
+row measures only the second decode of each frame. Add `--interleave 2` to
+decode two previews before upgrading either frame. Groups follow input order,
+so alternating files from two instruments simulates interleaved layers.
+Pan width and step are in level pixels. Each bridge has its own persistent
+decoder. The default one pass
+avoids replaying the sequence through its native cache. Use `--rounds` for
+repeated sequences and reverse the library arguments in a separate invocation
+to check order effects. JHV's Java image cache and network are outside this test.

@@ -44,11 +44,23 @@ the former `jhvj2k` library is no longer loaded.
 
 Both decoders serve the same C interface. The OpenJPEG bridge keeps a decoder
 workspace for each concurrent decode, with up to eight worker threads, and reuses
-it for later decodes. It does not drop coding passes below display precision, as
-Kakadu's quality limiter does, so reduced resolutions can differ from Kakadu's by
-a few gray levels. Local inspection also checks tile-part COD/COC headers to bound
-the advertised resolutions, skipping packet data. OpenJPEG can expose fewer levels
-than Kakadu when it rejects a reduction before reading a later coding override.
+it for later decodes. It prefers a workspace whose active cache served the frame,
+then one whose spare cache served it, then one whose frame references have expired. When a source and its last job
+are gone, the bridge releases surplus idle workspaces whose frames have all
+expired. It keeps one workspace warm between sources. A returning lease
+replaces that workspace if both its frame references expired in the meantime.
+Each workspace can keep two 8 MiB Tier-1 caches when preview requests overlap.
+Both use the same workers and verify the compressed bytes on every block hit.
+The most recent local codestream stays in the existing input buffer for upgrades
+and pans. Local files must remain immutable until close. Weak frame references
+prevent reuse after closing and reopening a source. Each JPIP decode still
+uses its own reconstruction.
+
+OpenJPEG keeps all coding passes. Kakadu's quality limiter can produce differences
+of a few gray levels at reduced resolutions. Local inspection checks tile-part
+COD/COC headers to bound the advertised resolutions, skipping packet data.
+OpenJPEG can expose fewer levels than Kakadu when it rejects a reduction before
+reading a later coding override.
 JPIP reconstruction uses the served profile's main-header parameters.
 
 Use CMake 3.20 or later and a C11/C++11 compiler. From the JHV root, build

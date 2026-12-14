@@ -1,8 +1,11 @@
 package org.helioviewer.jhv.timelines.radio;
 
+import java.io.IOException;
+
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
+import org.helioviewer.jhv.app.AppInit;
 import org.helioviewer.jhv.io.APIRequest;
 import org.helioviewer.jhv.io.DataUri;
 import org.helioviewer.jhv.math.MathUtils;
@@ -104,7 +107,11 @@ class RadioJ2KData {
             show(crop, pixels);
             return;
         }
-        executor.submit(() -> source.decodeRegion(0, crop.level, crop.x, 0, crop.width, crop.height), new LatestWorker.Callback<>() {
+        // Capture the immutable displayed pixels on the EDT. Scrolling or
+        // removing the day can change both fields before the worker runs.
+        Crop previous = displayedCrop;
+        byte[] previousPixels = samples;
+        executor.submit(() -> decodeCrop(source, crop, previous, previousPixels), new LatestWorker.Callback<>() {
             @Override
             public void onSuccess(byte[] result, boolean fresh) {
                 owner.putDecoded(RadioJ2KData.this, crop, result);
@@ -121,6 +128,37 @@ class RadioJ2KData {
                 }
             }
         });
+    }
+
+    static byte[] decodeCrop(J2KSource source, Crop crop, @Nullable Crop previous,
+                             @Nullable byte[] previousPixels) throws IOException {
+        // Kakadu can round a narrow strip differently from the same
+        // columns in a larger request. Keep its original window intact.
+        if (!AppInit.J2K_DECODER.equals("openjpeg") || previous == null ||
+                previousPixels == null || previous.level != crop.level ||
+                previous.height != crop.height || previousPixels.length != previous.width * previous.height)
+            return source.decodeRegion(0, crop.level, crop.x, 0, crop.width, crop.height);
+
+        int start = Math.max(crop.x, previous.x);
+        int end = Math.min(crop.x + crop.width, previous.x + previous.width);
+        int overlap = end - start;
+        // A zoom out with two missing edges would require two separate decodes.
+        if (overlap <= 0 || (start > crop.x && end < crop.x + crop.width))
+            return source.decodeRegion(0, crop.level, crop.x, 0, crop.width, crop.height);
+
+        int added = crop.width - overlap;
+        int offset = start - crop.x;
+        byte[] edge = added == 0 ? null : source.decodeRegion(0, crop.level,
+                offset == 0 ? end : crop.x, 0, added, crop.height);
+        byte[] result = new byte[Math.multiplyExact(crop.width, crop.height)];
+        for (int row = 0; row < crop.height; row++) {
+            int dst = row * crop.width;
+            System.arraycopy(previousPixels, row * previous.width + start - previous.x,
+                    result, dst + offset, overlap);
+            if (edge != null)
+                System.arraycopy(edge, row * added, result, dst + (offset == 0 ? overlap : 0), added);
+        }
+        return result;
     }
 
     // Full resolution up to 1/32 of the day; one level coarser per doubling.
