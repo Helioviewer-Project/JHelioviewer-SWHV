@@ -453,7 +453,7 @@
     },
     {
       "path": "lib/jhv/linux-amd64/libjhvj2k_opj.so",
-      "sha256": "fab389575ba921ead1312724de5414420ba46eb068157a8d69f49d9a977e64fe",
+      "sha256": "e958175783167b225ace74da0b615a60c74682cef6c7b5286c9cc19785c2f853",
       "embedded_notices": [],
       "declarations": [],
       "supplemental_notices": [
@@ -545,7 +545,7 @@
     },
     {
       "path": "lib/jhv/linux-arm64/libjhvj2k_opj.so",
-      "sha256": "901f0fdff13f0d98cb6fffef8782a25b51c16eef4d28b5976f4d78cd6b94fcdb",
+      "sha256": "7391d5bbb4575f17cdf36f567c5215c09548963440f8112c04e60efe2c244503",
       "embedded_notices": [],
       "declarations": [],
       "supplemental_notices": [
@@ -637,7 +637,7 @@
     },
     {
       "path": "lib/jhv/macos-amd64/libjhvj2k_opj.dylib",
-      "sha256": "f038d8c2847b4d3371a9926c40a658a4ae210f782a7d4b97bb7668b2b57c1c77",
+      "sha256": "f4d3efea503c739b0bd76214c0862741b33d04014df50f227ea27a457ecbbc26",
       "embedded_notices": [],
       "declarations": [],
       "supplemental_notices": [
@@ -729,7 +729,7 @@
     },
     {
       "path": "lib/jhv/macos-arm64/libjhvj2k_opj.dylib",
-      "sha256": "8ea51996ac5a2d65c95f16d327431305eea49d79c6b972661e201c8b438cc671",
+      "sha256": "f3fa9ddaf7a36645101c104aed48133c4f926ca16800b5d956e513def8eb9e35",
       "embedded_notices": [],
       "declarations": [],
       "supplemental_notices": [
