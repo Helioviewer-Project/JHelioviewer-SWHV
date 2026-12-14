@@ -1,10 +1,13 @@
 package org.helioviewer.jhv.opengl;
 
+import java.awt.Rectangle;
 import java.io.InputStream;
 import java.lang.reflect.Field;
 import java.nio.ByteBuffer;
 import java.nio.FloatBuffer;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.TimeZone;
@@ -43,10 +46,13 @@ public final class SdfTextRenderingTest {
             float size = atlas.getJSONObject("atlas").getFloat("size");
             Map<Integer, Float> advances = new HashMap<>();
             JSONArray glyphs = atlas.getJSONArray("glyphs");
+            checkAtlasSlots(atlas.getJSONObject("atlas"), glyphs);
             for (int i = 0; i < glyphs.length(); i++) {
                 JSONObject glyph = glyphs.getJSONObject(i);
                 advances.put(glyph.getInt("unicode"), glyph.getFloat("advance") * size);
             }
+            if (!"AIA & HMI".codePoints().allMatch(advances::containsKey))
+                throw new AssertionError("FoV label needs a fallback glyph");
             // String keys and JSON values form a reference independent of glyph/table indices.
             Map<String, Float> pairs = new HashMap<>();
             JSONArray kerning = atlas.getJSONArray("kerning");
@@ -61,7 +67,7 @@ public final class SdfTextRenderingTest {
                 for (int right : advances.keySet())
                     checkText(text, buffer, new String(Character.toChars(left)) + new String(Character.toChars(right)), advances, pairs);
             }
-            for (String value : new String[]{"", " ", "AV To -A", "2026-01-15T12:00:00 Z", "A_V", "A\u2603V", "T\uD83D\uDE80o"})
+            for (String value : new String[]{"", " ", "AV To -A", "2026-01-15T12:00:00 Z", "AIA & HMI", "A_V", "A\u2603V", "T\uD83D\uDE80o"})
                 checkText(text, buffer, value, advances, pairs);
 
             GLRenderer.reshape(SIZE, SIZE);
@@ -80,6 +86,32 @@ public final class SdfTextRenderingTest {
             System.out.println("SdfTextRenderingTest passed: " + advances.size() * advances.size() + " glyph pairs, widths, both draw paths and framebuffer references");
         } finally {
             renderer.destroy();
+        }
+    }
+
+    private static void checkAtlasSlots(JSONObject atlas, JSONArray glyphs) {
+        int alignment = 1 << atlas.getInt("maxMipLevel");
+        Rectangle image = new Rectangle(atlas.getInt("width"), atlas.getInt("height"));
+        List<Rectangle> slots = new ArrayList<>();
+        for (int i = 0; i < glyphs.length(); i++) {
+            JSONObject glyph = glyphs.getJSONObject(i);
+            JSONObject bounds = glyph.optJSONObject("atlasBounds");
+            if (bounds == null)
+                continue;
+            int left = (int) bounds.getDouble("left");
+            int bottom = (int) bounds.getDouble("bottom");
+            int right = (int) (bounds.getDouble("right") + 0.5);
+            int top = (int) (bounds.getDouble("top") + 0.5);
+            int slotWidth = Math.ceilDiv(right - left, alignment) * alignment + 2 * alignment;
+            int slotHeight = Math.ceilDiv(top - bottom, alignment) * alignment + 2 * alignment;
+            Rectangle slot = new Rectangle(left - alignment, bottom - alignment, slotWidth, slotHeight);
+            if (left % alignment != 0 || bottom % alignment != 0 || !image.contains(slot))
+                throw new AssertionError("Misaligned or clipped atlas slot for U+" + Integer.toHexString(glyph.getInt("unicode")));
+            for (Rectangle other : slots) {
+                if (slot.intersects(other))
+                    throw new AssertionError("Overlapping atlas slot for U+" + Integer.toHexString(glyph.getInt("unicode")));
+            }
+            slots.add(slot);
         }
     }
 

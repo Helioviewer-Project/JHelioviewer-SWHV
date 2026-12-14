@@ -57,6 +57,10 @@ public final class GLTexture {
     }
 
     public boolean upload2D(Format format, int width, int height, int minFilter, int magFilter, int wrapS, int wrapT, ByteBuffer source) {
+        return upload2D(format, width, height, minFilter, magFilter, wrapS, wrapT, Integer.MAX_VALUE, source);
+    }
+
+    public boolean upload2D(Format format, int width, int height, int minFilter, int magFilter, int wrapS, int wrapT, int maxMipLevel, ByteBuffer source) {
         requireTarget(GL.TEXTURE_2D);
         if (width < 1 || height < 1 || width > GL.maxTextureSize || height > GL.maxTextureSize) {
             if (!sizeWarningLogged)
@@ -73,7 +77,7 @@ public final class GLTexture {
         GL.glPixelStorei(GL.UNPACK_ALIGNMENT, format.alignment);
         GL.glPixelStorei(GL.UNPACK_ROW_LENGTH, width);
         GL.glTexParameteri(target, GL.TEXTURE_BASE_LEVEL, 0);
-        GL.glTexParameteri(target, GL.TEXTURE_MAX_LEVEL, mipmaps ? maxMipmapLevel(width, height) : 0);
+        GL.glTexParameteri(target, GL.TEXTURE_MAX_LEVEL, mipmaps ? Math.clamp(maxMipLevel, 0, maxMipmapLevel(width, height)) : 0);
         GL.glTexImage2D(target, 0, format.internalFormat, width, height, 0, format.inputFormat, format.inputType, source == null ? null : BufferUtils.directByteBuffer(source));
         GL.glTexParameteri(target, GL.TEXTURE_MIN_FILTER, minFilter);
         GL.glTexParameteri(target, GL.TEXTURE_MAG_FILTER, magFilter);

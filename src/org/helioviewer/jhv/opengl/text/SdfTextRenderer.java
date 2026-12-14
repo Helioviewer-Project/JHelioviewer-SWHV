@@ -68,7 +68,7 @@ public final class SdfTextRenderer {
             kerning = atlas.kerning;
             glyphCount = atlas.glyphCount;
             validateCharset();
-            texture = loadAtlasTexture(ATLAS_IMAGE, atlas.width, atlas.height);
+            texture = loadAtlasTexture(ATLAS_IMAGE, atlas);
             try {
                 glslTexture.init();
             } catch (RuntimeException | Error e) {
@@ -218,6 +218,9 @@ public final class SdfTextRenderer {
 
         int width = atlasJson.getInt("width");
         int height = atlasJson.getInt("height");
+        int maxMipLevel = atlasJson.getInt("maxMipLevel");
+        if (width <= 0 || height <= 0 || maxMipLevel < 0 || maxMipLevel > Integer.numberOfTrailingZeros(width | height))
+            throw new IOException(ATLAS_JSON + " dimensions must align to the coarsest mip level");
         float distanceRange = atlasJson.getFloat("distanceRange");
         float size = atlasJson.getFloat("size");
 
@@ -252,7 +255,7 @@ public final class SdfTextRenderer {
         if (!glyphs.containsKey(FALLBACK_CODE_POINT))
             throw new IOException(ATLAS_JSON + " is missing fallback glyph " + describeCodePoint(FALLBACK_CODE_POINT));
 
-        return new AtlasMetadata(width, height, distanceRange, size, atlasGlyphCount, atlasKerning);
+        return new AtlasMetadata(width, height, maxMipLevel, distanceRange, size, atlasGlyphCount, atlasKerning);
     }
 
     private void validateCharset() throws IOException {
@@ -322,7 +325,7 @@ public final class SdfTextRenderer {
         void put(float x, float y, float z, float w, float c0, float c1);
     }
 
-    private record AtlasMetadata(int width, int height, float distanceRange, float size, int glyphCount, float[] kerning) {}
+    private record AtlasMetadata(int width, int height, int maxMipLevel, float distanceRange, float size, int glyphCount, float[] kerning) {}
 
     private final class Glyph {
         private final int index;
@@ -406,7 +409,7 @@ public final class SdfTextRenderer {
             drawVertices();
     }
 
-    private static GLTexture loadAtlasTexture(String resource, int expectedWidth, int expectedHeight) throws IOException {
+    private static GLTexture loadAtlasTexture(String resource, AtlasMetadata atlas) throws IOException {
         ByteBuffer encoded;
         try (InputStream input = FileUtils.getResource(resource)) {
             byte[] bytes = input.readAllBytes();
@@ -425,15 +428,21 @@ public final class SdfTextRenderer {
             try {
                 int actualWidth = width.get(0);
                 int actualHeight = height.get(0);
-                if (actualWidth != expectedWidth || actualHeight != expectedHeight) {
+                if (actualWidth != atlas.width || actualHeight != atlas.height) {
                     throw new IOException(resource + " dimensions " + actualWidth + "x" + actualHeight + " do not match atlas JSON "
-                            + expectedWidth + "x" + expectedHeight);
+                            + atlas.width + "x" + atlas.height);
                 }
 
                 GLTexture texture = new GLTexture(GL.TEXTURE_2D, GLTexture.Unit.THREE);
-                texture.upload2D(GLTexture.Format.R8, expectedWidth, expectedHeight, GL.LINEAR_MIPMAP_LINEAR, GL.LINEAR,
-                        GL.CLAMP_TO_EDGE, GL.CLAMP_TO_EDGE, pixels);
-                return texture;
+                try {
+                    if (!texture.upload2D(GLTexture.Format.R8, atlas.width, atlas.height, GL.LINEAR_MIPMAP_LINEAR, GL.LINEAR,
+                            GL.CLAMP_TO_EDGE, GL.CLAMP_TO_EDGE, atlas.maxMipLevel, pixels))
+                        throw new IOException("Failed to upload " + resource);
+                    return texture;
+                } catch (IOException | RuntimeException | Error e) {
+                    texture.delete();
+                    throw e;
+                }
             } finally {
                 STBImage.stbi_image_free(pixels);
             }
