@@ -1,0 +1,4 @@
+{
+    global: jhv_j2k_*;
+    local: *;
+};

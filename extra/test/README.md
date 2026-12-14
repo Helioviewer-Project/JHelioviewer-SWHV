@@ -115,12 +115,17 @@ authoritative for what a command runs. Update this table in the same patch when
 production paths move, suites change, or coverage is added/removed. Inspect test
 assertions before treating a mapped suite as evidence for a particular change.
 
-For `extra/jpeg2000/build_openjpeg.py` and
+For `native/jpeg2000/CMakeLists.txt`, `extra/jpeg2000/build_openjpeg.py` and
 `.github/workflows/build-openjpeg-natives.yml`, run `actionlint` on the workflow,
 build on each affected platform, then run `check_native_build.py` as described in
 the [test guide](j2k/README.md#native-validation). The builder checks architecture
-and the macOS, glibc or Windows subsystem baseline. Run the Java check on Windows
-to verify DLL loading.
+and the macOS, glibc or Windows subsystem baseline. On macOS and Linux it also checks
+that the release library is stripped and exports exactly the functions declared
+in `native/jpeg2000/jhv_j2k.h`. Run the Java check on Windows to verify DLL loading.
+For local builds, `bash extra/test/j2k/run_native_test.sh` exercises the bridge
+and JPIP replay in one CMake build directory.
+For `extra/jpeg2000/prepare_natives.py`, check staging all six platforms,
+an explicit subset and rejection of missing or mismatched records before any writes.
 
 ## Graphics and WCS
 

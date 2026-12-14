@@ -7,19 +7,16 @@ later and C11 and C++11 compilers. It runs without the esajpip server dependenci
 
 ## Building
 
-From the JHV root on macOS or Linux, run
+From the JHV root on macOS or Linux, build the local bridge with CMake.
 
 ```sh
-ESAJPIP=../esajpip bash native/jpeg2000/build.sh
+cmake -S native/jpeg2000 -B tmp/j2k-native -DCMAKE_BUILD_TYPE=Release
+cmake --build tmp/j2k-native --target jhvj2k --parallel
 ```
 
-The script writes the bridge to `tmp/j2k-native`. Set `BUILD` to change this
-directory. To build directly with CMake, run
-
-```sh
-cmake -S native/jpeg2000 -B /path/to/build -DCMAKE_BUILD_TYPE=Release -DESAJPIP=/path/to/esajpip
-cmake --build /path/to/build --target jhvj2k --parallel
-```
+CMake writes the bridge directly into the build directory. It expects
+`../esajpip` alongside JHV. For a different checkout, add
+`-DESAJPIP=/path/to/esajpip` to the first command.
 
 The manual `build-openjpeg-natives.yml` workflow takes full JHV and esajpip
 commit IDs and builds macOS, Linux and Windows on x64 and ARM64. Choose
@@ -35,6 +32,8 @@ python3 extra/test/j2k/check_native_build.py /path/to/builds/macos-arm64 --esajp
 
 Mac builds target macOS 13.0. Linux releases use the digest-pinned
 manylinux2014 images in the workflow, glibc 2.17 and static GNU runtimes.
+The macOS and Linux bridges export only the `jhv_j2k_*` API. Release builds
+strip local symbols at link time. Use `RelWithDebInfo` for profiling.
 Windows requires Ninja and LLVM-MinGW UCRT. Set `LLVM_MINGW_ROOT` to the
 unpacked toolchain. Each build record includes source revisions, local
 change indicators, compiler versions and a SHA-256 checksum.
@@ -49,9 +48,10 @@ root named `macos-arm64`, `macos-x64`, `linux-x64`, `linux-arm64`,
 python3 extra/jpeg2000/prepare_natives.py /path/to/builds /path/to/staged-natives
 ```
 
-Use `--platform macos-arm64` to stage a single target. The script checks
-that each record lists exactly the expected OpenJPEG bridge and verifies
-its checksum. Review the staged files, copy the `jhv` subtree into `lib`
+Staging requires all six targets by default. To stage a subset, pass
+`--platform` once per target. The script verifies every selected build
+record and checksum before writing any files. Use an empty staging directory.
+Review the staged files, copy the `jhv` subtree into `lib`
 and run `python3 extra/licenses/sync_licenses.py` to refresh the inventory.
 
 ## Decoder behavior
