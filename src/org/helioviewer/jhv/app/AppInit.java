@@ -78,8 +78,6 @@ public final class AppInit {
     }
 
     public static void loadSpice() throws Exception {
-        loadLib("JNISpice", Platform.getResourceDir());
-
         List<String> kernels = List.of(
                 "naif0012.tls",
                 "pck00011.tpc",

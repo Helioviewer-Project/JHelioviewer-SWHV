@@ -426,19 +426,6 @@
       ]
     },
     {
-      "path": "lib/jhv/linux-amd64/libJNISpice.so",
-      "sha256": "4e059d5978776c16502056122d6e28175ed2c94cae02237c2d0e93ec8766eea6",
-      "embedded_notices": [],
-      "declarations": [],
-      "supplemental_notices": [
-        "extra/licenses/SPICE.txt"
-      ],
-      "external_notices": [],
-      "native_members": [
-        "lib/jhv/linux-amd64/libJNISpice.so"
-      ]
-    },
-    {
       "path": "lib/jhv/linux-amd64/libjhvfits.so",
       "sha256": "9043e99fcb65a6b15b78c37b86c43f98d59d96aba18ff0cf1617e7132e2b189c",
       "embedded_notices": [],
@@ -479,6 +466,19 @@
       ]
     },
     {
+      "path": "lib/jhv/linux-amd64/libspicectx.so",
+      "sha256": "50fe2e38f85e6cb903b7ee3e6e4eed3ec0588cda6c0ccee0a115511c04725ea4",
+      "embedded_notices": [],
+      "declarations": [],
+      "supplemental_notices": [
+        "extra/licenses/SPICE.txt"
+      ],
+      "external_notices": [],
+      "native_members": [
+        "lib/jhv/linux-amd64/libspicectx.so"
+      ]
+    },
+    {
       "path": "lib/jhv/linux-arm64/ffmpeg",
       "sha256": "1e36156ebd51d5f81b325ad8ef1d6edb9af4cf056f28b01929e971f58c8d2a6b",
       "embedded_notices": [],
@@ -515,19 +515,6 @@
       "external_notices": [],
       "native_members": [
         "lib/jhv/linux-arm64/libGLESv2.so"
-      ]
-    },
-    {
-      "path": "lib/jhv/linux-arm64/libJNISpice.so",
-      "sha256": "1be4b4fc58f5e9625b29dd47eb4913a8499754b01c3a047ba8f12ebf052f949e",
-      "embedded_notices": [],
-      "declarations": [],
-      "supplemental_notices": [
-        "extra/licenses/SPICE.txt"
-      ],
-      "external_notices": [],
-      "native_members": [
-        "lib/jhv/linux-arm64/libJNISpice.so"
       ]
     },
     {
@@ -571,6 +558,19 @@
       ]
     },
     {
+      "path": "lib/jhv/linux-arm64/libspicectx.so",
+      "sha256": "26bf8dedc87ac1f8c72897184318751db419c05d87484910b131df4ae2b559f4",
+      "embedded_notices": [],
+      "declarations": [],
+      "supplemental_notices": [
+        "extra/licenses/SPICE.txt"
+      ],
+      "external_notices": [],
+      "native_members": [
+        "lib/jhv/linux-arm64/libspicectx.so"
+      ]
+    },
+    {
       "path": "lib/jhv/macos-amd64/ffmpeg",
       "sha256": "bd74c78f153044e53b529071453f7c1e9f62abf28f2e8f3bdba3e6cc60ec7dc6",
       "embedded_notices": [],
@@ -607,19 +607,6 @@
       "external_notices": [],
       "native_members": [
         "lib/jhv/macos-amd64/libGLESv2.dylib"
-      ]
-    },
-    {
-      "path": "lib/jhv/macos-amd64/libJNISpice.dylib",
-      "sha256": "cd4bf9790d66f1f4bf2503c0e5da39f2acc5f53d36913f881d0326a95dc822bc",
-      "embedded_notices": [],
-      "declarations": [],
-      "supplemental_notices": [
-        "extra/licenses/SPICE.txt"
-      ],
-      "external_notices": [],
-      "native_members": [
-        "lib/jhv/macos-amd64/libJNISpice.dylib"
       ]
     },
     {
@@ -663,6 +650,19 @@
       ]
     },
     {
+      "path": "lib/jhv/macos-amd64/libspicectx.dylib",
+      "sha256": "e5caa0de9f93b38e36968e1e5ae26d3b9835e77439f0d33be04a98aea6350510",
+      "embedded_notices": [],
+      "declarations": [],
+      "supplemental_notices": [
+        "extra/licenses/SPICE.txt"
+      ],
+      "external_notices": [],
+      "native_members": [
+        "lib/jhv/macos-amd64/libspicectx.dylib"
+      ]
+    },
+    {
       "path": "lib/jhv/macos-arm64/ffmpeg",
       "sha256": "e953803964c1281b3821aedca2fb0e486c61aef107f950d3ffc24f632d994677",
       "embedded_notices": [],
@@ -699,19 +699,6 @@
       "external_notices": [],
       "native_members": [
         "lib/jhv/macos-arm64/libGLESv2.dylib"
-      ]
-    },
-    {
-      "path": "lib/jhv/macos-arm64/libJNISpice.dylib",
-      "sha256": "e8837bd8b85522358016eae0ff02e9c781eba001614e69a7ed3eab173e4f1129",
-      "embedded_notices": [],
-      "declarations": [],
-      "supplemental_notices": [
-        "extra/licenses/SPICE.txt"
-      ],
-      "external_notices": [],
-      "native_members": [
-        "lib/jhv/macos-arm64/libJNISpice.dylib"
       ]
     },
     {
@@ -755,8 +742,8 @@
       ]
     },
     {
-      "path": "lib/jhv/windows-amd64/JNISpice.dll",
-      "sha256": "69199147b331777a663af21b6c0872547a91ceab0288ba3327a5c3387e129261",
+      "path": "lib/jhv/macos-arm64/libspicectx.dylib",
+      "sha256": "e069cfc87903e05587483a8c49cd82eb46938144ce1ae875c71f6f27f95a306c",
       "embedded_notices": [],
       "declarations": [],
       "supplemental_notices": [
@@ -764,7 +751,7 @@
       ],
       "external_notices": [],
       "native_members": [
-        "lib/jhv/windows-amd64/JNISpice.dll"
+        "lib/jhv/macos-arm64/libspicectx.dylib"
       ]
     },
     {
@@ -847,8 +834,8 @@
       ]
     },
     {
-      "path": "lib/jhv/windows-arm64/JNISpice.dll",
-      "sha256": "346bb70535567e636f50453539107be065caa44a68ae0ccaf2147589cf17cd74",
+      "path": "lib/jhv/windows-amd64/spicectx.dll",
+      "sha256": "f8cf15a14c545064619899d91a701ce3689d7de4d18cba67a040c157a5f1a460",
       "embedded_notices": [],
       "declarations": [],
       "supplemental_notices": [
@@ -856,7 +843,7 @@
       ],
       "external_notices": [],
       "native_members": [
-        "lib/jhv/windows-arm64/JNISpice.dll"
+        "lib/jhv/windows-amd64/spicectx.dll"
       ]
     },
     {
@@ -939,15 +926,17 @@
       ]
     },
     {
-      "path": "lib/jnispice.jar",
-      "sha256": "06aeadaaaafd66aeedcb0badb8b1aa028c3727b4684f5c053ddf51d0232d006d",
+      "path": "lib/jhv/windows-arm64/spicectx.dll",
+      "sha256": "3968636de24fa26e09036c1b7dd1a2628217aac1c92430c9d1ed75816d35fd46",
       "embedded_notices": [],
       "declarations": [],
       "supplemental_notices": [
         "extra/licenses/SPICE.txt"
       ],
       "external_notices": [],
-      "native_members": []
+      "native_members": [
+        "lib/jhv/windows-arm64/spicectx.dll"
+      ]
     },
     {
       "path": "lib/joml-1.10.9.jar",

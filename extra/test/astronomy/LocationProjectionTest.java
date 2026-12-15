@@ -5,6 +5,7 @@ import java.util.TimeZone;
 
 import org.helioviewer.jhv.app.AppInit;
 import org.helioviewer.jhv.app.Platform;
+import org.helioviewer.jhv.astronomy.CSPICE;
 import org.helioviewer.jhv.astronomy.Spice;
 import org.helioviewer.jhv.astronomy.SpiceMath;
 import org.helioviewer.jhv.astronomy.Stars;
@@ -15,8 +16,6 @@ import org.helioviewer.jhv.math.Vec2;
 import org.helioviewer.jhv.time.JHVTime;
 import org.helioviewer.jhv.time.TimeUtils;
 import org.helioviewer.jhv.wcs.ObserverGeometry;
-
-import spice.basic.CSPICE;
 
 // ViewpointSky projection in J2000 against eqs. (3), (6) of Skokić in the Carrington frame, occultation, solar pole
 public class LocationProjectionTest {

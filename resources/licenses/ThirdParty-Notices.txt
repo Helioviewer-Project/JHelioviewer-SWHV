@@ -404,11 +404,6 @@ lib/jhv/linux-amd64/libGLESv2.so
 
 Supplemental notices: ANGLE.txt.
 
-lib/jhv/linux-amd64/libJNISpice.so
-----------------------------------
-
-Supplemental notices: SPICE.txt.
-
 lib/jhv/linux-amd64/libjhvfits.so
 ---------------------------------
 
@@ -423,6 +418,11 @@ lib/jhv/linux-amd64/libjhvwcs.so
 --------------------------------
 
 Supplemental notices: WCSLIB.txt.
+
+lib/jhv/linux-amd64/libspicectx.so
+----------------------------------
+
+Supplemental notices: SPICE.txt.
 
 lib/jhv/linux-arm64/ffmpeg
 --------------------------
@@ -439,11 +439,6 @@ lib/jhv/linux-arm64/libGLESv2.so
 
 Supplemental notices: ANGLE.txt.
 
-lib/jhv/linux-arm64/libJNISpice.so
-----------------------------------
-
-Supplemental notices: SPICE.txt.
-
 lib/jhv/linux-arm64/libjhvfits.so
 ---------------------------------
 
@@ -458,6 +453,11 @@ lib/jhv/linux-arm64/libjhvwcs.so
 --------------------------------
 
 Supplemental notices: WCSLIB.txt.
+
+lib/jhv/linux-arm64/libspicectx.so
+----------------------------------
+
+Supplemental notices: SPICE.txt.
 
 lib/jhv/macos-amd64/ffmpeg
 --------------------------
@@ -474,11 +474,6 @@ lib/jhv/macos-amd64/libGLESv2.dylib
 
 Supplemental notices: ANGLE.txt.
 
-lib/jhv/macos-amd64/libJNISpice.dylib
--------------------------------------
-
-Supplemental notices: SPICE.txt.
-
 lib/jhv/macos-amd64/libjhvfits.dylib
 ------------------------------------
 
@@ -493,6 +488,11 @@ lib/jhv/macos-amd64/libjhvwcs.dylib
 -----------------------------------
 
 Supplemental notices: WCSLIB.txt.
+
+lib/jhv/macos-amd64/libspicectx.dylib
+-------------------------------------
+
+Supplemental notices: SPICE.txt.
 
 lib/jhv/macos-arm64/ffmpeg
 --------------------------
@@ -509,11 +509,6 @@ lib/jhv/macos-arm64/libGLESv2.dylib
 
 Supplemental notices: ANGLE.txt.
 
-lib/jhv/macos-arm64/libJNISpice.dylib
--------------------------------------
-
-Supplemental notices: SPICE.txt.
-
 lib/jhv/macos-arm64/libjhvfits.dylib
 ------------------------------------
 
@@ -529,8 +524,8 @@ lib/jhv/macos-arm64/libjhvwcs.dylib
 
 Supplemental notices: WCSLIB.txt.
 
-lib/jhv/windows-amd64/JNISpice.dll
-----------------------------------
+lib/jhv/macos-arm64/libspicectx.dylib
+-------------------------------------
 
 Supplemental notices: SPICE.txt.
 
@@ -564,7 +559,7 @@ lib/jhv/windows-amd64/libGLESv2.dll
 
 Supplemental notices: ANGLE.txt.
 
-lib/jhv/windows-arm64/JNISpice.dll
+lib/jhv/windows-amd64/spicectx.dll
 ----------------------------------
 
 Supplemental notices: SPICE.txt.
@@ -599,8 +594,8 @@ lib/jhv/windows-arm64/libGLESv2.dll
 
 Supplemental notices: ANGLE.txt.
 
-lib/jnispice.jar
-----------------
+lib/jhv/windows-arm64/spicectx.dll
+----------------------------------
 
 Supplemental notices: SPICE.txt.
 

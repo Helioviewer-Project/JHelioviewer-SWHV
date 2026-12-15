@@ -1,14 +1,18 @@
 package org.helioviewer.jhv.astronomy;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.TimeZone;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 
 import org.helioviewer.jhv.app.AppInit;
 import org.helioviewer.jhv.app.Platform;
 import org.helioviewer.jhv.io.Directories;
+import org.helioviewer.jhv.time.JHVTime;
 import org.helioviewer.jhv.time.TimeUtils;
-
-import spice.basic.CSPICE;
 
 public class SpiceTest {
 
@@ -21,6 +25,7 @@ public class SpiceTest {
         AppInit.loadSpice();
         ranges();
         apparentVelocity();
+        concurrent();
 
         double worst = 0;
         long start = TimeUtils.parse("1960-01-01T00:00:00"), end = TimeUtils.parse("2060-01-01T00:00:00");
@@ -34,7 +39,60 @@ public class SpiceTest {
         }
         if (worst > Math.ulp(2e9))
             throw new AssertionError("milli2et differs from deltet by " + worst + " s");
-        System.out.println("PASS: position/state range coverage and UTC to ET against deltet, hourly 1960-2060 and around " + table.length / 2 + " leap seconds, worst " + worst + " s");
+        System.out.println("PASS: position/state range coverage, concurrent FFM access, and UTC to ET against deltet, hourly 1960-2060 and around " + table.length / 2 + " leap seconds, worst " + worst + " s");
+    }
+
+    private static void concurrent() throws Exception {
+        long start = TimeUtils.parse("2026-08-12T12:00:00");
+        long end = start + 12 * 3600_000L;
+        JHVTime time = new JHVTime(start);
+        PositionResponse refPos = Spice.getRange("EARTH", "MOON", "J2000", "LT+S", false, start, end, 60);
+        PositionResponse refState = Spice.getRange("SSB", "SOLO", "J2000", "NONE", true, start, end, 60);
+        Position refCarr = Spice.getCarrington("SOLO", time);
+        double[] refEuler = Spice.getRotationEuler("SOLO_SRF", "SOLO_IAU_SUN_2009", time);
+        String refUtc = Spice.timeParse2UTC("2026-08-12T12:00:00");
+        if (refPos == null || refState == null || refCarr == null || refEuler == null || refUtc == null)
+            throw new AssertionError("Reference SPICE calls failed");
+
+        PositionResponse.Interpolated refOut = new PositionResponse.Interpolated();
+        double[] refP = new double[3], refSp = new double[3], refSv = new double[3];
+        long probe = start + 1830_000L;
+        refPos.interpolateRectangular(probe, start, end, refP, refOut);
+        refState.interpolateState(probe, start, end, refSp, refSv, refOut);
+
+        int threads = 8;
+        ExecutorService pool = Executors.newFixedThreadPool(threads);
+        try {
+            List<Future<Void>> futures = new ArrayList<>(threads);
+            for (int t = 0; t < threads; t++) {
+                futures.add(pool.submit(() -> {
+                    PositionResponse.Interpolated out = new PositionResponse.Interpolated();
+                    double[] p = new double[3], sp = new double[3], sv = new double[3];
+                    for (int iter = 0; iter < 4; iter++) {
+                        PositionResponse posResp = Spice.getRange("EARTH", "MOON", "J2000", "LT+S", false, start, end, 60);
+                        PositionResponse stateResp = Spice.getRange("SSB", "SOLO", "J2000", "NONE", true, start, end, 60);
+                        Position carr = Spice.getCarrington("SOLO", time);
+                        double[] euler = Spice.getRotationEuler("SOLO_SRF", "SOLO_IAU_SUN_2009", time);
+                        String utc = Spice.timeParse2UTC("2026-08-12T12:00:00");
+                        if (posResp == null || stateResp == null || carr == null || euler == null || !refUtc.equals(utc))
+                            throw new AssertionError("Concurrent SPICE call returned null or mismatched UTC");
+                        posResp.interpolateRectangular(probe, start, end, p, out);
+                        stateResp.interpolateState(probe, start, end, sp, sv, out);
+                        for (int i = 0; i < 3; i++) {
+                            if (p[i] != refP[i] || sp[i] != refSp[i] || sv[i] != refSv[i] || euler[i] != refEuler[i])
+                                throw new AssertionError("Concurrent SPICE mismatch on component " + i);
+                        }
+                        if (carr.distance != refCarr.distance || carr.lon != refCarr.lon || carr.lat != refCarr.lat)
+                            throw new AssertionError("Concurrent Carrington mismatch");
+                    }
+                    return null;
+                }));
+            }
+            for (Future<Void> f : futures)
+                f.get();
+        } finally {
+            pool.shutdown();
+        }
     }
 
     private static void ranges() throws Exception {

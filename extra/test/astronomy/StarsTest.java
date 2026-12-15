@@ -10,8 +10,6 @@ import org.helioviewer.jhv.time.TimeUtils;
 
 import org.jastronomy.jsofa.JSOFA;
 
-import spice.basic.CSPICE;
-
 // bundled catalogue, Stars.apparent against SOFA, barycentric state range against spkezr
 public class StarsTest {
 

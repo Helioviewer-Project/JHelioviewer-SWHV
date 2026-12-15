@@ -8,21 +8,17 @@ import org.helioviewer.jhv.app.Log;
 import org.helioviewer.jhv.time.JHVTime;
 import org.helioviewer.jhv.time.TimeUtils;
 
-import spice.basic.CSPICE;
-import spice.basic.SpiceErrorException;
-import spice.basic.SpiceException;
-
 public class Spice {
 
     // DELTET constants of the leapseconds kernel, leaps [s past J2000 UTC]
     private record LeapSeconds(double deltaTA, double k, double eb, double m0, double m1, double[] deltaAT, double[] leaps) {}
 
-    private static LeapSeconds leapSeconds; // kernels load at startup on the main thread
+    private static volatile LeapSeconds leapSeconds;
 
-    public static void loadKernels(List<String> files) throws SpiceException {
-        for (String f : files) {
-            CSPICE.furnsh(f);
-        }
+    public static synchronized void loadKernels(List<String> files) throws SpiceException {
+        if (files.isEmpty() && leapSeconds != null)
+            return;
+        CSPICE.loadKernels(files);
         double[] m = CSPICE.gdpool("DELTET/M", 0, 2);
         double[] table = CSPICE.gdpool("DELTET/DELTA_AT", 0, 1000);
         double[] deltaAT = new double[table.length / 2], leaps = new double[table.length / 2];
@@ -38,7 +34,7 @@ public class Spice {
     public static String timeParse2UTC(String time) {
         try {
             return CSPICE.et2utc(CSPICE.str2et(time), "isoc", 0);
-        } catch (SpiceErrorException e) {
+        } catch (SpiceException e) {
             Log.error(e);
         }
         return null;
@@ -49,21 +45,29 @@ public class Spice {
         try {
             long dt = deltat * 1000;
             int len = (int) Math.ceilDiv(end - start, dt) + 1;
+            double[] ets = new double[len];
+            for (int i = 0; i < len; i++)
+                ets[i] = milli2et(start + i * dt);
+
+            int targId = CSPICE.bods2c(target);
+            int obsId = CSPICE.bods2c(observer);
             Position.Cartesian[] position = new Position.Cartesian[len];
             Position.Cartesian[] velocity = state ? new Position.Cartesian[len] : null;
-            double[] v = new double[3];
-            double[] sv = new double[6];
-            for (int i = 0; i < len; i++) {
-                long milli = start + i * dt;
-                if (state) {
-                    CSPICE.spkezr(target, milli2et(milli), frame, abcorr, observer, sv, lightTimeUnused);
-                    v[0] = sv[0] * Sun.RadiusKMeterInv;
-                    v[1] = sv[1] * Sun.RadiusKMeterInv;
-                    v[2] = sv[2] * Sun.RadiusKMeterInv;
-                    velocity[i] = new Position.Cartesian(milli, sv[3] * VelocityFactor, sv[4] * VelocityFactor, sv[5] * VelocityFactor);
-                } else
-                    position(observer, target, frame, abcorr, milli, v);
-                position[i] = new Position.Cartesian(milli, v[0], v[1], v[2]);
+            if (state) {
+                double[] sv = CSPICE.spkezBatch(targId, ets, frame, abcorr, obsId);
+                for (int i = 0; i < len; i++) {
+                    long milli = start + i * dt;
+                    int o = i * 6;
+                    position[i] = new Position.Cartesian(milli, sv[o] * Sun.RadiusKMeterInv, sv[o + 1] * Sun.RadiusKMeterInv, sv[o + 2] * Sun.RadiusKMeterInv);
+                    velocity[i] = new Position.Cartesian(milli, sv[o + 3] * VelocityFactor, sv[o + 4] * VelocityFactor, sv[o + 5] * VelocityFactor);
+                }
+            } else {
+                double[] p = CSPICE.spkezpBatch(targId, ets, frame, abcorr, obsId);
+                for (int i = 0; i < len; i++) {
+                    long milli = start + i * dt;
+                    int o = i * 3;
+                    position[i] = new Position.Cartesian(milli, p[o] * Sun.RadiusKMeterInv, p[o + 1] * Sun.RadiusKMeterInv, p[o + 2] * Sun.RadiusKMeterInv);
+                }
             }
             return new PositionResponse(position, velocity, start, end);
         } catch (Exception e) {
@@ -79,7 +83,7 @@ public class Spice {
             position(observer, target, frame, "NONE", time.milli, v);
             v = SpiceMath.reclat(v);
             return new Position(time, v[0], v[1], v[2]);
-        } catch (SpiceErrorException e) {
+        } catch (SpiceException e) {
             Log.error(e);
         }
         return null;
@@ -98,13 +102,11 @@ public class Spice {
         return null;
     }
 
-    private static final int[] axes = {3, 2, 1};
-
     @Nullable
     public static double[] getRotationEuler(String fromFrame, String toFrame, JHVTime time) {
         try {
             double et = milli2et(time.milli);
-            return CSPICE.m2eul(CSPICE.pxform(fromFrame, toFrame, et), axes);
+            return CSPICE.m2eul(CSPICE.pxform(fromFrame, toFrame, et), 3, 2, 1);
         } catch (Exception e) {
             Log.error(e);
         }
@@ -113,7 +115,7 @@ public class Spice {
 
     /// /
 
-    // sec + CSPICE.deltet(sec, "UTC") as in deltet.c, without the native lock
+    // sec + CSPICE.deltet(sec, "UTC") as in deltet.c, without the native call
     static double milli2et(long milli) {
         LeapSeconds ls = leapSeconds;
         double sec = (milli - TimeUtils.J2000.milli) / 1000.;
@@ -126,19 +128,11 @@ public class Spice {
         return sec + (deltaAT + ls.deltaTA + ls.k * Math.sin(m + ls.eb * Math.sin(m)));
     }
 
-// --Commented out by Inspection START (19/06/2024, 16:04):
-//    private static long et2milli(double et) throws SpiceErrorException {
-//        double sec = et - CSPICE.deltet(et, "ET");
-//        return (long) (sec * 1000. + TimeUtils.J2000.milli + .5);
-//    }
-// --Commented out by Inspection STOP (19/06/2024, 16:04)
-
-    private static final double[] lightTimeUnused = new double[1];
     static final double VelocityFactor = 1000 / Sun.CLIGHT; // km/s to c
 
-    private static void position(String observer, String target, String frame, String abcorr, long milli, double[] result) throws SpiceErrorException {
+    private static void position(String observer, String target, String frame, String abcorr, long milli, double[] result) throws SpiceException {
         double et = milli2et(milli);
-        CSPICE.spkpos(target, et, frame, abcorr, observer, result, lightTimeUnused);
+        CSPICE.spkpos(target, et, frame, abcorr, observer, result, null);
         result[0] *= Sun.RadiusKMeterInv;
         result[1] *= Sun.RadiusKMeterInv;
         result[2] *= Sun.RadiusKMeterInv;
