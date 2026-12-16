@@ -19,7 +19,7 @@ import org.helioviewer.jhv.wcs.ImageGrid;
 import org.helioviewer.jhv.wcs.WcsSolution;
 
 // Raw reader pixels, independent of the view's delivery and filtering path.
-// Arguments: OpenJPEG bridge library, single-frame JPIP URI, movie JPIP URI.
+// Arguments: single-frame JPIP URI, movie JPIP URI.
 public final class J2KReaderTest {
 
     private enum Mode { SEQUENTIAL, PREFETCH, CACHED, DAMAGED }
@@ -29,15 +29,14 @@ public final class J2KReaderTest {
         testContinuation();
         testRetryPause();
         if (arguments.length == 0) {
-            System.out.println("PASS: resolution boundaries, reader continuation, stalled windows, EOR validation, interruption and retry pauses without native libraries");
+            System.out.println("PASS: resolution boundaries, reader continuation, stalled windows, EOR validation, interruption and retry pauses without JPEG 2000 decoding");
             return;
         }
-        System.load(arguments[0]);
         Method close = JPIPCacheManager.class.getDeclaredMethod("close");
         close.setAccessible(true);
         JPIPCacheManager.init();
         try {
-            URI image = URI.create(arguments[1]), movie = URI.create(arguments[2]);
+            URI image = URI.create(arguments[0]), movie = URI.create(arguments[1]);
             String[] normal = retrieve(image, 1, new int[]{2, 0}, Mode.PREFETCH);
             close.invoke(null);
             JPIPCacheManager.init();

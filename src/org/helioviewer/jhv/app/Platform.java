@@ -1,5 +1,11 @@
 package org.helioviewer.jhv.app;
 
+import java.lang.foreign.Arena;
+import java.lang.foreign.SymbolLookup;
+import java.nio.file.Path;
+
+import org.lwjgl.system.LibraryResource;
+
 public class Platform {
 
     // Reads the builtin Java properties to determine the platform and set simplified properties used by JHV
@@ -55,6 +61,14 @@ public class Platform {
 
     public static String getResourceDir() {
         return resourceDir;
+    }
+
+    @SuppressWarnings("restricted")
+    public static SymbolLookup loadLibrary(String name) {
+        if (resourceDir == null)
+            init();
+        Path path = LibraryResource.load(Platform.class, "jhv", resourceDir.substring(1) + System.mapLibraryName(name));
+        return SymbolLookup.libraryLookup(path, Arena.global());
     }
 
 }

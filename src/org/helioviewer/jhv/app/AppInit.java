@@ -41,16 +41,14 @@ public final class AppInit {
         AppInfo.loadVersion();
     }
 
-    public static void init(boolean webProfilePopup) throws Exception {
+    public static void init(boolean webProfilePopup) {
         SampClient.init(webProfilePopup);
         ExitHooks.attach();
         initDomain();
     }
 
     // Shared image and cache prerequisites. Native hosts own their UI and service lifetime.
-    public static void initDomain() throws Exception {
-        loadLib("jhvj2k_opj", Platform.getResourceDir());
-
+    public static void initDomain() {
         try {
             JPIPCacheManager.init();
         } catch (Exception e) {
@@ -65,16 +63,6 @@ public final class AppInit {
         FitsFactory.setUseHierarch(true);
         FitsFactory.setLongStringsEnabled(true);
         DetectorMask.loadBuiltins();
-    }
-
-    @SuppressWarnings("restricted")
-    private static void loadLib(String name, String resourceDir) throws Exception {
-        String libraryName = System.mapLibraryName(name);
-        try (InputStream in = FileUtils.getResource(resourceDir + libraryName)) {
-            Path libraryPath = Path.of(Directories.libCacheDir, libraryName);
-            Files.copy(in, libraryPath, StandardCopyOption.REPLACE_EXISTING);
-            System.load(libraryPath.toString());
-        }
     }
 
     public static void loadSpice() throws Exception {

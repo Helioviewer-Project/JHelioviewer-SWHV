@@ -1,8 +1,9 @@
 # Preparing JPEG 2000 native libraries
 
-JHelioviewer uses OpenJPEG for all JPEG 2000 decoding. The application always
-loads `jhvj2k_opj`. The CMake target `jhvj2k` links the esajpip client, its
-JPEG 2000 reader and its copy of OpenJPEG. This build requires CMake 3.20 or
+JHelioviewer uses OpenJPEG for all JPEG 2000 decoding. `J2KNative` loads
+`jhvj2k_opj` when the first JP2, JPX or JPIP source opens. The CMake target
+`jhvj2k` links the esajpip client, its JPEG 2000 reader and its copy of
+OpenJPEG. This build requires CMake 3.20 or
 later and C11 and C++11 compilers. It runs without the esajpip server dependencies.
 
 ## Building

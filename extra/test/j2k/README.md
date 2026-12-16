@@ -69,7 +69,7 @@ python3 extra/test/j2k/run_j2k_tests.py --live
 ```
 
 The native tests use the OpenJPEG bridge in `lib/jhv/<platform>/`.
-Use `--bridge PATH` to test a freshly built OpenJPEG library.
+Use `--bridge PATH` to put a freshly built library ahead of the bundled one on the test classpath.
 GC-dependent abandoned-timeline cleanup is opt-in with `--live --cleaner`.
 The live decoder test has a 480-second internal deadline,
 with a 510-second process timeout so it can report its own failure first.
@@ -163,8 +163,10 @@ across day entries to exercise cache weights without allocating 438 MiB of pixel
 
 Run the OpenJPEG tests on the platform and architecture of the bridge with
 JDK 25, Python 3 and the esajpip test fixtures. The runner compiles the Java
-binding and tests in a temporary directory. The standard tests require
-neither server build dependencies nor a second decoder.
+binding and tests in a temporary directory and packages the supplied bridge
+in a JAR. This exercises the application’s resource loading with the bundled
+bridge excluded from the classpath. The standard tests require neither server
+build dependencies nor a second decoder.
 
 ```sh
 python3 extra/test/j2k/check_native_build.py /path/to/bridge-directory --esajpip ../esajpip

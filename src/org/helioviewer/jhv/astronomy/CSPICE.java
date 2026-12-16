@@ -9,12 +9,9 @@ import java.lang.foreign.SymbolLookup;
 import java.lang.foreign.ValueLayout;
 import java.lang.invoke.MethodHandle;
 import java.lang.ref.Reference;
-import java.nio.file.Path;
 import java.util.List;
 
 import org.helioviewer.jhv.app.Platform;
-
-import org.lwjgl.system.LibraryResource;
 
 // FFM binding of libspicectx (thread-safe NAIF SPICELIB N0067).
 // Each platform thread owns its own native SPICE state synced from the latest
@@ -53,11 +50,7 @@ public final class CSPICE {
     private static volatile MemorySegment kernels = MemorySegment.NULL;
 
     static {
-        if (Platform.getResourceDir() == null)
-            Platform.init();
-        Path path = LibraryResource.load(CSPICE.class, "jhv",
-                Platform.getResourceDir().substring(1) + System.mapLibraryName("spicectx"));
-        SymbolLookup library = SymbolLookup.libraryLookup(path, Arena.global());
+        SymbolLookup library = Platform.loadLibrary("spicectx");
         ctxSave = bind(library, "spice_ctx_save", P);
         ctxLoad = bind(library, "spice_ctx_load", I, P);
         ctxFree = bind(library, "spice_ctx_free", null, P);

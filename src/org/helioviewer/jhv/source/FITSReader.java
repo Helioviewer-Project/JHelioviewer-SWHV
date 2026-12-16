@@ -16,8 +16,6 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.helioviewer.jhv.app.Platform;
 import org.helioviewer.jhv.thread.ParallelRange;
 
-import org.lwjgl.system.LibraryResource;
-
 // Java owns input storage. CFITSIO owns only handles scoped to each native call.
 @SuppressWarnings("restricted")
 public final class FITSReader {
@@ -26,11 +24,7 @@ public final class FITSReader {
     private static final MethodHandle readMask;
 
     static {
-        if (Platform.getResourceDir() == null)
-            Platform.init();
-        Path path = LibraryResource.load(FITSReader.class, "jhv",
-                Platform.getResourceDir().substring(1) + System.mapLibraryName("jhvfits"));
-        SymbolLookup library = SymbolLookup.libraryLookup(path, Arena.global());
+        SymbolLookup library = Platform.loadLibrary("jhvfits");
         try {
             MethodHandle initialize = Linker.nativeLinker().downcallHandle(library.find("jhv_fits_init").orElseThrow(),
                     FunctionDescriptor.of(ValueLayout.JAVA_INT));

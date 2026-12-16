@@ -7,14 +7,11 @@ import java.lang.foreign.MemorySegment;
 import java.lang.foreign.SymbolLookup;
 import java.lang.foreign.ValueLayout;
 import java.lang.invoke.MethodHandle;
-import java.nio.file.Path;
 
 import org.helioviewer.jhv.app.Platform;
 import org.helioviewer.jhv.math.Mat2;
 import org.helioviewer.jhv.math.Vec2;
 import org.helioviewer.jhv.math.Vec3;
-
-import org.lwjgl.system.LibraryResource;
 
 import nom.tam.fits.Header;
 import nom.tam.fits.HeaderCard;
@@ -58,11 +55,7 @@ public final class WcsSolution {
     private static final MethodHandle transform;
 
     static {
-        if (Platform.getResourceDir() == null)
-            Platform.init();
-        Path path = LibraryResource.load(WcsSolution.class, "jhv",
-                Platform.getResourceDir().substring(1) + System.mapLibraryName("jhvwcs"));
-        SymbolLookup library = SymbolLookup.libraryLookup(path, Arena.global());
+        SymbolLookup library = Platform.loadLibrary("jhvwcs");
         create = bind(library, "create", FunctionDescriptor.of(ValueLayout.ADDRESS,
                 ValueLayout.ADDRESS, ValueLayout.JAVA_INT, ValueLayout.ADDRESS, ValueLayout.JAVA_LONG,
                 ValueLayout.ADDRESS, ValueLayout.JAVA_LONG));

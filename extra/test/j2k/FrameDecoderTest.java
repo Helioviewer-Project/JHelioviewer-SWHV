@@ -64,7 +64,7 @@ import org.helioviewer.jhv.wcs.ImageGeometry;
 import org.helioviewer.jhv.wcs.ImageGrid;
 
 // The real timeline, decoder and reader thread on a JPIP movie, headless.
-// Arguments: OpenJPEG bridge library, movie JPIP URI, image JPIP URI, local JP2 file.
+// Arguments: movie JPIP URI, image JPIP URI, local JP2 file.
 public final class FrameDecoderTest {
 
     private static final LinkedBlockingQueue<ImageData> images = new LinkedBlockingQueue<>();
@@ -90,10 +90,9 @@ public final class FrameDecoderTest {
         Directories.createPersistentDirs();
         Directories.createCacheDirs();
         AppInit.loadSpice();
-        System.load(arguments[0]);
-        checkLocal(Path.of(arguments[3]));
-        checkCompletedReader(URI.create(arguments[2]));
-        URI uri = URI.create(arguments[1]);
+        checkLocal(Path.of(arguments[2]));
+        checkCompletedReader(URI.create(arguments[1]));
+        URI uri = URI.create(arguments[0]);
         if (Boolean.getBoolean("jhv.test.cleaner"))
             checkReaper(uri);
         J2KFixture.Responses responses = J2KFixture.capture(uri);

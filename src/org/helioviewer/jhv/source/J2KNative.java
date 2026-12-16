@@ -16,9 +16,10 @@ import java.util.concurrent.CancellationException;
 
 import javax.annotation.Nullable;
 
+import org.helioviewer.jhv.app.Platform;
 import org.helioviewer.jhv.wcs.ImageGrid;
 
-// FFM binding of native/jpeg2000/jhv_j2k.h; the library must be loaded first.
+// FFM binding of native/jpeg2000/jhv_j2k.h.
 // The monitor serializes calls on the source. A decode runs outside it.
 final class J2KNative implements AutoCloseable {
 
@@ -41,6 +42,8 @@ final class J2KNative implements AutoCloseable {
     private static final MemoryLayout P = ValueLayout.ADDRESS;
     private static final int MAX_LEVELS = 31;
     private static final long FRAME_SIZE = 296, FRAME_WIDTH = 20, FRAME_HEIGHT = 152, FRAME_X = 284, FRAME_Y = 288;
+
+    private static final SymbolLookup LIBRARY = Platform.loadLibrary("jhvj2k_opj");
     private static final MethodHandle OPEN = bind("open", P, P, P);
     private static final MethodHandle CLOSE = bind("close", null, P);
     private static final MethodHandle NEW_CHANNEL = bind("new_channel", null, P);
@@ -228,7 +231,7 @@ final class J2KNative implements AutoCloseable {
     @SuppressWarnings("restricted")
     private static MethodHandle bind(String name, @Nullable MemoryLayout result, MemoryLayout... arguments) {
         FunctionDescriptor descriptor = result == null ? FunctionDescriptor.ofVoid(arguments) : FunctionDescriptor.of(result, arguments);
-        return Linker.nativeLinker().downcallHandle(SymbolLookup.loaderLookup().find("jhv_j2k_" + name)
+        return Linker.nativeLinker().downcallHandle(LIBRARY.find("jhv_j2k_" + name)
                 .orElseThrow(() -> new UnsatisfiedLinkError("Missing jhv_j2k_" + name)), descriptor);
     }
 

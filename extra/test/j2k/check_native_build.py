@@ -4,9 +4,23 @@
 import argparse
 import os
 from pathlib import Path
+import platform
 import struct
 import subprocess
 import tempfile
+import zipfile
+
+
+def bridge_resource():
+    system = platform.system()
+    machine = platform.machine().lower()
+    if machine not in ("arm64", "aarch64", "x86_64", "amd64") or system not in ("Darwin", "Linux", "Windows"):
+        raise ValueError("Unsupported platform for native tests")
+    os_name, library = {"Darwin": ("macos", "libjhvj2k_opj.dylib"),
+                        "Linux": ("linux", "libjhvj2k_opj.so"),
+                        "Windows": ("windows", "jhvj2k_opj.dll")}[system]
+    arch = "arm64" if machine in ("arm64", "aarch64") else "amd64"
+    return Path("jhv") / f"{os_name}-{arch}" / library
 
 
 def palette_fixtures(folder):
@@ -191,17 +205,23 @@ def main():
         resolution_fixtures(folder)
         if args.response_writer:
             replay_fixtures(folder, images[0], args.response_writer.resolve())
-        classpath = os.pathsep.join(map(str, [folder, *sorted((root / "lib").glob("annotations-*.jar"))]))
+        # Exercise packaged loading without the bundled bridge on the classpath.
+        resource = bridge_resource()
+        bridge = folder / "bridge.jar"
+        with zipfile.ZipFile(bridge, "w") as jar:
+            jar.write(libraries / resource.name, resource)
+        lib = root / "lib"
+        classpath = os.pathsep.join(map(str, [folder, bridge, *lib.glob("annotations-*.jar"),
+                                             *sorted((lib / "lwjgl").glob("lwjgl-[0-9]*.jar"))]))
         javac = ["javac", "--release", "25", "-nowarn", "-d", directory, "-cp"]
-        subprocess.run([*javac, classpath, root / "src/org/helioviewer/jhv/wcs/ImageGrid.java",
-                        root / "src/org/helioviewer/jhv/source/J2KNative.java", tests / "J2KNativeTest.java"],
+        subprocess.run([*javac, classpath, "-sourcepath", root / "src", tests / "J2KNativeTest.java"],
                        check=True, timeout=60)
         java = ["java", "--enable-native-access=ALL-UNNAMED"]
         main_class = "org.helioviewer.jhv.source.J2KNativeTest"
-        subprocess.run([*java, "-Xmx64m", "-cp", classpath, main_class, "--responses", libraries],
+        subprocess.run([*java, "-Xmx64m", "-cp", classpath, main_class, "--responses"],
                        check=True, timeout=30)
         mode = "--replay" if args.response_writer else "--local"
-        subprocess.run([*java, "-cp", classpath, main_class, mode, libraries, folder, *images],
+        subprocess.run([*java, "-cp", classpath, main_class, mode, folder, *images],
                        check=True, timeout=timeout)
 
         if args.reference:
@@ -216,7 +236,7 @@ def main():
             if args.response_writer:
                 images.append(folder / "sycc.jp2")
             subprocess.run([*java, f"-Djava.library.path={reference}", f"-Dj2k.tolerance={args.tolerance}", "-cp", classpath,
-                            "org.helioviewer.jhv.source.KakaduReference", reference, libraries, *images],
+                            "org.helioviewer.jhv.source.KakaduReference", reference, *images],
                            check=True, timeout=timeout)
 
 

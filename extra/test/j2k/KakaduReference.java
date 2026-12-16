@@ -122,8 +122,7 @@ public final class KakaduReference {
         if (System.getProperty("os.name").startsWith("Windows"))
             System.load(reference.resolve("kdu_v7AR.dll").toString());
         System.load(reference.resolve(System.mapLibraryName("kdu_jni")).toString());
-        System.load(Path.of(args[1]).resolve(System.mapLibraryName("jhvj2k_opj")).toString());
-        for (int i = 2; i < args.length; i++) {
+        for (int i = 1; i < args.length; i++) {
             Path path = Path.of(args[i]);
             try (J2KNative source = new J2KNative(path)) {
                 int access = path.getFileName().toString().equals("sycc.jp2")

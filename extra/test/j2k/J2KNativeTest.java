@@ -2,10 +2,7 @@ package org.helioviewer.jhv.source;
 
 import java.io.IOException;
 import java.lang.foreign.Arena;
-import java.lang.foreign.FunctionDescriptor;
-import java.lang.foreign.Linker;
 import java.lang.foreign.MemorySegment;
-import java.lang.foreign.SymbolLookup;
 import java.lang.foreign.ValueLayout;
 import java.lang.invoke.MethodHandle;
 import java.lang.management.ManagementFactory;
@@ -289,9 +286,9 @@ public final class J2KNativeTest {
                 catch (IOException expected) { check(expected.getMessage().contains("palette indices"), expected.toString()); }
             }
         }
-        MethodHandle palette = Linker.nativeLinker().downcallHandle(SymbolLookup.loaderLookup().find("jhv_j2k_palette_rgba").orElseThrow(),
-                FunctionDescriptor.of(ValueLayout.JAVA_INT, ValueLayout.ADDRESS, ValueLayout.JAVA_INT,
-                        ValueLayout.ADDRESS, ValueLayout.JAVA_LONG, ValueLayout.ADDRESS));
+        Field paletteField = J2KNative.class.getDeclaredField("PALETTE");
+        paletteField.setAccessible(true);
+        MethodHandle palette = (MethodHandle) paletteField.get(null);
         try (J2KNative source = new J2KNative(folder.resolve("small.jp2")); Arena arena = Arena.ofConfined()) {
             Field field = J2KNative.class.getDeclaredField("handle");
             field.setAccessible(true);
@@ -439,19 +436,18 @@ public final class J2KNativeTest {
     }
 
     public static void main(String[] args) throws Exception {
-        System.load(Path.of(args[1]).resolve(System.mapLibraryName("jhvj2k_opj")).toString());
         if (args[0].equals("--responses")) {
             responseParsing();
             return;
         }
         responseProgress();
-        Path folder = Path.of(args[2]), rgb = Path.of(args[3]);
+        Path folder = Path.of(args[1]), rgb = Path.of(args[2]);
         palettes(folder);
         resolutionOverrides(folder);
         headerFallback(folder, rgb);
-        for (int i = 3; i < args.length; i++)
+        for (int i = 2; i < args.length; i++)
             local(Path.of(args[i]));
-        interleaved(rgb, Path.of(args[5]));
+        interleaved(rgb, Path.of(args[4]));
         failures(rgb);
         if (args[0].equals("--replay")) {
             unsupported(folder);
