@@ -89,8 +89,7 @@ public final class AppInit {
                 return null;
             }
         }).filter(Objects::nonNull).toList();
-        Spice.loadKernels(builtinKernels);
-
+        List<String> allKernels = new ArrayList<>(builtinKernels);
         Path userKernelsPath = Path.of(Directories.KERNELS.getPath());
         List<String> userKernels = new ArrayList<>();
         Files.walkFileTree(userKernelsPath, Set.of(FileVisitOption.FOLLOW_LINKS), Integer.MAX_VALUE, new SimpleFileVisitor<>() {
@@ -109,7 +108,8 @@ public final class AppInit {
             }
         });
         userKernels.sort(String::compareTo);
-        Spice.loadKernels(userKernels);
+        allKernels.addAll(userKernels);
+        Spice.loadKernels(allKernels);
     }
 
     private AppInit() {}
