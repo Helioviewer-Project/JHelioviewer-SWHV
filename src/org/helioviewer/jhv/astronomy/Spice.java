@@ -41,8 +41,10 @@ public class Spice {
     }
 
     @Nullable
-    static PositionResponse getRange(String observer, String target, String frame, String abcorr, boolean state, long start, long end, long deltat) {
+    static PositionResponse getRange(String observer, String target, String frame, String abcorr, boolean state, long start, long end, long deltat) throws InterruptedException {
         try {
+            if (Thread.interrupted())
+                throw new InterruptedException();
             long dt = deltat * 1000;
             int len = (int) Math.ceilDiv(end - start, dt) + 1;
             double[] ets = new double[len];
@@ -70,6 +72,8 @@ public class Spice {
                 }
             }
             return new PositionResponse(position, velocity, start, end);
+        } catch (InterruptedException e) {
+            throw e;
         } catch (Exception e) {
             Log.error(e);
         }

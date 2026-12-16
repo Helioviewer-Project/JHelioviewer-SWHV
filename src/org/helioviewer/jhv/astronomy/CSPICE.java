@@ -8,14 +8,14 @@ import java.lang.foreign.MemorySegment;
 import java.lang.foreign.SymbolLookup;
 import java.lang.foreign.ValueLayout;
 import java.lang.invoke.MethodHandle;
-import java.lang.ref.Reference;
 import java.util.List;
+import java.util.concurrent.locks.ReentrantLock;
 
 import org.helioviewer.jhv.app.Platform;
 
-// FFM binding of libspicectx (thread-safe NAIF SPICELIB N0067).
-// Each platform thread owns its own native SPICE state synced from the latest
-// saved kernel snapshot via spice_ctx_load().
+// FFM binding of libspicectx (explicit-context NAIF CSPICE N0067, zero TLS).
+// Guards one shared SpiceContext with a fair lock and bounded chunked batch calls
+// so background range loads yield to foreground callers and honor cancellation.
 @SuppressWarnings("restricted")
 public final class CSPICE {
 
@@ -24,13 +24,8 @@ public final class CSPICE {
     private static final MemoryLayout P = ValueLayout.ADDRESS;
     private static final int SHORT_LEN = 64;
     private static final int LONG_LEN = 1841;
+    private static final int BATCH_CHUNK = 512;
 
-    private static final MethodHandle ctxSave;
-    private static final MethodHandle ctxLoad;
-    private static final MethodHandle ctxFree;
-    private static final MethodHandle erract;
-    private static final MethodHandle errdev;
-    private static final MethodHandle trcoff;
     private static final MethodHandle failed;
     private static final MethodHandle getmsg;
     private static final MethodHandle reset;
@@ -47,31 +42,38 @@ public final class CSPICE {
     private static final MethodHandle spkezpBatch;
     private static final MethodHandle spkezBatch;
 
-    private static volatile MemorySegment kernels = MemorySegment.NULL;
+    private static final MemorySegment ctx;
+    private static final ReentrantLock lock = new ReentrantLock(true);
 
     static {
         SymbolLookup library = Platform.loadLibrary("spicectx");
-        ctxSave = bind(library, "spice_ctx_save", P);
-        ctxLoad = bind(library, "spice_ctx_load", I, P);
-        ctxFree = bind(library, "spice_ctx_free", null, P);
-        erract = bind(library, "erract_c", null, P, I, P);
-        errdev = bind(library, "errdev_c", null, P, I, P);
-        trcoff = bind(library, "trcoff_c", null);
-        failed = bind(library, "failed_c", I);
-        getmsg = bind(library, "getmsg_c", null, P, I, P);
-        reset = bind(library, "reset_c", null);
-        furnsh = bind(library, "furnsh_c", null, P);
-        gdpool = bind(library, "gdpool_c", null, P, I, I, P, P, P);
-        bods2c = bind(library, "bods2c_c", null, P, P, P);
-        str2et = bind(library, "str2et_c", null, P, P);
-        et2utc = bind(library, "et2utc_c", null, D, P, I, I, P);
-        deltet = bind(library, "deltet_c", null, D, P, P);
-        spkpos = bind(library, "spkpos_c", null, P, D, P, P, P, P, P);
-        spkezr = bind(library, "spkezr_c", null, P, D, P, P, P, P, P);
-        pxform = bind(library, "pxform_c", null, P, P, D, P);
-        m2eul = bind(library, "m2eul_c", null, P, I, I, I, P, P, P);
-        spkezpBatch = bind(library, "spice_spkezp_batch", I, I, I, P, P, P, I, P, P);
-        spkezBatch = bind(library, "spice_spkez_batch", I, I, I, P, P, P, I, P, P);
+        MethodHandle ctxNew = bind(library, "spice_ctx_new", P);
+        MethodHandle trcoff = bind(library, "spice_trcoff", null, P);
+        failed = bind(library, "spice_failed", I, P);
+        getmsg = bind(library, "spice_getmsg", null, P, P, I, P);
+        reset = bind(library, "spice_reset", null, P);
+        furnsh = bind(library, "spice_furnsh", null, P, P);
+        gdpool = bind(library, "spice_gdpool", null, P, P, I, I, P, P, P);
+        bods2c = bind(library, "spice_bods2c", null, P, P, P, P);
+        str2et = bind(library, "spice_str2et", null, P, P, P);
+        et2utc = bind(library, "spice_et2utc", null, P, D, P, I, I, P);
+        deltet = bind(library, "spice_deltet", null, P, D, P, P);
+        spkpos = bind(library, "spice_spkpos", null, P, P, D, P, P, P, P, P);
+        spkezr = bind(library, "spice_spkezr", null, P, P, D, P, P, P, P, P);
+        pxform = bind(library, "spice_pxform", null, P, P, P, D, P);
+        m2eul = bind(library, "spice_m2eul", null, P, P, I, I, I, P, P, P);
+        spkezpBatch = bind(library, "spice_spkezp_batch", I, P, I, I, P, P, P, I, P, P);
+        spkezBatch = bind(library, "spice_spkez_batch", I, P, I, I, P, P, P, I, P, P);
+
+        try {
+            MemorySegment handle = (MemorySegment) ctxNew.invokeExact();
+            if (handle.equals(MemorySegment.NULL))
+                throw new IllegalStateException("spice_ctx_new returned NULL");
+            trcoff.invokeExact(handle);
+            ctx = handle;
+        } catch (Throwable e) {
+            throw new ExceptionInInitializerError(e);
+        }
     }
 
     private static MethodHandle bind(SymbolLookup library, String name, MemoryLayout returnLayout, MemoryLayout... argLayouts) {
@@ -81,50 +83,9 @@ public final class CSPICE {
         return Linker.nativeLinker().downcallHandle(library.find(name).orElseThrow(), descriptor);
     }
 
-    private static void freeContext(MemorySegment handle) {
-        try {
-            ctxFree.invokeExact(handle);
-        } catch (Throwable e) {
-            throw new IllegalStateException("spice_ctx_free failed", e);
-        }
-    }
-
-    private static void requirePlatformThread() {
-        if (Thread.currentThread().isVirtual())
-            throw new IllegalStateException("SPICE calls require a platform thread");
-    }
-
-    private static void initErrorPolicy(Arena arena) throws Throwable {
-        MemorySegment setOp = arena.allocateFrom("SET");
-        MemorySegment retAct = arena.allocateFrom("RETURN");
-        MemorySegment nullDev = arena.allocateFrom("NULL");
-        erract.invokeExact(setOp, (int) retAct.byteSize(), retAct);
-        errdev.invokeExact(setOp, (int) nullDev.byteSize(), nullDev);
-        trcoff.invokeExact();
-    }
-
-    private static void ensureLoaded(Arena arena) throws SpiceException {
-        requirePlatformThread();
-        MemorySegment snapshot = kernels;
-        try {
-            if (snapshot.equals(MemorySegment.NULL)) {
-                initErrorPolicy(arena);
-                return;
-            }
-            if ((int) ctxLoad.invokeExact(snapshot) != 0)
-                throw errorOrDefault(arena, "spice_ctx_load failed");
-        } catch (SpiceException e) {
-            throw e;
-        } catch (Throwable e) {
-            throw new IllegalStateException("SPICE context load failed", e);
-        } finally {
-            Reference.reachabilityFence(snapshot);
-        }
-    }
-
     private static void checkError(Arena arena) throws SpiceException {
         try {
-            if ((int) failed.invokeExact() != 0)
+            if ((int) failed.invokeExact(ctx) != 0)
                 throw readAndResetError(arena);
         } catch (SpiceException e) {
             throw e;
@@ -134,224 +95,259 @@ public final class CSPICE {
     }
 
     private static SpiceException errorOrDefault(Arena arena, String fallback) throws Throwable {
-        if ((int) failed.invokeExact() != 0)
+        if ((int) failed.invokeExact(ctx) != 0)
             return readAndResetError(arena);
         return new SpiceException(fallback);
     }
 
     private static SpiceException readAndResetError(Arena arena) throws Throwable {
-        MemorySegment shortBuf = arena.allocate(SHORT_LEN);
-        MemorySegment longBuf = arena.allocate(LONG_LEN);
-        getmsg.invokeExact(arena.allocateFrom("SHORT"), SHORT_LEN, shortBuf);
-        getmsg.invokeExact(arena.allocateFrom("LONG"), LONG_LEN, longBuf);
-        reset.invokeExact();
-        String shortMsg = shortBuf.getString(0);
-        String longMsg = longBuf.getString(0);
-        return new SpiceException(longMsg.isEmpty() ? shortMsg : shortMsg + ": " + longMsg);
-    }
-
-    static synchronized void loadKernels(List<String> files) throws SpiceException {
-        requirePlatformThread();
-        MemorySegment prev = kernels;
-        if (files.isEmpty() && !prev.equals(MemorySegment.NULL))
-            return;
-        try (Arena arena = Arena.ofConfined()) {
-            if ((int) ctxLoad.invokeExact(MemorySegment.NULL) != 0)
-                throw new SpiceException("spice_ctx_load(NULL) failed");
-            initErrorPolicy(arena);
-            if (!prev.equals(MemorySegment.NULL) && (int) ctxLoad.invokeExact(prev) != 0)
-                throw errorOrDefault(arena, "spice_ctx_load failed");
-            for (String file : files) {
-                furnsh.invokeExact(arena.allocateFrom(file));
-                checkError(arena);
-            }
-            MemorySegment raw = (MemorySegment) ctxSave.invokeExact();
-            if (raw.equals(MemorySegment.NULL))
-                throw errorOrDefault(arena, "spice_ctx_save failed");
-            kernels = raw.reinterpret(0, Arena.ofAuto(), CSPICE::freeContext);
-        } catch (SpiceException e) {
-            clearCallingThread();
-            throw e;
-        } catch (Throwable e) {
-            clearCallingThread();
-            throw new IllegalStateException("SPICE kernel load failed", e);
+        try {
+            MemorySegment shortBuf = arena.allocate(SHORT_LEN);
+            MemorySegment longBuf = arena.allocate(LONG_LEN);
+            getmsg.invokeExact(ctx, arena.allocateFrom("SHORT"), SHORT_LEN, shortBuf);
+            getmsg.invokeExact(ctx, arena.allocateFrom("LONG"), LONG_LEN, longBuf);
+            String shortMsg = shortBuf.getString(0);
+            String longMsg = longBuf.getString(0);
+            return new SpiceException(longMsg.isEmpty() ? shortMsg : shortMsg + ": " + longMsg);
         } finally {
-            Reference.reachabilityFence(prev);
+            reset.invokeExact(ctx);
         }
     }
 
-    private static void clearCallingThread() {
-        try {
-            if ((int) failed.invokeExact() != 0)
-                reset.invokeExact();
-            int ignored = (int) ctxLoad.invokeExact(MemorySegment.NULL);
-            if (ignored != 0)
-                reset.invokeExact();
-        } catch (Throwable ignored) {
+    static void loadKernels(List<String> files) throws SpiceException {
+        if (files.isEmpty())
+            return;
+        try (Arena arena = Arena.ofConfined()) {
+            lock.lock();
+            try {
+                for (String file : files) {
+                    furnsh.invokeExact(ctx, arena.allocateFrom(file));
+                    checkError(arena);
+                }
+            } finally {
+                lock.unlock();
+            }
+        } catch (SpiceException e) {
+            throw e;
+        } catch (Throwable e) {
+            throw new IllegalStateException("spice_furnsh failed", e);
         }
     }
 
     public static double[] gdpool(String name, int start, int room) throws SpiceException {
         try (Arena arena = Arena.ofConfined()) {
-            ensureLoaded(arena);
+            MemorySegment nameSeg = arena.allocateFrom(name);
             MemorySegment n = arena.allocate(I);
-            MemorySegment values = arena.allocate(D, room);
+            MemorySegment values = arena.allocate(D, Math.max(room, 1));
             MemorySegment found = arena.allocate(I);
-            gdpool.invokeExact(arena.allocateFrom(name), start, room, n, values, found);
-            checkError(arena);
-            if (found.get(I, 0) == 0)
-                return new double[0];
-            int count = n.get(I, 0);
+            int count;
+            lock.lock();
+            try {
+                gdpool.invokeExact(ctx, nameSeg, start, room, n, values, found);
+                checkError(arena);
+                if (found.get(I, 0) == 0)
+                    return new double[0];
+                count = n.get(I, 0);
+            } finally {
+                lock.unlock();
+            }
             double[] result = new double[count];
             MemorySegment.copy(values, D, 0, result, 0, count);
             return result;
         } catch (SpiceException e) {
             throw e;
         } catch (Throwable e) {
-            throw new IllegalStateException("gdpool_c failed", e);
+            throw new IllegalStateException("spice_gdpool failed", e);
         }
     }
 
     public static int bods2c(String name) throws SpiceException {
         try (Arena arena = Arena.ofConfined()) {
-            ensureLoaded(arena);
+            MemorySegment nameSeg = arena.allocateFrom(name);
             MemorySegment code = arena.allocate(I);
             MemorySegment found = arena.allocate(I);
-            bods2c.invokeExact(arena.allocateFrom(name), code, found);
-            checkError(arena);
+            lock.lock();
+            try {
+                bods2c.invokeExact(ctx, nameSeg, code, found);
+                checkError(arena);
+            } finally {
+                lock.unlock();
+            }
             if (found.get(I, 0) == 0)
                 throw new SpiceException("Unknown SPICE body: " + name);
             return code.get(I, 0);
         } catch (SpiceException e) {
             throw e;
         } catch (Throwable e) {
-            throw new IllegalStateException("bods2c_c failed", e);
+            throw new IllegalStateException("spice_bods2c failed", e);
         }
     }
 
     public static double str2et(String timstr) throws SpiceException {
         try (Arena arena = Arena.ofConfined()) {
-            ensureLoaded(arena);
+            MemorySegment timstrSeg = arena.allocateFrom(timstr);
             MemorySegment et = arena.allocate(D);
-            str2et.invokeExact(arena.allocateFrom(timstr), et);
-            checkError(arena);
+            lock.lock();
+            try {
+                str2et.invokeExact(ctx, timstrSeg, et);
+                checkError(arena);
+            } finally {
+                lock.unlock();
+            }
             return et.get(D, 0);
         } catch (SpiceException e) {
             throw e;
         } catch (Throwable e) {
-            throw new IllegalStateException("str2et_c failed", e);
+            throw new IllegalStateException("spice_str2et failed", e);
         }
     }
 
     public static String et2utc(double et, String format, int prec) throws SpiceException {
         try (Arena arena = Arena.ofConfined()) {
-            ensureLoaded(arena);
             int len = 64;
+            MemorySegment formatSeg = arena.allocateFrom(format);
             MemorySegment out = arena.allocate(len);
-            et2utc.invokeExact(et, arena.allocateFrom(format), prec, len, out);
-            checkError(arena);
+            lock.lock();
+            try {
+                et2utc.invokeExact(ctx, et, formatSeg, prec, len, out);
+                checkError(arena);
+            } finally {
+                lock.unlock();
+            }
             return out.getString(0);
         } catch (SpiceException e) {
             throw e;
         } catch (Throwable e) {
-            throw new IllegalStateException("et2utc_c failed", e);
+            throw new IllegalStateException("spice_et2utc failed", e);
         }
     }
 
     public static double deltet(double epoch, String eptype) throws SpiceException {
         try (Arena arena = Arena.ofConfined()) {
-            ensureLoaded(arena);
+            MemorySegment eptypeSeg = arena.allocateFrom(eptype);
             MemorySegment delta = arena.allocate(D);
-            deltet.invokeExact(epoch, arena.allocateFrom(eptype), delta);
-            checkError(arena);
+            lock.lock();
+            try {
+                deltet.invokeExact(ctx, epoch, eptypeSeg, delta);
+                checkError(arena);
+            } finally {
+                lock.unlock();
+            }
             return delta.get(D, 0);
         } catch (SpiceException e) {
             throw e;
         } catch (Throwable e) {
-            throw new IllegalStateException("deltet_c failed", e);
+            throw new IllegalStateException("spice_deltet failed", e);
         }
     }
 
     public static void spkpos(String target, double et, String ref, String abcorr, String obs,
                               double[] ptarg, double[] lt) throws SpiceException {
         try (Arena arena = Arena.ofConfined()) {
-            ensureLoaded(arena);
+            MemorySegment targetSeg = arena.allocateFrom(target);
+            MemorySegment refSeg = arena.allocateFrom(ref);
+            MemorySegment abcorrSeg = arena.allocateFrom(abcorr);
+            MemorySegment obsSeg = arena.allocateFrom(obs);
             MemorySegment posSeg = arena.allocate(D, 3);
             MemorySegment ltSeg = arena.allocate(D);
-            spkpos.invokeExact(arena.allocateFrom(target), et, arena.allocateFrom(ref),
-                    arena.allocateFrom(abcorr), arena.allocateFrom(obs), posSeg, ltSeg);
-            checkError(arena);
+            lock.lock();
+            try {
+                spkpos.invokeExact(ctx, targetSeg, et, refSeg, abcorrSeg, obsSeg, posSeg, ltSeg);
+                checkError(arena);
+            } finally {
+                lock.unlock();
+            }
             MemorySegment.copy(posSeg, D, 0, ptarg, 0, 3);
             if (lt != null)
                 lt[0] = ltSeg.get(D, 0);
         } catch (SpiceException e) {
             throw e;
         } catch (Throwable e) {
-            throw new IllegalStateException("spkpos_c failed", e);
+            throw new IllegalStateException("spice_spkpos failed", e);
         }
     }
 
     public static void spkezr(String target, double et, String ref, String abcorr, String obs,
                               double[] starg, double[] lt) throws SpiceException {
         try (Arena arena = Arena.ofConfined()) {
-            ensureLoaded(arena);
+            MemorySegment targetSeg = arena.allocateFrom(target);
+            MemorySegment refSeg = arena.allocateFrom(ref);
+            MemorySegment abcorrSeg = arena.allocateFrom(abcorr);
+            MemorySegment obsSeg = arena.allocateFrom(obs);
             MemorySegment stateSeg = arena.allocate(D, 6);
             MemorySegment ltSeg = arena.allocate(D);
-            spkezr.invokeExact(arena.allocateFrom(target), et, arena.allocateFrom(ref),
-                    arena.allocateFrom(abcorr), arena.allocateFrom(obs), stateSeg, ltSeg);
-            checkError(arena);
+            lock.lock();
+            try {
+                spkezr.invokeExact(ctx, targetSeg, et, refSeg, abcorrSeg, obsSeg, stateSeg, ltSeg);
+                checkError(arena);
+            } finally {
+                lock.unlock();
+            }
             MemorySegment.copy(stateSeg, D, 0, starg, 0, 6);
             if (lt != null)
                 lt[0] = ltSeg.get(D, 0);
         } catch (SpiceException e) {
             throw e;
         } catch (Throwable e) {
-            throw new IllegalStateException("spkezr_c failed", e);
+            throw new IllegalStateException("spice_spkezr failed", e);
         }
     }
 
-    public static double[] spkezpBatch(int targ, double[] ets, String ref, String abcorr, int obs) throws SpiceException {
-        if (ets.length == 0)
-            return new double[0];
-        try (Arena arena = Arena.ofConfined()) {
-            ensureLoaded(arena);
-            MemorySegment etsSeg = arena.allocateFrom(D, ets);
-            MemorySegment outSeg = arena.allocate(D, (long) ets.length * 3);
-            if ((int) spkezpBatch.invokeExact(targ, ets.length, etsSeg, arena.allocateFrom(ref),
-                    arena.allocateFrom(abcorr), obs, outSeg, MemorySegment.NULL) != 0)
-                throw errorOrDefault(arena, "spice_spkezp_batch failed");
-            return outSeg.toArray(D);
-        } catch (SpiceException e) {
-            throw e;
-        } catch (Throwable e) {
-            throw new IllegalStateException("spice_spkezp_batch failed", e);
-        }
+    public static double[] spkezpBatch(int targ, double[] ets, String ref, String abcorr, int obs) throws SpiceException, InterruptedException {
+        return runBatch(spkezpBatch, "spice_spkezp_batch", 3, targ, ets, ref, abcorr, obs);
     }
 
-    public static double[] spkezBatch(int targ, double[] ets, String ref, String abcorr, int obs) throws SpiceException {
+    public static double[] spkezBatch(int targ, double[] ets, String ref, String abcorr, int obs) throws SpiceException, InterruptedException {
+        return runBatch(spkezBatch, "spice_spkez_batch", 6, targ, ets, ref, abcorr, obs);
+    }
+
+    private static double[] runBatch(MethodHandle fn, String op, int stride, int targ, double[] ets,
+                                     String ref, String abcorr, int obs) throws SpiceException, InterruptedException {
+        if (Thread.interrupted())
+            throw new InterruptedException();
         if (ets.length == 0)
             return new double[0];
+        int chunk = Math.min(ets.length, BATCH_CHUNK);
+        double[] out = new double[Math.multiplyExact(ets.length, stride)];
         try (Arena arena = Arena.ofConfined()) {
-            ensureLoaded(arena);
-            MemorySegment etsSeg = arena.allocateFrom(D, ets);
-            MemorySegment outSeg = arena.allocate(D, (long) ets.length * 6);
-            if ((int) spkezBatch.invokeExact(targ, ets.length, etsSeg, arena.allocateFrom(ref),
-                    arena.allocateFrom(abcorr), obs, outSeg, MemorySegment.NULL) != 0)
-                throw errorOrDefault(arena, "spice_spkez_batch failed");
-            return outSeg.toArray(D);
-        } catch (SpiceException e) {
+            MemorySegment refSeg = arena.allocateFrom(ref);
+            MemorySegment abcorrSeg = arena.allocateFrom(abcorr);
+            MemorySegment etsSeg = arena.allocate(D, chunk);
+            MemorySegment outSeg = arena.allocate(D, (long) chunk * stride);
+            for (int offset = 0; offset < ets.length; offset += chunk) {
+                if (Thread.interrupted())
+                    throw new InterruptedException();
+                int count = Math.min(chunk, ets.length - offset);
+                MemorySegment.copy(ets, offset, etsSeg, D, 0, count);
+                lock.lockInterruptibly();
+                try {
+                    if ((int) fn.invokeExact(ctx, targ, count, etsSeg, refSeg, abcorrSeg, obs, outSeg, MemorySegment.NULL) != 0)
+                        throw errorOrDefault(arena, op + " failed");
+                } finally {
+                    lock.unlock();
+                }
+                MemorySegment.copy(outSeg, D, 0, out, offset * stride, count * stride);
+            }
+            return out;
+        } catch (SpiceException | InterruptedException e) {
             throw e;
         } catch (Throwable e) {
-            throw new IllegalStateException("spice_spkez_batch failed", e);
+            throw new IllegalStateException(op + " failed", e);
         }
     }
 
     public static double[][] pxform(String from, String to, double et) throws SpiceException {
         try (Arena arena = Arena.ofConfined()) {
-            ensureLoaded(arena);
+            MemorySegment fromSeg = arena.allocateFrom(from);
+            MemorySegment toSeg = arena.allocateFrom(to);
             MemorySegment matSeg = arena.allocate(D, 9);
-            pxform.invokeExact(arena.allocateFrom(from), arena.allocateFrom(to), et, matSeg);
-            checkError(arena);
+            lock.lock();
+            try {
+                pxform.invokeExact(ctx, fromSeg, toSeg, et, matSeg);
+                checkError(arena);
+            } finally {
+                lock.unlock();
+            }
             double[][] m = new double[3][3];
             for (int row = 0; row < 3; row++)
                 MemorySegment.copy(matSeg, D, (long) row * 3 * Double.BYTES, m[row], 0, 3);
@@ -359,26 +355,30 @@ public final class CSPICE {
         } catch (SpiceException e) {
             throw e;
         } catch (Throwable e) {
-            throw new IllegalStateException("pxform_c failed", e);
+            throw new IllegalStateException("spice_pxform failed", e);
         }
     }
 
     public static double[] m2eul(double[][] r, int axis3, int axis2, int axis1) throws SpiceException {
         try (Arena arena = Arena.ofConfined()) {
-            ensureLoaded(arena);
             MemorySegment matSeg = arena.allocate(D, 9);
             for (int row = 0; row < 3; row++)
                 MemorySegment.copy(r[row], 0, matSeg, D, (long) row * 3 * Double.BYTES, 3);
             MemorySegment a3 = arena.allocate(D);
             MemorySegment a2 = arena.allocate(D);
             MemorySegment a1 = arena.allocate(D);
-            m2eul.invokeExact(matSeg, axis3, axis2, axis1, a3, a2, a1);
-            checkError(arena);
+            lock.lock();
+            try {
+                m2eul.invokeExact(ctx, matSeg, axis3, axis2, axis1, a3, a2, a1);
+                checkError(arena);
+            } finally {
+                lock.unlock();
+            }
             return new double[]{a3.get(D, 0), a2.get(D, 0), a1.get(D, 0)};
         } catch (SpiceException e) {
             throw e;
         } catch (Throwable e) {
-            throw new IllegalStateException("m2eul_c failed", e);
+            throw new IllegalStateException("spice_m2eul failed", e);
         }
     }
 

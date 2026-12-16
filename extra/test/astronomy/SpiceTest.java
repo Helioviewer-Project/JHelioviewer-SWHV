@@ -25,6 +25,7 @@ public class SpiceTest {
         AppInit.loadSpice();
         ranges();
         apparentVelocity();
+        errorRecovery();
         concurrent();
 
         double worst = 0;
@@ -39,7 +40,7 @@ public class SpiceTest {
         }
         if (worst > Math.ulp(2e9))
             throw new AssertionError("milli2et differs from deltet by " + worst + " s");
-        System.out.println("PASS: position/state range coverage, concurrent FFM access, and UTC to ET against deltet, hourly 1960-2060 and around " + table.length / 2 + " leap seconds, worst " + worst + " s");
+        System.out.println("PASS: position/state range and multi-chunk coverage, error and cancellation recovery, concurrent platform/virtual FFM access, and UTC to ET against deltet, hourly 1960-2060 and around " + table.length / 2 + " leap seconds, worst " + worst + " s");
     }
 
     private static void concurrent() throws Exception {
@@ -61,37 +62,39 @@ public class SpiceTest {
         refState.interpolateState(probe, start, end, refSp, refSv, refOut);
 
         int threads = 8;
-        ExecutorService pool = Executors.newFixedThreadPool(threads);
-        try {
-            List<Future<Void>> futures = new ArrayList<>(threads);
-            for (int t = 0; t < threads; t++) {
-                futures.add(pool.submit(() -> {
-                    PositionResponse.Interpolated out = new PositionResponse.Interpolated();
-                    double[] p = new double[3], sp = new double[3], sv = new double[3];
-                    for (int iter = 0; iter < 4; iter++) {
-                        PositionResponse posResp = Spice.getRange("EARTH", "MOON", "J2000", "LT+S", false, start, end, 60);
-                        PositionResponse stateResp = Spice.getRange("SSB", "SOLO", "J2000", "NONE", true, start, end, 60);
-                        Position carr = Spice.getCarrington("SOLO", time);
-                        double[] euler = Spice.getRotationEuler("SOLO_SRF", "SOLO_IAU_SUN_2009", time);
-                        String utc = Spice.timeParse2UTC("2026-08-12T12:00:00");
-                        if (posResp == null || stateResp == null || carr == null || euler == null || !refUtc.equals(utc))
-                            throw new AssertionError("Concurrent SPICE call returned null or mismatched UTC");
-                        posResp.interpolateRectangular(probe, start, end, p, out);
-                        stateResp.interpolateState(probe, start, end, sp, sv, out);
-                        for (int i = 0; i < 3; i++) {
-                            if (p[i] != refP[i] || sp[i] != refSp[i] || sv[i] != refSv[i] || euler[i] != refEuler[i])
-                                throw new AssertionError("Concurrent SPICE mismatch on component " + i);
+        for (boolean virtual : new boolean[]{false, true}) {
+            ExecutorService pool = virtual ? Executors.newVirtualThreadPerTaskExecutor() : Executors.newFixedThreadPool(threads);
+            try {
+                List<Future<Void>> futures = new ArrayList<>(threads);
+                for (int t = 0; t < threads; t++) {
+                    futures.add(pool.submit(() -> {
+                        PositionResponse.Interpolated out = new PositionResponse.Interpolated();
+                        double[] p = new double[3], sp = new double[3], sv = new double[3];
+                        for (int iter = 0; iter < 4; iter++) {
+                            PositionResponse posResp = Spice.getRange("EARTH", "MOON", "J2000", "LT+S", false, start, end, 60);
+                            PositionResponse stateResp = Spice.getRange("SSB", "SOLO", "J2000", "NONE", true, start, end, 60);
+                            Position carr = Spice.getCarrington("SOLO", time);
+                            double[] euler = Spice.getRotationEuler("SOLO_SRF", "SOLO_IAU_SUN_2009", time);
+                            String utc = Spice.timeParse2UTC("2026-08-12T12:00:00");
+                            if (posResp == null || stateResp == null || carr == null || euler == null || !refUtc.equals(utc))
+                                throw new AssertionError("Concurrent SPICE call returned null or mismatched UTC");
+                            posResp.interpolateRectangular(probe, start, end, p, out);
+                            stateResp.interpolateState(probe, start, end, sp, sv, out);
+                            for (int i = 0; i < 3; i++) {
+                                if (p[i] != refP[i] || sp[i] != refSp[i] || sv[i] != refSv[i] || euler[i] != refEuler[i])
+                                    throw new AssertionError("Concurrent SPICE mismatch on component " + i);
+                            }
+                            if (carr.distance != refCarr.distance || carr.lon != refCarr.lon || carr.lat != refCarr.lat)
+                                throw new AssertionError("Concurrent Carrington mismatch");
                         }
-                        if (carr.distance != refCarr.distance || carr.lon != refCarr.lon || carr.lat != refCarr.lat)
-                            throw new AssertionError("Concurrent Carrington mismatch");
-                    }
-                    return null;
-                }));
+                        return null;
+                    }));
+                }
+                for (Future<Void> f : futures)
+                    f.get();
+            } finally {
+                pool.shutdown();
             }
-            for (Future<Void> f : futures)
-                f.get();
-        } finally {
-            pool.shutdown();
         }
     }
 
@@ -99,27 +102,84 @@ public class SpiceTest {
         long start = TimeUtils.parse("2026-08-12T15:25:05.554");
         PositionResponse.Interpolated out = new PositionResponse.Interpolated();
         double[] pos = new double[3], vel = new double[3], reference = new double[6], lt = new double[1];
-        for (long span : new long[]{0, 1, 59999, 60000, 60001, 14515000}) {
+        for (long span : new long[]{0, 1, 59999, 60000, 60001, 14515000, 3 * 86400_000L}) {
             long end = start + span;
             for (boolean state : new boolean[]{false, true}) {
                 PositionResponse response = Spice.getRange("EARTH", "MOON", "J2000", "LT+S", state, start, end, 60);
                 if (response == null)
                     throw new AssertionError("No local range for span " + span + ", state " + state);
-                if (state)
-                    response.interpolateState(end, start, end, pos, vel, out);
-                else
-                    response.interpolateRectangular(end, start, end, pos, out);
-                if (out.time != end)
-                    throw new AssertionError("Local range shifted the requested end by " + (end - out.time) + " ms");
-                CSPICE.spkezr("MOON", Spice.milli2et(end), "J2000", "LT+S", "EARTH", reference, lt);
-                for (int i = 0; i < 3; i++) {
-                    if (Math.abs(pos[i] / Sun.RadiusKMeterInv - reference[i]) > 0.01)
-                        throw new AssertionError("Local range did not interpolate its final bracket");
-                    if (state && Math.abs(vel[i] / Spice.VelocityFactor - reference[i + 3]) > 1e-5)
-                        throw new AssertionError("Local state range did not interpolate its final bracket");
+                long[] probes = span > 512 * 60_000L
+                        ? new long[]{start, start + 511 * 60_000L, start + 512 * 60_000L, start + 513 * 60_000L, start + 1024 * 60_000L, end}
+                        : new long[]{end};
+                for (long probe : probes) {
+                    if (state)
+                        response.interpolateState(probe, start, end, pos, vel, out);
+                    else
+                        response.interpolateRectangular(probe, start, end, pos, out);
+                    if (out.time != probe)
+                        throw new AssertionError("Local range shifted the requested probe by " + (probe - out.time) + " ms");
+                    CSPICE.spkezr("MOON", Spice.milli2et(probe), "J2000", "LT+S", "EARTH", reference, lt);
+                    for (int i = 0; i < 3; i++) {
+                        if (Math.abs(pos[i] / Sun.RadiusKMeterInv - reference[i]) > 0.01)
+                            throw new AssertionError("Local range mismatch at probe " + probe);
+                        if (state && Math.abs(vel[i] / Spice.VelocityFactor - reference[i + 3]) > 1e-5)
+                            throw new AssertionError("Local state range mismatch at probe " + probe);
+                    }
                 }
             }
         }
+    }
+
+    private static void errorRecovery() throws Exception {
+        try {
+            CSPICE.str2et("NOT_A_VALID_DATE");
+            throw new AssertionError("Expected SpiceException for invalid date");
+        } catch (SpiceException expected) {
+            if (expected.getMessage() == null || expected.getMessage().isEmpty())
+                throw new AssertionError("Empty SpiceException message");
+        }
+        double et = CSPICE.str2et("2026-08-12T12:00:00");
+        if (!"2026-08-12T12:00:00".equals(CSPICE.et2utc(et, "isoc", 0)))
+            throw new AssertionError("SPICE context did not recover after scalar error");
+
+        // Second-chunk NaN error recovery in both batch variants
+        double[] badEts = new double[600];
+        for (int i = 0; i < badEts.length; i++)
+            badEts[i] = et + i * 60.0;
+        badEts[550] = Double.NaN;
+        int moon = CSPICE.bods2c("MOON");
+        int earth = CSPICE.bods2c("EARTH");
+        for (boolean state : new boolean[]{false, true}) {
+            try {
+                if (state)
+                    CSPICE.spkezBatch(moon, badEts, "J2000", "LT+S", earth);
+                else
+                    CSPICE.spkezpBatch(moon, badEts, "J2000", "LT+S", earth);
+                throw new AssertionError("Expected SpiceException for NaN epoch in batch (state=" + state + ")");
+            } catch (SpiceException expected) {
+                if (expected.getMessage() == null || expected.getMessage().isEmpty())
+                    throw new AssertionError("Empty batch SpiceException message");
+            }
+            double[] ok = state
+                    ? CSPICE.spkezBatch(moon, new double[]{et}, "J2000", "LT+S", earth)
+                    : CSPICE.spkezpBatch(moon, new double[]{et}, "J2000", "LT+S", earth);
+            if (ok.length != (state ? 6 : 3))
+                throw new AssertionError("SPICE context did not recover after batch error");
+        }
+
+        // Cancellation propagates InterruptedException instead of falling back or corrupting state
+        long start = TimeUtils.parse("2026-08-12T12:00:00");
+        long end = start + 3 * 86400_000L;
+        Thread.currentThread().interrupt();
+        try {
+            Spice.getRange("EARTH", "MOON", "J2000", "LT+S", true, start, end, 60);
+            throw new AssertionError("Expected InterruptedException for cancelled range");
+        } catch (InterruptedException expected) {
+            if (Thread.currentThread().isInterrupted())
+                throw new AssertionError("Interrupt status should have been cleared");
+        }
+        if (Spice.getRange("EARTH", "MOON", "J2000", "LT+S", true, start, start + 60_000L, 60) == null)
+            throw new AssertionError("SPICE context did not recover after cancellation");
     }
 
     private static void apparentVelocity() throws Exception {
