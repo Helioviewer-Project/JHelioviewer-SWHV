@@ -2,6 +2,15 @@
 
 ## JHelioviewer 6.0 (pending)
 
+- Render timelines and the solar image together on the GPU during playback and movie export
+- Fix Asinh scaling of faint FITS images and automatic clipping of sparse FITS data
+- Use SunPy color tables for SDO/AIA images
+- Drop support for the Kakadu JPEG 2000 decoder in favor of OpenJPEG
+- Replace JNISpice with `spice-ctx` for spacecraft and planetary position calculations
+- Fix intermittent startup hangs on macOS
+- Support non-ASCII characters in Windows installation paths
+- Various performance improvements, bug fixes, and internal refactoring
+
 ## JHelioviewer 5.15.0 (2026-12-10)
 
 ### Display and rendering
