@@ -24,7 +24,7 @@ public final class CSPICE {
     private static final MemoryLayout P = ValueLayout.ADDRESS;
     private static final int SHORT_LEN = 64;
     private static final int LONG_LEN = 1841;
-    private static final int BATCH_CHUNK = 512;
+    static final int BATCH_CHUNK = 2048;
 
     private static final MethodHandle failed;
     private static final MethodHandle getmsg;
@@ -359,16 +359,18 @@ public final class CSPICE {
         }
     }
 
-    public static double[] m2eul(double[][] r, int axis3, int axis2, int axis1) throws SpiceException {
+    public static double[] pxformEuler(String from, String to, double et, int axis3, int axis2, int axis1) throws SpiceException {
         try (Arena arena = Arena.ofConfined()) {
+            MemorySegment fromSeg = arena.allocateFrom(from);
+            MemorySegment toSeg = arena.allocateFrom(to);
             MemorySegment matSeg = arena.allocate(D, 9);
-            for (int row = 0; row < 3; row++)
-                MemorySegment.copy(r[row], 0, matSeg, D, (long) row * 3 * Double.BYTES, 3);
             MemorySegment a3 = arena.allocate(D);
             MemorySegment a2 = arena.allocate(D);
             MemorySegment a1 = arena.allocate(D);
             lock.lock();
             try {
+                pxform.invokeExact(ctx, fromSeg, toSeg, et, matSeg);
+                checkError(arena);
                 m2eul.invokeExact(ctx, matSeg, axis3, axis2, axis1, a3, a2, a1);
                 checkError(arena);
             } finally {
@@ -378,7 +380,7 @@ public final class CSPICE {
         } catch (SpiceException e) {
             throw e;
         } catch (Throwable e) {
-            throw new IllegalStateException("spice_m2eul failed", e);
+            throw new IllegalStateException("spice_pxform/spice_m2eul failed", e);
         }
     }
 

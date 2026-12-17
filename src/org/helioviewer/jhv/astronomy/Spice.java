@@ -110,7 +110,7 @@ public class Spice {
     public static double[] getRotationEuler(String fromFrame, String toFrame, JHVTime time) {
         try {
             double et = milli2et(time.milli);
-            return CSPICE.m2eul(CSPICE.pxform(fromFrame, toFrame, et), 3, 2, 1);
+            return CSPICE.pxformEuler(fromFrame, toFrame, et, 3, 2, 1);
         } catch (Exception e) {
             Log.error(e);
         }

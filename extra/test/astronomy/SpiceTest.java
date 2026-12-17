@@ -108,8 +108,8 @@ public class SpiceTest {
                 PositionResponse response = Spice.getRange("EARTH", "MOON", "J2000", "LT+S", state, start, end, 60);
                 if (response == null)
                     throw new AssertionError("No local range for span " + span + ", state " + state);
-                long[] probes = span > 512 * 60_000L
-                        ? new long[]{start, start + 511 * 60_000L, start + 512 * 60_000L, start + 513 * 60_000L, start + 1024 * 60_000L, end}
+                long[] probes = span > CSPICE.BATCH_CHUNK * 60_000L
+                        ? new long[]{start, start + (CSPICE.BATCH_CHUNK - 1L) * 60_000L, start + CSPICE.BATCH_CHUNK * 60_000L, start + (CSPICE.BATCH_CHUNK + 1L) * 60_000L, start + 2L * CSPICE.BATCH_CHUNK * 60_000L, end}
                         : new long[]{end};
                 for (long probe : probes) {
                     if (state)
@@ -143,10 +143,10 @@ public class SpiceTest {
             throw new AssertionError("SPICE context did not recover after scalar error");
 
         // Second-chunk NaN error recovery in both batch variants
-        double[] badEts = new double[600];
+        double[] badEts = new double[CSPICE.BATCH_CHUNK + 88];
         for (int i = 0; i < badEts.length; i++)
             badEts[i] = et + i * 60.0;
-        badEts[550] = Double.NaN;
+        badEts[CSPICE.BATCH_CHUNK + 38] = Double.NaN;
         int moon = CSPICE.bods2c("MOON");
         int earth = CSPICE.bods2c("EARTH");
         for (boolean state : new boolean[]{false, true}) {
