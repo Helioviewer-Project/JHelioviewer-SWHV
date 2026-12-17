@@ -196,7 +196,6 @@ public final class GLChart extends GLSLShader implements ChartGraphics {
     @Override public Theme theme() { return theme; }
     @Override public double scaleX() { return sx; }
     @Override public double scaleY() { return sy; }
-    @Override public Color getColor() { return color; }
     @Override public void setColor(Color value) { color = value; }
     @Override public void setFont(TextStyle style) { font = fonts.computeIfAbsent(style, ChartFont::new); }
     @Override public int stringWidth(String text) { return font.shape(text); }

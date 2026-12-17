@@ -68,7 +68,7 @@ public final class TimelineLayers {
             layer.fetchData(DrawController.selectedAxis);
     }
 
-    private static void updateRow(TimelineLayer layer) {
+    static void updateRow(TimelineLayer layer) {
         int row = layers.indexOf(layer);
         if (row >= 0)
             listeners.forEach(listener -> listener.layersUpdated(row, row));
@@ -94,23 +94,15 @@ public final class TimelineLayers {
     public static List<Band> addBands(List<BandType> bandTypes, boolean fullResolution) {
         int firstRow = layers.size();
         ArrayList<Band> bands = new ArrayList<>(bandTypes.size());
-        ArrayList<Band> added = new ArrayList<>();
         for (BandType bandType : bandTypes) {
             Band band = findBand(layers, bandType);
             if (band == null) {
                 band = new Band(bandType, fullResolution);
                 layers.add(band);
-                configureLayer(band);
-                added.add(band);
             }
             bands.add(band);
         }
-        if (!added.isEmpty()) {
-            int lastRow = layers.size() - 1;
-            listeners.forEach(listener -> listener.layersAdded(firstRow, lastRow));
-            DrawController.layoutChanged();
-            added.forEach(layer -> layer.fetchData(DrawController.selectedAxis));
-        }
+        layersAdded(firstRow);
         return bands;
     }
 
@@ -118,13 +110,20 @@ public final class TimelineLayers {
         if (containsLayer(layers, tl))
             return;
         layers.add(tl);
+        layersAdded(layers.size() - 1);
+    }
 
-        configureLayer(tl);
-
-        int row = layers.size() - 1;
-        listeners.forEach(listener -> listener.layersAdded(row, row));
+    private static void layersAdded(int firstRow) {
+        int lastRow = layers.size() - 1;
+        if (firstRow > lastRow)
+            return;
+        listeners.forEach(listener -> listener.layersAdded(firstRow, lastRow));
         DrawController.layoutChanged();
-        tl.fetchData(DrawController.selectedAxis);
+        for (int i = firstRow; i <= lastRow; i++) {
+            TimelineLayer layer = layers.get(i);
+            if (layer.isEnabled())
+                layer.fetchData(DrawController.selectedAxis);
+        }
     }
 
     public static void remove(TimelineLayer tl) {
@@ -190,14 +189,9 @@ public final class TimelineLayers {
         }
         layers.clear();
         layers.addAll(replacement);
-        replacement.forEach(TimelineLayers::configureLayer);
         listeners.forEach(Listener::layersReplaced);
         DrawController.layoutChanged();
         fetchData(DrawController.selectedAxis);
-    }
-
-    private static void configureLayer(TimelineLayer layer) {
-        layer.setOnStateChanged(() -> updateRow(layer));
     }
 
     private static void addUnique(List<TimelineLayer> target, TimelineLayer layer) {

@@ -18,7 +18,6 @@ public interface ChartGraphics {
     double scaleY();
     void setClip(@Nullable Rectangle area);
     void setColor(Color color);
-    Color getColor();
     void setFont(TextStyle style);
     int stringWidth(String text);
     int ascent();

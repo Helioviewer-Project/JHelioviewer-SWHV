@@ -16,18 +16,9 @@ public final class IntervalStrip {
     public static final int HEIGHT = 20;
     private int width;
 
-    private record Geometry(TimeAxis interval, int width, double ratioX, int selectedLeft, int selectedRight) {
-
-        int pixel(long date) {
-            return (int) ((date - interval.start()) * ratioX);
-        }
-
-        long timeAt(int x) {
-            return (long) (interval.start() + x / ratioX);
-        }
-
+    private record Geometry(TimeAxis.Mapper mapper, int selectedLeft, int selectedRight) {
         boolean inside(Point p) {
-            return p.x >= 0 && p.x <= width;
+            return p.x >= 0 && p.x <= mapper.width();
         }
 
         boolean inSelection(Point p) {
@@ -49,7 +40,7 @@ public final class IntervalStrip {
 
     public void click(Point p, int button) {
         Geometry geometry = geometry();
-        long delta = geometry.timeAt(p.x) - geometry.timeAt(geometry.selectedMiddle());
+        long delta = geometry.mapper.toValue(p.x) - geometry.mapper.toValue(geometry.selectedMiddle());
         if (button == 1 && geometry.inside(p))
             DrawController.moveSelectedInterval(delta);
         else if (button == 3)
@@ -70,19 +61,17 @@ public final class IntervalStrip {
     }
 
     private Geometry geometry() {
-        TimeAxis available = DrawController.availableAxis;
-        TimeAxis selected = DrawController.selectedAxis;
-        int width = Math.max(1, this.width - DrawConstants.GRAPH_RIGHT_SPACE);
-        double ratioX = width / (double) Math.max(1, available.end() - available.start());
-        int left = (int) ((selected.start() - available.start()) * ratioX);
-        int right = (int) ((selected.end() - available.start()) * ratioX);
-        return new Geometry(available, width, ratioX, left, Math.max(left + 1, right));
+        int plotWidth = Math.max(1, width - DrawConstants.GRAPH_RIGHT_SPACE);
+        TimeAxis.Mapper mapper = DrawController.availableAxis.mapper(0, plotWidth);
+        int left = mapper.toPixel(DrawController.selectedAxis.start());
+        int right = mapper.toPixel(DrawController.selectedAxis.end());
+        return new Geometry(mapper, left, Math.max(left + 1, right));
     }
 
     public void dragTo(Point p) {
         if (dragFrom != null) {
             Geometry geometry = geometry();
-            DrawController.moveSelectedInterval(geometry.timeAt(p.x) - geometry.timeAt(dragFrom.x));
+            DrawController.moveSelectedInterval(geometry.mapper.toValue(p.x) - geometry.mapper.toValue(dragFrom.x));
             dragFrom = p;
         }
     }
@@ -105,22 +94,21 @@ public final class IntervalStrip {
         // The selected interval in the plot's background color, on the panel's own.
         g.setColor(g.theme().background());
         g.fillRect(geometry.selectedLeft, 0, geometry.selectedRight - geometry.selectedLeft, HEIGHT);
-        drawLabels(g, geometry);
+        drawLabels(g, geometry.mapper);
     }
 
-    private void drawLabels(ChartGraphics g, Geometry geometry) {
-        TimeAxis available = geometry.interval;
-        TimeTicks.Step step = TimeTicks.step(g, available.start(), available.end(), geometry.width);
+    private static void drawLabels(ChartGraphics g, TimeAxis.Mapper available) {
+        TimeTicks.Step step = TimeTicks.step(g, available.start(), available.end(), available.width());
 
         g.setColor(g.theme().label());
         long previousDay = Long.MIN_VALUE;
         for (long tick = step.first(available.start()); tick <= available.end(); tick = step.next(tick)) {
             if (tick < available.start())
                 continue;
-            int x = geometry.pixel(tick);
+            int x = available.toPixel(tick);
             long day = Math.floorDiv(tick, TimeUtils.DAY_IN_MILLIS);
             String text = step.label(tick, day != previousDay);
-            if (x + 2 + g.stringWidth(text) <= geometry.width) {
+            if (x + 2 + g.stringWidth(text) <= available.width()) {
                 g.drawString(text, x + 2, HEIGHT - 5);
                 previousDay = day;
             }

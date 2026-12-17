@@ -16,17 +16,12 @@ import org.json.JSONObject;
 public abstract class TimelineLayer {
 
     protected boolean enabled = true;
-    private Runnable onStateChanged = () -> {};
-
-    void setOnStateChanged(Runnable callback) {
-        onStateChanged = callback;
-    }
 
     protected final void notifyStateChanged() {
-        onStateChanged.run();
+        TimelineLayers.updateRow(this);
     }
 
-    public abstract void remove();
+    public void remove() {}
 
     public void setEnabled(boolean _enabled) {
         enabled = _enabled;
@@ -43,13 +38,13 @@ public abstract class TimelineLayer {
     }
 
     @Nullable
-    public abstract Color getDataColor();
+    public Color getDataColor() { return null; }
 
-    public abstract boolean isDownloading();
+    public boolean isDownloading() { return false; }
 
     public abstract boolean hasData();
 
-    public abstract boolean isDeletable();
+    public boolean isDeletable() { return false; }
 
     public void prepare(Rectangle area, TimeAxis axis, @Nullable Point pointer) {}
 
@@ -78,13 +73,13 @@ public abstract class TimelineLayer {
         return null;
     }
 
-    public abstract void fetchData(TimeAxis selectedAxis);
+    public void fetchData(TimeAxis selectedAxis) {}
 
     public void graphGeometryChanged() {}
 
     public void yaxisChanged() {}
 
-    public void zoomToFitAxis() {}
+    public void zoomToFitAxis() { resetAxis(); }
 
     public void resetAxis() {}
 
@@ -93,23 +88,10 @@ public abstract class TimelineLayer {
     }
 
     @Nullable
-    public String getStringValue(long ts) {
-        return null;
-    }
-
-    @Nullable
     public ClickableDrawable getDrawableUnderMouse() {
         return null;
     }
 
     public abstract void serialize(JSONObject jo);
-
-    public boolean isPropagated() {
-        return false;
-    }
-
-    public long getObservationTime(long ts) {
-        return ts;
-    }
 
 }

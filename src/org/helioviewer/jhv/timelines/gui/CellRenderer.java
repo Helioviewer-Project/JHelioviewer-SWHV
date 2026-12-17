@@ -44,13 +44,8 @@ class CellRenderer {
 
         @Override
         public void setValue(Object value) {
-            if (value instanceof Band band) {
-                c = band.getDataColor();
-                multicolor = band.isMulticolor();
-            } else if (value instanceof TimelineLayer layer) {
-                c = layer.getDataColor();
-                multicolor = false;
-            }
+            c = value instanceof TimelineLayer layer ? layer.getDataColor() : null;
+            multicolor = value instanceof Band band && band.isMulticolor();
         }
 
         @Override

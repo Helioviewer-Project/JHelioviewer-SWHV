@@ -211,11 +211,6 @@ public final class ImageSlice extends TimelineLayer {
     }
 
     @Override
-    public void zoomToFitAxis() {
-        resetAxis();
-    }
-
-    @Override
     public void resetAxis() {
         fitted = null;
         fitAxis();
@@ -244,17 +239,6 @@ public final class ImageSlice extends TimelineLayer {
         return start < end ? new double[] {start, end} : null;
     }
 
-    @Nullable
-    @Override
-    public Color getDataColor() {
-        return null;
-    }
-
-    @Override
-    public boolean isDownloading() {
-        return false;
-    }
-
     @Override
     public boolean hasData() {
         for (ImageLayer layer : Layers.getImageLayers()) {
@@ -264,17 +248,6 @@ public final class ImageSlice extends TimelineLayer {
         }
         return false;
     }
-
-    @Override
-    public boolean isDeletable() {
-        return false;
-    }
-
-    @Override
-    public void fetchData(TimeAxis selectedAxis) {}
-
-    @Override
-    public void remove() {}
 
     // A lone point has no speed.
     @Override
@@ -309,8 +282,8 @@ public final class ImageSlice extends TimelineLayer {
     // Black outline first, then the color, readable on any background.
     @Override
     public void drawOver(ChartGraphics g, Rectangle graphArea, TimeAxis timeAxis) {
-        TimeAxis.Mapper xMapper = timeAxis.mapper(graphArea.x, graphArea.width);
-        YAxis.Mapper yMapper = getYAxis().mapper(graphArea.y, graphArea.height);
+        TimeAxis.Mapper xMapper = timeAxis.mapper(graphArea);
+        YAxis.Mapper yMapper = getYAxis().mapper(graphArea);
         g.setColor(Color.BLACK);
         for (ArrayList<Mark> marks : tracks)
             drawTrack(g, graphArea, xMapper, yMapper, marks, true);
@@ -365,7 +338,7 @@ public final class ImageSlice extends TimelineLayer {
     public boolean markPoint(Point p, Rectangle area, TimeAxis.Mapper xMapper, boolean delete) {
         if (mode != Mode.Height)
             return false;
-        YAxis.Mapper yMapper = heightAxis.mapper(area.y, area.height);
+        YAxis.Mapper yMapper = heightAxis.mapper(area);
         boolean taken = false;
         if (delete) {
             int hitTrack = -1, hit = -1;

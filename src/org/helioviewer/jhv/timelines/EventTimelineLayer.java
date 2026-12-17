@@ -1,6 +1,5 @@
 package org.helioviewer.jhv.timelines;
 
-import java.awt.Color;
 import java.awt.Point;
 import java.awt.Rectangle;
 import java.util.ArrayList;
@@ -109,7 +108,7 @@ public final class EventTimelineLayer extends TimelineLayer implements SWEKSessi
     // A null mouse position means the pointer is outside the graph
     @Override
     public void prepare(Rectangle graphArea, TimeAxis xAxis, @Nullable Point mousePosition) {
-        TimeAxis.Mapper xMapper = xAxis.mapper(graphArea.x, graphArea.width);
+        TimeAxis.Mapper xMapper = xAxis.mapper(graphArea);
         plots.clear();
         if (!eventsEnabled) {
             plotUnderMouse = null;
@@ -159,7 +158,7 @@ public final class EventTimelineLayer extends TimelineLayer implements SWEKSessi
     @Override
     public void drawOverlay(ChartGraphics g, Rectangle graphArea, TimeAxis xAxis, Point pointer) {
         if (plotUnderMouse != null)
-            drawText(g, graphArea, xAxis.mapper(graphArea.x, graphArea.width), plotUnderMouse, pointer.x);
+            drawText(g, graphArea, xAxis.mapper(graphArea), plotUnderMouse, pointer.x);
     }
 
     // The bar is half as thick as its icon and at least as wide; both are centered on the interval
@@ -216,9 +215,6 @@ public final class EventTimelineLayer extends TimelineLayer implements SWEKSessi
     }
 
     @Override
-    public void remove() {}
-
-    @Override
     public String getName() {
         return "Events";
     }
@@ -228,25 +224,9 @@ public final class EventTimelineLayer extends TimelineLayer implements SWEKSessi
         return false;
     }
 
-    @Nullable
-    @Override
-    public Color getDataColor() {
-        return null;
-    }
-
-    @Override
-    public boolean isDownloading() {
-        return false;
-    }
-
     @Override
     public boolean hasData() {
         return true;
-    }
-
-    @Override
-    public boolean isDeletable() {
-        return false;
     }
 
     @Override

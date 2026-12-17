@@ -43,7 +43,6 @@ import org.helioviewer.jhv.opengl.GLTimeline;
 import org.helioviewer.jhv.opengl.angle.AngleRenderer;
 import org.helioviewer.jhv.source.FITSSource;
 import org.helioviewer.jhv.thread.UiThread;
-import org.helioviewer.jhv.timelines.TimelineLayer;
 import org.helioviewer.jhv.timelines.TimelineLayers;
 import org.helioviewer.jhv.timelines.chart.TimelineChart;
 import org.helioviewer.jhv.timelines.draw.ChartGraphics;
@@ -345,14 +344,12 @@ public final class TimelineRenderingBenchmark {
     private static void checkCache(int scale) throws Exception {
         Band band = new Band(new BandType(new JSONObject().put("name", "cache-check")
                 .put("range", new JSONArray(List.of(0, 100)))), true);
-        Class<?> type = TimelineChart.class;
         TimelineChart chart = new TimelineChart(THEME, () -> {});
         try {
             band.setDataColor(Color.RED);
             BandCache cache = (BandCache) field(Band.class, "bandCache").get(band);
             cache.addToCache(band.getYAxis(), new float[]{50, 50, 50, Float.NaN, 50, 50},
                     new long[]{START, START + 20_000, START + 40_000, START + 50_000, START + 60_000, START + 100_000});
-            field(type, "layers").set(chart, List.of(band));
             chart.resize(WIDTH, HEIGHT, WIDTH * scale, HEIGHT * scale);
             GraphGeometry geometry = DrawController.getGeometry();
             geometry.setSize(WIDTH, HEIGHT);
@@ -360,15 +357,15 @@ public final class TimelineRenderingBenchmark {
             geometry.layout(List.of(band));
             SET_AXIS.invoke(DrawController.selectedAxis, START, START + 100_000);
             DrawController.timeChanged(START - 1000);
-            prepare(List.of(band), geometry, scale);
             chart.drawRequest();
+            chart.prepare(GLTimeline.painter());
             present(chart);
             BufferedImage frame = snapshot(chart);
             if (frame.getWidth() != WIDTH * scale || frame.getHeight() != HEIGHT * scale)
                 throw new AssertionError("Recording lost device resolution");
-            int x = scale * geometry.xMapper(DrawController.selectedAxis).toPixel(START + 30_000);
-            int gap = scale * geometry.xMapper(DrawController.selectedAxis).toPixel(START + 50_000);
-            int y = scale * geometry.yMapper(band.getYAxis()).dataToPixel(50);
+            int x = scale * DrawController.selectedAxis.mapper(geometry.area()).toPixel(START + 30_000);
+            int gap = scale * DrawController.selectedAxis.mapper(geometry.area()).toPixel(START + 50_000);
+            int y = scale * band.getYAxis().mapper(geometry.area()).dataToPixel(50);
             int red = 0;
             for (int dy = -3; dy <= 3; dy++) {
                 if (frame.getRGB(x, y + dy) == Color.RED.getRGB())
@@ -391,15 +388,14 @@ public final class TimelineRenderingBenchmark {
                 colors.addToCache(colored.getYAxis(), new float[]{25, 25, 75, 75, Float.NaN, 25, 25},
                         new long[]{START, START + 20_000, START + 40_000, START + 60_000,
                                 START + 70_000, START + 80_000, START + 100_000});
-                field(type, "layers").set(chart, List.of(colored));
                 geometry.layout(List.of(colored));
-                prepare(List.of(colored), geometry, scale);
                 chart.drawRequest();
+                chart.prepare(GLTimeline.painter());
                 present(chart);
                 frame = snapshot(chart);
                 for (int i = 0; i < 2; i++) {
-                    int cx = scale * geometry.xMapper(DrawController.selectedAxis).toPixel(START + (i == 0 ? 10_000 : 50_000));
-                    int cy = scale * geometry.yMapper(colored.getYAxis()).dataToPixel(i == 0 ? 25 : 75);
+                    int cx = scale * DrawController.selectedAxis.mapper(geometry.area()).toPixel(START + (i == 0 ? 10_000 : 50_000));
+                    int cy = scale * colored.getYAxis().mapper(geometry.area()).dataToPixel(i == 0 ? 25 : 75);
                     int expected = (i == 0 ? Color.RED : Color.GREEN).getRGB();
                     int pixels = 0;
                     for (int dy = -3; dy <= 3; dy++)
@@ -410,7 +406,7 @@ public final class TimelineRenderingBenchmark {
                     if (frame.getRGB(cx, cy) != expected)
                         throw new AssertionError("Multicolor run misses its exact device-pixel row");
                 }
-                int gapX = scale * geometry.xMapper(DrawController.selectedAxis).toPixel(START + 75_000);
+                int gapX = scale * DrawController.selectedAxis.mapper(geometry.area()).toPixel(START + 75_000);
                 for (int row = scale * geometry.area().y; row < scale * geometry.graphBottom(); row++) {
                     int rgb = frame.getRGB(gapX, row);
                     if (rgb == Color.RED.getRGB() || rgb == Color.GREEN.getRGB())
@@ -418,15 +414,14 @@ public final class TimelineRenderingBenchmark {
                 }
             } finally {
                 colored.remove();
-                field(type, "layers").set(chart, List.of(band));
                 geometry.layout(List.of(band));
             }
             System.out.println("CHECK multicolor runs, one-pixel strokes and gaps passed");
             chart.resize(WIDTH - 100, HEIGHT - 100, (WIDTH - 100) * scale, (HEIGHT - 100) * scale);
             geometry.setSize(WIDTH - 100, HEIGHT - 100);
             geometry.layout(List.of(band));
-            prepare(List.of(band), geometry, scale);
             chart.drawRequest();
+            chart.prepare(GLTimeline.painter());
             present(chart);
             frame = snapshot(chart);
             if (frame.getWidth() != (WIDTH - 100) * scale || frame.getHeight() != (HEIGHT - 100) * scale)
@@ -471,25 +466,25 @@ public final class TimelineRenderingBenchmark {
     }
 
     private static void prepare(List<Band> bands, GraphGeometry geometry, int scale) throws Exception {
-        for (Band band : bands) {
-            Rectangle area = geometry.getLayerArea(band);
+        for (int i = 0; i < bands.size(); i++) {
+            Band band = bands.get(i);
+            Rectangle area = geometry.axes().get(i).area();
             BandCache cache = (BandCache) field(Band.class, "bandCache").get(band);
             List<List<BandCache.DateValue>> raw = cache.getValues(scale * area.width,
                     DrawController.selectedAxis.start(), DrawController.selectedAxis.end());
-            GRAPH.set(band, BUILD.invoke(null, raw, geometry.xMapper(DrawController.selectedAxis),
-                    geometry.yMapper(band.getYAxis(), area), LongUnaryOperator.identity(), band.isMulticolor()));
+            GRAPH.set(band, BUILD.invoke(null, raw, DrawController.selectedAxis.mapper(geometry.area()),
+                    band.getYAxis().mapper(area), LongUnaryOperator.identity(), band.isMulticolor()));
         }
     }
 
     private static void measure(List<Band> bands, boolean stacked, int scale, String name, Path output) throws Exception {
         TimelineChart chart = new TimelineChart(THEME, () -> {});
-        field(TimelineChart.class, "layers").set(chart, new ArrayList<TimelineLayer>(bands));
         chart.resize(WIDTH, HEIGHT, WIDTH * scale, HEIGHT * scale);
         GraphGeometry geometry = DrawController.getGeometry();
         geometry.setSize(WIDTH, HEIGHT);
         STACKED.invoke(geometry, stacked);
-        geometry.layout(new ArrayList<TimelineLayer>(bands));
-        geometry.measureAxes(GLTimeline.painter());
+        geometry.layout(bands);
+        chart.prepare(GLTimeline.painter());
         long duration = "reduced".equals(name.split("-")[0]) ? 86_400_000 : 50_000_000;
         GLGrab grab = new GLGrab(WIDTH, 696, 1, 0);
         ByteBuffer frame = ByteBuffer.allocateDirect(WIDTH * 696 * 3);

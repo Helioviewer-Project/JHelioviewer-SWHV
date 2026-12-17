@@ -3,7 +3,6 @@ package org.helioviewer.jhv.timelines.band;
 import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.Callable;
 
 import org.helioviewer.jhv.app.Log;
 import org.helioviewer.jhv.thread.Task;
@@ -18,12 +17,11 @@ public final class BandImporter {
 
     public static void loadBand(JSONObject jo) {
         boolean fullResolution = jo.optBoolean("fullResolution", false);
-        Task.submitBackground("band", new BandLoad(jo), data -> acceptData(data, fullResolution), BandImporter::onFailure);
+        Task.submitBackground("band", () -> readBand(jo), data -> acceptData(List.of(data), fullResolution), Log::error);
     }
 
     public static void loadHapi(URI uri) {
-        Task.submitBackground(uri.toString(), () -> BandReaderHapi.readUri(uri), BandImporter::acceptData,
-                BandImporter::onFailure);
+        Task.submitBackground(uri.toString(), () -> BandReaderHapi.readUri(uri), data -> acceptData(data, false), Log::error);
     }
 
     public static void loadCdf(URI uri) throws Exception {
@@ -35,13 +33,9 @@ public final class BandImporter {
             return;
 
         UiThread.post(() -> {
-            acceptData(bands);
+            acceptData(bands, false);
             DrawController.setSelectedInterval(dates[0], dates[dates.length - 1]);
         });
-    }
-
-    private static void acceptData(List<BandData> data) {
-        acceptData(data, false);
     }
 
     private static void acceptData(List<BandData> data, boolean fullResolution) {
@@ -59,37 +53,22 @@ public final class BandImporter {
         TimelineLayers.updateRows(changedBands);
     }
 
-    private record BandLoad(JSONObject jo) implements Callable<List<BandData>> {
-        @Override
-        public List<BandData> call() throws Exception {
-            JSONObject bo = jo.optJSONObject("bandType");
-            if (bo == null)
-                throw new Exception("Missing bandType: " + jo);
-            BandType bandType = new BandType(bo);
+    static BandData readBand(JSONObject jo) throws Exception {
+        JSONObject type = jo.optJSONObject("bandType");
+        if (type == null)
+            throw new Exception("Missing bandType: " + jo);
 
-            double multiplier = jo.optDouble("multiplier", 1);
-            JSONArray data = jo.optJSONArray("data");
-            long[] dates;
-            float[] values;
-            if (data != null) {
-                int len = data.length();
-                values = new float[len];
-                dates = new long[len];
-                for (int i = 0; i < len; i++) {
-                    JSONArray entry = data.getJSONArray(i);
-                    dates[i] = Math.round(entry.getDouble(0) * 1000);
-                    values[i] = (float) (entry.getDouble(1) * multiplier);
-                }
-            } else {
-                dates = new long[0];
-                values = new float[0];
-            }
-            return List.of(new BandData(bandType, dates, values));
+        double multiplier = jo.optDouble("multiplier", 1);
+        JSONArray data = jo.optJSONArray("data");
+        int length = data == null ? 0 : data.length();
+        long[] dates = new long[length];
+        float[] values = new float[length];
+        for (int i = 0; i < length; i++) {
+            JSONArray entry = data.getJSONArray(i);
+            dates[i] = Math.round(entry.getDouble(0) * 1000);
+            values[i] = (float) (entry.getDouble(1) * multiplier);
         }
-    }
-
-    private static void onFailure(String logContext, Throwable t) {
-        Log.error(logContext, t);
+        return new BandData(new BandType(type), dates, values);
     }
 
     private BandImporter() {}

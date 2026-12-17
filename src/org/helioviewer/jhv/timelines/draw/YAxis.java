@@ -1,5 +1,7 @@
 package org.helioviewer.jhv.timelines.draw;
 
+import java.awt.Rectangle;
+
 public final class YAxis {
 
     public static final float BLANK = -Float.MAX_VALUE;
@@ -20,7 +22,6 @@ public final class YAxis {
 
     private final double scaledLowerLimit;
     private final double scaledUpperLimit;
-    private boolean highlighted = false;
 
     public YAxis(double _start, double _end, YAxisScale _scale) {
         start = _start;
@@ -48,35 +49,12 @@ public final class YAxis {
         end = _end;
     }
 
-    public void setHighlighted(boolean _highlighted) {
-        highlighted = _highlighted;
-    }
-
-    public boolean isHighlighted() {
-        return highlighted;
+    public Mapper mapper(Rectangle area) {
+        return mapper(area.y, area.height);
     }
 
     public Mapper mapper(int y0, int height) {
         return new Mapper(scale, scale(start), scale(end), y0, height);
-    }
-
-    public Ticks ticks(Mapper mapper) {
-        double scaledStart = mapper.scaledStart();
-        double scaledEnd = mapper.scaledEnd();
-        if (scaledStart > scaledEnd) {
-            double temp = scaledStart;
-            scaledStart = scaledEnd;
-            scaledEnd = temp;
-        }
-
-        int decade = (int) Math.floor(Math.log10(scaledEnd - scaledStart));
-        double step = Math.pow(10, decade);
-        double first = Math.floor(scaledStart / step) * step;
-        double last = Math.ceil(scaledEnd / step) * step;
-        if ((last - first) / step < 5) {
-            step /= 2;
-        }
-        return new Ticks(scaledStart, scaledEnd, first, last, step);
     }
 
     public String getLabel() {
@@ -167,6 +145,17 @@ public final class YAxis {
     }
 
     public record Mapper(YAxisScale scale, double scaledStart, double scaledEnd, int y0, int height) {
+        public Ticks ticks() {
+            double low = Math.min(scaledStart, scaledEnd);
+            double high = Math.max(scaledStart, scaledEnd);
+            double step = Math.pow(10, Math.floor(Math.log10(high - low)));
+            double first = Math.floor(low / step) * step;
+            double last = Math.ceil(high / step) * step;
+            if ((last - first) / step < 5)
+                step /= 2;
+            return new Ticks(low, high, first, last, step);
+        }
+
         public double pixelToScaled(int pixel) {
             return (scaledEnd - scaledStart) * (-pixel + y0 + height) / height + scaledStart;
         }

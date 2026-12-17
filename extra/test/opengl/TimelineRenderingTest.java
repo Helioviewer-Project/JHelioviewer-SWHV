@@ -452,15 +452,22 @@ public final class TimelineRenderingTest {
             g.setFont(ChartGraphics.TextStyle.BOLD);
             check(geometry.axisX(0) + g.stringWidth("degree") < geometry.axisX(1)
                     && geometry.axisX(1) + g.stringWidth("log₁₀(1/cm³)") <= geometry.rightEdge(), "Axis titles overlap");
-            check(geometry.yAxisHit(new Point(geometry.axisX(1) - 1, 50)).targets(0)
-                    && geometry.yAxisHit(new Point(geometry.axisX(1), 50)).targets(1), "Axis hit bounds differ from labels");
+            check(geometry.yAxisHit(new Point(geometry.axisX(1) - 1, 50)) == geometry.axes().get(1)
+                    && geometry.yAxisHit(new Point(geometry.axisX(1), 50)) == geometry.axes().get(2), "Axis hit bounds differ from labels");
 
             Point pointer = new Point(geometry.axisX(0) + 6, 55);
-            chart.move(pointer);
-            chart.resize(WIDTH + 1, HEIGHT, WIDTH + 1, HEIGHT);
+            chart.resize(WIDTH - 1, HEIGHT, WIDTH - 1, HEIGHT);
             chart.prepare(g);
-            check(geometry.yAxisHit(pointer).targets(0) && geometry.getLayerLayouts().get(1).yAxis().isHighlighted(),
-                    "Resize lost the highlight on a measured axis");
+            chart.move(pointer);
+            chart.resize(WIDTH, HEIGHT, WIDTH, HEIGHT);
+            GLTimeline.present(chart, 0, 0, 0, WIDTH, HEIGHT, 0);
+            byte[] resized = read();
+            chart.exit();
+            GLTimeline.present(chart, 0, 0, 0, WIDTH, HEIGHT, 0);
+            check(!Arrays.equals(resized, read()), "Resize lost the highlight on a measured axis");
+            chart.move(pointer);
+            GLTimeline.present(chart, 0, 0, 0, WIDTH, HEIGHT, 0);
+            check(Arrays.equals(resized, read()), "Moving back onto the same axis changed its highlight");
             chart.exit();
             chart.resize(180, HEIGHT, 180, HEIGHT);
             GLTimeline.present(chart, 0, 0, 0, 180, HEIGHT, 0);

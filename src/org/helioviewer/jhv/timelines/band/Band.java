@@ -25,7 +25,6 @@ import org.helioviewer.jhv.timelines.Timelines;
 import org.helioviewer.jhv.timelines.draw.ChartGraphics;
 import org.helioviewer.jhv.timelines.draw.DrawConstants;
 import org.helioviewer.jhv.timelines.draw.DrawController;
-import org.helioviewer.jhv.timelines.draw.GraphGeometry;
 import org.helioviewer.jhv.timelines.draw.TimeAxis;
 import org.helioviewer.jhv.timelines.draw.YAxis;
 
@@ -60,7 +59,7 @@ public final class Band extends TimelineLayer {
     private RequestCache requestCache;
     private BandCache bandCache;
     private GraphData graphData = EMPTY;
-    private boolean layoutDirty;
+    private @Nullable Rectangle plotArea;
     private @Nullable FutureTask<GraphData> remap;
     private Color graphColor = bandColors.getNextColor();
     private PropagationModel propagationModel = new PropagationModel.Delay(0);
@@ -87,12 +86,13 @@ public final class Band extends TimelineLayer {
         return fullResolution;
     }
 
-    public JSONObject toJson() {
-        TimeAxis timeAxis = DrawController.selectedAxis;
-        long start = propagationModel.getObservationTime(timeAxis.start());
-        long end = propagationModel.getObservationTime(timeAxis.end());
-        float[] bounds = bandCache.getBounds(start, end);
+    private float[] selectedBounds() {
+        TimeAxis axis = DrawController.selectedAxis;
+        return bandCache.getBounds(getObservationTime(axis.start()), getObservationTime(axis.end()));
+    }
 
+    public JSONObject toJson() {
+        float[] bounds = selectedBounds();
         double multiplier = 1;
         if (bounds[0] != 0 && Float.isFinite(bounds[0]) && Float.isFinite(bounds[1])) {
             multiplier = bounds[0];
@@ -140,16 +140,12 @@ public final class Band extends TimelineLayer {
     @Override
     public void resetAxis() {
         yAxis.reset(bandType.getMin(), bandType.getMax());
-        updateGraph();
+        updateGraph(true);
     }
 
     @Override
     public void zoomToFitAxis() {
-        TimeAxis timeAxis = DrawController.selectedAxis;
-        long start = propagationModel.getObservationTime(timeAxis.start());
-        long end = propagationModel.getObservationTime(timeAxis.end());
-
-        float[] bounds = bandCache.getBounds(start, end);
+        float[] bounds = selectedBounds();
         if (!Float.isFinite(bounds[0]) || !Float.isFinite(bounds[1]))
             return;
         if (bandType.getBarWidthMillis() > 0 && Double.isFinite(yAxis.scale(0))) {
@@ -160,7 +156,7 @@ public final class Band extends TimelineLayer {
             resetAxis();
         } else {
             yAxis.reset(bounds[0], bounds[1]);
-            updateGraph();
+            updateGraph(true);
         }
     }
 
@@ -171,6 +167,7 @@ public final class Band extends TimelineLayer {
     @Override
     public void remove() {
         graphWorker.dispose();
+        plotArea = null;
         remap = null;
         graphData = EMPTY;
         BandDownloads.stop(this);
@@ -208,7 +205,7 @@ public final class Band extends TimelineLayer {
 
     public void setMulticolor(boolean _multicolor) {
         multicolor = hasLevelColors() && _multicolor;
-        updateGraph();
+        updateGraph(true);
         notifyStateChanged();
     }
 
@@ -247,7 +244,7 @@ public final class Band extends TimelineLayer {
         }
 
         if (drawWarnings && hasWarningLevels()) {
-            YAxis.Mapper mapper = yAxis.mapper(graphArea.y, graphArea.height);
+            YAxis.Mapper mapper = yAxis.mapper(graphArea);
             for (BandType.WarningLevel warning : bandType.getWarningLevels()) {
                 double value = yAxis.scale(warning.value());
                 if (!Double.isFinite(value))
@@ -295,43 +292,31 @@ public final class Band extends TimelineLayer {
         return level == null ? graphColor : level;
     }
 
-    private void updateGraph() {
-        if (!layoutDirty)
-            updateGraph(true);
-    }
-
     private void updateGraph(boolean axesChanged) {
-        GraphGeometry geometry = DrawController.getGeometry();
-        Rectangle drawArea = enabled ? geometry.getLayerArea(this) : null;
-        if (drawArea == null) {
-            graphWorker.invalidate();
-            remap = null;
+        if (plotArea == null)
             return;
-        }
-        boolean layoutChanged = layoutDirty;
-        layoutDirty = false;
-        YAxis.Mapper yMapper = geometry.yMapper(yAxis, drawArea);
 
         TimeAxis timeAxis = DrawController.selectedAxis;
-        long start = propagationModel.getObservationTime(timeAxis.start());
-        long end = propagationModel.getObservationTime(timeAxis.end());
+        long start = getObservationTime(timeAxis.start());
+        long end = getObservationTime(timeAxis.end());
 
-        LongUnaryOperator viewpointTime = propagationModel.viewpointTimeMapper();
-        TimeAxis.Mapper xMapper = geometry.xMapper(timeAxis);
         long barWidthMillis = bandType.getBarWidthMillis();
         List<List<BandCache.DateValue>> rawData = bandCache.getValues(
-                Display.pixelScale[0] * drawArea.width,
+                Display.pixelScale[0] * plotArea.width,
                 start - barWidthMillis, end + barWidthMillis);
         if (rawData.isEmpty()) {
             graphWorker.invalidate();
             boolean changed = graphData != EMPTY || remap != null;
             graphData = EMPTY;
             remap = null;
-            if (changed && !layoutChanged)
+            if (changed)
                 DrawController.drawRequest();
             return;
         }
-        final boolean useMulticolor = multicolor;
+        TimeAxis.Mapper xMapper = timeAxis.mapper(plotArea);
+        YAxis.Mapper yMapper = yAxis.mapper(plotArea);
+        LongUnaryOperator viewpointTime = propagationModel.viewpointTimeMapper();
+        boolean useMulticolor = multicolor;
         FutureTask<GraphData> task = new FutureTask<>(() -> barWidthMillis > 0
                 ? buildBars(rawData, xMapper, yMapper, viewpointTime, useMulticolor)
                 : buildPolylines(rawData, xMapper, yMapper, viewpointTime, useMulticolor));
@@ -438,9 +423,8 @@ public final class Band extends TimelineLayer {
         }
     };
 
-    @Override
     public String getStringValue(long ts) {
-        float val = bandCache.getValue(propagationModel.getObservationTime(ts));
+        float val = bandCache.getValue(getObservationTime(ts));
         if (val == YAxis.BLANK) {
             return "--";
         }
@@ -460,11 +444,11 @@ public final class Band extends TimelineLayer {
         return yAxis;
     }
 
-    private void updateData(long start, long end) {
+    private void updateData(TimeAxis axis) {
         if (!Timelines.isShown() || !BandDownloads.hasCatalog(this))
             return;
 
-        List<Interval> intervals = reserveDownloadIntervals(start, end);
+        List<Interval> intervals = reserveDownloadIntervals(getObservationTime(axis.start()), getObservationTime(axis.end()));
         if (!intervals.isEmpty())
             BandDownloads.start(this, intervals);
     }
@@ -500,23 +484,24 @@ public final class Band extends TimelineLayer {
 
     @Override
     public void fetchData(TimeAxis timeAxis) {
-        long start = propagationModel.getObservationTime(timeAxis.start());
-        long end = propagationModel.getObservationTime(timeAxis.end());
-        updateData(start, end);
-        updateGraph();
+        updateData(timeAxis);
+        updateGraph(true);
     }
 
     @Override
     public void graphGeometryChanged() {
         graphWorker.invalidate();
         remap = null;
-        layoutDirty = true;
+        plotArea = null;
+        graphData = EMPTY;
     }
 
-    // Wait for the scrollbar and axis widths before projecting a new layout.
-    public void prepareLayout() {
-        if (layoutDirty)
+    // Data arriving before the first frame stays in the cache until the axes have been measured.
+    public void prepareLayout(Rectangle area) {
+        if (plotArea != area) {
+            plotArea = area;
             updateGraph(true);
+        }
     }
 
     // A fresh base cannot use pixels from the previous axes. Wait for the computation only,
@@ -539,14 +524,13 @@ public final class Band extends TimelineLayer {
 
     @Override
     public void yaxisChanged() {
-        updateGraph();
+        updateGraph(true);
     }
 
     boolean addToCache(float[] values, long[] dates) {
         boolean hadData = bandCache.hasData();
         bandCache.addToCache(yAxis, values, dates);
-        if (!layoutDirty)
-            updateGraph(false);
+        updateGraph(false);
         return !hadData && bandCache.hasData();
     }
 
@@ -555,12 +539,10 @@ public final class Band extends TimelineLayer {
         return bandType.getName();
     }
 
-    @Override
     public boolean isPropagated() {
         return propagationModel.isPropagated();
     }
 
-    @Override
     public long getObservationTime(long ts) {
         return propagationModel.getObservationTime(ts);
     }
@@ -571,8 +553,7 @@ public final class Band extends TimelineLayer {
 
     private void setPropagationModel(PropagationModel _propagationModel) {
         propagationModel = _propagationModel;
-        TimeAxis timeAxis = DrawController.selectedAxis;
-        updateData(propagationModel.getObservationTime(timeAxis.start()), propagationModel.getObservationTime(timeAxis.end()));
+        updateData(DrawController.selectedAxis);
         DrawController.layoutChanged();
     }
 

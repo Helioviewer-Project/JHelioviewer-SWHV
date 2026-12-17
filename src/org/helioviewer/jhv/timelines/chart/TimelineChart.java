@@ -2,7 +2,6 @@ package org.helioviewer.jhv.timelines.chart;
 
 import java.awt.Point;
 import java.awt.Rectangle;
-import java.util.List;
 import java.util.concurrent.TimeUnit;
 
 import javax.annotation.Nullable;
@@ -10,7 +9,6 @@ import javax.annotation.Nullable;
 import org.helioviewer.jhv.movie.ExportMovie;
 import org.helioviewer.jhv.thread.UiTimer;
 import org.helioviewer.jhv.timelines.TimelineLayer;
-import org.helioviewer.jhv.timelines.TimelineLayers;
 import org.helioviewer.jhv.timelines.band.Band;
 import org.helioviewer.jhv.timelines.draw.ChartGraphics;
 import org.helioviewer.jhv.timelines.draw.ClickableDrawable;
@@ -30,8 +28,6 @@ public final class TimelineChart implements DrawController.Listener {
     private final ChartGraphics.Theme theme;
     private final Runnable wake;
     private final UiTimer fallback;
-    private final TimelineLabelPainter labelPainter = new TimelineLabelPainter();
-    private final List<TimelineLayer> layers = TimelineLayers.get();
     private final IntervalStrip strip = new IntervalStrip();
     private Point mousePressedPosition;
     private Point dragTargetPosition;
@@ -144,18 +140,12 @@ public final class TimelineChart implements DrawController.Listener {
 
     private boolean prepareBands(ChartGraphics g) {
         GraphGeometry geometry = DrawController.getGeometry();
-        boolean widthChanged = geometry.measureAxes(g);
-        if (widthChanged) {
-            layers.forEach(TimelineLayer::graphGeometryChanged);
-            update = Update.IMMEDIATE;
-        }
-        if ((axis == null || widthChanged) && mousePosition != null && !geometry.isStacked())
-            DrawController.setYAxisHighlight(geometry.yAxisHit(mousePosition));
+        geometry.measureAxes(g);
         // Start every band before deciding whether to keep the last complete plot.
         boolean remapping = false;
-        for (TimelineLayer layer : layers) {
-            if (layer.isEnabled() && layer instanceof Band band) {
-                band.prepareLayout();
+        for (GraphGeometry.LayerLayout plot : geometry.axes()) {
+            if (plot.layer() instanceof Band band) {
+                band.prepareLayout(plot.area());
                 remapping |= band.isRemapping();
             }
         }
@@ -167,15 +157,10 @@ public final class TimelineChart implements DrawController.Listener {
         GraphGeometry geometry = DrawController.getGeometry();
         TimeAxis selected = DrawController.selectedAxis;
         axis = new TimeAxis(selected.start(), selected.end());
-        mapper = geometry.xMapper(axis);
+        mapper = axis.mapper(geometry.area());
         Point pointer = inGraph(geometry, mousePosition);
-        for (TimelineLayer layer : layers) {
-            if (layer.isEnabled()) {
-                Rectangle area = layer.getYAxis() == null ? geometry.area() : geometry.getLayerArea(layer);
-                if (area != null)
-                    layer.prepare(area, axis, pointer);
-            }
-        }
+        for (GraphGeometry.LayerLayout plot : geometry.plots())
+            plot.layer().prepare(plot.area(), axis, pointer);
         // Event highlights changed during preparation are already part of this frame.
         update = Update.NONE;
         return ++revision;
@@ -201,62 +186,43 @@ public final class TimelineChart implements DrawController.Listener {
         Point pointer = inGraph(geometry, mousePosition);
         if (pointer != null) {
             g.setClip(geometry.area());
-            for (TimelineLayer layer : layers) {
-                if (layer.isEnabled())
-                    layer.drawOverlay(g, geometry.area(), axis, pointer);
-            }
+            for (GraphGeometry.LayerLayout plot : geometry.plots())
+                plot.layer().drawOverlay(g, geometry.area(), axis, pointer);
             g.setClip(null);
-            labelPainter.drawMouseValues(g, geometry, axis, pointer, layers);
+            TimelineLabelPainter.drawMouseValues(g, geometry, mapper, pointer);
         }
     }
 
     private void drawChart(ChartGraphics g, GraphGeometry geometry, TimeAxis timeAxis) {
-        Rectangle graphArea = geometry.area();
         g.setFont(ChartGraphics.TextStyle.REGULAR);
-        // Area-filling layers go under the grid, then foreground data.
-        for (TimelineLayer layer : layers) {
-            if (layer.fillsArea() && layer.isEnabled()) {
-                Rectangle area = geometry.getLayerArea(layer);
-                if (area != null) {
-                    g.setClip(area);
-                    layer.draw(g, area, timeAxis);
-                }
+        // Draw images under the grid and their annotations above the traces.
+        for (GraphGeometry.LayerLayout plot : geometry.plots()) {
+            if (plot.layer().fillsArea()) {
+                g.setClip(plot.area());
+                plot.layer().draw(g, plot.area(), timeAxis);
             }
         }
         g.setClip(null);
-        labelPainter.drawStaticLabels(g, geometry, timeAxis);
+        TimelineLabelPainter.drawStaticLabels(g, geometry, timeAxis, highlightedAxis(geometry, mousePosition));
 
-        boolean stackedMode = geometry.isStacked();
-        boolean warningBandDrawn = false;
-
-        for (TimelineLayer layer : layers) {
-            if (!layer.isEnabled() || layer.fillsArea())
+        boolean warnings = true;
+        for (GraphGeometry.LayerLayout plot : geometry.plots()) {
+            TimelineLayer layer = plot.layer();
+            if (layer.fillsArea())
                 continue;
-
-            Rectangle area = graphArea;
-            if (layer.getYAxis() != null) {
-                area = geometry.getLayerArea(layer);
-                if (area == null)
-                    continue;
-            }
-
-            g.setClip(area);
+            g.setClip(plot.area());
             if (layer instanceof Band band) {
-                boolean drawWarnings = stackedMode || !warningBandDrawn;
-                warningBandDrawn |= band.hasWarningLevels();
-                band.draw(g, area, drawWarnings);
+                band.draw(g, plot.area(), warnings);
+                if (!geometry.isStacked() && band.hasWarningLevels())
+                    warnings = false;
             } else {
-                layer.draw(g, area, timeAxis);
+                layer.draw(g, plot.area(), timeAxis);
             }
         }
-
-        for (TimelineLayer layer : layers) {
-            if (layer.fillsArea() && layer.isEnabled()) {
-                Rectangle area = geometry.getLayerArea(layer);
-                if (area != null) {
-                    g.setClip(area);
-                    layer.drawOver(g, area, timeAxis);
-                }
+        for (GraphGeometry.LayerLayout plot : geometry.plots()) {
+            if (plot.layer().fillsArea()) {
+                g.setClip(plot.area());
+                plot.layer().drawOver(g, plot.area(), timeAxis);
             }
         }
     }
@@ -270,7 +236,7 @@ public final class TimelineChart implements DrawController.Listener {
         }
         ClickableDrawable element = getDrawableUnderMouse();
         if (element != null)
-            element.clicked(screen, DrawController.getGeometry().xMapper(DrawController.selectedAxis).toValue(p.x));
+            element.clicked(screen, DrawController.selectedAxis.mapper(DrawController.getGeometry().area()).toValue(p.x));
         else
             DrawController.setMovieFrame(p);
     }
@@ -285,9 +251,7 @@ public final class TimelineChart implements DrawController.Listener {
     }
 
     public void exit() {
-        boolean changed = highlightChanged(null);
-        mousePosition = null;
-        if (DrawController.setYAxisHighlight(null) || changed)
+        if (updatePointer(null))
             drawRequest();
         else
             requestPresentation();
@@ -318,8 +282,7 @@ public final class TimelineChart implements DrawController.Listener {
             DrawController.setMovieFrame(p);
         }
         mousePressedPosition = p;
-        mousePosition = p;
-        if (highlightChanged(inGraph(DrawController.getGeometry(), p)))
+        if (updatePointer(p))
             drawRequest();
         return dragMode == DragMode.CHART ? Cursor.CLOSED : Cursor.RESIZE;
     }
@@ -330,11 +293,7 @@ public final class TimelineChart implements DrawController.Listener {
     }
 
     public Cursor move(Point p) {
-        mousePosition = p;
-        GraphGeometry geometry = DrawController.getGeometry();
-        Point pointer = inGraph(geometry, p);
-        boolean eventChanged = highlightChanged(pointer);
-        if ((!geometry.isStacked() && DrawController.setYAxisHighlight(geometry.yAxisHit(p))) || eventChanged)
+        if (updatePointer(p))
             drawRequest();
         else
             requestPresentation();
@@ -342,15 +301,13 @@ public final class TimelineChart implements DrawController.Listener {
             return Cursor.RESIZE;
         if (getDrawableUnderMouse() != null)
             return Cursor.HAND;
-        return pointer == null ? Cursor.DEFAULT : Cursor.OPEN;
+        return DrawController.getGeometry().area().contains(p) ? Cursor.OPEN : Cursor.DEFAULT;
     }
 
     @Nullable
     private ClickableDrawable getDrawableUnderMouse() {
-        for (TimelineLayer layer : layers) {
-            if (!layer.isEnabled())
-                continue;
-            ClickableDrawable drawable = layer.getDrawableUnderMouse();
+        for (GraphGeometry.LayerLayout plot : DrawController.getGeometry().plots()) {
+            ClickableDrawable drawable = plot.layer().getDrawableUnderMouse();
             if (drawable != null)
                 return drawable;
         }
@@ -363,12 +320,18 @@ public final class TimelineChart implements DrawController.Listener {
         return p != null && geometry.area().contains(p) ? p : null;
     }
 
-    private boolean highlightChanged(@Nullable Point p) {
-        boolean changed = false;
-        for (TimelineLayer layer : layers) {
-            if (layer.isEnabled())
-                changed = layer.highlightChanged(p) || changed;
-        }
+    @Nullable
+    private static GraphGeometry.LayerLayout highlightedAxis(GraphGeometry geometry, @Nullable Point p) {
+        return p == null || geometry.isStacked() ? null : geometry.yAxisHit(p);
+    }
+
+    private boolean updatePointer(@Nullable Point p) {
+        GraphGeometry geometry = DrawController.getGeometry();
+        boolean changed = highlightedAxis(geometry, mousePosition) != highlightedAxis(geometry, p);
+        mousePosition = p;
+        Point pointer = inGraph(geometry, p);
+        for (GraphGeometry.LayerLayout plot : geometry.plots())
+            changed |= plot.layer().highlightChanged(pointer);
         return changed;
     }
 }

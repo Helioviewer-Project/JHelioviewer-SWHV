@@ -29,7 +29,6 @@ public final class ReferenceChart implements ChartGraphics {
     @Override public double scaleY() { return g.getTransform().getScaleY(); }
     @Override public void setClip(Rectangle r) { g.setClip(r); }
     @Override public void setColor(Color color) { g.setColor(color); }
-    @Override public Color getColor() { return g.getColor(); }
     @Override public void setFont(TextStyle style) { g.setFont(style == TextStyle.BOLD ? FONT.deriveFont(Font.BOLD) : FONT); }
     @Override public int stringWidth(String text) { return g.getFontMetrics().stringWidth(text); }
     @Override public int ascent() { return g.getFontMetrics().getAscent(); }

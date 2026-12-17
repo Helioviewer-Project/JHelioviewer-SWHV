@@ -198,11 +198,11 @@ final class TimelinePanel extends JPanel implements LayersSection {
 
     @Override
     public void setRowEnabled(Object row, boolean enabled) {
-        if (row instanceof TimelineLayer timeline && timeline.isEnabled() != enabled) {
-            TimelineLayers.setEnabled(timeline, enabled);
-            if (selectedLayer() == timeline)
-                changeListener.run();
-        }
+        if (!(row instanceof TimelineLayer layer) || layer.isEnabled() == enabled)
+            return;
+        TimelineLayers.setEnabled(layer, enabled);
+        if (selectedLayer() == layer)
+            changeListener.run();
     }
 
     @Nullable

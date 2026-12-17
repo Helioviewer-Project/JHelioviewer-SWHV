@@ -58,7 +58,7 @@ public final class RadioData extends TimelineLayer {
             if (configured != null)
                 lut = configured;
         }
-        setEnabled(false);
+        enabled = false;
     }
 
     @Override
@@ -210,18 +210,11 @@ public final class RadioData extends TimelineLayer {
         super.setEnabled(_enabled);
         if (!enabled)
             clearCache();
-        notifyStateChanged();
     }
 
     @Override
     public String getName() {
         return "Callisto Radiogram";
-    }
-
-    @Nullable
-    @Override
-    public Color getDataColor() {
-        return null;
     }
 
     @Override
@@ -250,11 +243,6 @@ public final class RadioData extends TimelineLayer {
     }
 
     @Override
-    public boolean isDeletable() {
-        return false;
-    }
-
-    @Override
     public void fetchData(TimeAxis selectedAxis) {
         if (Timelines.isShown() && enabled && canShow(selectedAxis)) {
             requestAndOpenIntervals(selectedAxis);
@@ -274,17 +262,12 @@ public final class RadioData extends TimelineLayer {
 
         if (canShow(xAxis)) {
             drawMessage(g, graphArea, isLoading() ? "Fetching data" : "No data available");
-            TimeAxis.Mapper xMapper = xAxis.mapper(graphArea.x, graphArea.width);
-            YAxis.Mapper yMapper = yAxis.mapper(graphArea.y, graphArea.height);
+            TimeAxis.Mapper xMapper = xAxis.mapper(graphArea);
+            YAxis.Mapper yMapper = yAxis.mapper(graphArea);
             cache.values().forEach(data -> data.draw(g, xMapper, yMapper));
         } else {
             drawMessage(g, graphArea, "Reduce the time interval to see the radio spectrograms.");
         }
-    }
-
-    @Override
-    public void zoomToFitAxis() {
-        resetAxis();
     }
 
     @Override
@@ -293,18 +276,15 @@ public final class RadioData extends TimelineLayer {
     }
 
     static void drawMessage(ChartGraphics g, Rectangle ga, String text) {
-        int dx0 = ga.x;
-        int dx1 = ga.x + ga.width;
-        int dwidth = dx1 - dx0;
         g.setColor(Color.GRAY);
-        g.fillRect(dx0, ga.y, dwidth, ga.height);
+        g.fillRect(ga.x, ga.y, ga.width, ga.height);
         g.setColor(Color.WHITE);
 
         int tWidth = g.stringWidth(text);
         int tHeight = g.lineHeight();
         int y = ga.y + ga.height / 2 - tHeight / 2;
 
-        for (int x = dx0 + tWidth / 2; x < dx1; x += tWidth + tWidth / 2)
+        for (int x = ga.x + tWidth / 2; x < ga.x + ga.width; x += tWidth + tWidth / 2)
             g.drawString(text, x, y);
     }
 

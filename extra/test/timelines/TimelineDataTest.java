@@ -4,13 +4,13 @@ import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.EventQueue;
 import java.awt.Graphics2D;
+import java.awt.Point;
 import java.awt.Rectangle;
 import java.awt.Stroke;
 import java.awt.geom.AffineTransform;
 import java.awt.image.BufferedImage;
 import java.lang.instrument.Instrumentation;
 import java.lang.management.ManagementFactory;
-import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
@@ -41,6 +41,8 @@ import java.util.function.LongUnaryOperator;
 
 import javax.imageio.ImageIO;
 
+import org.helioviewer.jhv.app.AppInit;
+import org.helioviewer.jhv.app.Platform;
 import org.helioviewer.jhv.io.Directories;
 import org.helioviewer.jhv.time.Interval;
 import org.helioviewer.jhv.time.RequestCache;
@@ -79,13 +81,17 @@ public final class TimelineDataTest {
     private static final YAxis AXIS = new YAxis(0, 100, YAxis.generateScale("linear", ""));
 
     public static void main(String[] args) throws Exception {
+        Platform.init();
+        Directories.createPersistentDirs();
         Directories.createCacheDirs();
+        AppInit.loadSpice();
         // Timeline fetches run only while Timelines is shown.
         Field shown = Timelines.class.getDeclaredField("shown");
         shown.setAccessible(true);
         shown.setBoolean(null, true);
         check(DrawController.isFollowMovie(), "Timelines do not start with Movie interval");
         checkEmpty();
+        checkPropagation();
         checkOrderingAndGaps();
         checkUnsortedAndEqualTimestamps();
         checkGraphSnapshot();
@@ -129,24 +135,20 @@ public final class TimelineDataTest {
         }
     }
 
-    @SuppressWarnings("unchecked")
-    private static void removeListener(TimelineLayers.Listener listener) {
-        try {
-            Field field = TimelineLayers.class.getDeclaredField("listeners");
-            field.setAccessible(true);
-            ((List<TimelineLayers.Listener>) field.get(null)).remove(listener);
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException(e);
-        }
-    }
+    private static void checkPropagation() {
+        PropagationModel delay = new PropagationModel.Delay(0.5);
+        check(delay.getObservationTime(START) == START + 43_200_000, "Half-day observation delay");
+        check(delay.viewpointTimeMapper().applyAsLong(START) == START - 43_200_000, "Half-day graph shift");
 
-    private static Object chartPainter(List<TimelineLayer> layers) throws Exception {
-        Class<?> type = TimelineChart.class;
-        TimelineChart chart = new TimelineChart(ReferenceChart.THEME, () -> {});
-        Field field = type.getDeclaredField("layers");
-        field.setAccessible(true);
-        field.set(chart, layers);
-        return chart;
+        PropagationModel radial = new PropagationModel.Radial(400);
+        LongUnaryOperator mapper = radial.viewpointTimeMapper();
+        long january = Instant.parse("2024-01-03T00:00:00Z").toEpochMilli();
+        long july = Instant.parse("2024-07-05T00:00:00Z").toEpochMilli();
+        long travel = radial.getObservationTime(january) - january;
+        check(travel > 4 * TimeUtils.DAY_IN_MILLIS && travel < 5 * TimeUtils.DAY_IN_MILLIS, "400 km/s radial travel time");
+        check(radial.getObservationTime(july) - july > travel, "Radial delay ignored the Earth distance");
+        for (long time : new long[]{january, july})
+            check(mapper.applyAsLong(time) == radial.getViewpointTime(time), "Radial projection diverged from the selected viewpoint");
     }
 
     private static Method chartDrawMethod(Object chart) throws Exception {
@@ -370,7 +372,7 @@ public final class TimelineDataTest {
             band.setDataColor(Color.RED);
             List<TimelineLayer> layers = List.of(band, radio);
             try {
-                Object chart = chartPainter(layers);
+                TimelineChart chart = new TimelineChart(ReferenceChart.THEME, () -> {});
                 Method draw = chartDrawMethod(chart);
                 Method build = Band.class.getDeclaredMethod("buildPolylines", List.class, TimeAxis.Mapper.class,
                         YAxis.Mapper.class, LongUnaryOperator.class, boolean.class);
@@ -388,9 +390,9 @@ public final class TimelineDataTest {
                     geometry.setSize(1000, 600);
                     setStacked.invoke(geometry, stacked);
                     geometry.layout(layers);
-                    Rectangle area = geometry.getLayerArea(band);
-                    TimeAxis.Mapper xMapper = geometry.xMapper(time);
-                    YAxis.Mapper yMapper = geometry.yMapper(band.getYAxis(), area);
+                    Rectangle area = geometry.axes().get(0).area();
+                    TimeAxis.Mapper xMapper = time.mapper(geometry.area());
+                    YAxis.Mapper yMapper = band.getYAxis().mapper(area);
                     graph.set(band, build.invoke(null, samples, xMapper, yMapper, LongUnaryOperator.identity(), false));
                     for (double scale : new double[]{1, 1.25, 1.5, 1.75, 2, 2.5, 3}) {
                         BufferedImage image = new BufferedImage((int) (1000 * scale), (int) (600 * scale), BufferedImage.TYPE_INT_RGB);
@@ -412,7 +414,7 @@ public final class TimelineDataTest {
                         int gapX = (int) (scale * xMapper.toPixel(START + 50_000));
                         for (int dy = -2; dy <= 2; dy++)
                             check(image.getRGB(gapX, y + dy) != Color.RED.getRGB(), "Painting bridges a data gap");
-                        Rectangle radioArea = geometry.getLayerArea(radio);
+                        Rectangle radioArea = geometry.axes().get(1).area();
                         int gridPixels = 0, backgroundPixels = 0;
                         int column = (int) (scale * (radioArea.x + radioArea.width * .47));
                         for (int row = (int) (scale * radioArea.y) + 1; row < scale * (radioArea.y + radioArea.height) - 1; row++) {
@@ -567,7 +569,7 @@ public final class TimelineDataTest {
                     System.getProperty("java.runtime.version"), WARMUP_RUNS, MEASURED_RUNS);
             System.out.println(layers.size() + "-layer painting on the EDT, HAPI level colors and axis ranges, grid and labels, no propagation.");
             System.out.println("Elapsed time and thread allocations per iteration; preparation includes cache extraction and polylines.");
-            Object chart = chartPainter(layers);
+            TimelineChart chart = new TimelineChart(ReferenceChart.THEME, () -> {});
             Method drawChart = chartDrawMethod(chart);
             for (boolean stacked : new boolean[]{false, true}) {
                 GraphGeometry geometry = new GraphGeometry();
@@ -588,10 +590,10 @@ public final class TimelineDataTest {
                             long before = System.nanoTime();
                             for (int i = 0; i < layers.size(); i++) {
                                 Band band = (Band) layers.get(i);
-                                Rectangle area = geometry.getLayerArea(band);
+                                Rectangle area = geometry.axes().get(i).area();
                                 List<List<BandCache.DateValue>> raw = caches.get(i).getValues(scale * area.width, start, end);
-                                Object prepared = build.invoke(null, raw, geometry.xMapper(new TimeAxis(start, end)),
-                                        geometry.yMapper(band.getYAxis(), area), LongUnaryOperator.identity(), band.isMulticolor());
+                                Object prepared = build.invoke(null, raw, new TimeAxis(start, end).mapper(area),
+                                        band.getYAxis().mapper(area), LongUnaryOperator.identity(), band.isMulticolor());
                                 graphData.set(band, prepared);
                             }
                             long prepared = System.nanoTime();
@@ -692,11 +694,11 @@ public final class TimelineDataTest {
                 JSONObject exported = document.getJSONArray("org.helioviewer.jhv.request.timeline").getJSONObject(0);
                 check(exported.getBoolean("fullResolution"), "Export loses the resolution setting");
                 check(exported.getDouble("multiplier") == 1.5, "Export fixture does not exercise scaled values");
-                checkSamples(asSamples(readExport(exported)), dates, values);
+                checkSamples(asSamples(BandImporter.readBand(exported)), dates, values);
 
                 JSONObject oldExport = new JSONObject().put("bandType", new JSONObject().put("name", "old export"))
                         .put("multiplier", 2).put("data", new JSONArray().put(new JSONArray().put(1_700_000_000L).put(1.25)));
-                checkSamples(asSamples(readExport(oldExport)), new long[]{1_700_000_000_000L}, new float[]{2.5f});
+                checkSamples(asSamples(BandImporter.readBand(oldExport)), new long[]{1_700_000_000_000L}, new float[]{2.5f});
             } catch (Exception e) {
                 throw new AssertionError(e);
             } finally {
@@ -737,15 +739,6 @@ public final class TimelineDataTest {
         });
     }
 
-    private static BandData readExport(JSONObject exported) throws Exception {
-        Constructor<?> constructor = Class.forName(BandImporter.class.getName() + "$BandLoad").getDeclaredConstructor(JSONObject.class);
-        constructor.setAccessible(true);
-        Callable<?> load = (Callable<?>) constructor.newInstance(exported);
-        List<?> data = (List<?>) load.call();
-        check(data.size() == 1, "Import lost the exported band");
-        return (BandData) data.getFirst();
-    }
-
     private static void checkLayerCreation() throws Exception {
         EventQueue.invokeAndWait(() -> {
             BandType first = new BandType(new JSONObject().put("name", "first"));
@@ -756,6 +749,11 @@ public final class TimelineDataTest {
             TimelineLayers.Listener listener = new TimelineLayers.Listener() {
                 @Override
                 public void layersAdded(int firstRow, int lastRow) {
+                    events.add(new int[]{firstRow, lastRow});
+                }
+
+                @Override
+                public void layersUpdated(int firstRow, int lastRow) {
                     events.add(new int[]{firstRow, lastRow});
                 }
 
@@ -784,8 +782,26 @@ public final class TimelineDataTest {
                 check(added.get(1).isFullResolution() && TimelineLayers.get().size() == 3, "Re-adding changes resolution or row count");
                 check(TimelineLayers.addBands(List.of(), true).isEmpty(), "Empty selection returns bands");
                 check(events.isEmpty(), "Existing or empty selections notify a layer change");
+
+                Band middle = added.get(1);
+                Band last = added.get(3);
+                TimelineLayers.setEnabled(middle, false);
+                TimelineLayers.setEnabled(middle, false);
+                check(events.size() == 1 && Arrays.equals(events.getFirst(), new int[]{1, 1}), "Disabling a band must update its row once");
+                DrawController.setGraphSize(600, 300);
+                DrawController.setStacked(true);
+                GraphGeometry geometry = DrawController.getGeometry();
+                check(geometry.plots().size() == 2 && geometry.axes().getLast().layer() == last, "Hidden band kept a row");
+                Rectangle bottom = geometry.axes().getLast().area();
+                last.getYAxis().reset(10, 20);
+                existing.getYAxis().reset(30, 40);
+                DrawController.resetAxis(new Point(bottom.x + 5, bottom.y + 5));
+                check(last.getYAxis().start() == third.getMin() && existing.getYAxis().start() == 30, "Reset targeted the wrong stacked axis");
+                TimelineLayers.setEnabled(middle, true);
+                check(geometry.axes().size() == 3 && geometry.axes().get(1).layer() == middle, "Showing a band changed its order");
             } finally {
-                removeListener(listener);
+                DrawController.setStacked(false);
+                TimelineLayers.removeListener(listener);
                 for (TimelineLayer layer : List.copyOf(TimelineLayers.get()))
                     TimelineLayers.remove(layer);
             }

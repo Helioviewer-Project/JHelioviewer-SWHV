@@ -84,7 +84,7 @@ with tempfile.TemporaryDirectory(prefix="jhv-timeline-tests-") as classes:
         benchmark_options = ["-javaagent:" + str(agent), "--add-opens=java.base/java.util=ALL-UNNAMED"]
     subprocess.run([
         "java", "-Djava.awt.headless=true", "-Duser.timezone=UTC", "-Duser.home=" + classes,
-        *benchmark_options,
+        "--enable-native-access=ALL-UNNAMED", *benchmark_options,
         "-cp", os.pathsep.join([classes, classpath]),
         "org.helioviewer.jhv.timelines.band.TimelineDataTest",
         *(["--benchmark"] if args.benchmark else []),
