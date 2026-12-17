@@ -1217,6 +1217,112 @@
       "native_members": []
     },
     {
+      "path": "lib/lwjgl/lwjgl-freetype-3.4.3-natives-linux-arm64.jar",
+      "sha256": "b18cb621c7a91164328a79f0e79d6140302f137004189aff0aa26ea2c9f94f9d",
+      "embedded_notices": [],
+      "declarations": [],
+      "supplemental_notices": [
+        "extra/licenses/FreeType-Notices.txt",
+        "extra/licenses/LWJGL.txt"
+      ],
+      "external_notices": [],
+      "native_members": [
+        "lib/lwjgl/lwjgl-freetype-3.4.3-natives-linux-arm64.jar!linux/arm64/org/lwjgl/freetype/libfreetype.so"
+      ]
+    },
+    {
+      "path": "lib/lwjgl/lwjgl-freetype-3.4.3-natives-linux.jar",
+      "sha256": "cbc702aa1d9c8fece6fe46a4e606c7c164eb7f0f7ca79f668dd95544db53fb2c",
+      "embedded_notices": [],
+      "declarations": [],
+      "supplemental_notices": [
+        "extra/licenses/FreeType-Notices.txt",
+        "extra/licenses/LWJGL.txt"
+      ],
+      "external_notices": [],
+      "native_members": [
+        "lib/lwjgl/lwjgl-freetype-3.4.3-natives-linux.jar!linux/x64/org/lwjgl/freetype/libfreetype.so"
+      ]
+    },
+    {
+      "path": "lib/lwjgl/lwjgl-freetype-3.4.3-natives-macos-arm64.jar",
+      "sha256": "be5bffa9e704a8a93babd65efadd20bfa5a731c7379524517fcbd35b18d8ee59",
+      "embedded_notices": [],
+      "declarations": [],
+      "supplemental_notices": [
+        "extra/licenses/FreeType-Notices.txt",
+        "extra/licenses/LWJGL.txt"
+      ],
+      "external_notices": [],
+      "native_members": [
+        "lib/lwjgl/lwjgl-freetype-3.4.3-natives-macos-arm64.jar!macos/arm64/org/lwjgl/freetype/libfreetype.dylib"
+      ]
+    },
+    {
+      "path": "lib/lwjgl/lwjgl-freetype-3.4.3-natives-macos.jar",
+      "sha256": "64615c458d479ac7eb767debd7c839fca28d930c65387bf33f703f145f0fc964",
+      "embedded_notices": [],
+      "declarations": [],
+      "supplemental_notices": [
+        "extra/licenses/FreeType-Notices.txt",
+        "extra/licenses/LWJGL.txt"
+      ],
+      "external_notices": [],
+      "native_members": [
+        "lib/lwjgl/lwjgl-freetype-3.4.3-natives-macos.jar!macos/x64/org/lwjgl/freetype/libfreetype.dylib"
+      ]
+    },
+    {
+      "path": "lib/lwjgl/lwjgl-freetype-3.4.3-natives-windows-arm64.jar",
+      "sha256": "42dbd9db7b6878cd3df0cbe23d5751694bf3d2869760d16fef4cf8ea4f60ab59",
+      "embedded_notices": [],
+      "declarations": [],
+      "supplemental_notices": [
+        "extra/licenses/FreeType-Notices.txt",
+        "extra/licenses/LWJGL.txt"
+      ],
+      "external_notices": [],
+      "native_members": [
+        "lib/lwjgl/lwjgl-freetype-3.4.3-natives-windows-arm64.jar!windows/arm64/org/lwjgl/freetype/freetype.dll"
+      ]
+    },
+    {
+      "path": "lib/lwjgl/lwjgl-freetype-3.4.3-natives-windows.jar",
+      "sha256": "48d4dc7d932d0d6f975b8538fdd21961c6de19190c8060fb997211c400d14676",
+      "embedded_notices": [],
+      "declarations": [],
+      "supplemental_notices": [
+        "extra/licenses/FreeType-Notices.txt",
+        "extra/licenses/LWJGL.txt"
+      ],
+      "external_notices": [],
+      "native_members": [
+        "lib/lwjgl/lwjgl-freetype-3.4.3-natives-windows.jar!windows/x64/org/lwjgl/freetype/freetype.dll"
+      ]
+    },
+    {
+      "path": "lib/lwjgl/lwjgl-freetype-3.4.3.jar",
+      "sha256": "b331b9d2a29c1b330c3887d33c14dab9d7eed3f763bb8f5ca559eec02d73f075",
+      "embedded_notices": [],
+      "declarations": [],
+      "supplemental_notices": [
+        "extra/licenses/LWJGL.txt"
+      ],
+      "external_notices": [],
+      "native_members": []
+    },
+    {
+      "path": "lib/lwjgl/lwjgl-harfbuzz-3.4.3.jar",
+      "sha256": "83c564a20ebc7646cd4b5490e11e6a8aec5b1d67d2246440b3cf36d6894b8e20",
+      "embedded_notices": [],
+      "declarations": [],
+      "supplemental_notices": [
+        "extra/licenses/LWJGL.txt"
+      ],
+      "external_notices": [],
+      "native_members": []
+    },
+    {
       "path": "lib/lwjgl/lwjgl-jawt-3.4.3.jar",
       "sha256": "b8f2d00ecb2793881240cd911cf3253814ebe3488d8c159813202bdbd73cd264",
       "embedded_notices": [],

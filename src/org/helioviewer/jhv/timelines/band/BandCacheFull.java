@@ -58,11 +58,17 @@ class BandCacheFull implements BandCache {
     public List<List<DateValue>> getValues(double graphWidth, long start, long end) {
         List<List<DateValue>> ret = new ArrayList<>();
         int first = firstIndexAtOrAfter(start);
+        if (first == dateVals.size())
+            return ret;
+        int limit = firstIndexAtOrAfter(end + 1);
+        if (first > 0 && dateVals.get(first).milli > start && dateVals.get(first).value != YAxis.BLANK)
+            first--;
+        if (limit > 0 && limit < dateVals.size() && dateVals.get(limit - 1).milli < end
+                && dateVals.get(limit - 1).value != YAxis.BLANK)
+            limit++;
         int i = first;
-        for (; i < dateVals.size(); i++) {
+        for (; i < limit; i++) {
             DateValue dv = dateVals.get(i);
-            if (dv.milli > end)
-                break;
             if (dv.value == YAxis.BLANK) {
                 if (first < i)
                     ret.add(List.copyOf(dateVals.subList(first, i)));

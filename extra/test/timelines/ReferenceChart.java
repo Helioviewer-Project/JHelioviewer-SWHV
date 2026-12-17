@@ -3,7 +3,6 @@ package org.helioviewer.jhv.timelines;
 import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Font;
-import java.awt.FontMetrics;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
 import java.awt.Stroke;
@@ -18,7 +17,7 @@ import org.helioviewer.jhv.timelines.draw.ChartGraphics;
 public final class ReferenceChart implements ChartGraphics {
     private static final Font FONT = new Font("SansSerif", Font.PLAIN, 12);
     public static final Theme THEME = new Theme(Color.GRAY, Color.BLACK, Color.DARK_GRAY, Color.WHITE,
-            Color.WHITE, Color.GRAY, Color.WHITE, FONT, FONT.deriveFont(Font.BOLD));
+            Color.WHITE, Color.GRAY, Color.WHITE);
     private final Graphics2D g;
 
     public ReferenceChart(Graphics2D graphics) {
@@ -31,9 +30,11 @@ public final class ReferenceChart implements ChartGraphics {
     @Override public void setClip(Rectangle r) { g.setClip(r); }
     @Override public void setColor(Color color) { g.setColor(color); }
     @Override public Color getColor() { return g.getColor(); }
-    @Override public void setFont(Font font) { g.setFont(font); }
-    @Override public FontMetrics getFontMetrics() { return g.getFontMetrics(); }
-    @Override public void drawString(String text, int x, int y) { g.drawString(text, x, y); }
+    @Override public void setFont(TextStyle style) { g.setFont(style == TextStyle.BOLD ? FONT.deriveFont(Font.BOLD) : FONT); }
+    @Override public int stringWidth(String text) { return g.getFontMetrics().stringWidth(text); }
+    @Override public int ascent() { return g.getFontMetrics().getAscent(); }
+    @Override public int descent() { return g.getFontMetrics().getDescent(); }
+    @Override public int drawString(String text, int x, int y) { g.drawString(text, x, y); return stringWidth(text); }
     @Override public void fillRect(int x, int y, int w, int h) { g.fillRect(x, y, w, h); }
     @Override public void setLineWidth(float width) { g.setStroke(new BasicStroke(width)); }
     @Override public void drawLine(int x0, int y0, int x1, int y1) { g.drawLine(x0, y0, x1, y1); }

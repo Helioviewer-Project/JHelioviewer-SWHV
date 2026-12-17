@@ -19,6 +19,7 @@ public final class GraphGeometry {
     private final Rectangle size = new Rectangle();
     private Rectangle area = new Rectangle();
     private boolean stacked;
+    private int[] rightAxisOffsets;
     private final ArrayList<LayerLayout> layerLayouts = new ArrayList<>();
     private final ArrayList<TimelineLayer> propagatedLayers = new ArrayList<>();
     private final List<LayerLayout> exposedLayerLayouts = Collections.unmodifiableList(layerLayouts);
@@ -37,6 +38,7 @@ public final class GraphGeometry {
     }
 
     public void layout(List<TimelineLayer> layers) {
+        rightAxisOffsets = null;
         layerLayouts.clear();
         propagatedLayers.clear();
 
@@ -84,6 +86,38 @@ public final class GraphGeometry {
                 axisIndex++;
             }
         }
+    }
+
+    // Reserve room for highlighted titles before projecting the bands. All overlaid
+    // layers share the same area, and pointer hit testing uses the same offsets.
+    public boolean measureAxes(ChartGraphics g) {
+        if (stacked || layerLayouts.size() < 2 || rightAxisOffsets != null)
+            return false;
+        int[] offsets = new int[layerLayouts.size() - 1];
+        g.setFont(ChartGraphics.TextStyle.BOLD);
+        // An arbitrarily long imported unit must not consume the entire plot.
+        int limit = Math.max(DrawConstants.RIGHT_AXIS_WIDTH, (rightEdge() - area.x) / layerLayouts.size());
+        int width = 0;
+        for (int i = 0; i < offsets.length; i++) {
+            offsets[i] = width;
+            String title = layerLayouts.get(i + 1).yAxis.getLabel();
+            width += Math.clamp(g.stringWidth(title) + 4, DrawConstants.RIGHT_AXIS_WIDTH, limit);
+        }
+        g.setFont(ChartGraphics.TextStyle.REGULAR);
+        rightAxisOffsets = offsets;
+        int available = Math.max(1, rightEdge() - area.x - width);
+        if (area.width == available)
+            return false;
+        area.width = available;
+        return true;
+    }
+
+    public int axisX(int index) {
+        if (index < 0 || stacked)
+            return area.x;
+        if (index >= layerLayouts.size() - 1)
+            return rightEdge();
+        return graphRight() + (rightAxisOffsets == null ? index * DrawConstants.RIGHT_AXIS_WIDTH : rightAxisOffsets[index]);
     }
 
     public boolean isStacked() {
@@ -165,10 +199,6 @@ public final class GraphGeometry {
         return axis.mapper(subArea.y, subArea.height);
     }
 
-    public int axisZoomY(Point p) {
-        return graphBottom() - p.y;
-    }
-
     @Nullable
     public LayerLayout getLayerLayout(Point p) {
         if (!stacked)
@@ -186,13 +216,14 @@ public final class GraphGeometry {
             return yAxisHitStacked(p);
         }
         boolean inYRange = p.y > area.y && p.y <= graphBottom();
-        boolean rightAxes = inYRange && p.x > graphRight();
-        boolean leftAxis = inYRange && p.x < area.x;
-        int rightAxisNumber = (p.x - graphRight()) / DrawConstants.RIGHT_AXIS_WIDTH;
-        if (leftAxis)
+        if (inYRange && p.x < area.x)
             return new YAxisHit(true, -1);
-        if (rightAxes)
-            return new YAxisHit(true, rightAxisNumber);
+        if (inYRange && p.x > graphRight()) {
+            for (int i = layerLayouts.size() - 2; i >= 0; i--) {
+                if (p.x >= axisX(i))
+                    return new YAxisHit(true, i);
+            }
+        }
         return new YAxisHit(false, -1);
     }
 

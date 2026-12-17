@@ -27,7 +27,7 @@ void main() {
                             : abs(distance(pixel, (a + b) * 0.5) - delta.x * 0.5);
         result *= clamp(0.5 + params.x * 0.5 - d, 0.0, 1.0);
     } else if (kind == 4) {
-        result *= texture(source, uv);
+        result = texture(source, uv);
     } else if (kind == 5) {
         result = texture(lookup, vec2(texture(source, uv).r, 0.5));
     } else if (kind == 6) {
@@ -38,5 +38,7 @@ void main() {
         float shade = texelFetch(source, ivec2(bin, column), 0).r;
         if (shade < 0.0) discard;
         result = vec4(vec3(shade), 1.0);
+    } else if (kind == 7) {
+        result *= texture(source, uv).r;
     }
 }

@@ -1,7 +1,6 @@
 package org.helioviewer.jhv.timelines.chart;
 
 import java.awt.Cursor;
-import java.awt.FontMetrics;
 import java.awt.KeyEventDispatcher;
 import java.awt.KeyboardFocusManager;
 import java.awt.Point;
@@ -21,6 +20,7 @@ import org.helioviewer.jhv.movie.ExportMovie;
 import org.helioviewer.jhv.opengl.AngleCanvas;
 import org.helioviewer.jhv.opengl.GLChart;
 import org.helioviewer.jhv.opengl.GLTimeline;
+import org.helioviewer.jhv.timelines.draw.ChartGraphics;
 import org.helioviewer.jhv.timelines.draw.DrawConstants;
 import org.helioviewer.jhv.timelines.draw.DrawController;
 
@@ -159,18 +159,17 @@ public final class PlotControls implements AccessibleAction {
                 g.setColor(hover == Part.SCROLL || focus == Part.SCROLL ? chart.theme().label() : chart.theme().ticks());
                 g.fillRect(graphWidth + 2, thumb, SCROLLBAR - 4, thumbHeight);
             }
-            g.setFont(Buttons.getMaterialFont(14));
+            g.setFont(ChartGraphics.TextStyle.ICONS);
             button(g, Part.COLLAPSE, 0, expanded ? Buttons.chevronDownGlyph : Buttons.chevronRightGlyph);
             if (expanded)
                 button(g, Part.MAXIMIZE, BUTTON, maximized ? Buttons.chevronDownGlyph : Buttons.chevronUpGlyph);
             if ((hover == Part.COLLAPSE || hover == Part.MAXIMIZE) && !tooltip.isRunning()) {
                 String description = getAccessibleActionDescription(hover == Part.COLLAPSE ? 0 : 1);
-                g.setFont(chart.theme().font());
-                FontMetrics fm = g.getFontMetrics();
+                g.setFont(ChartGraphics.TextStyle.REGULAR);
                 g.setColor(chart.theme().box());
-                g.fillRect(4, stripTop - fm.getHeight() - 6, fm.stringWidth(description) + 10, fm.getHeight() + 6);
+                g.fillRect(4, stripTop - g.lineHeight() - 6, g.stringWidth(description) + 10, g.lineHeight() + 6);
                 g.setColor(chart.theme().text());
-                g.drawString(description, 9, stripTop - fm.getDescent() - 3);
+                g.drawString(description, 9, stripTop - g.descent() - 3);
             }
         } finally {
             g.end();
@@ -183,7 +182,7 @@ public final class PlotControls implements AccessibleAction {
             g.fillRect(x, stripTop, BUTTON, IntervalStrip.HEIGHT);
         }
         g.setColor(chart.theme().label());
-        g.drawString(glyph, x + (BUTTON - g.getFontMetrics().stringWidth(glyph)) / 2, stripTop + 15);
+        g.drawString(glyph, x + (BUTTON - g.stringWidth(glyph)) / 2, stripTop + 15);
     }
 
     private Part hit(int x, int y) {
@@ -396,6 +395,9 @@ public final class PlotControls implements AccessibleAction {
         } else {
             maximized = !maximized;
         }
+        // Keyboard and accessibility actions have no mouse release to refresh the hover.
+        if (hover != Part.SCENE && hover != Part.COLLAPSE && (hover != Part.MAXIMIZE || !expanded))
+            hover(Part.PANEL);
         update();
         return true;
     }

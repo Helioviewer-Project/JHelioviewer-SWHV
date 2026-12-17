@@ -34,7 +34,7 @@ public class BandType {
 
     private final PredefinedEntry[] predefinedEntries;
     private final PlotType plotType;
-    private final long barWidth;
+    private final long barWidthMillis;
     private final Level[] levels;
 
     private final JSONObject json;
@@ -65,7 +65,7 @@ public class BandType {
         predefinedEntries = parsePredefinedEntries(jo.optJSONArray("predefined"));
 
         plotType = PlotType.parse(jo.optString("plotType", null));
-        barWidth = Math.max(0, jo.optLong("barWidth", 0));
+        barWidthMillis = isBarPlot() ? Math.max(0, jo.optLong("barWidth", 0)) * 1000 : 0;
         levels = parseLevels(jo.optJSONArray("levels"));
 
         isXRSB = label.contains("XRAY long");
@@ -119,8 +119,8 @@ public class BandType {
         return plotType == PlotType.BAR;
     }
 
-    long getBarWidth() {
-        return barWidth;
+    long getBarWidthMillis() {
+        return barWidthMillis;
     }
 
     boolean hasLevels() {

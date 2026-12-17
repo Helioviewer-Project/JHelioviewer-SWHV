@@ -57,7 +57,10 @@ public final class TimelineCanvasTest {
             });
             step(() -> {
                 checkViewport();
+                route(MouseEvent.MOUSE_MOVED, 35, canvas.getHeight() - 3);
+                check(canvas.getCursor().getType() == Cursor.HAND_CURSOR, "Missed Maximize");
                 action("Hide plot", 0);
+                check(canvas.getCursor().getType() == Cursor.DEFAULT_CURSOR, "Hidden Maximize retained its hover");
             });
             step(() -> {
                 check(plot.sceneHeight() > 190 && plot.sceneHeight() < canvas.getHeight(), "Collapsed plot needs only the strip");

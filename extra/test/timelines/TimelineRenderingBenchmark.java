@@ -2,7 +2,6 @@ package org.helioviewer.jhv.timelines.band;
 
 import java.awt.Color;
 import java.awt.EventQueue;
-import java.awt.Font;
 import java.awt.Point;
 import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
@@ -59,9 +58,8 @@ import org.lwjgl.opengles.GLES30;
 
 // Opt-in ANGLE pbuffer benchmark of the production renderer.
 public final class TimelineRenderingBenchmark {
-    private static final Font FONT = new Font("SansSerif", Font.PLAIN, 12);
     private static final ChartGraphics.Theme THEME = new ChartGraphics.Theme(Color.GRAY, Color.BLACK,
-            Color.DARK_GRAY, Color.WHITE, Color.WHITE, Color.GRAY, Color.WHITE, FONT, FONT.deriveFont(Font.BOLD));
+            Color.DARK_GRAY, Color.WHITE, Color.WHITE, Color.GRAY, Color.WHITE);
     private static ByteBuffer readback;
     private static final long START = 1_700_006_400_000L;
     private static final int WIDTH = 1200;
@@ -172,7 +170,7 @@ public final class TimelineRenderingBenchmark {
             chart.resize(WIDTH, PLOT, width, plotHeight);
             DrawController.setSelectedInterval(START, START + 50_000_000);
             bands.forEach(TimelineLayers::add);
-            chart.prepare(); // Finish the initial layout before measuring playback.
+            chart.prepare(GLTimeline.painter()); // Finish the initial layout before measuring playback.
         }
 
         private void wake() {
@@ -279,7 +277,8 @@ public final class TimelineRenderingBenchmark {
         }
 
         private void interactions() throws Exception {
-            for (boolean zoom : new boolean[]{false, true}) {
+            Point center = new Point(WIDTH / 2, PLOT / 2);
+            for (String action : List.of("pan", "diagonal", "zoom")) {
                 double[] times = new double[11];
                 for (int i = 0; i < times.length; i++) {
                     int direction = i % 2 == 0 ? 1 : -1;
@@ -288,10 +287,10 @@ public final class TimelineRenderingBenchmark {
                         for (Band band : bands)
                             previous.add(GRAPH.get(band));
                         input = System.nanoTime();
-                        if (zoom)
-                            DrawController.zoomXY(new Point(WIDTH / 2, PLOT / 2), direction, false, false, false);
+                        if (action.equals("zoom"))
+                            DrawController.zoomXY(center, direction, false, false, false);
                         else
-                            DrawController.moveX(direction);
+                            DrawController.pan(center, direction, action.equals("diagonal") ? direction : 0);
                         return null;
                     });
                     Long elapsed = response.poll(3, TimeUnit.SECONDS);
@@ -299,7 +298,7 @@ public final class TimelineRenderingBenchmark {
                         throw new AssertionError("Missing gesture presentation");
                     times[i] = elapsed / 1e6;
                 }
-                System.out.printf("INPUT %s all-bands median=%.3f ms%n", zoom ? "zoom" : "pan", median(times));
+                System.out.printf("INPUT %s all-bands median=%.3f ms%n", action, median(times));
             }
         }
 
@@ -490,6 +489,7 @@ public final class TimelineRenderingBenchmark {
         geometry.setSize(WIDTH, HEIGHT);
         STACKED.invoke(geometry, stacked);
         geometry.layout(new ArrayList<TimelineLayer>(bands));
+        geometry.measureAxes(GLTimeline.painter());
         long duration = "reduced".equals(name.split("-")[0]) ? 86_400_000 : 50_000_000;
         GLGrab grab = new GLGrab(WIDTH, 696, 1, 0);
         ByteBuffer frame = ByteBuffer.allocateDirect(WIDTH * 696 * 3);

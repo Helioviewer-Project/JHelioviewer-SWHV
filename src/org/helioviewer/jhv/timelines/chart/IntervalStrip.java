@@ -1,6 +1,5 @@
 package org.helioviewer.jhv.timelines.chart;
 
-import java.awt.FontMetrics;
 import java.awt.Point;
 
 import javax.annotation.Nullable;
@@ -75,8 +74,9 @@ public final class IntervalStrip {
         TimeAxis selected = DrawController.selectedAxis;
         int width = Math.max(1, this.width - DrawConstants.GRAPH_RIGHT_SPACE);
         double ratioX = width / (double) Math.max(1, available.end() - available.start());
-        return new Geometry(available, width, ratioX,
-                (int) ((selected.start() - available.start()) * ratioX), (int) ((selected.end() - available.start()) * ratioX));
+        int left = (int) ((selected.start() - available.start()) * ratioX);
+        int right = (int) ((selected.end() - available.start()) * ratioX);
+        return new Geometry(available, width, ratioX, left, Math.max(left + 1, right));
     }
 
     public void dragTo(Point p) {
@@ -97,7 +97,7 @@ public final class IntervalStrip {
     }
 
     public void draw(ChartGraphics g) {
-        g.setFont(g.theme().font());
+        g.setFont(ChartGraphics.TextStyle.REGULAR);
         g.setColor(g.theme().panel());
         g.fillRect(0, 0, width, HEIGHT);
         Geometry geometry = geometry();
@@ -110,8 +110,7 @@ public final class IntervalStrip {
 
     private void drawLabels(ChartGraphics g, Geometry geometry) {
         TimeAxis available = geometry.interval;
-        FontMetrics fontMetrics = g.getFontMetrics();
-        TimeTicks.Step step = TimeTicks.step(fontMetrics, available.start(), available.end(), geometry.width);
+        TimeTicks.Step step = TimeTicks.step(g, available.start(), available.end(), geometry.width);
 
         g.setColor(g.theme().label());
         long previousDay = Long.MIN_VALUE;
@@ -121,7 +120,7 @@ public final class IntervalStrip {
             int x = geometry.pixel(tick);
             long day = Math.floorDiv(tick, TimeUtils.DAY_IN_MILLIS);
             String text = step.label(tick, day != previousDay);
-            if (x + 2 + fontMetrics.stringWidth(text) <= geometry.width) {
+            if (x + 2 + g.stringWidth(text) <= geometry.width) {
                 g.drawString(text, x + 2, HEIGHT - 5);
                 previousDay = day;
             }

@@ -94,9 +94,9 @@ public final class UIGlobals {
 
         timelineTheme = switch (DisplaySettings.getUITheme()) {
             case Dark -> new ChartGraphics.Theme(backColor, backColor.darker().darker(), foreColor.darker().darker(),
-                    foreColor, foreColor, backColor, foreColor, uiFontSmall, uiFontSmallBold);
+                    foreColor, foreColor, backColor, foreColor);
             case Light -> new ChartGraphics.Theme(backColor, Color.WHITE, Color.DARK_GRAY, Color.BLACK,
-                    Color.WHITE, Color.GRAY, Color.BLACK, uiFontSmall, uiFontSmallBold);
+                    Color.WHITE, Color.GRAY, Color.BLACK);
         };
     }
 /*

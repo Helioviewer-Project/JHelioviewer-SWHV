@@ -78,8 +78,6 @@ public final class TimelineChart implements DrawController.Listener {
         setViewport(deviceHeight, 0);
         strip.setWidth(w - DrawConstants.GRAPH_LEFT_SPACE);
         DrawController.setGraphSize(w, h);
-        if (mousePosition != null && !DrawController.getGeometry().isStacked())
-            DrawController.setYAxisHighlight(DrawController.getGeometry().yAxisHit(mousePosition));
         update = Update.IMMEDIATE;
     }
 
@@ -124,7 +122,7 @@ public final class TimelineChart implements DrawController.Listener {
 
     // A scene frame always presents the latest line. During a burst of data,
     // reuse the base until the next update is due. Keep the wake if playback stops.
-    public long prepareForDisplay(long cachedRevision) {
+    public long prepareForDisplay(ChartGraphics g, long cachedRevision) {
         if (update == Update.DATA && System.nanoTime() - lastBuild < TimeUnit.MILLISECONDS.toNanos(UPDATE_MS)) {
             fallback.restart();
             return revision;
@@ -132,19 +130,27 @@ public final class TimelineChart implements DrawController.Listener {
         fallback.stop();
         if (update == Update.NONE)
             return revision;
-        if (prepareBands() && axis != null && cachedRevision == revision)
+        if (prepareBands(g) && axis != null && cachedRevision == revision)
             return revision;
         return prepareBase();
     }
 
     // Recording consumes the worker results before their UI callbacks can wake the display.
-    public long prepare() {
-        if (prepareBands())
+    public long prepare(ChartGraphics g) {
+        if (prepareBands(g))
             drawRequest();
         return update == Update.NONE ? revision : prepareBase();
     }
 
-    private boolean prepareBands() {
+    private boolean prepareBands(ChartGraphics g) {
+        GraphGeometry geometry = DrawController.getGeometry();
+        boolean widthChanged = geometry.measureAxes(g);
+        if (widthChanged) {
+            layers.forEach(TimelineLayer::graphGeometryChanged);
+            update = Update.IMMEDIATE;
+        }
+        if ((axis == null || widthChanged) && mousePosition != null && !geometry.isStacked())
+            DrawController.setYAxisHighlight(geometry.yAxisHit(mousePosition));
         // Start every band before deciding whether to keep the last complete plot.
         boolean remapping = false;
         for (TimelineLayer layer : layers) {
@@ -157,7 +163,6 @@ public final class TimelineChart implements DrawController.Listener {
     }
 
     private long prepareBase() {
-        update = Update.NONE;
         lastBuild = System.nanoTime();
         GraphGeometry geometry = DrawController.getGeometry();
         TimeAxis selected = DrawController.selectedAxis;
@@ -171,6 +176,8 @@ public final class TimelineChart implements DrawController.Listener {
                     layer.prepare(area, axis, pointer);
             }
         }
+        // Event highlights changed during preparation are already part of this frame.
+        update = Update.NONE;
         return ++revision;
     }
 
@@ -205,7 +212,7 @@ public final class TimelineChart implements DrawController.Listener {
 
     private void drawChart(ChartGraphics g, GraphGeometry geometry, TimeAxis timeAxis) {
         Rectangle graphArea = geometry.area();
-        g.setFont(g.theme().font());
+        g.setFont(ChartGraphics.TextStyle.REGULAR);
         // Area-filling layers go under the grid, then foreground data.
         for (TimelineLayer layer : layers) {
             if (layer.fillsArea() && layer.isEnabled()) {
@@ -306,8 +313,7 @@ public final class TimelineChart implements DrawController.Listener {
         if (dragMode == DragMode.NODRAG)
             return Cursor.DEFAULT;
         if (dragMode == DragMode.CHART) {
-            DrawController.moveX(mousePressedPosition.x - p.x);
-            DrawController.moveY(dragTargetPosition, p.y - mousePressedPosition.y);
+            DrawController.pan(dragTargetPosition, mousePressedPosition.x - p.x, p.y - mousePressedPosition.y);
         } else {
             DrawController.setMovieFrame(p);
         }

@@ -2,7 +2,6 @@ package org.helioviewer.jhv.timelines.radio;
 
 import java.awt.Color;
 import java.awt.Rectangle;
-import java.awt.geom.Rectangle2D;
 import java.net.URI;
 import java.util.HashMap;
 import java.util.Iterator;
@@ -301,9 +300,8 @@ public final class RadioData extends TimelineLayer {
         g.fillRect(dx0, ga.y, dwidth, ga.height);
         g.setColor(Color.WHITE);
 
-        Rectangle2D r = g.getFontMetrics().getFont().getStringBounds(text, g.getFontMetrics().getFontRenderContext());
-        int tWidth = (int) r.getWidth();
-        int tHeight = (int) r.getHeight();
+        int tWidth = g.stringWidth(text);
+        int tHeight = g.lineHeight();
         int y = ga.y + ga.height / 2 - tHeight / 2;
 
         for (int x = dx0 + tWidth / 2; x < dx1; x += tWidth + tWidth / 2)

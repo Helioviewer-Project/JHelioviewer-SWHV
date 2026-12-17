@@ -706,6 +706,46 @@ lib/lwjgl/lwjgl-egl-3.4.3.jar
 
 Supplemental notices: LWJGL.txt.
 
+lib/lwjgl/lwjgl-freetype-3.4.3-natives-linux-arm64.jar
+------------------------------------------------------
+
+Supplemental notices: FreeType-Notices.txt, LWJGL.txt.
+
+lib/lwjgl/lwjgl-freetype-3.4.3-natives-linux.jar
+------------------------------------------------
+
+Supplemental notices: FreeType-Notices.txt, LWJGL.txt.
+
+lib/lwjgl/lwjgl-freetype-3.4.3-natives-macos-arm64.jar
+------------------------------------------------------
+
+Supplemental notices: FreeType-Notices.txt, LWJGL.txt.
+
+lib/lwjgl/lwjgl-freetype-3.4.3-natives-macos.jar
+------------------------------------------------
+
+Supplemental notices: FreeType-Notices.txt, LWJGL.txt.
+
+lib/lwjgl/lwjgl-freetype-3.4.3-natives-windows-arm64.jar
+--------------------------------------------------------
+
+Supplemental notices: FreeType-Notices.txt, LWJGL.txt.
+
+lib/lwjgl/lwjgl-freetype-3.4.3-natives-windows.jar
+--------------------------------------------------
+
+Supplemental notices: FreeType-Notices.txt, LWJGL.txt.
+
+lib/lwjgl/lwjgl-freetype-3.4.3.jar
+----------------------------------
+
+Supplemental notices: LWJGL.txt.
+
+lib/lwjgl/lwjgl-harfbuzz-3.4.3.jar
+----------------------------------
+
+Supplemental notices: LWJGL.txt.
+
 lib/lwjgl/lwjgl-jawt-3.4.3.jar
 ------------------------------
 

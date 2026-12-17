@@ -95,13 +95,14 @@ public final class GLGrab {
             resolveScene();
             int line = -1, lineWidth = 0, color = 0;
             if (chart != null && sceneHeight < h) {
-                long current = chart.prepare();
+                GLChart g = GLTimeline.painter();
+                long current = chart.prepare(g);
                 double sx = w / (double) chart.width();
                 if (chart != lastChart || current != revision || lastScroll != chart.scroll() || lastVisibleHeight != chart.visibleHeight()) {
                     double scale = (h - sceneHeight) / (double) chart.visibleHeight();
                     GLTimeline.drawBase(chart, 0, sceneHeight, w, h - sceneHeight,
                             sx, scale * chart.pixelHeight() / chart.height(), 0, -(int) Math.round(scale * chart.scroll()));
-                    GLTimeline.painter().releaseUnusedCrops();
+                    g.releaseUnusedCrops();
                     lastScroll = chart.scroll();
                     lastVisibleHeight = chart.visibleHeight();
                     lastChart = chart;

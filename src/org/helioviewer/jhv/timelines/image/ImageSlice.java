@@ -1,7 +1,6 @@
 package org.helioviewer.jhv.timelines.image;
 
 import java.awt.Color;
-import java.awt.FontMetrics;
 import java.awt.Point;
 import java.awt.Rectangle;
 import java.util.ArrayList;
@@ -323,7 +322,6 @@ public final class ImageSlice extends TimelineLayer {
 
     // A polyline through the marks in time order, each segment labeled with its speed.
     private static void drawTrack(ChartGraphics g, Rectangle graphArea, TimeAxis.Mapper xMapper, YAxis.Mapper yMapper, ArrayList<Mark> marks, boolean outline) {
-        FontMetrics metrics = g.getFontMetrics();
         g.setLineWidth(outline ? 3 : 1);
         int previousX = 0, previousY = 0;
         for (int i = 0; i < marks.size(); i++) {
@@ -332,7 +330,7 @@ public final class ImageSlice extends TimelineLayer {
             if (i > 0) {
                 g.drawLine(previousX, previousY, x, y);
                 String label = Math.round(speed(marks.get(i - 1), marks.get(i))) + " km/s";
-                int labelWidth = metrics.stringWidth(label), labelHeight = metrics.getAscent() + metrics.getDescent();
+                int labelWidth = g.stringWidth(label), labelHeight = g.lineHeight();
                 // Beside the segment middle, clear of the line, on the side that fits, kept inside the plot.
                 double midX = (previousX + x) / 2., midY = (previousY + y) / 2.;
                 double length = Math.max(1, Math.hypot(x - previousX, y - previousY));
@@ -347,9 +345,9 @@ public final class ImageSlice extends TimelineLayer {
                     lx = Math.clamp(lx, graphArea.x, Math.max(graphArea.x, graphArea.x + graphArea.width - labelWidth));
                     top = Math.clamp(top, graphArea.y, Math.max(graphArea.y, graphArea.y + graphArea.height - labelHeight));
                     if (outline)
-                        g.outlinedLabel(label, lx, top + metrics.getAscent());
+                        g.outlinedLabel(label, lx, top + g.ascent());
                     else
-                        g.drawString(label, lx, top + metrics.getAscent());
+                        g.drawString(label, lx, top + g.ascent());
                 }
             }
             previousX = x;

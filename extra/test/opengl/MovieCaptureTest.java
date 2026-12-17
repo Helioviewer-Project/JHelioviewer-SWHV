@@ -1,7 +1,6 @@
 package org.helioviewer.jhv.movie;
 
 import java.awt.Color;
-import java.awt.Font;
 import java.lang.foreign.Arena;
 import java.nio.ByteBuffer;
 import java.nio.file.Files;
@@ -46,9 +45,8 @@ public final class MovieCaptureTest {
     }
 
     private static void checkFrames() throws Exception {
-        Font font = new Font("SansSerif", Font.PLAIN, 12);
         TimelineChart chart = new TimelineChart(new ChartGraphics.Theme(Color.GRAY, Color.BLUE,
-                Color.DARK_GRAY, Color.WHITE, Color.WHITE, Color.BLUE, Color.MAGENTA, font, font), () -> {});
+                Color.DARK_GRAY, Color.WHITE, Color.WHITE, Color.BLUE, Color.MAGENTA), () -> {});
         DrawController.setSelectedInterval(START, START + 3600000);
         chart.resize(WIDTH, GRAPH, WIDTH, GRAPH);
         GLGrab scene = new GLGrab(WIDTH, SCENE, 1);

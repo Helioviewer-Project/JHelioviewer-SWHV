@@ -84,53 +84,50 @@ class BandCacheMinute implements BandCache {
             factor *= FACTOR_STEP;
         }
 
-        List<List<DateValue>> ret = new ArrayList<>();
-        List<DateValue> list = new ArrayList<>();
-
-        long key = date2key(start);
+        // Round out to adjacent samples, including the first sample of the next chunk
+        // when the visible interval reaches beyond the last bin of this one.
+        long step = MILLIS_PER_TICK << level;
         long keyEnd = date2key(end);
-        while (key <= keyEnd) {
+        if (end % MILLIS_PER_CHUNK > ((CHUNKED_SIZE >> level) - 1) * step)
+            keyEnd++;
+
+        List<List<DateValue>> ret = new ArrayList<>();
+        List<DateValue> run = null;
+        for (long key = date2key(start); key <= keyEnd; key++) {
             DataChunk cache = cacheMap.get(key);
-            key++;
             if (cache == null) {
-                if (!list.isEmpty()) {
-                    ret.add(list);
-                    list = new ArrayList<>();
-                }
+                run = null;
                 continue;
             }
             float[] values = cache.getValues(level);
-            int i = 0;
-            while (i < values.length) {
-                float value = values[i];
-                long date = cache.getDate(level, i);
-                if (date < start || date > end || value == YAxis.BLANK) {
-                    if (!list.isEmpty()) {
-                        ret.add(list);
-                        list = new ArrayList<>();
-                    }
-                } else {
-                    list.add(new DateValue(date, value));
+            int first = Math.clamp((start - cache.startDate) / step, 0, values.length - 1);
+            int last = Math.clamp(Math.ceilDiv(end - cache.startDate, step), 0, values.length - 1);
+            for (int i = first; i <= last; i++) {
+                if (values[i] == YAxis.BLANK) {
+                    run = null;
+                    continue;
                 }
-                i++;
+                if (run == null) {
+                    run = new ArrayList<>();
+                    ret.add(run);
+                }
+                run.add(new DateValue(cache.getDate(level, i), values[i]));
             }
         }
-        if (!list.isEmpty())
-            ret.add(list);
+        // A neighbor on its own cannot contribute a visible segment.
+        if (!ret.isEmpty() && ret.getFirst().getLast().milli < start)
+            ret.removeFirst();
+        if (!ret.isEmpty() && ret.getLast().getFirst().milli > end)
+            ret.removeLast();
         return ret;
     }
 
     @Override
     public float getValue(long ts) {
-        long key = date2key(ts);
-        DataChunk cache = cacheMap.get(key);
-        if (cache != null) {
-            float[] values = cache.getValues(0);
-            int idx = (int) ((ts - cache.startDate) / (double) MILLIS_PER_TICK + 0.5);
-            if (idx >= 0 && idx < values.length)
-                return values[idx];
-        }
-        return YAxis.BLANK;
+        // Round before choosing the chunk so a tie at the boundary uses the next minute.
+        long minute = (ts + MILLIS_PER_TICK / 2) / MILLIS_PER_TICK;
+        DataChunk cache = cacheMap.get(minute / CHUNKED_SIZE);
+        return cache == null ? YAxis.BLANK : cache.getValues(0)[(int) (minute % CHUNKED_SIZE)];
     }
 
     @Override

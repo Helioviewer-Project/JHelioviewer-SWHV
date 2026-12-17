@@ -1,7 +1,6 @@
 package org.helioviewer.jhv.timelines;
 
 import java.awt.Color;
-import java.awt.FontMetrics;
 import java.awt.Point;
 import java.awt.Rectangle;
 import java.util.ArrayList;
@@ -175,14 +174,13 @@ public final class EventTimelineLayer extends TimelineLayer implements SWEKSessi
     private static void drawText(ChartGraphics g, Rectangle graphArea, TimeAxis.Mapper xMapper, Plot plot, int mouseX) {
         SolarEvent event = plot.event().getClosestTo(xMapper.toValue(mouseX));
         List<String> lines = event.visibleParameterLines();
-        FontMetrics metrics = g.getFontMetrics();
         int textWidth = 0;
         for (String line : lines)
-            textWidth = Math.max(textWidth, metrics.stringWidth(line));
+            textWidth = Math.max(textWidth, g.stringWidth(line));
 
         int iconSize = SWEKIconImages.TEXT;
         int width = 3 * PADDING + iconSize + textWidth;
-        int height = 2 * PADDING + Math.max(iconSize, lines.size() * metrics.getHeight());
+        int height = 2 * PADDING + Math.max(iconSize, lines.size() * g.lineHeight());
         int x = mouseX + PADDING;
         if (x + width > graphArea.x + graphArea.width)
             x = Math.max(graphArea.x, mouseX - PADDING - width);
@@ -194,10 +192,10 @@ public final class EventTimelineLayer extends TimelineLayer implements SWEKSessi
 
         g.setColor(g.theme().text());
         int textX = x + 2 * PADDING + iconSize;
-        int baseline = y + PADDING + metrics.getAscent();
+        int baseline = y + PADDING + g.ascent();
         for (String line : lines) {
             g.drawString(line, textX, baseline);
-            baseline += metrics.getHeight();
+            baseline += g.lineHeight();
         }
     }
 

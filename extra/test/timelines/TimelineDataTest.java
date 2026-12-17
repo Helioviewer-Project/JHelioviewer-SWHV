@@ -185,7 +185,8 @@ public final class TimelineDataTest {
             }
             cases.add(paths);
         }
-        YAxis.Mapper yMapper = new YAxis(0, 16, YAxis.generateScale("linear", "")).mapper(0, 16);
+        // Keep the synthetic endpoints away from the fitted axis minimum so the transform is exactly 1:1.
+        YAxis.Mapper yMapper = new YAxis(-16, 16, YAxis.generateScale("linear", "")).mapper(0, 32);
         for (boolean multicolor : new boolean[]{false, true}) {
             JSONObject type = new JSONObject().put("name", "raster geometry").put("range", new JSONArray(List.of(0, 16)));
             if (multicolor) {
@@ -1042,6 +1043,9 @@ public final class TimelineDataTest {
         check(segments.size() == 2, "Missing sample does not split the graph");
         checkSamples(segments.get(0), new long[]{START, START + 100}, new float[]{10, 20});
         checkSamples(segments.get(1), new long[]{START + 300, START + 400, START + 500}, new float[]{30, 40, 50});
+        checkSamples(cache.getValues(100, START + 325, START + 375).getFirst(),
+                new long[]{START + 300, START + 400}, new float[]{30, 40});
+        check(cache.getValues(100, START + 125, START + 275).isEmpty(), "Neighbors bridged a gap");
         check(cache.getValue(START + 200) == YAxis.BLANK, "Missing sample has a value");
         check(cache.getValue(START - 1) == YAxis.BLANK && cache.getValue(START + 501) == YAxis.BLANK,
                 "Values extend beyond the cached interval");
@@ -1114,6 +1118,16 @@ public final class TimelineDataTest {
         checkSamples(runs.get(1), new long[]{afterGap}, new float[]{42});
         check(missingChunk.getValues(100_000, start + chunk, afterGap - minute).isEmpty(), "Missing chunk produces a graph");
 
+        BandCacheMinute adjacent = new BandCacheMinute();
+        adjacent.addToCache(AXIS, new float[]{10, 20, 30}, new long[]{beforeGap, start + chunk, start + chunk + minute});
+        long boundary = start + chunk;
+        check(adjacent.getValue(boundary - minute / 2 - 1) == 10, "Minute lookup rounded up too early");
+        check(adjacent.getValue(boundary - minute / 2) == 20 && adjacent.getValue(boundary - 1) == 20,
+                "Minute lookup lost the first sample in the next chunk");
+        check(missingChunk.getValue(boundary - 1) == YAxis.BLANK, "Minute lookup crossed a missing chunk");
+        runs = adjacent.getValues(100, beforeGap + minute / 2, start + chunk + minute / 2);
+        checkSamples(runs.getFirst(), new long[]{beforeGap, start + chunk, start + chunk + minute}, new float[]{10, 20, 30});
+
         BandCacheMinute coarse = new BandCacheMinute();
         coarse.addToCache(AXIS, new float[]{50}, new long[]{start});
         coarse.addToCache(AXIS, new float[]{YAxis.BLANK}, new long[]{start + minute});
@@ -1124,6 +1138,8 @@ public final class TimelineDataTest {
 
     private static void checkRemap() throws Exception {
         Band band = new Band(new BandType(new JSONObject().put("name", "remap").put("range", new JSONArray(List.of(0, 100)))), true);
+        Graphics2D g = new BufferedImage(320, 180, BufferedImage.TYPE_INT_RGB).createGraphics();
+        ReferenceChart painter = new ReferenceChart(g);
         CountDownLatch delivered = new CountDownLatch(1);
         TimelineChart chart = new TimelineChart(ReferenceChart.THEME, () -> {
             if (band.hasData() && !band.isRemapping())
@@ -1136,22 +1152,23 @@ public final class TimelineDataTest {
                 TimelineLayers.add(band);
                 chart.setActive(true);
                 band.addToCache(new float[]{10, 20, 30}, new long[]{START, START + 60_000, START + 120_000});
-                long before = chart.prepareForDisplay(-1);
+                long before = chart.prepareForDisplay(painter, -1);
                 DrawController.moveX(1);
-                check(band.isRemapping() && chart.prepareForDisplay(before) == before, "Pan presented axes without matching traces");
+                check(band.isRemapping() && chart.prepareForDisplay(painter, before) == before, "Pan presented axes without matching traces");
                 // A download can supersede the remap before its queued UI callback runs.
                 band.addToCache(new float[]{25}, new long[]{START + 90_000});
-                check(band.isRemapping() && chart.prepareForDisplay(before) == before, "Download broke a pending remap");
+                check(band.isRemapping() && chart.prepareForDisplay(painter, before) == before, "Download broke a pending remap");
             });
             check(delivered.await(3, TimeUnit.SECONDS), "Missing graph completion wake");
             EventQueue.invokeAndWait(() -> {
                 check(!band.isRemapping(), "Latest graph was never published");
-                long before = chart.prepare();
+                long before = chart.prepare(painter);
                 band.setDataColor(Color.RED);
-                check(chart.prepareForDisplay(before) == before + 1, "Band color edit was throttled");
+                check(chart.prepareForDisplay(painter, before) == before + 1, "Band color edit was throttled");
             });
         } finally {
             EventQueue.invokeAndWait(() -> {
+                g.dispose();
                 chart.setActive(false);
                 TimelineLayers.remove(band);
             });
@@ -1165,6 +1182,7 @@ public final class TimelineDataTest {
             TimelineChart chart = new TimelineChart(ReferenceChart.THEME, () -> {});
             BufferedImage image = new BufferedImage(320, 180, BufferedImage.TYPE_INT_RGB);
             Graphics2D g = image.createGraphics();
+            ReferenceChart painter = new ReferenceChart(g);
             try {
                 long start = START / 60_000 * 60_000;
                 chart.resize(320, 180, 320, 180);
@@ -1173,16 +1191,16 @@ public final class TimelineDataTest {
                 chart.setActive(true);
                 band.setDataColor(Color.RED);
                 band.addToCache(new float[]{50, 50}, new long[]{start, start + 60_000});
-                long before = chart.prepareForDisplay(-1);
-                band.draw(new ReferenceChart(g), DrawController.getGeometry().area(), false);
+                long before = chart.prepareForDisplay(painter, -1);
+                band.draw(painter, DrawController.getGeometry().area(), false);
                 check(image.getRGB(150, 87) == Color.RED.getRGB(), "Empty-view fixture did not draw its initial graph");
 
                 // Propagation changes the layout and moves the requested interval beyond the cache.
                 band.setPropagationDelay(1);
-                check(chart.prepareForDisplay(before) > before, "Empty layout waited for a worker");
+                check(chart.prepareForDisplay(painter, before) > before, "Empty layout waited for a worker");
                 g.setColor(Color.BLACK);
                 g.fillRect(0, 0, image.getWidth(), image.getHeight());
-                band.draw(new ReferenceChart(g), DrawController.getGeometry().area(), false);
+                band.draw(painter, DrawController.getGeometry().area(), false);
                 for (int pixel : image.getRGB(0, 0, image.getWidth(), image.getHeight(), null, 0, image.getWidth()))
                     check(pixel == Color.BLACK.getRGB(), "Empty minute view retained the previous graph");
             } finally {

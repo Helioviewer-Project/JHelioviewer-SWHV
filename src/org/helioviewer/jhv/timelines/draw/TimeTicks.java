@@ -1,6 +1,5 @@
 package org.helioviewer.jhv.timelines.draw;
 
-import java.awt.FontMetrics;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -64,10 +63,16 @@ public final class TimeTicks {
     }
 
     // The smallest step whose widest label fits between two ticks.
-    public static Step step(FontMetrics fontMetrics, long start, long end, int width) {
+    public static Step step(ChartGraphics g, long start, long end, int width) {
         double pixelsPerMilli = width / (double) (end - start);
+        DateTimeFormatter previous = null;
+        int required = 0;
         for (Step step : steps) {
-            if (step.minDuration() * pixelsPerMilli >= fontMetrics.stringWidth(step.label(start, true)) + LABEL_GAP)
+            if (step.dayFormat() != previous) {
+                required = g.stringWidth(step.label(start, true)) + LABEL_GAP;
+                previous = step.dayFormat();
+            }
+            if (step.minDuration() * pixelsPerMilli >= required)
                 return step;
         }
         return steps.getLast();

@@ -17,6 +17,7 @@ interface BandCache {
 
     float[] getBounds(long start, long end);
 
+    // Include the neighbors needed to draw segments crossing the viewport edges.
     // Each run is nonempty and separated from adjacent runs by missing data.
     List<List<DateValue>> getValues(double graphWidth, long start, long end);
 

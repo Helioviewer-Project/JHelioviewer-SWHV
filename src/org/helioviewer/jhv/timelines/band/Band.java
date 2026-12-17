@@ -55,7 +55,6 @@ public final class Band extends TimelineLayer {
     private final boolean fullResolution;
 
     private final YAxis yAxis;
-    private final int[] warnPixels;
     private final LatestWorker<GraphData> graphWorker = new LatestWorker<>(graphPool);
 
     private RequestCache requestCache;
@@ -76,7 +75,6 @@ public final class Band extends TimelineLayer {
         fullResolution = _fullResolution;
         multicolor = bandType.hasLevels();
         yAxis = new YAxis(bandType.getMin(), bandType.getMax(), YAxis.generateScale(bandType.getScale(), bandType.getUnitLabel()));
-        warnPixels = new int[bandType.getWarningLevels().length];
         requestCache = new RequestCache();
         bandCache = createBandCache();
     }
@@ -152,12 +150,15 @@ public final class Band extends TimelineLayer {
         long end = propagationModel.getObservationTime(timeAxis.end());
 
         float[] bounds = bandCache.getBounds(start, end);
+        if (!Float.isFinite(bounds[0]) || !Float.isFinite(bounds[1]))
+            return;
+        if (bandType.getBarWidthMillis() > 0 && Double.isFinite(yAxis.scale(0))) {
+            bounds[0] = Math.min(0, bounds[0]);
+            bounds[1] = Math.max(0, bounds[1]);
+        }
         if (bounds[0] == bounds[1]) {
             resetAxis();
-            return;
-        }
-
-        if (Float.isFinite(bounds[0]) && Float.isFinite(bounds[1])) {
+        } else {
             yAxis.reset(bounds[0], bounds[1]);
             updateGraph();
         }
@@ -245,19 +246,29 @@ public final class Band extends TimelineLayer {
             case LineGraph lines -> drawPolylines(g, lines.polylines);
         }
 
-        if (drawWarnings) {
-            BandType.WarningLevel[] wls = bandType.getWarningLevels();
-            for (int i = 0; i < warnPixels.length; i++) {
-                Color warningColor = wls[i].color();
-                g.setColor(warningColor == null ? graphColor : warningColor);
-                g.drawLine(graphArea.x, warnPixels[i], graphArea.x + graphArea.width, warnPixels[i]);
-                g.drawString(wls[i].label(), graphArea.x, warnPixels[i] - 2);
+        if (drawWarnings && hasWarningLevels()) {
+            YAxis.Mapper mapper = yAxis.mapper(graphArea.y, graphArea.height);
+            for (BandType.WarningLevel warning : bandType.getWarningLevels()) {
+                double value = yAxis.scale(warning.value());
+                if (!Double.isFinite(value))
+                    continue;
+                int y = mapper.scaledToPixel(value);
+                if (y < graphArea.y || y > graphArea.y + graphArea.height)
+                    continue;
+                g.setColor(warning.color() == null ? graphColor : warning.color());
+                g.drawLine(graphArea.x, y, graphArea.x + graphArea.width, y);
+                g.drawString(warning.label(), graphArea.x, y - 2);
             }
         }
     }
 
     private void drawPolylines(ChartGraphics g, List<Polyline> polylines) {
         for (Polyline line : polylines) {
+            if (line.xPoints.length == 1) {
+                g.setColor(segmentColor(line, 0));
+                g.trace(line.xPoints[0], line.yPoints[0], line.xPoints[0], line.yPoints[0]);
+                continue;
+            }
             for (int i = 1; i < line.xPoints.length; i++) {
                 Color color = segmentColor(line, i - 1);
                 g.setColor(color);
@@ -285,7 +296,8 @@ public final class Band extends TimelineLayer {
     }
 
     private void updateGraph() {
-        updateGraph(true);
+        if (!layoutDirty)
+            updateGraph(true);
     }
 
     private void updateGraph(boolean axesChanged) {
@@ -300,19 +312,13 @@ public final class Band extends TimelineLayer {
         layoutDirty = false;
         YAxis.Mapper yMapper = geometry.yMapper(yAxis, drawArea);
 
-        BandType.WarningLevel[] wls = bandType.getWarningLevels();
-        for (int i = 0; i < warnPixels.length; i++) {
-            warnPixels[i] = yMapper.dataToPixel(wls[i].value());
-        }
-
         TimeAxis timeAxis = DrawController.selectedAxis;
         long start = propagationModel.getObservationTime(timeAxis.start());
         long end = propagationModel.getObservationTime(timeAxis.end());
 
         LongUnaryOperator viewpointTime = propagationModel.viewpointTimeMapper();
         TimeAxis.Mapper xMapper = geometry.xMapper(timeAxis);
-        final boolean isBar = bandType.isBarPlot() && bandType.getBarWidth() > 0;
-        final long barWidthMillis = isBar ? bandType.getBarWidth() * 1000 : 0;
+        long barWidthMillis = bandType.getBarWidthMillis();
         List<List<BandCache.DateValue>> rawData = bandCache.getValues(
                 Display.pixelScale[0] * drawArea.width,
                 start - barWidthMillis, end + barWidthMillis);
@@ -326,7 +332,7 @@ public final class Band extends TimelineLayer {
             return;
         }
         final boolean useMulticolor = multicolor;
-        FutureTask<GraphData> task = new FutureTask<>(() -> isBar
+        FutureTask<GraphData> task = new FutureTask<>(() -> barWidthMillis > 0
                 ? buildBars(rawData, xMapper, yMapper, viewpointTime, useMulticolor)
                 : buildPolylines(rawData, xMapper, yMapper, viewpointTime, useMulticolor));
         // A download can supersede an axis change before the worker publishes its result.
@@ -341,20 +347,28 @@ public final class Band extends TimelineLayer {
     private BarGraph buildBars(List<List<BandCache.DateValue>> rawData, TimeAxis.Mapper xMapper,
                                YAxis.Mapper yMapper, LongUnaryOperator viewpointTime,
                                boolean useMulticolor) throws InterruptedException {
-        long barWidthMillis = bandType.getBarWidth() * 1000;
-        int baselineY = yMapper.dataToPixel(0);
+        long barWidthMillis = bandType.getBarWidthMillis();
+        int bottomEdge = yMapper.y0() + yMapper.height();
+        int baselineY = Math.clamp(yMapper.dataToPixel(0), yMapper.y0(), bottomEdge);
         List<Bar> bars = new ArrayList<>();
         for (List<BandCache.DateValue> list : rawData) {
             if (Thread.currentThread().isInterrupted())
                 throw new InterruptedException();
 
             for (BandCache.DateValue dv : list) {
-                int right = xMapper.toPixel(viewpointTime.applyAsLong(dv.milli));
-                int mappedLeft = xMapper.toPixel(viewpointTime.applyAsLong(dv.milli) - barWidthMillis);
+                long time = viewpointTime.applyAsLong(dv.milli);
+                int right = xMapper.toPixel(time);
+                int mappedLeft = xMapper.toPixel(time - barWidthMillis);
                 int left = barLeftPixel(mappedLeft, right);
-                int valueY = yMapper.dataToPixel(dv.value);
+                double scaled = yMapper.scale().scale(dv.value);
+                int valueY = Math.clamp(yMapper.scaledToPixel(scaled), yMapper.y0(), bottomEdge);
                 int top = Math.min(valueY, baselineY);
                 int bottom = Math.max(valueY, baselineY);
+                // Keep the minimum-height bar inside the plot even when zero rounds to an edge.
+                if (top == bottom && dv.value != 0 && yMapper.scaledStart() <= scaled && scaled <= yMapper.scaledEnd()) {
+                    top = Math.clamp(baselineY - (dv.value > 0 ? 1 : 0), yMapper.y0(), bottomEdge - 1);
+                    bottom = top + 1;
+                }
                 Color levelColor = useMulticolor ? bandType.getLevelColor(dv.value) : null;
                 bars.add(new Bar(left, top, right, bottom, levelColor));
             }
@@ -376,8 +390,17 @@ public final class Band extends TimelineLayer {
             float[] values = useMulticolor ? new float[size] : null;
             for (int i = 0; i < size; i++) {
                 BandCache.DateValue dv = list.get(i);
-                dates[i] = xMapper.toPixel(viewpointTime.applyAsLong(dv.milli));
-                yPixels[i] = yMapper.dataToPixel(dv.value);
+                long time = viewpointTime.applyAsLong(dv.milli);
+                dates[i] = xMapper.toPixel(time);
+                // Zoom-to-fit places the minimum exactly on the exclusive bottom edge.
+                double scaled = yMapper.scale().scale(dv.value);
+                yPixels[i] = scaled == yMapper.scaledStart() ? yMapper.y0() + yMapper.height() - 1 : yMapper.scaledToPixel(scaled);
+                // A point or vertical run on the exclusive right edge needs the last visible column.
+                if (time == xMapper.end() && (size == 1 || i > 0 && list.get(i - 1).milli == dv.milli)) {
+                    dates[i] = xMapper.x0() + xMapper.width() - 1;
+                    if (i > 0)
+                        dates[i - 1] = dates[i];
+                }
                 if (values != null)
                     values[i] = dv.value;
             }
@@ -490,10 +513,10 @@ public final class Band extends TimelineLayer {
         layoutDirty = true;
     }
 
-    // Stacking can change the scrollbar and content height. Only project the final layout.
+    // Wait for the scrollbar and axis widths before projecting a new layout.
     public void prepareLayout() {
         if (layoutDirty)
-            updateGraph();
+            updateGraph(true);
     }
 
     // A fresh base cannot use pixels from the previous axes. Wait for the computation only,

@@ -145,9 +145,6 @@ public final class DrawController {
     }
 
     private static void zoomX(int x, double factor) {
-        if (factor == 0)
-            return;
-
         setFollowMovie(false);
         Rectangle graphArea = geometry.area();
         selectedAxis.zoom(graphArea.x, graphArea.width, x, factor);
@@ -176,72 +173,43 @@ public final class DrawController {
         drawRequest();
     }
 
-    public static void moveY(Point p, double distanceY) {
-        if (distanceY == 0)
-            return;
-
-        if (geometry.isStacked()) {
-            GraphGeometry.LayerLayout layout = geometry.getLayerLayout(p);
-            if (layout != null)
-                moveYAxis(layout, distanceY, layout.area().height);
-        } else {
-            GraphGeometry.YAxisHit hit = geometry.yAxisHit(p);
-            for (GraphGeometry.LayerLayout layout : geometry.getLayerLayouts()) {
-                if (hit.outsideAxes() || hit.targets(layout.axisIndex()))
-                    moveYAxis(layout, distanceY, geometry.graphHeight());
-            }
-        }
-        drawRequest();
-    }
-
-    private static void zoomY(Point p, double scrollDistance) {
-        if (scrollDistance == 0)
-            return;
-
-        if (geometry.isStacked()) {
-            GraphGeometry.LayerLayout layout = geometry.getLayerLayout(p);
-            if (layout != null) {
-                Rectangle stripArea = layout.area();
-                layout.yAxis().zoomSelectedRange(scrollDistance,
-                        stripArea.y + stripArea.height - p.y, stripArea.height);
-                layout.layer().yaxisChanged();
-            }
-        } else {
-            GraphGeometry.YAxisHit hit = geometry.yAxisHit(p);
-            for (GraphGeometry.LayerLayout layout : geometry.getLayerLayouts()) {
-                if (hit.outsideAxes() || hit.targets(layout.axisIndex()))
-                    zoomYAxis(layout, p, scrollDistance);
-            }
-        }
-        drawRequest();
-    }
-
-    private static void moveYAxis(GraphGeometry.LayerLayout layout, double distanceY, int graphHeight) {
-        layout.yAxis().shiftDownPixels(distanceY, graphHeight);
-        layout.layer().yaxisChanged();
-    }
-
-    private static void zoomYAxis(GraphGeometry.LayerLayout layout, Point p, double scrollDistance) {
-        layout.yAxis().zoomSelectedRange(scrollDistance, geometry.axisZoomY(p), geometry.graphHeight());
-        layout.layer().yaxisChanged();
+    public static void pan(Point p, double dx, double dy) {
+        if (dy != 0)
+            changeY(p, dy, false, dx != 0);
+        moveX(dx);
     }
 
     public static void zoomXY(Point p, double scrollDistance, boolean shift, boolean alt, boolean ctrl) {
-        boolean inGraphArea = geometry.inGraph(p);
-        boolean inXAxisOrAboveGraph = geometry.inXAxisOrAboveGraph(p);
+        if (scrollDistance == 0)
+            return;
+        boolean inGraph = geometry.inGraph(p);
+        boolean zoomTime = geometry.inXAxisOrAboveGraph(p) || (inGraph && !alt && !shift);
+        boolean panTime = inGraph && shift && !zoomTime;
+        if ((inGraph && (alt || ctrl)) || geometry.yAxisHit(p).onAxis())
+            changeY(p, scrollDistance, true, zoomTime || panTime);
+        if (zoomTime)
+            zoomX(p.x, 10 * scrollDistance);
+        else if (panTime)
+            moveX(10 * scrollDistance);
+    }
 
-        if (inGraphArea || inXAxisOrAboveGraph) {
-            double zoomTimeFactor = 10;
-            if ((!alt && !shift) || inXAxisOrAboveGraph) {
-                zoomX(p.x, zoomTimeFactor * scrollDistance);
-            } else if (shift) {
-                moveX(zoomTimeFactor * scrollDistance);
-            }
+    // Apply Y first. A time change will already reproject every band with the new axes.
+    private static void changeY(Point p, double distance, boolean zoom, boolean timeChanges) {
+        GraphGeometry.LayerLayout row = geometry.getLayerLayout(p);
+        GraphGeometry.YAxisHit hit = geometry.yAxisHit(p);
+        for (GraphGeometry.LayerLayout layout : geometry.getLayerLayouts()) {
+            if (geometry.isStacked() ? layout != row : hit.onAxis() && !hit.targets(layout.axisIndex()))
+                continue;
+            Rectangle area = layout.area();
+            if (zoom)
+                layout.yAxis().zoomSelectedRange(distance, area.y + area.height - p.y, area.height);
+            else
+                layout.yAxis().shiftDownPixels(distance, area.height);
+            if (!timeChanges)
+                layout.layer().yaxisChanged();
         }
-        boolean onYAxis = !geometry.yAxisHit(p).outsideAxes();
-        if ((inGraphArea && alt) || (inGraphArea && ctrl) || onYAxis) {
-            zoomY(p, scrollDistance);
-        }
+        if (!timeChanges)
+            drawRequest();
     }
 
     public static void restartLockedSync() {

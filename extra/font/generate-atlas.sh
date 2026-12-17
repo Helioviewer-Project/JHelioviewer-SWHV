@@ -7,7 +7,7 @@ atlas_tmp=$(mktemp -d)
 trap 'rm -rf "$atlas_tmp"' EXIT
 
 "$SDF_ATLAS_GEN" \
-    -font extra/font/DejaVuSansCondensed.ttf \
+    -font resources/fonts/DejaVuSansCondensed.ttf \
     -charset resources/sdf/charset \
     -type sdf \
     -format png \

@@ -1,13 +1,9 @@
 package org.helioviewer.jhv.opengl;
 
 import java.awt.Color;
-import java.awt.Font;
-import java.awt.FontMetrics;
-import java.awt.Graphics2D;
 import java.awt.Rectangle;
-import java.awt.RenderingHints;
-import java.awt.image.BufferedImage;
 import java.nio.ByteBuffer;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
 
@@ -19,14 +15,15 @@ import org.lwjgl.system.MemoryUtil;
 
 // One instance per context. Each pass has a physical GL viewport and a top-down logical drawing space.
 public final class GLChart extends GLSLShader implements ChartGraphics {
-    private static final int SOLID = 0, TRACE = 1, LINE = 2, CIRCLE = 3, IMAGE = 4, RADIO = 5, SLICE = 6;
+    private static final int SOLID = 0, TRACE = 1, LINE = 2, CIRCLE = 3, ICON = 4, RADIO = 5, SLICE = 6, GLYPH = 7;
     private static final int STRIDE = 8 * Float.BYTES + 4;
 
-    private final Graphics2D metrics = new BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB).createGraphics();
+    private final EnumMap<TextStyle, ChartFont> fonts = new EnumMap<>(TextStyle.class);
+    private ChartFont font;
     private final HashMap<Crop, Integer> crops = new HashMap<>();
     private record Crop(byte[] samples, int x, int y) {}
 
-    private ChartAtlas atlas;
+    private final ChartAtlas atlas = new ChartAtlas(this);
     private ByteBuffer buffer;
     private ByteBuffer upload;
     private int vao;
@@ -44,11 +41,11 @@ public final class GLChart extends GLSLShader implements ChartGraphics {
     private double sx, sy;
     private int dx, dy;
     private int originX, originY, width, height;
+    private Rectangle traceClip;
 
     public GLChart() {
         super("/glsl/chart.vert", "/glsl/chart.frag");
         try {
-            metrics.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
             _init();
             buffer = MemoryUtil.memAlloc(8192 * STRIDE);
             vao = GL.glGenVertexArray();
@@ -63,7 +60,6 @@ public final class GLChart extends GLSLShader implements ChartGraphics {
             GL.glBindVertexArray(0);
             GL.glBindBuffer(GL.ARRAY_BUFFER, 0);
             GL.glBindBuffer(GL.PIXEL_UNPACK_BUFFER, 0);
-            atlas = new ChartAtlas(this);
             lookup = texture();
             shades = texture();
         } catch (RuntimeException | Error failure) {
@@ -81,9 +77,8 @@ public final class GLChart extends GLSLShader implements ChartGraphics {
     }
 
     public void dispose() {
-        metrics.dispose();
-        if (atlas != null)
-            atlas.delete();
+        fonts.values().forEach(ChartFont::dispose);
+        atlas.delete();
         crops.values().forEach(GL::glDeleteTexture);
         GL.glDeleteTexture(lookup);
         GL.glDeleteTexture(shades);
@@ -127,7 +122,7 @@ public final class GLChart extends GLSLShader implements ChartGraphics {
         dy = offsetY;
         lineWidth = 1;
         color = theme.label();
-        setFont(theme.font());
+        setFont(TextStyle.REGULAR);
         use();
         GL.glUniform2f(extentRef, w, h);
         GL.glViewport(x, y, w, h);
@@ -165,6 +160,7 @@ public final class GLChart extends GLSLShader implements ChartGraphics {
     @Override
     public void setClip(Rectangle area) {
         flush();
+        traceClip = sx < 1 || sy < 1 ? area : null;
         int left = 0, top = 0, right = width, bottom = height;
         if (area != null) {
             left = Math.max(0, px(area.x));
@@ -202,8 +198,10 @@ public final class GLChart extends GLSLShader implements ChartGraphics {
     @Override public double scaleY() { return sy; }
     @Override public Color getColor() { return color; }
     @Override public void setColor(Color value) { color = value; }
-    @Override public void setFont(Font font) { metrics.setFont(font); }
-    @Override public FontMetrics getFontMetrics() { return metrics.getFontMetrics(); }
+    @Override public void setFont(TextStyle style) { font = fonts.computeIfAbsent(style, ChartFont::new); }
+    @Override public int stringWidth(String text) { return font.shape(text); }
+    @Override public int ascent() { return font.ascent; }
+    @Override public int descent() { return font.descent; }
     @Override public void setLineWidth(float value) { lineWidth = value; }
 
     private int px(int x) { return (int) Math.floor(sx * x + dx + .5); }
@@ -220,9 +218,10 @@ public final class GLChart extends GLSLShader implements ChartGraphics {
         int ax = px(x0), ay = py(y0), bx = px(x1), by = py(y1);
         int weight = Math.max(1, (int) Math.round(sx * lineWidth));
         if (ax == bx || ay == by) {
-            int pad = weight / 2;
+            float pad = weight / 2;
+            float tail = weight - pad;
             instance(SOLID, 0, Math.min(ax, bx) - pad, Math.min(ay, by) - pad,
-                    Math.max(ax, bx) + weight - pad, Math.max(ay, by) + weight - pad, 0, 0, 0, 0, color);
+                    Math.max(ax, bx) + tail, Math.max(ay, by) + tail, 0, 0, 0, 0, color);
         } else {
             float center = (weight & 1) * .5f;
             instance(LINE, 0, ax + center, ay + center, bx + center, by + center, weight, 0, 0, 0, color);
@@ -241,6 +240,20 @@ public final class GLChart extends GLSLShader implements ChartGraphics {
     @Override
     public void trace(int x0, int y0, int x1, int y1) {
         int ax = px(x0), ay = py(y0), bx = px(x1), by = py(y1);
+        // Downscaling can round an interior sample onto the exclusive plot edge.
+        // Use the plot bounds before intersection with the current tile.
+        if (traceClip != null) {
+            int right = traceClip.x + traceClip.width, bottom = traceClip.y + traceClip.height;
+            int lastX = px(right) - 1, lastY = py(bottom) - 1;
+            if (x0 < right)
+                ax = Math.min(ax, lastX);
+            if (x1 < right)
+                bx = Math.min(bx, lastX);
+            if (y0 < bottom)
+                ay = Math.min(ay, lastY);
+            if (y1 < bottom)
+                by = Math.min(by, lastY);
+        }
         if (Math.max(ax, bx) < 0 || Math.min(ax, bx) >= width || Math.max(ay, by) < 0 || Math.min(ay, by) >= height)
             return;
         // Very distant endpoints lose pixel precision in a float. Evaluate only visible samples in double.
@@ -268,18 +281,18 @@ public final class GLChart extends GLSLShader implements ChartGraphics {
     }
 
     @Override
-    public void drawString(String text, int x, int baseline) {
-        atlas.label(text, getFontMetrics(), sx, sy, px(x), py(baseline), false, false);
+    public int drawString(String text, int x, int baseline) {
+        return font.draw(atlas, text, sx, sy, px(x), py(baseline), false, false);
     }
 
     @Override
     public void verticalLabel(String text, int x, int baseline) {
-        atlas.label(text, getFontMetrics(), sx, sy, px(x), py(baseline), true, false);
+        font.draw(atlas, text, sx, sy, px(x), py(baseline), true, false);
     }
 
     @Override
     public void outlinedLabel(String text, int x, int baseline) {
-        atlas.label(text, getFontMetrics(), sx, sy, px(x), py(baseline), false, true);
+        font.draw(atlas, text, sx, sy, px(x), py(baseline), false, true);
     }
 
     @Override
@@ -289,8 +302,8 @@ public final class GLChart extends GLSLShader implements ChartGraphics {
             atlas.icon(icon, px(x), py(y), px(x + size) - px(x), py(y + size) - py(y));
     }
 
-    void image(int texture, int x0, int y0, int x1, int y1, float u0, float v0, float u1, float v1, Color tint) {
-        instance(IMAGE, texture, x0, y0, x1, y1, u0, v0, u1, v1, tint);
+    void image(int texture, boolean mask, int x0, int y0, int x1, int y1, float u0, float v0, float u1, float v1) {
+        instance(mask ? GLYPH : ICON, texture, x0, y0, x1, y1, u0, v0, u1, v1, color);
     }
 
     @Override

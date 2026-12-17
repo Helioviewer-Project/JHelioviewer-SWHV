@@ -74,6 +74,7 @@ NATIVE_NOTICES = {
     "lwjgl": ("LWJGL.txt", "libffi.txt"),
     "lwjgl_opengles": ("LWJGL.txt",),
     "lwjgl_stb": ("LWJGL.txt", "stb.txt"),
+    "freetype": ("LWJGL.txt", "FreeType-Notices.txt"),
     "assimp": ("LWJGL.txt", "Assimp.txt"),
     "draco": ("Draco.txt",),
     "sqlitejdbc": ("SQLite.txt",),
