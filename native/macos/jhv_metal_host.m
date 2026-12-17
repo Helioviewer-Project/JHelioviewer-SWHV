@@ -1,5 +1,4 @@
 #import <AppKit/AppKit.h>
-#import <dispatch/dispatch.h>
 #import <jawt_md.h>
 #import <Metal/Metal.h>
 #import <QuartzCore/CAMetalLayer.h>
@@ -11,6 +10,9 @@
 @end
 
 @implementation JHVMetalHostBox
++ (void)runBlock:(void (^)(void))block {
+    block();
+}
 @end
 
 static CAMetalLayer *jhv_create_metal_layer(CGFloat contentsScale, CGSize size) {
@@ -37,7 +39,16 @@ static void jhv_run_on_main_sync(void (^block)(void)) {
         return;
     }
 
-    dispatch_sync(dispatch_get_main_queue(), block);
+    // Match JBR ThreadUtilities' Java run-loop modes. While AppKit waits for
+    // Swing, AWT still processes these selectors but can stall main-queue work.
+    @autoreleasepool {
+        [JHVMetalHostBox performSelectorOnMainThread:@selector(runBlock:)
+                                        withObject:[block copy]
+                                     waitUntilDone:YES
+                                             modes:@[NSRunLoopCommonModes, NSModalPanelRunLoopMode,
+                                                     NSEventTrackingRunLoopMode, @"AWTCriticalRunLoopMode",
+                                                     @"AWTRunLoopMode"]];
+    }
 }
 
 static id<JAWT_SurfaceLayers> jhv_surface_layers(void *surfaceLayersPtr) {
