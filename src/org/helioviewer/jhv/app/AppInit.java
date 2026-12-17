@@ -1,18 +1,15 @@
 package org.helioviewer.jhv.app;
 
 import java.io.IOException;
-import java.io.InputStream;
 import java.nio.file.FileVisitOption;
 import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.SimpleFileVisitor;
-import java.nio.file.StandardCopyOption;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.Objects;
 import java.util.Set;
 import java.util.TimeZone;
 
@@ -79,17 +76,10 @@ public final class AppInit {
                 "solo_ANC_soc-orbit-stp_20200210-20301120_438_V1_00595_V01.bsp",
                 "solo_ANC_soc-default-att-stp_20200210-20301120_438_V1_00595_V01.bc");
 
-        List<String> builtinKernels = kernels.parallelStream().map(k -> { // order does not matter
-            try (InputStream in = FileUtils.getResource("/kernels/" + k)) {
-                Path kp = Path.of(Directories.dataCacheDir, k);
-                Files.copy(in, kp, StandardCopyOption.REPLACE_EXISTING);
-                return kp.toString();
-            } catch (Exception e) {
-                Log.error("SPICE kernel copy error", e);
-                return null;
-            }
-        }).filter(Objects::nonNull).toList();
-        List<String> allKernels = new ArrayList<>(builtinKernels);
+        List<String> allKernels = new ArrayList<>();
+        for (String kernel : kernels)
+            allKernels.add(FileUtils.resourcePath("/kernels/" + kernel).toString());
+
         Path userKernelsPath = Path.of(Directories.KERNELS.getPath());
         List<String> userKernels = new ArrayList<>();
         Files.walkFileTree(userKernelsPath, Set.of(FileVisitOption.FOLLOW_LINKS), Integer.MAX_VALUE, new SimpleFileVisitor<>() {

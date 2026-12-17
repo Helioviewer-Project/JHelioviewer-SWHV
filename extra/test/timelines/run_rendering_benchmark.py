@@ -42,12 +42,15 @@ if args.playback:
     command.append("-Djhv.benchmark.playback=true")
 if args.workload:
     command.append("-Djhv.benchmark.workload=" + args.workload)
-system = {"Darwin": "macos", "Linux": "linux", "Windows": "windows"}[platform.system()]
-architecture = {"arm64": "arm64", "aarch64": "arm64", "x86_64": "amd64", "AMD64": "amd64"}[platform.machine()]
-ffmpeg = args.ffmpeg or root / "lib/jhv" / (system + "-" + architecture) / "ffmpeg"
+if args.ffmpeg and not args.playback:
+    system = {"Darwin": "macos", "Linux": "linux", "Windows": "windows"}[platform.system()]
+    architecture = {"arm64": "arm64", "aarch64": "arm64", "x86_64": "amd64", "AMD64": "amd64"}[platform.machine()]
+    override = classes / "jhv" / (system + "-" + architecture) / "ffmpeg"
+    override.parent.mkdir(parents=True)
+    shutil.copyfile(args.ffmpeg, override)
+    override.chmod(0o755)
 command += ["-cp", os.pathsep.join([str(classes), classpath]),
-            "org.helioviewer.jhv.timelines.band.TimelineRenderingBenchmark", str(output),
-            str(ffmpeg.resolve())]
+            "org.helioviewer.jhv.timelines.band.TimelineRenderingBenchmark", str(output)]
 with (output / "command.txt").open("w") as recorded:
     recorded.write("\n".join(command) + "\n")
 with (output / "results.txt").open("w") as log:

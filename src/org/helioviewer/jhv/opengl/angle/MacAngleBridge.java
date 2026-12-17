@@ -9,6 +9,8 @@ import java.lang.foreign.SymbolLookup;
 import java.lang.foreign.ValueLayout;
 import java.lang.invoke.MethodHandle;
 
+import org.helioviewer.jhv.io.FileUtils;
+
 @SuppressWarnings("restricted")
 public final class MacAngleBridge {
     public record Host(long handle, long layer) {}
@@ -16,7 +18,7 @@ public final class MacAngleBridge {
     private static final Arena ARENA = Arena.ofShared();
     private static final Linker LINKER = Linker.nativeLinker();
     private static final SymbolLookup LOOKUP = SymbolLookup.libraryLookup(
-            AngleLibraries.libraryPath("libjhvmetalhost.dylib"), ARENA);
+            FileUtils.resourcePath("/natives-macos/libjhvmetalhost.dylib"), ARENA);
 
     private static final MethodHandle CREATE = downcall("jhv_metal_host_create",
             FunctionDescriptor.of(ValueLayout.ADDRESS, ValueLayout.ADDRESS,

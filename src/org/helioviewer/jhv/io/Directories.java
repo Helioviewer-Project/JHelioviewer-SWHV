@@ -52,8 +52,6 @@ public enum Directories {
             if (!downloadsDir.isDirectory() && !downloadsDir.mkdirs())
                 throw new IllegalStateException("Failed to create directory: " + downloadsDir);
 
-            libCacheDir = FileUtils.tempDir(cacheDir, "lib").getAbsolutePath();
-            dataCacheDir = FileUtils.tempDir(cacheDir, "data").getAbsolutePath();
             fileCacheDir = FileUtils.tempDir(cacheDir, "file");
             clientCacheDir = FileUtils.tempDir(cacheDir, "client");
             exportCacheDir = FileUtils.tempDir(cacheDir, "export");
@@ -62,8 +60,6 @@ public enum Directories {
         }
     }
 
-    public static String libCacheDir;
-    public static String dataCacheDir;
     public static File fileCacheDir;
     public static File clientCacheDir;
     public static File exportCacheDir;

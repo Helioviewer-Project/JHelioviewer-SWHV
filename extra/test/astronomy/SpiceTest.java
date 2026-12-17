@@ -21,7 +21,6 @@ public class SpiceTest {
         TimeZone.setDefault(TimeZone.getTimeZone("UTC"));
         Platform.init();
         Directories.createPersistentDirs();
-        Directories.createCacheDirs();
         AppInit.loadSpice();
         ranges();
         apparentVelocity();

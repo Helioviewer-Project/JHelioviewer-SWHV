@@ -42,8 +42,11 @@
         <copy todir="${bin}/jhv">
             <fileset dir="${lib}/jhv"/>
         </copy>
-        <copy file="${lib}/natives-macos/libjhvmetalhost.dylib" todir="${bin}/jhv/macos-amd64"/>
-        <copy file="${lib}/natives-macos/libjhvmetalhost.dylib" todir="${bin}/jhv/macos-arm64"/>
+        <chmod dir="${bin}/jhv" includes="*/ffmpeg" perm="755"/>
+        <sync todir="${bin}/kernels">
+            <fileset dir="../resources/kernels"/>
+        </sync>
+        <copy file="${lib}/natives-macos/libjhvmetalhost.dylib" todir="${bin}/natives-macos"/>
     </target>
 
     <target name="vendor-natives" depends="init">

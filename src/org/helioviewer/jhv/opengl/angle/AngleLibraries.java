@@ -1,27 +1,21 @@
 package org.helioviewer.jhv.opengl.angle;
 
 import java.io.File;
-import java.io.IOException;
-import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 
 import org.helioviewer.jhv.app.Platform;
-import org.helioviewer.jhv.io.Directories;
 import org.helioviewer.jhv.io.FileUtils;
 
 import org.lwjgl.system.Configuration;
 
 final class AngleLibraries {
-    private static final String METAL_HOST_LIBRARY = "libjhvmetalhost.dylib";
-    private static final Path MACOS_NATIVE_DIR = Path.of("lib", "natives-macos");
     private static final String SWIFTSHADER_ICD_ENV = "VK_ICD_FILENAMES";
     private static boolean swiftShaderLoaded;
 
     static void configureLwjglAngleLibraries() {
-        Configuration.EGL_LIBRARY_NAME.set(libraryPath(eglLibrary()).toString());
-        Configuration.OPENGLES_LIBRARY_NAME.set(libraryPath(openGlesLibrary()).toString());
+        Configuration.EGL_LIBRARY_NAME.set(FileUtils.resourcePath(Platform.getResourceDir() + eglLibrary()).toString());
+        Configuration.OPENGLES_LIBRARY_NAME.set(FileUtils.resourcePath(Platform.getResourceDir() + openGlesLibrary()).toString());
     }
 
     @SuppressWarnings("restricted")
@@ -42,23 +36,6 @@ final class AngleLibraries {
         System.load(libraryPath.toString());
         swiftShaderLoaded = true;
         return true;
-    }
-
-    static Path libraryPath(String fileName) {
-        if (Platform.isMacOS() && METAL_HOST_LIBRARY.equals(fileName)) {
-            Path path = MACOS_NATIVE_DIR.resolve(fileName).toAbsolutePath();
-            if (Files.exists(path))
-                return path;
-        }
-
-        String resourcePath = Platform.getResourceDir() + fileName;
-        try (InputStream in = FileUtils.getResource(resourcePath)) {
-            Path extractedPath = Path.of(Directories.libCacheDir, fileName);
-            Files.copy(in, extractedPath, StandardCopyOption.REPLACE_EXISTING);
-            return extractedPath;
-        } catch (IOException e) {
-            throw new RuntimeException("Failed to resolve native library " + fileName + " from " + resourcePath, e);
-        }
     }
 
     private static String eglLibrary() {

@@ -52,10 +52,13 @@ II) Build the source code with Ant (http://ant.apache.org/)
         on macOS also requires the Xcode command-line tools. The FFmpeg files in
         lib/jhv use Git LFS; run git lfs pull if checkout did not download them.
 
-    4.) After the source is built, the program can be run by executing the following
-    command:
+    4.) Keep lib/ and resources/ beside JHelioviewer.jar. The development JAR
+        loads native files and SPICE kernels directly from these directories.
+        For IDE runs, include both directories as classpath roots.
 
-        java --add-exports java.desktop/sun.awt=ALL-UNNAMED --add-exports java.desktop/sun.swing=ALL-UNNAMED -jar JHelioviewer.jar
+        Run the development build with
+
+        java --enable-native-access=ALL-UNNAMED -jar JHelioviewer.jar
 
 III) Assemble the release directory and archive:
 

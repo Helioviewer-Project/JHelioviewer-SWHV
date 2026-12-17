@@ -1,10 +1,13 @@
 package org.helioviewer.jhv.app;
 
 import java.lang.foreign.Arena;
+import java.lang.foreign.MemorySegment;
 import java.lang.foreign.SymbolLookup;
 import java.nio.file.Path;
+import java.util.Optional;
 
 import org.lwjgl.system.LibraryResource;
+import org.lwjgl.system.windows.WindowsLibrary;
 
 public class Platform {
 
@@ -68,6 +71,14 @@ public class Platform {
         if (resourceDir == null)
             init();
         Path path = LibraryResource.load(Platform.class, "jhv", resourceDir.substring(1) + System.mapLibraryName(name));
+        if (isWindows) {
+            // LoadLibraryW accepts Unicode paths. Keep the DLL loaded for the lifetime of the downcalls.
+            WindowsLibrary library = new WindowsLibrary(path.toString());
+            return symbol -> {
+                long address = library.getFunctionAddress(symbol);
+                return address == 0 ? Optional.empty() : Optional.of(MemorySegment.ofAddress(address));
+            };
+        }
         return SymbolLookup.libraryLookup(path, Arena.global());
     }
 

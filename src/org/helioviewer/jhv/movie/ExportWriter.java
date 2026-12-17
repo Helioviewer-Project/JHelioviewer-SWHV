@@ -2,20 +2,15 @@ package org.helioviewer.jhv.movie;
 
 import java.io.File;
 import java.io.IOException;
-import java.io.InputStream;
 import java.lang.foreign.Arena;
 import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
 import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
-import java.nio.file.attribute.PosixFileAttributeView;
-import java.nio.file.attribute.PosixFilePermission;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
 import java.util.concurrent.TimeUnit;
 
 import javax.annotation.Nullable;
@@ -84,7 +79,7 @@ final class ExportWriter {
 
         try {
             String outPath = prefix + format.extension;
-            runFFmpeg(buildCommand(ensureFFmpeg(), outPath));
+            runFFmpeg(buildCommand(outPath));
             return outPath;
         } catch (Exception e) {
             deleteOutputs();
@@ -94,26 +89,7 @@ final class ExportWriter {
         }
     }
 
-    private static String ensureFFmpeg() throws IOException {
-        Path ffmpegPath = Path.of(Directories.libCacheDir, "ffmpeg");
-        if (!Files.exists(ffmpegPath)) {
-            try {
-                try (InputStream in = FileUtils.getResource(Platform.getResourceDir() + "ffmpeg")) {
-                    Files.copy(in, ffmpegPath, StandardCopyOption.REPLACE_EXISTING);
-                }
-                if (Files.getFileAttributeView(ffmpegPath, PosixFileAttributeView.class) != null) {
-                    Files.setPosixFilePermissions(ffmpegPath,
-                            Set.of(PosixFilePermission.OWNER_READ, PosixFilePermission.OWNER_WRITE, PosixFilePermission.OWNER_EXECUTE));
-                }
-            } catch (IOException | RuntimeException e) {
-                Files.deleteIfExists(ffmpegPath);
-                throw e;
-            }
-        }
-        return ffmpegPath.toString();
-    }
-
-    private List<String> buildCommand(String ffmpegPath, String outPath) {
+    private List<String> buildCommand(String outPath) {
         List<String> input = List.of(
                 "-hide_banner",
                 "-f", "rawvideo",
@@ -124,7 +100,7 @@ final class ExportWriter {
         );
 
         List<String> command = new ArrayList<>();
-        command.add(ffmpegPath);
+        command.add(FileUtils.resourcePath(Platform.getResourceDir() + "ffmpeg").toString());
         command.addAll(input);
         command.addAll(format.settings);
         if (format != ExportFormat.PNG)

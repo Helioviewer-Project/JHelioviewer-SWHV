@@ -116,12 +116,13 @@
         <manifestclasspath property="manifest_cp" jarfile="${jarfile}">
             <classpath>
                 <pathelement location="lib"/>
+                <pathelement location="${resources}"/>
                 <fileset refid="libfiles"/>
             </classpath>
         </manifestclasspath>
         <jar destfile="${jarfile}">
             <fileset dir="${bin}"/>
-            <fileset dir="${resources}"/>
+            <fileset dir="${resources}" excludes="kernels/**"/>
             <manifest>
                 <attribute name="Automatic-Module-Name" value="org.helioviewer.jhv"/>
                 <attribute name="Add-Exports" value="java.desktop/sun.awt java.desktop/sun.swing"/>

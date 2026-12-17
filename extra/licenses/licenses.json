@@ -835,7 +835,7 @@
     },
     {
       "path": "lib/jhv/windows-amd64/spicectx.dll",
-      "sha256": "029ddc7005934c4d69cf012be4de585c79a93eff9b687b4f310ed0e483bd8225",
+      "sha256": "eb1c51017ac26d56c292b8a611d7b7aae23bdc4f2017b447bffd4a099e84a9c0",
       "embedded_notices": [],
       "declarations": [],
       "supplemental_notices": [
@@ -927,7 +927,7 @@
     },
     {
       "path": "lib/jhv/windows-arm64/spicectx.dll",
-      "sha256": "1f21a7e59b3c6b954af2b9b04ca1c321b1c5479271f067898958067ba3fde3cb",
+      "sha256": "8d4c79930bf8a11bb1d5be7e12a6009ae78ec844dc033b8ffdbefb5640e12981",
       "embedded_notices": [],
       "declarations": [],
       "supplemental_notices": [

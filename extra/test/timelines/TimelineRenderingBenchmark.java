@@ -112,10 +112,6 @@ public final class TimelineRenderingBenchmark {
                 UiThread.postAndWait(playback::close);
             }
         } else {
-            Path ffmpeg = Path.of(Directories.libCacheDir, "ffmpeg");
-            Files.copy(Path.of(args[1]), ffmpeg, StandardCopyOption.REPLACE_EXISTING);
-            if (!ffmpeg.toFile().setExecutable(true))
-                throw new IllegalStateException("Cannot make benchmark FFmpeg executable");
             UiThread.postAndWait(() -> {
                 run(output);
                 return null;

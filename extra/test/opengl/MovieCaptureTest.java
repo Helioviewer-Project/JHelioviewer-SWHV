@@ -8,6 +8,8 @@ import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.stream.Stream;
 
+import javax.imageio.ImageIO;
+
 import org.helioviewer.jhv.app.AppInit;
 import org.helioviewer.jhv.app.Log;
 import org.helioviewer.jhv.app.Platform;
@@ -38,10 +40,21 @@ public final class MovieCaptureTest {
             GLRenderer.reshape(WIDTH, HEIGHT);
             GLRenderer.display(Sun.StartEarth, true);
             checkFrames();
+            checkEncoder();
         } finally {
             renderer.destroy();
         }
-        System.out.println("PASS: combined RGB recording, cached graph, frame offsets and discard");
+        System.out.println("PASS: combined RGB recording, cached graph, frame offsets, discard and PNG export");
+    }
+
+    private static void checkEncoder() throws Exception {
+        ExportWriter writer = new ExportWriter(ExportFormat.PNG, WIDTH, HEIGHT, 30);
+        try (Arena frame = Arena.ofConfined()) {
+            writer.mapFrame(frame).put((byte) 255).put((byte) 0).put((byte) 0);
+        }
+        Path image = Path.of(writer.encode().replace("%04d", "0001"));
+        if (ImageIO.read(image.toFile()).getRGB(0, 0) != Color.RED.getRGB())
+            throw new AssertionError("FFmpeg did not encode the recorded pixel");
     }
 
     private static void checkFrames() throws Exception {
