@@ -62,7 +62,7 @@ public final class ImageSlice extends TimelineLayer {
 
     private record Mark(long time, double height) {}
 
-    private final YAxis heightAxis = new YAxis(1, 30, new YAxis.YAxisPositiveIdentityScale("Rsun"));
+    private final YAxis heightAxis = new YAxis(1, 30, new YAxis.YAxisPositiveIdentityScale("R☉"));
     private final YAxis latitudeAxis = new YAxis(-90, 90, new YAxis.YAxisIdentityScale("°"));
     private final IdentityHashMap<ImageLayer, Columns> columns = new IdentityHashMap<>(); // empty while disabled
     private double[] fitted; // the span the axis was last reset to
