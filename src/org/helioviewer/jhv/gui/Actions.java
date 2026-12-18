@@ -10,6 +10,7 @@ import java.util.ArrayList;
 
 import javax.swing.AbstractAction;
 import javax.swing.JFrame;
+import javax.swing.JOptionPane;
 import javax.swing.KeyStroke;
 
 import org.helioviewer.jhv.annotation.Annotations;
@@ -348,9 +349,15 @@ public final class Actions {
             String directory = fileDialog.getDirectory();
             String file = fileDialog.getFile();
             if (directory != null && file != null) {
-                Settings.setProperty("path.state", directory); // remember the current directory for future
-                if (!file.toLowerCase().endsWith(".jhv"))
+                if (!file.toLowerCase().endsWith(".jhv")) {
                     file += ".jhv";
+                    File target = new File(directory, file);
+                    if (target.exists() && JOptionPane.showOptionDialog(MainFrame.get(), "Replace " + target + "?",
+                            "Save as…", JOptionPane.DEFAULT_OPTION, JOptionPane.WARNING_MESSAGE, null,
+                            new String[]{"Replace", "Cancel"}, "Cancel") != 0)
+                        return;
+                }
+                Settings.setProperty("path.state", directory);
                 State.save(directory, file);
             }
         }
