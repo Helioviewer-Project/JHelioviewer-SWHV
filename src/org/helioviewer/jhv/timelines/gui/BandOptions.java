@@ -68,7 +68,7 @@ class BandOptions extends JPanel {
         });
 
         JFormattedTextField propagationField = new JFormattedTextField(new TerminatedFormatterFactory("%.3f", " days", 0, 28));
-        propagationField.setValue(0.);
+        propagationField.setValue(band.getPropagationDelay());
         propagationField.setColumns(10);
         propagationField.addPropertyChangeListener("value", e -> {
             double value = (Double) propagationField.getValue();

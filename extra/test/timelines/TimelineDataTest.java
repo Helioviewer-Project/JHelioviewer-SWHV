@@ -633,6 +633,7 @@ public final class TimelineDataTest {
             try {
                 BandType type = new BandType(new JSONObject().put("name", "saved"));
                 Band original = TimelineLayers.addBands(List.of(type), true).getFirst();
+                original.setPropagationDelay(1.5);
                 original.addToCache(new float[]{12, 34}, new long[]{START, START + 100});
                 Object cache = field(Band.class, original, "bandCache");
                 JSONObject state = new JSONObject();
@@ -645,6 +646,7 @@ public final class TimelineDataTest {
                 check(TimelineLayers.get().getFirst() == original, "Matching resolution discards the existing band");
                 check(field(Band.class, original, "bandCache") == cache && original.hasData(), "Matching resolution discards cached data");
                 check(original.getDataColor().equals(Color.RED), "Reusing a band loses restored appearance");
+                check(original.getPropagationDelay() == 1.5, "Reusing a band loses the Inspector delay");
 
                 state.put("fullResolution", false);
                 Band standard = Band.deserialize(state);
@@ -1213,7 +1215,10 @@ public final class TimelineDataTest {
 
                 // Propagation changes the layout and moves the requested interval beyond the cache.
                 band.setPropagationDelay(1);
-                check(chart.prepareForDisplay(painter, before) > before, "Empty layout waited for a worker");
+                long shifted = chart.prepareForDisplay(painter, before);
+                check(shifted > before, "Empty layout waited for a worker");
+                band.setPropagationDelay(1);
+                check(chart.prepareForDisplay(painter, shifted) == shifted, "Reapplying a delay rebuilt the chart");
                 g.setColor(Color.BLACK);
                 g.fillRect(0, 0, image.getWidth(), image.getHeight());
                 band.draw(painter, DrawController.getGeometry().area(), false);

@@ -18,32 +18,36 @@ interface PropagationModel {
 
     class Delay implements PropagationModel {
 
-        private final boolean isPropagated;
+        private final double days;
         private final double delayMilli;
 
-        Delay(double _delay) { // days
-            delayMilli = Math.clamp(_delay * TimeUtils.DAY_IN_MILLIS, 0, 100 * TimeUtils.DAY_IN_MILLIS); // millis
-            isPropagated = delayMilli > 0;
+        Delay(double _days) {
+            days = Math.clamp(_days, 0, 100);
+            delayMilli = days * TimeUtils.DAY_IN_MILLIS;
+        }
+
+        double days() {
+            return days;
         }
 
         @Override
         public boolean isPropagated() {
-            return isPropagated;
+            return delayMilli > 0;
         }
 
         @Override
         public long getObservationTime(long ts) {
-            return isPropagated ? (long) (ts + delayMilli) : ts;
+            return isPropagated() ? (long) (ts + delayMilli) : ts;
         }
 
         @Override
         public long getViewpointTime(long ts) {
-            return isPropagated ? (long) (ts - delayMilli) : ts;
+            return isPropagated() ? (long) (ts - delayMilli) : ts;
         }
 
         @Override
         public LongUnaryOperator viewpointTimeMapper() {
-            return isPropagated ? ts -> (long) (ts - delayMilli) : LongUnaryOperator.identity();
+            return isPropagated() ? ts -> (long) (ts - delayMilli) : LongUnaryOperator.identity();
         }
 
     }

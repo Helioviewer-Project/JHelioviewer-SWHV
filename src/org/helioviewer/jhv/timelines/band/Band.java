@@ -547,7 +547,13 @@ public final class Band extends TimelineLayer {
         return propagationModel.getObservationTime(ts);
     }
 
+    public double getPropagationDelay() {
+        return propagationModel instanceof PropagationModel.Delay delay ? delay.days() : 0;
+    }
+
     public void setPropagationDelay(double days) {
+        if (propagationModel instanceof PropagationModel.Delay delay && delay.days() == days)
+            return;
         setPropagationModel(new PropagationModel.Delay(days));
     }
 

@@ -20,6 +20,7 @@ import javax.swing.AbstractButton;
 import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
+import javax.swing.JFormattedTextField;
 import javax.swing.JLabel;
 import javax.swing.JMenu;
 import javax.swing.JMenuItem;
@@ -360,12 +361,17 @@ public final class SidebarTest {
 
             TimelineLayers.add(outsidePreset);
             TimelineLayers.add(presetBand);
+            click(timelines, rowOf(timelines, presetBand), LayersTableModel.NAME_COL);
+            find(cardContent(card), JFormattedTextField.class).setValue(1.5);
+            check(presetBand.getObservationTime(0) == 1.5 * TimeUtils.DAY_IN_MILLIS, "Delay edit did not reach the band");
             setPredefinedGroups(list, Map.of("Test preset", List.of(presetBand.getBandType())));
             timelines.clearSelection();
             presets.setSelectedItem("Test preset");
             check(!hasRow(timelines, outsidePreset) && hasRow(timelines, presetBand) && ((LayersSection) list).getSelection().row() == presetBand
                             && hasRow(timelines, radio) && TimelineLayers.get().contains(events) && !hasRow(timelines, events),
                     "Choosing a preset in Layers must replace bands and select the first band while retaining non-band rows");
+            check(find(cardContent(card), JFormattedTextField.class).getValue().equals(1.5),
+                    "Rebuilt Inspector lost the retained band's delay");
         } finally {
             TimelineLayers.remove(outsidePreset);
             TimelineLayers.remove(presetBand);
