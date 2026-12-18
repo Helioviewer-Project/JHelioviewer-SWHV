@@ -14,10 +14,7 @@ import org.helioviewer.jhv.event.SolarEvent;
 import org.helioviewer.jhv.gui.component.FormPanel;
 import org.helioviewer.jhv.gui.dialog.BaseDialog;
 import org.helioviewer.jhv.layers.SWEKLayer;
-import org.helioviewer.jhv.layers.swek.SWEKIconImages;
 import org.helioviewer.jhv.time.TimeUtils;
-
-import com.formdev.flatlaf.util.UIScale;
 
 @SuppressWarnings("serial")
 class EventDescriptionPanel extends JPanel {
@@ -38,7 +35,7 @@ class EventDescriptionPanel extends JPanel {
         summary.add(times, BorderLayout.CENTER);
         summary.add(colorLabel, BorderLayout.PAGE_END);
 
-        add(new JLabel(new SWEKIcon(event.getSupplier().group().getIconKey(), UIScale.scale(SWEKIconImages.DESCRIPTION))), BorderLayout.LINE_START);
+        add(new JLabel(new SWEKIcon(event.getSupplier().group().getIconKey(), SWEKIcon.DESCRIPTION)), BorderLayout.LINE_START);
         add(summary, BorderLayout.CENTER);
 
         addMouseListener(new MouseAdapter() {

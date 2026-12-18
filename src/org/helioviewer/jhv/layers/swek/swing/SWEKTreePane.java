@@ -31,9 +31,6 @@ import org.helioviewer.jhv.event.SWEKSupplier;
 import org.helioviewer.jhv.gui.ComponentUtils;
 import org.helioviewer.jhv.gui.component.BusyIndicator;
 import org.helioviewer.jhv.layers.SWEKLayer;
-import org.helioviewer.jhv.layers.swek.SWEKIconImages;
-
-import com.formdev.flatlaf.util.UIScale;
 
 @SuppressWarnings("serial")
 final class SWEKTreePane extends JPanel {
@@ -161,7 +158,7 @@ final class SWEKTreePane extends JPanel {
 
     private JPanel createGroupComponent(SWEKGroup group) {
         JLabel label = new JLabel(group.getName());
-        label.setIcon(new SWEKIcon(group.getIconKey(), UIScale.scale(SWEKIconImages.TEXT)));
+        label.setIcon(new SWEKIcon(group.getIconKey(), SWEKIcon.TEXT));
         int size = label.getPreferredSize().height;
 
         BusyIndicator busyIndicator = new BusyIndicator();

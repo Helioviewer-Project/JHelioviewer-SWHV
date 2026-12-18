@@ -8,6 +8,8 @@ import java.lang.reflect.Method;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 
 import org.helioviewer.jhv.app.AppInit;
 import org.helioviewer.jhv.app.Platform;
@@ -23,6 +25,7 @@ import org.helioviewer.jhv.event.SWEKSession;
 import org.helioviewer.jhv.event.SWEKSupplier;
 import org.helioviewer.jhv.event.SolarEvent;
 import org.helioviewer.jhv.io.Directories;
+import org.helioviewer.jhv.layers.swek.SWEKIconImages;
 import org.helioviewer.jhv.timelines.EventTimelineLayer;
 import org.helioviewer.jhv.timelines.TimelineLayers;
 import org.helioviewer.jhv.timelines.draw.DrawController;
@@ -37,13 +40,33 @@ public final class SWEKLayerTest {
         Directories.createPersistentDirs();
         Directories.createCacheDirs();
         AppInit.loadSpice();
-        EventQueue.invokeAndWait(() -> session = SWEKLayer.SESSION);
+        checkHeadlessIcons();
         checkLabels();
         checkActiveEvents();
         EventQueue.invokeAndWait(() -> {
             try { checkRestoration(); } catch (Exception e) { throw new AssertionError(e); }
         });
         System.out.println("SWEKLayerTest passed");
+    }
+
+    private static void checkHeadlessIcons() throws Exception {
+        CompletableFuture<SWEKIconImages.Pixels> loaded = new CompletableFuture<>();
+        DrawController.Listener listener = new DrawController.Listener() {
+            @Override public void dataChanged() {
+                SWEKIconImages.Pixels icon = SWEKIconImages.full("Flare");
+                if (icon != null) loaded.complete(icon);
+            }
+        };
+        EventQueue.invokeAndWait(() -> {
+            DrawController.addDrawListener(listener);
+            session = SWEKLayer.SESSION;
+        });
+        try {
+            SWEKIconImages.Pixels icon = loaded.get(10, TimeUnit.SECONDS);
+            check(icon.width() == 128 && icon.height() == 128, "full-resolution flare icon for OpenGL");
+        } finally {
+            EventQueue.invokeAndWait(() -> DrawController.removeDrawListener(listener));
+        }
     }
 
     private static void checkRestoration() throws Exception {

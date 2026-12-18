@@ -12,8 +12,8 @@ import org.lwjgl.stb.STBImageResize;
 
 public final class SWEKIconBank {
 
-    // The full icon, then the icon at each square size, box-filtered from it
-    static SWEKIconImages.Pixels[] decode(String iconName, int[] sizes) throws IOException {
+    // With no sizes, return the original. Otherwise box-filter before premultiplying.
+    public static SWEKIconImages.Pixels[] decode(String iconName, int... sizes) throws IOException {
         String resource = resource(iconName);
         try (InputStream input = FileUtils.getResource(resource)) {
             ByteBuffer encoded = BufferUtils.directByteBuffer(ByteBuffer.wrap(input.readAllBytes()));
@@ -24,15 +24,16 @@ public final class SWEKIconBank {
             if (decoded == null)
                 throw new IOException("Failed to decode " + resource + ": " + STBImage.stbi_failure_reason());
             try {
-                SWEKIconImages.Pixels[] pixels = new SWEKIconImages.Pixels[1 + sizes.length];
-                pixels[0] = premultiplied(decoded, width[0], height[0]);
+                if (sizes.length == 0)
+                    return new SWEKIconImages.Pixels[]{premultiplied(decoded, width[0], height[0])};
+                SWEKIconImages.Pixels[] pixels = new SWEKIconImages.Pixels[sizes.length];
                 for (int i = 0; i < sizes.length; i++) {
                     int size = sizes[i];
                     ByteBuffer resized = BufferUtils.newByteBuffer(4 * size * size);
                     if (STBImageResize.stbir_resize(decoded, width[0], height[0], 0, resized, size, size, 0, STBImageResize.STBIR_RGBA,
                             STBImageResize.STBIR_TYPE_UINT8_SRGB, STBImageResize.STBIR_EDGE_CLAMP, STBImageResize.STBIR_FILTER_BOX) == null)
                         throw new IOException("Failed to resize " + resource);
-                    pixels[i + 1] = premultiplied(resized, size, size);
+                    pixels[i] = premultiplied(resized, size, size);
                 }
                 return pixels;
             } finally {

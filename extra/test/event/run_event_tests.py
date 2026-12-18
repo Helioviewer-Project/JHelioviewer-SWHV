@@ -18,7 +18,9 @@ tests = {
     "SWEKIntegrationTest": "event",
     "SWEKLayerTest": "layers",
 }
-classpath = os.pathsep.join([str(root / "bin"), str(root / "resources"), str(root / "lib"), *(str(p) for p in (root / "lib").rglob("*.jar"))])
+# Headless event layers must load their OpenGL icons without the Swing look and feel.
+classpath = os.pathsep.join([str(root / "bin"), str(root / "resources"), str(root / "lib"),
+                             *(str(p) for p in (root / "lib").rglob("*.jar") if not p.name.startswith("flatlaf-"))])
 with tempfile.TemporaryDirectory(prefix="jhv-event-tests-") as workspace:
     work = Path(workspace)
     classes = work / "classes"
