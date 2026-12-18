@@ -4,9 +4,6 @@ import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Graphics;
-import java.io.BufferedWriter;
-import java.nio.file.Files;
-import java.nio.file.Path;
 
 import javax.swing.BorderFactory;
 import javax.swing.Icon;
@@ -16,17 +13,11 @@ import javax.swing.JFormattedTextField;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 
-import org.helioviewer.jhv.app.Log;
 import org.helioviewer.jhv.gui.CompletionNotifications;
 import org.helioviewer.jhv.gui.MainFrame;
 import org.helioviewer.jhv.gui.component.Buttons;
 import org.helioviewer.jhv.gui.component.TerminatedFormatterFactory;
-import org.helioviewer.jhv.io.Directories;
-import org.helioviewer.jhv.thread.Task;
-import org.helioviewer.jhv.time.TimeUtils;
 import org.helioviewer.jhv.timelines.band.Band;
-
-import org.json.JSONObject;
 
 import com.jidesoft.swing.JideButton;
 
@@ -79,30 +70,16 @@ class BandOptions extends JPanel {
         delayPanel.add(new JLabel("Delay"), BorderLayout.LINE_START);
         delayPanel.add(propagationField, BorderLayout.CENTER);
 
+        JideButton downloadButton = new JideButton(Buttons.download);
+        downloadButton.setToolTipText("Download selected layer");
+        downloadButton.addActionListener(e -> band.download(CompletionNotifications::fileReady));
+
         // The buttons on one line, the delay below at full width.
         JPanel buttons = new JPanel(new BorderLayout());
         buttons.add(pickColor, BorderLayout.LINE_START);
-        buttons.add(getDownloadButton(band), BorderLayout.LINE_END);
+        buttons.add(downloadButton, BorderLayout.LINE_END);
         add(buttons, BorderLayout.PAGE_START);
         add(delayPanel, BorderLayout.CENTER);
-    }
-
-    private static JideButton getDownloadButton(Band band) {
-        JideButton downloadButton = new JideButton(Buttons.download);
-        downloadButton.setToolTipText("Download selected layer");
-        downloadButton.addActionListener(e -> {
-            Path path = Path.of(Directories.DOWNLOADS.getPath(),
-                    band.getBandType().getName().replace(' ', '_') + "__" + TimeUtils.formatFilename(System.currentTimeMillis()) + ".json");
-            JSONObject jo = band.toJson();
-
-            Task.submitBackground(() -> {
-                try (BufferedWriter writer = Files.newBufferedWriter(path)) {
-                    jo.write(writer);
-                }
-                return path.toString();
-            }, CompletionNotifications::fileReady, ex -> Log.error("Failed to write JSON", ex));
-        });
-        return downloadButton;
     }
 
 }

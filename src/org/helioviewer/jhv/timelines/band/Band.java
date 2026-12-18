@@ -3,20 +3,27 @@ package org.helioviewer.jhv.timelines.band;
 import java.awt.Color;
 import java.awt.Point;
 import java.awt.Rectangle;
+import java.io.BufferedWriter;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.FutureTask;
+import java.util.function.Consumer;
 import java.util.function.LongUnaryOperator;
 
 import javax.annotation.Nullable;
 
+import org.helioviewer.jhv.app.Log;
 import org.helioviewer.jhv.astronomy.GOESLevel;
 import org.helioviewer.jhv.base.Colors;
 import org.helioviewer.jhv.display.Display;
+import org.helioviewer.jhv.io.Directories;
 import org.helioviewer.jhv.thread.AppThread;
 import org.helioviewer.jhv.thread.LatestWorker;
+import org.helioviewer.jhv.thread.Task;
 import org.helioviewer.jhv.time.Interval;
 import org.helioviewer.jhv.time.RequestCache;
 import org.helioviewer.jhv.time.TimeUtils;
@@ -89,6 +96,18 @@ public final class Band extends TimelineLayer {
     private float[] selectedBounds() {
         TimeAxis axis = DrawController.selectedAxis;
         return bandCache.getBounds(getObservationTime(axis.start()), getObservationTime(axis.end()));
+    }
+
+    public void download(Consumer<String> fileReady) {
+        String name = bandType.getName().replace(' ', '_').replace('/', '_').replace('\\', '_');
+        Path path = Path.of(Directories.DOWNLOADS.getPath(), name + "__" + TimeUtils.formatFilename(System.currentTimeMillis()) + ".json");
+        JSONObject data = toJson();
+        Task.submitBackground(() -> {
+            try (BufferedWriter writer = Files.newBufferedWriter(path)) {
+                data.write(writer);
+            }
+            return path.toString();
+        }, fileReady, ex -> Log.error("Failed to write JSON", ex));
     }
 
     public JSONObject toJson() {
