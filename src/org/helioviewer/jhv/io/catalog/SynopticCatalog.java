@@ -72,10 +72,4 @@ public final class SynopticCatalog extends CatalogModel<SynopticClient.SynopticM
     @Override
     protected void load(List<SynopticClient.SynopticMap> items) { archive.load(items); }
 
-    @Override
-    public void show() {
-        scheduleSearch();
-        super.show();
-    }
-
 }

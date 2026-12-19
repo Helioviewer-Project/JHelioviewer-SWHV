@@ -20,33 +20,36 @@ public final class PfssCache {
     private final TreeMap<Long, URI> map = new TreeMap<>();
     private final Cache<URI, PfssLoader.Data> cache = Caffeine.newBuilder().softValues().build();
     private final Set<URI> inFlight = new HashSet<>();
-    private int listDownloads;
+    private int downloads;
 
     public void submitList(long start, long end) {
-        listDownloads++;
+        downloads++;
         Task.submitBackground(new PfssLoader.ListLoader(start, end, map::putAll), result -> {
-            listDownloads--;
             getNearestData(start);
+            downloads--;
         }, t -> {
-            listDownloads--;
+            downloads--;
             Log.error(t);
         });
     }
 
     public boolean isDownloading() {
-        return listDownloads != 0 || !inFlight.isEmpty();
+        return downloads != 0;
     }
 
     private PfssLoader.Data get(long time, URI uri) {
         PfssLoader.Data ret = cache.getIfPresent(uri);
         if (ret == null && inFlight.add(uri)) {
+            downloads++;
             Task.submitBackground(new PfssLoader.DataLoader(time, uri), data -> {
                 cache.put(uri, data);
                 inFlight.remove(uri);
+                downloads--;
                 DisplayController.display();
             }, t -> {
                 inFlight.remove(uri);
                 map.remove(time, uri);
+                downloads--;
                 Log.error(t);
             });
         }

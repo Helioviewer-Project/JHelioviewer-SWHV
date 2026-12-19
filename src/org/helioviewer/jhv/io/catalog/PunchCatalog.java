@@ -136,8 +136,11 @@ public final class PunchCatalog extends CatalogModel<PunchClient.DataItem> {
     public void show() {
         if (!productsDownloaded)
             loadProducts();
-        super.show();
+        changed();
     }
+
+    // PUNCH continues its coverage search and keeps the selection across opens.
+    @Override public void dismissed() {}
 
     private void loadProducts() {
         coverageRequest++;

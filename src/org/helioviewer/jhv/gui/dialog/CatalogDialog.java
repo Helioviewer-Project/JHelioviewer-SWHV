@@ -108,7 +108,11 @@ abstract class CatalogDialog<T> extends BaseDialog {
     @Override
     public void showDialog() {
         model.show();
-        super.showDialog();
+        try {
+            super.showDialog();
+        } finally {
+            model.dismissed();
+        }
     }
 
     @Override

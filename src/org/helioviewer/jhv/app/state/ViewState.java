@@ -414,6 +414,10 @@ public final class ViewState {
         }
     }
 
+    public static void removePlaybackConfigListener(PlaybackConfigListener listener) {
+        playbackConfigListeners.remove(listener);
+    }
+
     public static void addRecordingConfigListener(RecordingConfigListener listener) {
         if (!recordingConfigListeners.contains(listener)) {
             recordingConfigListeners.add(listener);

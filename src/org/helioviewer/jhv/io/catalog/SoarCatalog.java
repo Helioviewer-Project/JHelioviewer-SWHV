@@ -112,12 +112,6 @@ public final class SoarCatalog extends CatalogModel<SoarClient.DataItem> {
     @Override
     protected void load(List<SoarClient.DataItem> items) { archive.load(items); }
 
-    @Override
-    public void show() {
-        scheduleSearch();
-        super.show();
-    }
-
     // JComboBox with the first SOOP selected fires its action listener.
     private void setSoops(List<String> found) {
         soops = new ArrayList<>(found);

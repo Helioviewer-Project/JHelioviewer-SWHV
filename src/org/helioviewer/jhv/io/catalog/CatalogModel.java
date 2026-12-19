@@ -53,7 +53,7 @@ public abstract class CatalogModel<T> {
         times = new TimeSelector((start, end) -> {
             if (listening)
                 timeChanged();
-        }, () -> view.changed());
+        }, this::changed);
         ImageRequestSettings settings = ImageRequestSettings.instance();
         times.setTime(settings.start(), settings.end());
         listening = true;
@@ -115,8 +115,10 @@ public abstract class CatalogModel<T> {
 
     protected void timeChanged() { scheduleSearch(); }
 
-    // The dialog was shown.
-    public void show() { view.changed(); }
+    public void show() {
+        listening = true;
+        scheduleSearch();
+    }
 
     public String addText() {
         int count = selected.cardinality();
@@ -130,6 +132,7 @@ public abstract class CatalogModel<T> {
 
     // Searches once the query has settled.
     protected final void scheduleSearch() {
+        if (!listening) return;
         searchRequest++;
         searchTimer.stop();
         results = null;
@@ -152,7 +155,7 @@ public abstract class CatalogModel<T> {
         view.changed();
     }
 
-    protected final void changed() { view.changed(); }
+    protected final void changed() { if (listening) view.changed(); }
 
     private void search() {
         int request = searchRequest;
@@ -208,5 +211,11 @@ public abstract class CatalogModel<T> {
     }
 
     public void cancel() { view.hide(); }
+
+    // A late orbit or SOOP list may update the selector, but must not start another search.
+    public void dismissed() {
+        listening = false;
+        clearResults();
+    }
 
 }

@@ -254,9 +254,17 @@ public class Player {
         }
     }
 
+    public static void removePlaybackRangeListener(PlaybackRangeListener listener) {
+        playbackRangeListeners.remove(listener);
+    }
+
     public static void addFrameListener(Listener listener) {
         if (!frameListeners.contains(listener))
             frameListeners.add(listener);
+    }
+
+    public static void removeFrameListener(Listener listener) {
+        frameListeners.remove(listener);
     }
 
     public static void addStatusListener(StatusListener listener) {
@@ -264,6 +272,10 @@ public class Player {
             statusListeners.add(listener);
             listener.movieStatusChanged();
         }
+    }
+
+    public static void removeStatusListener(StatusListener listener) {
+        statusListeners.remove(listener);
     }
 
     public static void addTimeListener(TimeListener.Change listener) {

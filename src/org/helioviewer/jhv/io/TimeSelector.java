@@ -120,7 +120,7 @@ public final class TimeSelector {
         end = accept(Math.max(first, last), end);
         if (mode != INTERVAL && !(range >= 0 && TimeUtils.floorSec(ranges().get(range).start()) == start
                 && TimeUtils.floorSec(ranges().get(range).end()) == end))
-            mode = INTERVAL;
+            mode(INTERVAL);
         listener.timeSelectionChanged(start, end);
     }
 
