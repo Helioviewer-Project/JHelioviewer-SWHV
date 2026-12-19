@@ -163,6 +163,18 @@ def archive_evidence(archive, location):
     return texts, declarations, binaries
 
 
+def third_party_artifacts(root):
+    artifacts = set((root / "lib").rglob("*.jar"))
+    kernels_dir = root / "lib/jhv/kernels"
+    artifacts.update(
+        path for path in (root / "lib/jhv").rglob("*")
+        if path.is_file()
+        and not path.is_relative_to(kernels_dir)
+        and path.name != "libjhvmetalhost.dylib"
+    )
+    return sorted(artifacts)
+
+
 def prepare(root):
     """Collect and validate everything before replacing any output."""
     source_dir = root / "extra/licenses"
@@ -214,9 +226,7 @@ def prepare(root):
                 used.add(name)
         return text
 
-    artifacts = set((root / "lib").rglob("*.jar"))
-    artifacts.update(path for path in (root / "lib/jhv").rglob("*") if path.is_file())
-    for artifact in sorted(artifacts):
+    for artifact in third_party_artifacts(root):
         relative = artifact.relative_to(root / "lib").as_posix()
         location = artifact.relative_to(root).as_posix()
         if artifact.suffix == ".jar":

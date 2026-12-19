@@ -441,14 +441,21 @@ class LicenseSyncTest(unittest.TestCase):
         self.missing = syncer.MISSING_NOTICES
         self.additional = syncer.ADDITIONAL_NOTICES
         self.native = syncer.NATIVE_NOTICES
-        artifacts = list((syncer.ROOT / "lib").rglob("*.jar"))
-        artifacts.extend(path for path in (syncer.ROOT / "lib/jhv").rglob("*") if path.is_file())
-        for artifact in artifacts:
+        all_files = list((syncer.ROOT / "lib").rglob("*.jar"))
+        all_files.extend(path for path in (syncer.ROOT / "lib/jhv").rglob("*") if path.is_file())
+        for artifact in all_files:
             link = self.root / "lib" / artifact.relative_to(syncer.ROOT / "lib")
             link.parent.mkdir(parents=True, exist_ok=True)
             link.symlink_to(artifact)
+        expected = sorted(
+            artifact.relative_to(syncer.ROOT).as_posix()
+            for artifact in all_files
+            if not artifact.is_relative_to(syncer.ROOT / "lib/jhv/kernels")
+            and artifact.name != "libjhvmetalhost.dylib"
+        )
         self.run_sync()
-        self.assertEqual(len(self.report()["artifacts"]), len(artifacts))
+        reported = sorted(entry["path"] for entry in self.report()["artifacts"])
+        self.assertEqual(reported, expected)
         self.assertIn("IPTC Photo Metadata", self.notices())
         self.assertIn("Dracula", self.notices())
         # Preserve every copyright line in the currently distributed notices,

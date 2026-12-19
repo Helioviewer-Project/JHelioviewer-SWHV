@@ -7,8 +7,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InterruptedIOException;
 import java.net.URI;
-import java.net.URISyntaxException;
-import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.DirectoryStream;
@@ -31,17 +29,6 @@ import org.helioviewer.jhv.app.Log;
 import org.apache.commons.io.function.IOConsumer;
 
 public final class FileUtils {
-
-    public static Path resourcePath(String name) {
-        URL resource = FileUtils.class.getResource(name);
-        if (resource == null || !"file".equals(resource.getProtocol()))
-            throw new IllegalStateException("Expected a file on the classpath for " + name + ", found " + resource);
-        try {
-            return Path.of(resource.toURI());
-        } catch (URISyntaxException e) {
-            throw new IllegalStateException("Invalid resource URL: " + resource, e);
-        }
-    }
 
     public static InputStream getResource(String path) throws IOException {
         InputStream is = FileUtils.class.getResourceAsStream(path);

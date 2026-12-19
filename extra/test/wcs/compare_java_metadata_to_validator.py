@@ -5,9 +5,9 @@ from __future__ import annotations
 import importlib.util
 import json
 import math
+import shutil
 import subprocess
 import sys
-import zipfile
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -49,11 +49,12 @@ def compile_java_helper(java_out: Path) -> None:
          "org.helioviewer.jhv.metadata.WcsInterpreterTest", str(SCRIPT_DIR.parent / "data/lasco_c3_legacy.xml")],
         cwd=REPO_ROOT, check=True,
     )
-    # Run the geometry checks against a JAR resource to exercise native extraction.
-    resources = java_out / "wcs-native.jar"
-    with zipfile.ZipFile(resources, "w") as archive:
-        for binary in sorted((REPO_ROOT / "lib/jhv").glob("*/*jhvwcs*")):
-            archive.write(binary, binary.relative_to(REPO_ROOT / "lib"))
+    # Run the geometry checks against an isolated unpacked resource directory without lib/.
+    resources = java_out / "wcs-native"
+    for binary in sorted((REPO_ROOT / "lib/jhv").glob("*/*jhvwcs*")):
+        dest = resources / binary.relative_to(REPO_ROOT / "lib")
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(binary, dest)
     classpath = java_classpath(java_out).split(":")
     classpath.remove(str(REPO_ROOT / "lib"))
     subprocess.run(

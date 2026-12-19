@@ -13,7 +13,7 @@
     </target>
 
     <target name="build">
-        <ant antfile="../build.xml" target="jar" inheritAll="false">
+        <ant antfile="../build.xml" target="all" inheritAll="false">
             <property name="bin" location="${bin}/classes"/>
             <property name="jarfile" location="${application.jar}"/>
         </ant>
@@ -38,15 +38,21 @@
     </macrodef>
 
     <target name="jhv-natives" depends="init">
+        <fail message="Missing macOS Metal host library">
+            <condition>
+                <not>
+                    <and>
+                        <available file="${lib}/jhv/macos-arm64/libjhvmetalhost.dylib" type="file"/>
+                        <available file="${lib}/jhv/macos-amd64/libjhvmetalhost.dylib" type="file"/>
+                    </and>
+                </not>
+            </condition>
+        </fail>
         <delete dir="${bin}/jhv"/>
         <copy todir="${bin}/jhv">
             <fileset dir="${lib}/jhv"/>
         </copy>
         <chmod dir="${bin}/jhv" includes="*/ffmpeg" perm="755"/>
-        <sync todir="${bin}/kernels">
-            <fileset dir="../resources/kernels"/>
-        </sync>
-        <copy file="${lib}/natives-macos/libjhvmetalhost.dylib" todir="${bin}/natives-macos"/>
     </target>
 
     <target name="vendor-natives" depends="init">

@@ -5,7 +5,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 import org.helioviewer.jhv.app.Platform;
-import org.helioviewer.jhv.io.FileUtils;
 
 import org.lwjgl.system.Configuration;
 
@@ -14,8 +13,8 @@ final class AngleLibraries {
     private static boolean swiftShaderLoaded;
 
     static void configureLwjglAngleLibraries() {
-        Configuration.EGL_LIBRARY_NAME.set(FileUtils.resourcePath(Platform.getResourceDir() + eglLibrary()).toString());
-        Configuration.OPENGLES_LIBRARY_NAME.set(FileUtils.resourcePath(Platform.getResourceDir() + openGlesLibrary()).toString());
+        Configuration.EGL_LIBRARY_NAME.set(Platform.nativeFile(eglLibrary()).toString());
+        Configuration.OPENGLES_LIBRARY_NAME.set(Platform.nativeFile(openGlesLibrary()).toString());
     }
 
     @SuppressWarnings("restricted")

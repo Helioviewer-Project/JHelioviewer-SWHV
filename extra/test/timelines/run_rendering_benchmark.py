@@ -43,10 +43,21 @@ if args.playback:
 if args.workload:
     command.append("-Djhv.benchmark.workload=" + args.workload)
 if args.ffmpeg and not args.playback:
+    for path in (root / "lib/jhv").rglob("*"):
+        if not path.is_file():
+            continue
+        dest = classes / "jhv" / path.relative_to(root / "lib/jhv")
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            dest.symlink_to(path)
+        except OSError:
+            shutil.copy2(path, dest)
     system = {"Darwin": "macos", "Linux": "linux", "Windows": "windows"}[platform.system()]
     architecture = {"arm64": "arm64", "aarch64": "arm64", "x86_64": "amd64", "AMD64": "amd64"}[platform.machine()]
     override = classes / "jhv" / (system + "-" + architecture) / "ffmpeg"
-    override.parent.mkdir(parents=True)
+    override.parent.mkdir(parents=True, exist_ok=True)
+    if override.exists() or override.is_symlink():
+        override.unlink()
     shutil.copyfile(args.ffmpeg, override)
     override.chmod(0o755)
 command += ["-cp", os.pathsep.join([str(classes), classpath]),

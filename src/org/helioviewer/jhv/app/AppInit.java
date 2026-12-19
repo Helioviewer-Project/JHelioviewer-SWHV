@@ -13,9 +13,10 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.TimeZone;
 
+import javax.annotation.Nullable;
+
 import org.helioviewer.jhv.astronomy.Spice;
 import org.helioviewer.jhv.io.Directories;
-import org.helioviewer.jhv.io.FileUtils;
 import org.helioviewer.jhv.io.samp.SampClient;
 import org.helioviewer.jhv.metadata.AIAResponse;
 import org.helioviewer.jhv.metadata.DetectorMask;
@@ -26,11 +27,18 @@ import nom.tam.fits.FitsFactory;
 public final class AppInit {
 
     public static void prologue(boolean headless, String[] arguments) throws Exception {
+        prologue(headless, arguments, null);
+    }
+
+    public static void prologue(boolean headless, String[] arguments, @Nullable Path jhvDir) throws Exception {
         System.setProperty("user.timezone", TimeZone.getDefault().getID());
         TimeZone.setDefault(TimeZone.getTimeZone("UTC"));
         Locale.setDefault(Locale.US);
         JHVUncaughtExceptionHandler.setupHandlerForThread(headless);
-        Platform.init();
+        if (jhvDir != null)
+            Platform.init(jhvDir);
+        else
+            Platform.init();
         Directories.createPersistentDirs();
         Log.init();
         Directories.createCacheDirs();
@@ -78,7 +86,7 @@ public final class AppInit {
 
         List<String> allKernels = new ArrayList<>();
         for (String kernel : kernels)
-            allKernels.add(FileUtils.resourcePath("/kernels/" + kernel).toString());
+            allKernels.add(Platform.kernelFile(kernel).toString());
 
         Path userKernelsPath = Path.of(Directories.KERNELS.getPath());
         List<String> userKernels = new ArrayList<>();

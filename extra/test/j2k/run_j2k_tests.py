@@ -85,8 +85,19 @@ with tempfile.TemporaryDirectory(prefix="jhv-jpip-tests-") as temporary:
                        check=True, timeout=60)
     if args.live or args.callisto:
         if args.bridge:
+            for path in (root / "lib/jhv").rglob("*"):
+                if not path.is_file():
+                    continue
+                dest = work / "jhv" / path.relative_to(root / "lib/jhv")
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                try:
+                    dest.symlink_to(path)
+                except OSError:
+                    shutil.copy2(path, dest)
             target = work / bridge_resource()
             target.parent.mkdir(parents=True, exist_ok=True)
+            if target.exists() or target.is_symlink():
+                target.unlink()
             shutil.copyfile(args.bridge, target)
         radio = [*java, "-Xmx512m", "org.helioviewer.jhv.timelines.radio.CallistoTest"]
         if args.callisto:

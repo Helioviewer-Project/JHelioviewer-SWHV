@@ -5,10 +5,10 @@ import argparse
 import os
 from pathlib import Path
 import platform
+import shutil
 import struct
 import subprocess
 import tempfile
-import zipfile
 
 
 def bridge_resource():
@@ -205,13 +205,14 @@ def main():
         resolution_fixtures(folder)
         if args.response_writer:
             replay_fixtures(folder, images[0], args.response_writer.resolve())
-        # Exercise packaged loading without the bundled bridge on the classpath.
+        # Exercise loading without the bundled bridge on the classpath.
         resource = bridge_resource()
-        bridge = folder / "bridge.jar"
-        with zipfile.ZipFile(bridge, "w") as jar:
-            jar.write(libraries / resource.name, resource)
+        staged = folder / "resources"
+        target = staged / resource
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(libraries / resource.name, target)
         lib = root / "lib"
-        classpath = os.pathsep.join(map(str, [folder, bridge, *lib.glob("annotations-*.jar"),
+        classpath = os.pathsep.join(map(str, [folder, staged, *lib.glob("annotations-*.jar"),
                                              *sorted((lib / "lwjgl").glob("lwjgl-[0-9]*.jar"))]))
         javac = ["javac", "--release", "25", "-nowarn", "-d", directory, "-cp"]
         subprocess.run([*javac, classpath, "-sourcepath", root / "src", tests / "J2KNativeTest.java"],

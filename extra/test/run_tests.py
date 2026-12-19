@@ -4,6 +4,7 @@
 import argparse
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -30,20 +31,47 @@ JAVA_TESTS = {
 }
 
 
+def stage_tree(source, target):
+    for path in source.rglob("*"):
+        if not path.is_file():
+            continue
+        dest = target / path.relative_to(source)
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        if dest.exists() or dest.is_symlink():
+            dest.unlink()
+        try:
+            dest.symlink_to(path)
+        except OSError:
+            shutil.copy2(path, dest)
+
+
 def run_java_suite(suite, native_resources=None, render_output=None, *, candidate_only=False):
-    native_resources = native_resources.resolve() if native_resources else ROOT / "lib"
+    native_resources = native_resources.resolve() if native_resources else None
     render_output = render_output.resolve() if render_output else None
-    if not (native_resources / "jhv").is_dir():
+    if native_resources and not (native_resources / "jhv").is_dir():
         raise FileNotFoundError(native_resources / "jhv")
+    if not native_resources and not (ROOT / "lib/jhv").is_dir():
+        raise FileNotFoundError(ROOT / "lib/jhv")
     jars = sorted((ROOT / "lib").rglob("*.jar"))
-    if candidate_only:
-        directories = [native_resources, ROOT / "resources"]
-        compile_options = ["--release", "25", "-encoding", "UTF-8", "-sourcepath", str(ROOT / "src")]
-    else:
-        directories = list(dict.fromkeys([ROOT / "bin", ROOT / "resources", native_resources, ROOT / "lib"]))
-        compile_options = []
-    classpath = os.pathsep.join(map(str, [*directories, *jars]))
     with tempfile.TemporaryDirectory(prefix="jhv-" + suite + "-tests-") as temporary:
+        if native_resources:
+            staged = Path(temporary) / "native-resources"
+            staged_jhv = staged / "jhv"
+            if candidate_only:
+                stage_tree(native_resources / "jhv", staged_jhv)
+                if not (staged_jhv / "kernels").exists() and (ROOT / "lib/jhv/kernels").is_dir():
+                    stage_tree(ROOT / "lib/jhv/kernels", staged_jhv / "kernels")
+                directories = [staged, ROOT / "resources"]
+                compile_options = ["--release", "25", "-encoding", "UTF-8", "-sourcepath", str(ROOT / "src")]
+            else:
+                stage_tree(ROOT / "lib/jhv", staged_jhv)
+                stage_tree(native_resources / "jhv", staged_jhv)
+                directories = [ROOT / "bin", ROOT / "resources", staged, ROOT / "lib"]
+                compile_options = []
+        else:
+            directories = [ROOT / "bin", ROOT / "resources", ROOT / "lib"]
+            compile_options = []
+        classpath = os.pathsep.join(map(str, [*directories, *jars]))
         sources = [TESTS / suite / (name.rsplit(".", 1)[-1] + ".java") for name in JAVA_TESTS[suite]]
         subprocess.run(["javac", *compile_options, "-cp", classpath, "-d", temporary, *map(str, sources)],
                        cwd=ROOT, check=True, timeout=60)

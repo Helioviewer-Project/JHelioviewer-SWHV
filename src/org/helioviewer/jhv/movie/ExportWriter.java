@@ -100,7 +100,7 @@ final class ExportWriter {
         );
 
         List<String> command = new ArrayList<>();
-        command.add(FileUtils.resourcePath(Platform.getResourceDir() + "ffmpeg").toString());
+        command.add(Platform.nativeFile("ffmpeg").toString());
         command.addAll(input);
         command.addAll(format.settings);
         if (format != ExportFormat.PNG)

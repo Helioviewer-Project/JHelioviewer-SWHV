@@ -15,7 +15,7 @@ north. The longitude of a world vector, `SphericalCoords.longitude` = atan2(x, z
 Carrington longitude.
 
 The frames `SOLO_IAU_SUN_2009`, `SOLO_HCI`, `SOLO_HEEQ` and `SOLO_HEE` are defined in
-`resources/kernels/solo_ANC_soc-sci-fk_V09.tf`. `AppInit` loads the built-in kernels and
+`lib/jhv/kernels/solo_ANC_soc-sci-fk_V09.tf`. `AppInit` loads the built-in kernels and
 then the user kernels from `Directories.KERNELS`, sorted by path.
 
 ## Position

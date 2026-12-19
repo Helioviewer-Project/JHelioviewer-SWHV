@@ -37,8 +37,6 @@
       <fileEntry mountPoint="182" file="../bin/natives-windows.jar" />
       <fileEntry mountPoint="182" file="../bin/JHelioviewer.jar" />
       <dirEntry mountPoint="182" file="../bin/jhv" entryMode="subdir" subDirectory="jhv" />
-      <dirEntry mountPoint="182" file="../bin/kernels" entryMode="subdir" subDirectory="kernels" />
-      <dirEntry mountPoint="182" file="../bin/natives-macos" entryMode="subdir" subDirectory="natives-macos" />
       <fileEntry mountPoint="1008" file="./linux/JHelioviewer" overrideFileMode="true" fileMode="755" />
     </entries>
     <components>
@@ -669,7 +667,6 @@ return console.askYesNo(message, true);
         <entry location="classes/jhv/windows-arm64" />
         <entry location="classes/natives-linux-amd64.jar" />
         <entry location="classes/natives-linux-arm64.jar" />
-        <entry location="classes/natives-macos" />
         <entry location="classes/natives-macos.jar" />
       </exclude>
       <jreBundle>
@@ -688,7 +685,6 @@ return console.askYesNo(message, true);
         <entry location="classes/jhv/windows-amd64" />
         <entry location="classes/natives-linux-amd64.jar" />
         <entry location="classes/natives-linux-arm64.jar" />
-        <entry location="classes/natives-macos" />
         <entry location="classes/natives-macos.jar" />
       </exclude>
       <jreBundle>
@@ -708,7 +704,6 @@ return console.askYesNo(message, true);
         <entry location="classes/jhv/windows-amd64" />
         <entry location="classes/jhv/windows-arm64" />
         <entry location="classes/natives-linux-arm64.jar" />
-        <entry location="classes/natives-macos" />
         <entry location="classes/natives-macos.jar" />
         <entry location="classes/natives-windows.jar" />
       </exclude>
@@ -744,7 +739,6 @@ return console.askYesNo(message, true);
         <entry location="classes/jhv/windows-amd64" />
         <entry location="classes/jhv/windows-arm64" />
         <entry location="classes/natives-linux-amd64.jar" />
-        <entry location="classes/natives-macos" />
         <entry location="classes/natives-macos.jar" />
         <entry location="classes/natives-windows.jar" />
       </exclude>

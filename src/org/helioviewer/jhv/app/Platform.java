@@ -3,16 +3,38 @@ package org.helioviewer.jhv.app;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.lang.foreign.SymbolLookup;
+import java.net.URISyntaxException;
+import java.net.URL;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Optional;
 
-import org.lwjgl.system.LibraryResource;
 import org.lwjgl.system.windows.WindowsLibrary;
 
-public class Platform {
+public final class Platform {
 
-    // Reads the builtin Java properties to determine the platform and set simplified properties used by JHV
-    public static void init() {
+    private static boolean isLinux = false;
+    private static boolean isMacOS = false;
+    private static boolean isWindows = false;
+    private static Path jhvDir;
+    private static volatile Path nativeDir;
+
+    private Platform() {}
+
+    // HotSpot entry point: resolves the single unpacked /jhv directory on the classpath.
+    public static synchronized void init() {
+        URL resource = Platform.class.getResource("/jhv");
+        if (resource == null || !"file".equals(resource.getProtocol()))
+            throw new IllegalStateException("Expected a directory on the classpath for /jhv, found " + resource);
+        try {
+            init(Path.of(resource.toURI()));
+        } catch (URISyntaxException e) {
+            throw new IllegalStateException("Invalid /jhv resource URL: " + resource, e);
+        }
+    }
+
+    // Native-host entry point: uses the supplied unpacked jhv/ root directly.
+    public static synchronized void init(Path _jhvDir) {
         String os = System.getProperty("os.name");
         String arch = System.getProperty("os.arch");
         if (os == null || arch == null)
@@ -29,6 +51,10 @@ public class Platform {
         else
             throw new IllegalStateException("Please install Java 64-bit to run JHelioviewer.");
 
+        isWindows = false;
+        isMacOS = false;
+        isLinux = false;
+
         String osDir;
         if (os.contains("windows")) {
             isWindows = true;
@@ -42,13 +68,13 @@ public class Platform {
         } else
             throw new IllegalStateException("Could not determine platform. OS: " + os + " - arch: " + arch);
 
-        resourceDir = "/jhv/" + osDir + '-' + archDir + '/';
-    }
+        Path dir = _jhvDir.toAbsolutePath().normalize();
+        if (!Files.isDirectory(dir))
+            throw new IllegalStateException("Missing jhv directory: " + dir);
 
-    private static boolean isLinux = false;
-    private static boolean isMacOS = false;
-    private static boolean isWindows = false;
-    private static String resourceDir;
+        jhvDir = dir;
+        nativeDir = dir.resolve(osDir + '-' + archDir);
+    }
 
     public static boolean isLinux() {
         return isLinux;
@@ -62,15 +88,27 @@ public class Platform {
         return isWindows;
     }
 
-    public static String getResourceDir() {
-        return resourceDir;
+    public static Path kernelFile(String name) {
+        if (nativeDir == null)
+            init();
+        Path path = jhvDir.resolve("kernels").resolve(name);
+        if (!Files.isRegularFile(path))
+            throw new IllegalStateException("Missing kernel file: " + path);
+        return path;
+    }
+
+    public static Path nativeFile(String name) {
+        if (nativeDir == null)
+            init();
+        Path path = nativeDir.resolve(name);
+        if (!Files.isRegularFile(path))
+            throw new IllegalStateException("Missing native file: " + path);
+        return path;
     }
 
     @SuppressWarnings("restricted")
     public static SymbolLookup loadLibrary(String name) {
-        if (resourceDir == null)
-            init();
-        Path path = LibraryResource.load(Platform.class, "jhv", resourceDir.substring(1) + System.mapLibraryName(name));
+        Path path = nativeFile(System.mapLibraryName(name));
         if (isWindows) {
             // LoadLibraryW accepts Unicode paths. Keep the DLL loaded for the lifetime of the downcalls.
             WindowsLibrary library = new WindowsLibrary(path.toString());
