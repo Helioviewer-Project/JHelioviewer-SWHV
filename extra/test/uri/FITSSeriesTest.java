@@ -10,6 +10,7 @@ import java.util.concurrent.TimeUnit;
 
 import org.helioviewer.jhv.app.AppInit;
 import org.helioviewer.jhv.app.Platform;
+import org.helioviewer.jhv.gui.AwtUiThread;
 import org.helioviewer.jhv.image.ImageBuffer;
 import org.helioviewer.jhv.image.ImageFilter;
 import org.helioviewer.jhv.image.ImageProcessingSettings;
@@ -31,6 +32,7 @@ import nom.tam.util.Cursor;
 public final class FITSSeriesTest {
 
     public static void main(String[] args) throws Exception {
+        UiThread.install(new AwtUiThread());
         Platform.init();
         Directories.createPersistentDirs();
         Directories.createCacheDirs();

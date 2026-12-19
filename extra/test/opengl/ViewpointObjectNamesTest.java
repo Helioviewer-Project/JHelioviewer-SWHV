@@ -30,6 +30,7 @@ import org.helioviewer.jhv.display.MapMode;
 import org.helioviewer.jhv.display.MapScale;
 import org.helioviewer.jhv.display.MapView;
 import org.helioviewer.jhv.display.Viewport;
+import org.helioviewer.jhv.gui.AwtUiThread;
 import org.helioviewer.jhv.io.Directories;
 import org.helioviewer.jhv.layers.AbstractLayer;
 import org.helioviewer.jhv.layers.ImageLayer;
@@ -57,6 +58,7 @@ public final class ViewpointObjectNamesTest {
     private static final Target ORBITER = new Target("SOLO", 26, 14, 4);
 
     public static void main(String[] args) throws Exception {
+        UiThread.install(new AwtUiThread());
         Path output = args.length == 0 ? null : Files.createDirectories(Path.of(args[0]));
         Platform.init();
         Directories.createPersistentDirs();

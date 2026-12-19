@@ -13,6 +13,7 @@ import java.util.concurrent.TimeUnit;
 
 import org.helioviewer.jhv.app.AppInit;
 import org.helioviewer.jhv.app.Platform;
+import org.helioviewer.jhv.gui.AwtUiThread;
 import org.helioviewer.jhv.io.Directories;
 import org.helioviewer.jhv.io.FileUtils;
 import org.helioviewer.jhv.io.Load;
@@ -23,6 +24,7 @@ import org.helioviewer.jhv.thread.UiThread;
 public final class LayerLoadTest {
 
     public static void main(String[] arguments) throws Exception {
+        UiThread.install(new AwtUiThread());
         Locale.setDefault(Locale.US);
         TimeZone.setDefault(TimeZone.getTimeZone("UTC"));
         Platform.init();

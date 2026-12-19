@@ -27,6 +27,7 @@ import javax.imageio.ImageIO;
 import org.helioviewer.jhv.app.AppInit;
 import org.helioviewer.jhv.app.Platform;
 import org.helioviewer.jhv.display.DisplayController;
+import org.helioviewer.jhv.gui.AwtUiThread;
 import org.helioviewer.jhv.image.DecodedImage;
 import org.helioviewer.jhv.image.ImageFilter;
 import org.helioviewer.jhv.io.Directories;
@@ -93,6 +94,7 @@ public final class TimelineRenderingBenchmark {
     }
 
     public static void main(String[] args) throws Exception {
+        UiThread.install(new AwtUiThread());
         Locale.setDefault(Locale.US);
         Platform.init();
         Path output = Path.of(args[0]);

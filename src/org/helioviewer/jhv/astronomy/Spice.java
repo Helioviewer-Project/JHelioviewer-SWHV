@@ -13,9 +13,9 @@ public class Spice {
     // DELTET constants of the leapseconds kernel, leaps [s past J2000 UTC]
     private record LeapSeconds(double deltaTA, double k, double eb, double m0, double m1, double[] deltaAT, double[] leaps) {}
 
-    private static volatile LeapSeconds leapSeconds;
+    private static LeapSeconds leapSeconds;
 
-    public static synchronized void loadKernels(List<String> files) throws SpiceException {
+    public static void loadKernels(List<String> files) throws SpiceException {
         if (files.isEmpty() && leapSeconds != null)
             return;
         CSPICE.loadKernels(files);

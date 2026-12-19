@@ -23,12 +23,14 @@ import org.helioviewer.jhv.display.MapMode;
 import org.helioviewer.jhv.display.MapScale;
 import org.helioviewer.jhv.display.MapView;
 import org.helioviewer.jhv.display.Viewport;
+import org.helioviewer.jhv.gui.AwtUiThread;
 import org.helioviewer.jhv.io.Directories;
 import org.helioviewer.jhv.math.Quat;
 import org.helioviewer.jhv.opengl.angle.AngleRenderer;
 import org.helioviewer.jhv.opengl.model.ModelMaterial;
 import org.helioviewer.jhv.opengl.model.ModelMesh;
 import org.helioviewer.jhv.opengl.model.ModelScene;
+import org.helioviewer.jhv.thread.UiThread;
 import org.helioviewer.jhv.time.TimeUtils;
 
 public final class ModelRenderingTest {
@@ -37,6 +39,7 @@ public final class ModelRenderingTest {
     private static final float VIEW_WIDTH = 4;
 
     public static void main(String[] args) throws Exception {
+        UiThread.install(new AwtUiThread());
         if (args.length > 1)
             throw new IllegalArgumentException("usage: ModelRenderingTest [output.png]");
 

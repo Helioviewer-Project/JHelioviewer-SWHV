@@ -9,10 +9,12 @@ import javax.swing.JSpinner;
 
 import org.helioviewer.jhv.app.AppInit;
 import org.helioviewer.jhv.app.Platform;
+import org.helioviewer.jhv.gui.AwtUiThread;
 import org.helioviewer.jhv.gui.component.SamplingPanel;
 import org.helioviewer.jhv.layers.Frames;
 import org.helioviewer.jhv.layers.Layers;
 import org.helioviewer.jhv.movie.Player;
+import org.helioviewer.jhv.thread.UiThread;
 import org.helioviewer.jhv.time.TimeListener;
 import org.helioviewer.jhv.time.TimeUtils;
 
@@ -20,6 +22,7 @@ import org.helioviewer.jhv.time.TimeUtils;
 public final class ImageRequestSettingsTest {
 
     public static void main(String[] arguments) throws Exception {
+        UiThread.install(new AwtUiThread());
         long start = 1_800_000_000_000L, end = start + 60 * TimeUtils.MINUTE_IN_MILLIS;
         ImageRequestSettings settings = new ImageRequestSettings(start, end);
         List<String> events = new ArrayList<>();

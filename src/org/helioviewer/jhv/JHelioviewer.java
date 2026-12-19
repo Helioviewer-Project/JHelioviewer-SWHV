@@ -12,6 +12,7 @@ import org.helioviewer.jhv.app.Message;
 import org.helioviewer.jhv.app.Platform;
 import org.helioviewer.jhv.app.Settings;
 import org.helioviewer.jhv.display.DisplayController;
+import org.helioviewer.jhv.gui.AwtUiThread;
 import org.helioviewer.jhv.gui.LinuxUiScale;
 import org.helioviewer.jhv.gui.MainFrame;
 import org.helioviewer.jhv.gui.MessageHandler;
@@ -35,8 +36,10 @@ public class JHelioviewer {
         System.setProperty("sun.awt.noerasebackground", "true");
         //System.setProperty("org.lwjgl.util.NoChecks", "true");
         boolean headless = isHeadless();
-        if (!headless)
+        if (!headless) {
+            UiThread.install(new AwtUiThread());
             Message.setHandler(new MessageHandler());
+        }
         AppInit.prologue(args);
 
         DataSources.initSources(); // sources must be initialized before settings

@@ -4,11 +4,11 @@ import java.util.concurrent.LinkedBlockingQueue;
 
 import javax.annotation.Nonnull;
 
-// A UI thread without a toolkit: the thread that calls run() pumps posted tasks forever.
+// A UI thread without a toolkit: must be constructed on the thread that calls run().
 public final class QueueUiThread implements UiThread.Impl {
 
     private final LinkedBlockingQueue<Runnable> queue = new LinkedBlockingQueue<>();
-    private volatile Thread pump;
+    private final Thread pump = Thread.currentThread();
 
     @Override
     public void post(@Nonnull Runnable task) {
@@ -21,7 +21,6 @@ public final class QueueUiThread implements UiThread.Impl {
     }
 
     public void run() {
-        pump = Thread.currentThread();
         while (true) {
             try {
                 queue.take().run();

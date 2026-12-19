@@ -21,6 +21,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.helioviewer.jhv.app.AppInit;
 import org.helioviewer.jhv.app.Platform;
 import org.helioviewer.jhv.astronomy.Position;
+import org.helioviewer.jhv.gui.AwtUiThread;
 import org.helioviewer.jhv.image.DecodedImage;
 import org.helioviewer.jhv.image.ImageBuffer;
 import org.helioviewer.jhv.image.ImageFilter;
@@ -34,6 +35,7 @@ import org.helioviewer.jhv.math.Mat2;
 import org.helioviewer.jhv.math.MathUtils;
 import org.helioviewer.jhv.math.Vec2;
 import org.helioviewer.jhv.metadata.BasicMetaData;
+import org.helioviewer.jhv.thread.UiThread;
 import org.helioviewer.jhv.time.JHVTime;
 import org.helioviewer.jhv.timelines.ReferenceChart;
 import org.helioviewer.jhv.timelines.Timelines;
@@ -348,6 +350,7 @@ public final class ImageSliceTest {
     }
 
     public static void main(String[] args) throws Exception {
+        UiThread.install(new AwtUiThread());
         Platform.init();
         Directories.createPersistentDirs();
         Directories.createCacheDirs();

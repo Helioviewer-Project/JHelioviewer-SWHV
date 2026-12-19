@@ -18,9 +18,11 @@ import org.helioviewer.jhv.base.BufferUtils;
 import org.helioviewer.jhv.base.Colors;
 import org.helioviewer.jhv.display.Display;
 import org.helioviewer.jhv.display.Viewport;
+import org.helioviewer.jhv.gui.AwtUiThread;
 import org.helioviewer.jhv.io.Directories;
 import org.helioviewer.jhv.math.Quat;
 import org.helioviewer.jhv.opengl.angle.AngleRenderer;
+import org.helioviewer.jhv.thread.UiThread;
 
 public final class ColoredVertexRenderingTest {
 
@@ -30,6 +32,7 @@ public final class ColoredVertexRenderingTest {
     private static final float POINT_CORNER_OFFSET = 15 * VIEW_WIDTH / SIZE;
 
     public static void main(String[] args) throws Exception {
+        UiThread.install(new AwtUiThread());
         if (args.length > 1)
             throw new IllegalArgumentException("usage: ColoredVertexRenderingTest [output.png]");
 

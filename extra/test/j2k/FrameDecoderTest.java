@@ -41,6 +41,7 @@ import org.helioviewer.jhv.app.AppInit;
 import org.helioviewer.jhv.app.DisplaySettings;
 import org.helioviewer.jhv.app.Platform;
 import org.helioviewer.jhv.astronomy.Position;
+import org.helioviewer.jhv.gui.AwtUiThread;
 import org.helioviewer.jhv.image.ClipSet;
 import org.helioviewer.jhv.image.DecodedImage;
 import org.helioviewer.jhv.image.ImageBuffer;
@@ -59,6 +60,7 @@ import org.helioviewer.jhv.source.J2KSource;
 import org.helioviewer.jhv.source.ResolutionSet;
 import org.helioviewer.jhv.source.jpip.JPIPCacheManager;
 import org.helioviewer.jhv.source.jpip.JPIPSocket;
+import org.helioviewer.jhv.thread.UiThread;
 import org.helioviewer.jhv.time.JHVTime;
 import org.helioviewer.jhv.wcs.ImageGeometry;
 import org.helioviewer.jhv.wcs.ImageGrid;
@@ -79,6 +81,7 @@ public final class FrameDecoderTest {
     }
 
     public static void main(String[] arguments) throws Exception {
+        UiThread.install(new AwtUiThread());
         long timeout = Long.getLong("jhv.test.timeoutSeconds", 480L);
         CompletableFuture.delayedExecutor(timeout, TimeUnit.SECONDS).execute(() -> {
             System.err.println("FrameDecoderTest exceeded its " + timeout + " second budget");

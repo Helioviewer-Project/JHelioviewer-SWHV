@@ -14,10 +14,12 @@ import org.helioviewer.jhv.app.AppInit;
 import org.helioviewer.jhv.app.Log;
 import org.helioviewer.jhv.app.Platform;
 import org.helioviewer.jhv.astronomy.Sun;
+import org.helioviewer.jhv.gui.AwtUiThread;
 import org.helioviewer.jhv.io.Directories;
 import org.helioviewer.jhv.opengl.GLGrab;
 import org.helioviewer.jhv.opengl.GLRenderer;
 import org.helioviewer.jhv.opengl.angle.AngleRenderer;
+import org.helioviewer.jhv.thread.UiThread;
 import org.helioviewer.jhv.timelines.chart.TimelineChart;
 import org.helioviewer.jhv.timelines.draw.ChartGraphics;
 import org.helioviewer.jhv.timelines.draw.DrawController;
@@ -28,6 +30,7 @@ public final class MovieCaptureTest {
     private static final long START = 1_700_000_000_000L;
 
     public static void main(String[] args) throws Exception {
+        UiThread.install(new AwtUiThread());
         if (ExportMovie.graphRows(1080, 600, 200) != 270 || ExportMovie.graphRows(800, 600, 200) != 200)
             throw new AssertionError("Capture lost the visible scene and plot proportions");
         Platform.init();

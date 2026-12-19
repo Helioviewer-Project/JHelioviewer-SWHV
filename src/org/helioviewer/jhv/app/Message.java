@@ -20,7 +20,7 @@ public class Message {
         boolean confirm(String title, String msg, String yesLabel, String noLabel);
     }
 
-    private static volatile Handler handler = new ConsoleHandler();
+    private static Handler handler = new ConsoleHandler();
 
     public static void setHandler(Handler _handler) {
         handler = _handler;

@@ -1,11 +1,13 @@
-package org.helioviewer.jhv.thread;
+package org.helioviewer.jhv.gui;
 
 import java.awt.EventQueue;
 
 import javax.annotation.Nonnull;
 
+import org.helioviewer.jhv.thread.UiThread;
+
 // The AWT event dispatch thread as the UI thread.
-final class AwtUiThread implements UiThread.Impl {
+public final class AwtUiThread implements UiThread.Impl {
 
     @Override
     public void post(@Nonnull Runnable task) {

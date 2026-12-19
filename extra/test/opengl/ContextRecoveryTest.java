@@ -13,10 +13,12 @@ import org.helioviewer.jhv.base.Colors;
 import org.helioviewer.jhv.display.DisplayController;
 import org.helioviewer.jhv.display.MapView;
 import org.helioviewer.jhv.display.Viewport;
+import org.helioviewer.jhv.gui.AwtUiThread;
 import org.helioviewer.jhv.io.Directories;
 import org.helioviewer.jhv.layers.AbstractLayer;
 import org.helioviewer.jhv.layers.Layers;
 import org.helioviewer.jhv.opengl.angle.AngleRenderer;
+import org.helioviewer.jhv.thread.UiThread;
 
 import org.json.JSONObject;
 import org.lwjgl.egl.EGL15;
@@ -27,6 +29,7 @@ import org.lwjgl.system.MemoryUtil;
 
 public final class ContextRecoveryTest {
     public static void main(String[] args) throws Exception {
+        UiThread.install(new AwtUiThread());
         TimeZone.setDefault(TimeZone.getTimeZone("UTC"));
         Locale.setDefault(Locale.US);
         Platform.init();

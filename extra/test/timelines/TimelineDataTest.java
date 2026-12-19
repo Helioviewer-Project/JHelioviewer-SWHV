@@ -43,7 +43,9 @@ import javax.imageio.ImageIO;
 
 import org.helioviewer.jhv.app.AppInit;
 import org.helioviewer.jhv.app.Platform;
+import org.helioviewer.jhv.gui.AwtUiThread;
 import org.helioviewer.jhv.io.Directories;
+import org.helioviewer.jhv.thread.UiThread;
 import org.helioviewer.jhv.time.Interval;
 import org.helioviewer.jhv.time.RequestCache;
 import org.helioviewer.jhv.time.TimeUtils;
@@ -81,6 +83,7 @@ public final class TimelineDataTest {
     private static final YAxis AXIS = new YAxis(0, 100, YAxis.generateScale("linear", ""));
 
     public static void main(String[] args) throws Exception {
+        UiThread.install(new AwtUiThread());
         Platform.init();
         Directories.createPersistentDirs();
         Directories.createCacheDirs();

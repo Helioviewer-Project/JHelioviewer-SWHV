@@ -14,6 +14,7 @@ import javax.swing.tree.TreePath;
 
 import org.helioviewer.jhv.app.Platform;
 import org.helioviewer.jhv.app.Settings;
+import org.helioviewer.jhv.gui.AwtUiThread;
 import org.helioviewer.jhv.gui.component.DataSourcesTree;
 import org.helioviewer.jhv.gui.dialog.ImageDialog;
 import org.helioviewer.jhv.thread.UiThread;
@@ -25,6 +26,7 @@ import org.json.JSONObject;
 public final class DataSourcesTest {
 
     public static void main(String[] args) throws Exception {
+        UiThread.install(new AwtUiThread());
         Platform.init();
         Directories.createPersistentDirs();
         Directories.createCacheDirs();

@@ -13,8 +13,10 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.helioviewer.jhv.app.AppInit;
 import org.helioviewer.jhv.app.Platform;
 import org.helioviewer.jhv.display.DisplayController;
+import org.helioviewer.jhv.gui.AwtUiThread;
 import org.helioviewer.jhv.io.Directories;
 import org.helioviewer.jhv.io.JSONUtils;
+import org.helioviewer.jhv.thread.UiThread;
 import org.helioviewer.jhv.time.Interval;
 import org.helioviewer.jhv.time.RequestCache;
 
@@ -25,6 +27,7 @@ public final class EventCacheTest {
     private static EventDatabase database = EventDatabaseTest.database(session);
 
     public static void main(String[] args) throws Exception {
+        UiThread.install(new AwtUiThread());
         switch (args[0]) {
             case "groups" -> {
                 checkIntervals();

@@ -15,8 +15,10 @@ import org.helioviewer.jhv.event.SWEKGroup;
 import org.helioviewer.jhv.event.SWEKHandler;
 import org.helioviewer.jhv.event.SWEKSupplier;
 import org.helioviewer.jhv.event.sources.HEKHandler;
+import org.helioviewer.jhv.gui.AwtUiThread;
 import org.helioviewer.jhv.io.Directories;
 import org.helioviewer.jhv.io.JSONUtils;
+import org.helioviewer.jhv.thread.UiThread;
 
 import org.json.JSONObject;
 
@@ -25,6 +27,7 @@ public final class EventFilterRequestsTest {
     private static EventDatabase database;
 
     public static void main(String[] args) throws Exception {
+        UiThread.install(new AwtUiThread());
         Files.createDirectories(Path.of(Directories.CACHE.getPath()));
         SWEKGroup group = new SWEKGroup("Filter requests", "");
         SWEK.Parameter parameter = new SWEK.Parameter("value", "Value", new SWEK.ParameterFilter("numeric", 0, 10, 0, 1, ""), true);

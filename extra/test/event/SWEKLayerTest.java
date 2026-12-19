@@ -24,8 +24,10 @@ import org.helioviewer.jhv.event.SWEKGroup;
 import org.helioviewer.jhv.event.SWEKSession;
 import org.helioviewer.jhv.event.SWEKSupplier;
 import org.helioviewer.jhv.event.SolarEvent;
+import org.helioviewer.jhv.gui.AwtUiThread;
 import org.helioviewer.jhv.io.Directories;
 import org.helioviewer.jhv.layers.swek.SWEKIconImages;
+import org.helioviewer.jhv.thread.UiThread;
 import org.helioviewer.jhv.timelines.EventTimelineLayer;
 import org.helioviewer.jhv.timelines.TimelineLayers;
 import org.helioviewer.jhv.timelines.draw.DrawController;
@@ -36,6 +38,7 @@ import org.json.JSONObject;
 public final class SWEKLayerTest {
     private static SWEKSession session;
     public static void main(String[] args) throws Exception {
+        UiThread.install(new AwtUiThread());
         Platform.init();
         Directories.createPersistentDirs();
         Directories.createCacheDirs();

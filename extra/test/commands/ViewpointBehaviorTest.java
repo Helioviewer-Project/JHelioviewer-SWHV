@@ -18,6 +18,7 @@ import org.helioviewer.jhv.astronomy.Sun;
 import org.helioviewer.jhv.astronomy.UpdateViewpoint;
 import org.helioviewer.jhv.display.Display;
 import org.helioviewer.jhv.display.DisplayController;
+import org.helioviewer.jhv.gui.AwtUiThread;
 import org.helioviewer.jhv.io.Directories;
 import org.helioviewer.jhv.io.ImageRequestSettings;
 import org.helioviewer.jhv.layers.viewpoint.ViewpointLayerOptions;
@@ -33,6 +34,7 @@ import org.json.JSONObject;
 public final class ViewpointBehaviorTest {
 
     public static void main(String[] args) throws Exception {
+        UiThread.install(new AwtUiThread());
         System.setProperty("java.io.tmpdir", System.getProperty("user.home"));
         Platform.init();
         Directories.createPersistentDirs();

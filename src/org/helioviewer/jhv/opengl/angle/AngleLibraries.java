@@ -18,7 +18,7 @@ final class AngleLibraries {
     }
 
     @SuppressWarnings("restricted")
-    static synchronized boolean loadSwiftShader() {
+    static boolean loadSwiftShader() {
         String icd = System.getenv(SWIFTSHADER_ICD_ENV);
         if (icd == null || icd.isBlank())
             return false;

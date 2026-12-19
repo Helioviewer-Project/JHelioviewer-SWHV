@@ -15,11 +15,13 @@ import java.util.TimeZone;
 import org.helioviewer.jhv.app.AppInit;
 import org.helioviewer.jhv.app.Platform;
 import org.helioviewer.jhv.base.BufferUtils;
+import org.helioviewer.jhv.gui.AwtUiThread;
 import org.helioviewer.jhv.io.Directories;
 import org.helioviewer.jhv.io.FileUtils;
 import org.helioviewer.jhv.io.JSONUtils;
 import org.helioviewer.jhv.opengl.angle.AngleRenderer;
 import org.helioviewer.jhv.opengl.text.SdfTextRenderer;
+import org.helioviewer.jhv.thread.UiThread;
 
 import org.joml.Vector3f;
 import org.json.JSONArray;
@@ -30,6 +32,7 @@ public final class SdfTextRenderingTest {
     private static final float SCALE = 0.125f;
 
     public static void main(String[] args) throws Exception {
+        UiThread.install(new AwtUiThread());
         Locale.setDefault(Locale.US);
         TimeZone.setDefault(TimeZone.getTimeZone("UTC"));
         Platform.init();

@@ -12,6 +12,7 @@ import org.helioviewer.jhv.app.AppInit;
 import org.helioviewer.jhv.app.Log;
 import org.helioviewer.jhv.app.Platform;
 import org.helioviewer.jhv.astronomy.Sun;
+import org.helioviewer.jhv.gui.AwtUiThread;
 import org.helioviewer.jhv.gui.component.Buttons;
 import org.helioviewer.jhv.image.lut.LUT;
 import org.helioviewer.jhv.io.Directories;
@@ -37,6 +38,7 @@ public final class TimelineRenderingTest {
     private static final ByteBuffer RGBA = ByteBuffer.allocateDirect(WIDTH * HEIGHT * 4);
 
     public static void main(String[] args) throws Exception {
+        UiThread.install(new AwtUiThread());
         Platform.init();
         Directories.createPersistentDirs();
         Log.init();

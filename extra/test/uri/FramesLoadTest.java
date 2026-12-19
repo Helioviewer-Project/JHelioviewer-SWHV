@@ -14,8 +14,10 @@ import java.util.zip.CRC32;
 
 import org.helioviewer.jhv.app.AppInit;
 import org.helioviewer.jhv.app.Platform;
+import org.helioviewer.jhv.gui.AwtUiThread;
 import org.helioviewer.jhv.image.ImageProcessingSettings;
 import org.helioviewer.jhv.io.Directories;
+import org.helioviewer.jhv.thread.UiThread;
 import org.helioviewer.jhv.wcs.ImageGrid;
 
 import org.lwjgl.system.MemoryUtil;
@@ -27,6 +29,7 @@ public final class FramesLoadTest {
     private static final LinkedBlockingQueue<ImageData> images = new LinkedBlockingQueue<>();
 
     public static void main(String[] arguments) throws Exception {
+        UiThread.install(new AwtUiThread());
         Locale.setDefault(Locale.US);
         TimeZone.setDefault(TimeZone.getTimeZone("UTC"));
         Platform.init();

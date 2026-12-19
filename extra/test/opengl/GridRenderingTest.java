@@ -22,14 +22,17 @@ import org.helioviewer.jhv.display.MapMode;
 import org.helioviewer.jhv.display.MapScale;
 import org.helioviewer.jhv.display.MapView;
 import org.helioviewer.jhv.display.Viewport;
+import org.helioviewer.jhv.gui.AwtUiThread;
 import org.helioviewer.jhv.io.Directories;
 import org.helioviewer.jhv.layers.GridLayer;
 import org.helioviewer.jhv.layers.Layers;
 import org.helioviewer.jhv.opengl.angle.AngleRenderer;
+import org.helioviewer.jhv.thread.UiThread;
 import org.helioviewer.jhv.time.JHVTime;
 
 public final class GridRenderingTest {
     public static void main(String[] args) throws Exception {
+        UiThread.install(new AwtUiThread());
         if (args.length > 1)
             throw new IllegalArgumentException("usage: GridRenderingTest [output-directory]");
         TimeZone.setDefault(TimeZone.getTimeZone("UTC"));

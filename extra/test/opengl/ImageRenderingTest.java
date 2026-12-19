@@ -25,6 +25,7 @@ import org.helioviewer.jhv.display.MapMode;
 import org.helioviewer.jhv.display.MapScale;
 import org.helioviewer.jhv.display.MapView;
 import org.helioviewer.jhv.display.Viewport;
+import org.helioviewer.jhv.gui.AwtUiThread;
 import org.helioviewer.jhv.image.DecodedImage;
 import org.helioviewer.jhv.image.ImageBuffer;
 import org.helioviewer.jhv.image.ImageDisplaySettings;
@@ -44,6 +45,7 @@ import org.helioviewer.jhv.metadata.FitsMetaData;
 import org.helioviewer.jhv.metadata.XMLMetaDataContainer;
 import org.helioviewer.jhv.opengl.angle.AngleRenderer;
 import org.helioviewer.jhv.source.FITSSource;
+import org.helioviewer.jhv.thread.UiThread;
 import org.helioviewer.jhv.time.JHVTime;
 import org.helioviewer.jhv.wcs.ImageGeometry;
 import org.helioviewer.jhv.wcs.ImageGrid;
@@ -62,6 +64,7 @@ public final class ImageRenderingTest {
     private static final JHVTime TIME = new JHVTime("2026-01-15T12:00:00");
 
     public static void main(String[] args) throws Exception {
+        UiThread.install(new AwtUiThread());
         if (args.length > 1)
             throw new IllegalArgumentException("usage: ImageRenderingTest [output-directory]");
         TimeZone.setDefault(TimeZone.getTimeZone("UTC"));

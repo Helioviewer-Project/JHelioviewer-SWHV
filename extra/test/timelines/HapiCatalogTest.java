@@ -16,8 +16,10 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
+import org.helioviewer.jhv.gui.AwtUiThread;
 import org.helioviewer.jhv.io.DataSources;
 import org.helioviewer.jhv.io.Directories;
+import org.helioviewer.jhv.thread.UiThread;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -35,6 +37,7 @@ public final class HapiCatalogTest {
     }
 
     public static void main(String[] args) throws Exception {
+        UiThread.install(new AwtUiThread());
         Directories.createCacheDirs();
         checkConfiguration();
         int workers = 8;

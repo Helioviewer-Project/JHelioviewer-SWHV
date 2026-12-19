@@ -16,6 +16,7 @@ import java.util.Set;
 
 import org.helioviewer.jhv.app.AppInit;
 import org.helioviewer.jhv.app.Platform;
+import org.helioviewer.jhv.gui.AwtUiThread;
 import org.helioviewer.jhv.image.lut.LUT;
 import org.helioviewer.jhv.io.APIRequest;
 import org.helioviewer.jhv.io.DataSources;
@@ -24,6 +25,7 @@ import org.helioviewer.jhv.io.Directories;
 import org.helioviewer.jhv.io.NetFileCache;
 import org.helioviewer.jhv.metadata.XMLMetaDataContainer;
 import org.helioviewer.jhv.source.J2KSource;
+import org.helioviewer.jhv.thread.UiThread;
 import org.helioviewer.jhv.time.TimeUtils;
 import org.helioviewer.jhv.timelines.ReferenceChart;
 import org.helioviewer.jhv.timelines.Timelines;
@@ -35,6 +37,7 @@ import org.helioviewer.jhv.wcs.ImageGrid;
 public final class CallistoTest {
 
     public static void main(String[] arguments) throws Exception {
+        UiThread.install(new AwtUiThread());
         J2KSource source = new J2KSource(Path.of(arguments[0]));
         try {
             String xml = source.xml(0);

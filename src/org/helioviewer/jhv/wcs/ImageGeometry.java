@@ -23,7 +23,7 @@ public final class ImageGeometry {
     public final Vec2 sunPixel;
     public final Region bounds; // Original image footprint, independent of the decoded grid.
 
-    private volatile Adjustment adjustment;
+    private Adjustment adjustment;
 
     private record Adjustment(double longitude, double latitude, WcsSolution wcs) {}
 

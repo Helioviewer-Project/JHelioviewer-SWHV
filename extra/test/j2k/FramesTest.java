@@ -18,6 +18,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.helioviewer.jhv.app.AppInit;
 import org.helioviewer.jhv.app.Platform;
 import org.helioviewer.jhv.display.Display;
+import org.helioviewer.jhv.gui.AwtUiThread;
 import org.helioviewer.jhv.image.ClipSet;
 import org.helioviewer.jhv.image.DecodedImage;
 import org.helioviewer.jhv.image.ImageBuffer;
@@ -30,6 +31,7 @@ import org.helioviewer.jhv.math.Vec2;
 import org.helioviewer.jhv.metadata.BasicMetaData;
 import org.helioviewer.jhv.source.ResolutionSet;
 import org.helioviewer.jhv.source.Source;
+import org.helioviewer.jhv.thread.UiThread;
 import org.helioviewer.jhv.time.JHVTime;
 import org.helioviewer.jhv.wcs.ImageGeometry;
 import org.helioviewer.jhv.wcs.ImageGrid;
@@ -59,6 +61,7 @@ public final class FramesTest {
     }
 
     public static void main(String[] arguments) throws Exception {
+        UiThread.install(new AwtUiThread());
         Locale.setDefault(Locale.US);
         TimeZone.setDefault(TimeZone.getTimeZone("UTC"));
         Platform.init();

@@ -17,7 +17,7 @@ public final class UiThread {
         boolean isUiThread();
     }
 
-    private static Impl impl = new AwtUiThread();
+    private static Impl impl;
 
     public static void install(@Nonnull Impl _impl) {
         impl = _impl;

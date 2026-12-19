@@ -23,12 +23,14 @@ import java.util.function.BooleanSupplier;
 
 import javax.imageio.ImageIO;
 
+import org.helioviewer.jhv.gui.AwtUiThread;
 import org.helioviewer.jhv.image.lut.LUT;
 import org.helioviewer.jhv.layers.Frames;
 import org.helioviewer.jhv.source.RasterSource;
 import org.helioviewer.jhv.source.ResolutionSet;
 import org.helioviewer.jhv.source.Source;
 import org.helioviewer.jhv.thread.LatestWorker;
+import org.helioviewer.jhv.thread.UiThread;
 import org.helioviewer.jhv.time.JHVTime;
 
 import org.lwjgl.system.MemoryUtil;
@@ -39,6 +41,7 @@ import com.google.common.cache.Cache;
 public final class ImageBufferCacheTest {
 
     public static void main(String[] arguments) throws Exception {
+        UiThread.install(new AwtUiThread());
         EventQueue.invokeAndWait(ImageBufferCacheTest::fitsScaling);
         decodeRequests();
         releasedImage();

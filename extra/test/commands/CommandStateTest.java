@@ -14,6 +14,7 @@ import org.helioviewer.jhv.app.Settings;
 import org.helioviewer.jhv.app.state.ViewState;
 import org.helioviewer.jhv.display.DisplayController;
 import org.helioviewer.jhv.display.MapMode;
+import org.helioviewer.jhv.gui.AwtUiThread;
 import org.helioviewer.jhv.io.Directories;
 import org.helioviewer.jhv.movie.ExportFormat;
 import org.helioviewer.jhv.movie.ExportMovie;
@@ -26,6 +27,7 @@ import org.json.JSONObject;
 public final class CommandStateTest {
 
     public static void main(String[] args) throws Exception {
+        UiThread.install(new AwtUiThread());
         System.setProperty("java.io.tmpdir", System.getProperty("user.home"));
         Platform.init();
         Directories.createPersistentDirs();

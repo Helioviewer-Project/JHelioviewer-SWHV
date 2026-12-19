@@ -12,6 +12,7 @@ import javax.imageio.ImageIO;
 
 import org.helioviewer.jhv.app.AppInit;
 import org.helioviewer.jhv.app.Platform;
+import org.helioviewer.jhv.gui.AwtUiThread;
 import org.helioviewer.jhv.gui.UIGlobals;
 import org.helioviewer.jhv.io.Directories;
 import org.helioviewer.jhv.layers.SWEKLayer;
@@ -22,6 +23,7 @@ import org.lwjgl.stb.STBImageResize;
 
 public final class SWEKIconTest {
     public static void main(String[] args) throws Exception {
+        UiThread.install(new AwtUiThread());
         System.setProperty("java.io.tmpdir", System.getProperty("user.home"));
         Platform.init();
         Directories.createPersistentDirs();

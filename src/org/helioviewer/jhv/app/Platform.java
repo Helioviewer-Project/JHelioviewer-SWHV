@@ -18,12 +18,12 @@ public final class Platform {
     private static boolean isMacOS = false;
     private static boolean isWindows = false;
     private static Path jhvDir;
-    private static volatile Path nativeDir;
+    private static Path nativeDir;
 
     private Platform() {}
 
     // HotSpot entry point: resolves the single unpacked /jhv directory on the classpath.
-    public static synchronized void init() {
+    public static void init() {
         URL resource = Platform.class.getResource("/jhv");
         if (resource == null || !"file".equals(resource.getProtocol()))
             throw new IllegalStateException("Expected a directory on the classpath for /jhv, found " + resource);
@@ -35,7 +35,7 @@ public final class Platform {
     }
 
     // Native-host entry point: uses the supplied unpacked jhv/ root directly.
-    public static synchronized void init(Path _jhvDir) {
+    public static void init(Path _jhvDir) {
         String os = System.getProperty("os.name");
         String arch = System.getProperty("os.arch");
         if (os == null || arch == null)

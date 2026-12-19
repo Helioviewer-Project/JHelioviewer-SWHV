@@ -37,6 +37,7 @@ import org.helioviewer.jhv.app.Settings;
 import org.helioviewer.jhv.app.state.ViewState;
 import org.helioviewer.jhv.astronomy.UpdateViewpoint;
 import org.helioviewer.jhv.display.DisplayController;
+import org.helioviewer.jhv.gui.AwtUiThread;
 import org.helioviewer.jhv.gui.UIGlobals;
 import org.helioviewer.jhv.gui.component.Buttons;
 import org.helioviewer.jhv.gui.component.MoviePanel;
@@ -76,6 +77,7 @@ import nom.tam.fits.Fits;
 public final class SidebarTest {
 
     public static void main(String[] args) throws Exception {
+        UiThread.install(new AwtUiThread());
         System.setProperty("java.io.tmpdir", System.getProperty("user.home"));
         Platform.init();
         Directories.createPersistentDirs();

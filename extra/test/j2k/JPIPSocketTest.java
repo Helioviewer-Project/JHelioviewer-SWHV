@@ -34,15 +34,18 @@ import java.util.zip.GZIPOutputStream;
 
 import org.helioviewer.jhv.app.Platform;
 import org.helioviewer.jhv.app.Settings;
+import org.helioviewer.jhv.gui.AwtUiThread;
 import org.helioviewer.jhv.io.Directories;
 import org.helioviewer.jhv.io.NetClient;
 import org.helioviewer.jhv.io.ProxySettings;
+import org.helioviewer.jhv.thread.UiThread;
 
 public final class JPIPSocketTest {
 
     private static final String CHANNEL = "JPIP-cnew: cid=test,transport=http,path=jpip\r\n";
 
     public static void main(String[] arguments) throws Exception {
+        UiThread.install(new AwtUiThread());
         if (arguments.length != 0) {
             testProxy(arguments[0], arguments[1]);
             return;

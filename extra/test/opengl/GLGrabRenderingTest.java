@@ -13,10 +13,12 @@ import org.helioviewer.jhv.display.MapMode;
 import org.helioviewer.jhv.display.MapScale;
 import org.helioviewer.jhv.display.MapView;
 import org.helioviewer.jhv.display.Viewport;
+import org.helioviewer.jhv.gui.AwtUiThread;
 import org.helioviewer.jhv.io.Directories;
 import org.helioviewer.jhv.layers.AbstractLayer;
 import org.helioviewer.jhv.layers.Layers;
 import org.helioviewer.jhv.opengl.angle.AngleRenderer;
+import org.helioviewer.jhv.thread.UiThread;
 
 import org.json.JSONObject;
 import org.lwjgl.opengles.GLES30;
@@ -24,6 +26,7 @@ import org.lwjgl.opengles.GLES30;
 public final class GLGrabRenderingTest {
 
     public static void main(String[] args) throws Exception {
+        UiThread.install(new AwtUiThread());
         System.setProperty("user.timezone", TimeZone.getDefault().getID());
         TimeZone.setDefault(TimeZone.getTimeZone("UTC"));
         Locale.setDefault(Locale.US);

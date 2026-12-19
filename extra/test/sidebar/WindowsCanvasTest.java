@@ -10,8 +10,10 @@ import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 
 import org.helioviewer.jhv.app.Platform;
+import org.helioviewer.jhv.gui.AwtUiThread;
 import org.helioviewer.jhv.io.Directories;
 import org.helioviewer.jhv.opengl.angle.WinAngleBridge;
+import org.helioviewer.jhv.thread.UiThread;
 
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.system.windows.RECT;
@@ -19,6 +21,7 @@ import org.lwjgl.system.windows.User32;
 
 public final class WindowsCanvasTest {
     public static void main(String[] args) throws Exception {
+        UiThread.install(new AwtUiThread());
         Platform.init();
         if (!Platform.isWindows())
             return;
