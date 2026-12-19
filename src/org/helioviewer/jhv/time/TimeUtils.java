@@ -3,6 +3,7 @@ package org.helioviewer.jhv.time;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
@@ -56,8 +57,12 @@ public class TimeUtils {
         return milli - milli % DAY_IN_MILLIS;
     }
 
+    public static OffsetDateTime utc(long milli) {
+        return Instant.ofEpochMilli(milli).atOffset(ZoneOffset.UTC);
+    }
+
     public static String format(DateTimeFormatter formatter, long milli) {
-        return formatter.format(Instant.ofEpochMilli(milli).atOffset(ZoneOffset.UTC));
+        return formatter.format(utc(milli));
     }
 
     public static String format(long milli) { // always three digits milli

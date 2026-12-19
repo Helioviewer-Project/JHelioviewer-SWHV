@@ -1,6 +1,5 @@
 package org.helioviewer.jhv.timelines.draw;
 
-import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZoneOffset;
@@ -31,13 +30,13 @@ public final class TimeTicks {
         public long first(long start) {
             if (months == 0)
                 return Math.floorDiv(start, millis) * millis;
-            LocalDate month = Instant.ofEpochMilli(start).atOffset(ZoneOffset.UTC).toLocalDate().withDayOfMonth(1);
+            LocalDate month = TimeUtils.utc(start).toLocalDate().withDayOfMonth(1);
             month = month.minusMonths(Math.floorMod(month.getYear() * 12 + month.getMonthValue() - 1, months));
             return month.toEpochSecond(LocalTime.MIDNIGHT, ZoneOffset.UTC) * 1000;
         }
 
         public long next(long tick) {
-            return months == 0 ? tick + millis : Instant.ofEpochMilli(tick).atOffset(ZoneOffset.UTC).plusMonths(months).toInstant().toEpochMilli();
+            return months == 0 ? tick + millis : TimeUtils.utc(tick).plusMonths(months).toInstant().toEpochMilli();
         }
 
         public String label(long tick, boolean withDate) {

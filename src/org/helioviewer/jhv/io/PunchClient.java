@@ -1,8 +1,7 @@
 package org.helioviewer.jhv.io;
 
 import java.net.URI;
-import java.time.LocalDateTime;
-import java.time.ZoneOffset;
+import java.time.OffsetDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
@@ -175,7 +174,7 @@ public final class PunchClient {
         }
 
         private void listDay(TreeMap<Long, DataItem> found, long day) throws Exception {
-            LocalDateTime date = LocalDateTime.ofEpochSecond(day / 1000, 0, ZoneOffset.UTC);
+            OffsetDateTime date = TimeUtils.utc(day);
             String dirUrl = String.format("%s/%s/%s/%04d/%02d/%02d/", BASE_URL, level, product, date.getYear(), date.getMonthValue(), date.getDayOfMonth());
             String html = readIndex(dirUrl);
             if (html == null)

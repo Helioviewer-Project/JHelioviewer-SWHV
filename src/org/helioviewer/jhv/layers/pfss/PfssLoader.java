@@ -1,7 +1,7 @@
 package org.helioviewer.jhv.layers.pfss;
 
 import java.net.URI;
-import java.util.Calendar;
+import java.time.YearMonth;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.Callable;
@@ -39,19 +39,9 @@ public final class PfssLoader {
     record ListLoader(long start, long end, Consumer<Map<Long, URI>> onMonth) implements Callable<Void> {
         @Override
         public Void call() throws Exception {
-            Calendar cal = Calendar.getInstance();
-
-            cal.setTimeInMillis(start);
-            int startYear = cal.get(Calendar.YEAR);
-            int startMonth = cal.get(Calendar.MONTH);
-
-            cal.setTimeInMillis(end + 31 * TimeUtils.DAY_IN_MILLIS);
-            int endYear = cal.get(Calendar.YEAR);
-            int endMonth = cal.get(Calendar.MONTH);
-
-            do {
-                String m = startMonth < 9 ? "0" + (startMonth + 1) : Integer.toString(startMonth + 1);
-                URI listUri = new URI(BASE_URL + startYear + '/' + m + "/list.txt");
+            YearMonth endMonth = YearMonth.from(TimeUtils.utc(end)).plusMonths(1);
+            for (YearMonth month = YearMonth.from(TimeUtils.utc(start)); !month.isAfter(endMonth); month = month.plusMonths(1)) {
+                URI listUri = new URI(String.format("%s%04d/%02d/list.txt", BASE_URL, month.getYear(), month.getMonthValue()));
                 HashMap<Long, URI> uris = new HashMap<>();
 
                 // may come from http cache
@@ -77,14 +67,7 @@ public final class PfssLoader {
                     Log.warn("PFSS list error", e);
                 }
                 UiThread.post(() -> onMonth.accept(uris));
-
-                if (startMonth == 11) {
-                    startMonth = 0;
-                    startYear++;
-                } else {
-                    startMonth++;
-                }
-            } while (startYear < endYear || (startYear == endYear && startMonth <= endMonth));
+            }
             return null;
         }
     }

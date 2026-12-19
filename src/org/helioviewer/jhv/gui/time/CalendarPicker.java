@@ -3,7 +3,6 @@ package org.helioviewer.jhv.gui.time;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
-import java.awt.Point;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 
@@ -13,283 +12,171 @@ import javax.swing.JTable;
 import javax.swing.ListSelectionModel;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
-import javax.swing.table.TableCellRenderer;
 
-import org.helioviewer.jhv.gui.component.TableValue;
+import org.helioviewer.jhv.time.CalendarModel;
 import org.helioviewer.jhv.time.TimeUtils;
 
 import com.jidesoft.swing.JideButton;
 
-// This component allows to select a date. There are 3 different views:
-// 1. All days of a month are displayed corresponding to the weekdays,
-// 2. All month of a year are displayed,
-// 3. A period of 12 years is displayed.
+// Swing date picker over CalendarModel: 3 views (days of a month, months of a year, 12-year span).
 @SuppressWarnings("serial")
 class CalendarPicker extends JPanel {
 
-    private enum DisplayMode {
-        DAYS, MONTHS, YEARS
+    private static final DefaultTableCellRenderer CENTER_RENDERER = new DefaultTableCellRenderer();
+
+    static {
+        CENTER_RENDERER.setHorizontalAlignment(DefaultTableCellRenderer.CENTER);
     }
 
     private final Runnable onSelect;
-    private final NavigationPanel navigationPanel = new NavigationPanel();
-    private final SelectionPanel selectionPanel = new SelectionPanel();
-
-    private DisplayMode displayMode = DisplayMode.DAYS;
-    private CalendarViewController calendarViewController = new DayViewController();
+    private final CalendarModel model = new CalendarModel();
+    private final JideButton quickBackButton = new JideButton("<<");
+    private final JideButton quickForwardButton = new JideButton(">>");
+    private final JideButton selectButton = new JideButton();
+    private final JideButton todayButton = new JideButton();
+    private final JTable table = new JTable();
+    private final JPanel contentPane = new JPanel();
 
     CalendarPicker(Runnable _onSelect) {
         onSelect = _onSelect;
         setLayout(new BorderLayout());
         setMinimumSize(new Dimension(250, 200));
-        // add sub components
-        add(navigationPanel, BorderLayout.PAGE_START);
-        add(selectionPanel, BorderLayout.CENTER);
-        add(new BottomPanel(), BorderLayout.PAGE_END);
+
+        add(buildNavigationPanel(), BorderLayout.PAGE_START);
+        add(buildSelectionPanel(), BorderLayout.CENTER);
+        add(buildBottomPanel(), BorderLayout.PAGE_END);
         updateDateDisplay();
     }
 
+    private JPanel buildNavigationPanel() {
+        JideButton backButton = new JideButton("<");
+        JideButton forwardButton = new JideButton(">");
+
+        JPanel backPanel = new JPanel(new FlowLayout(FlowLayout.TRAILING, 2, 2));
+        backPanel.add(quickBackButton);
+        backPanel.add(backButton);
+
+        JPanel titlePanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 2, 2));
+        titlePanel.add(selectButton);
+
+        JPanel forwardPanel = new JPanel(new FlowLayout(FlowLayout.LEADING, 2, 2));
+        forwardPanel.add(forwardButton);
+        forwardPanel.add(quickForwardButton);
+
+        quickBackButton.addActionListener(e -> { model.quickMove(false); updateDateDisplay(); });
+        quickForwardButton.addActionListener(e -> { model.quickMove(true); updateDateDisplay(); });
+        backButton.addActionListener(e -> { model.move(false); updateDateDisplay(); });
+        forwardButton.addActionListener(e -> { model.move(true); updateDateDisplay(); });
+        selectButton.addActionListener(e -> {
+            if (model.widen())
+                updateDateDisplay();
+        });
+
+        JPanel nav = new JPanel(new BorderLayout());
+        nav.add(backPanel, BorderLayout.LINE_START);
+        nav.add(titlePanel, BorderLayout.CENTER);
+        nav.add(forwardPanel, BorderLayout.LINE_END);
+        return nav;
+    }
+
+    private JPanel buildSelectionPanel() {
+        table.setCellSelectionEnabled(true);
+        table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        table.setShowGrid(false);
+        table.setRequestFocusEnabled(false); // allow calendarButton to keep focus
+        table.getTableHeader().setReorderingAllowed(false);
+        table.getTableHeader().setResizingAllowed(false);
+
+        table.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                int row = table.rowAtPoint(e.getPoint());
+                int col = table.columnAtPoint(e.getPoint());
+                if (row < 0 || col < 0)
+                    return;
+                if (model.select(row * model.columns() + col))
+                    onSelect.run();
+                else
+                    updateDateDisplay();
+            }
+        });
+
+        JPanel headerPane = new JPanel(new FlowLayout(FlowLayout.LEADING, 2, 0));
+        headerPane.add(table.getTableHeader());
+
+        JPanel tablePane = new JPanel(new FlowLayout(FlowLayout.LEADING, 2, 0));
+        tablePane.add(table);
+
+        contentPane.setLayout(new BoxLayout(contentPane, BoxLayout.PAGE_AXIS));
+        contentPane.add(headerPane);
+        contentPane.add(tablePane);
+
+        JPanel panel = new JPanel(new BorderLayout());
+        panel.add(contentPane);
+        return panel;
+    }
+
+    private JPanel buildBottomPanel() {
+        todayButton.addActionListener(e -> {
+            model.showToday();
+            updateDateDisplay();
+        });
+        JPanel bottom = new JPanel(new FlowLayout(FlowLayout.CENTER, 2, 2));
+        bottom.add(todayButton);
+        return bottom;
+    }
+
     void resizeSelectionPanel() {
-        selectionPanel.resizeTableSpace();
-        selectionPanel.resizeTableRowHeight();
+        Dimension size = new Dimension(contentPane.getWidth(), contentPane.getHeight());
+        table.setSize(size);
+        table.setPreferredSize(size);
+        resizeTableRowHeight();
     }
 
-    // Changes the view and the corresponding controller
-    private void changeDisplayMode(DisplayMode newMode) {
-        // memorize the selected time
-        long time = calendarViewController.getTime();
-        // change the view controller
-        calendarViewController = switch (newMode) {
-            case DAYS -> new DayViewController();
-            case MONTHS -> new MonthViewController();
-            case YEARS -> new YearViewController();
-        };
-        // set memorized time
-        calendarViewController.setTime(time);
-        // memorize current view mode
-        displayMode = newMode;
+    private void resizeTableRowHeight() {
+        int headerHeight = model.mode() == CalendarModel.DAYS ? table.getTableHeader().getHeight() : 0;
+        int rowCount = table.getRowCount();
+        int rowHeight;
+        if (rowCount > 0 && (rowHeight = (table.getHeight() - headerHeight) / rowCount) > 0)
+            table.setRowHeight(rowHeight);
     }
 
-    // Updates the data which has to be displayed by the visual components
     private void updateDateDisplay() {
-        // fill grid with data
-        selectionPanel.fillGrid(calendarViewController.getGridData(), calendarViewController.getGridColumnHeader(), calendarViewController.getCorrespondingCellOfCurrentTime(), displayMode == DisplayMode.DAYS);
-        // enable or disable buttons
-        navigationPanel.updateButtonsVisibility();
-        // refresh button text
-        navigationPanel.setSelectButtonText(calendarViewController.getSelectionButtonText());
+        int rows = model.rows();
+        int cols = model.columns();
+        String[] cells = model.cells();
+        String[][] grid = new String[rows][cols];
+        for (int r = 0; r < rows; r++)
+            System.arraycopy(cells, r * cols, grid[r], 0, cols);
+
+        table.setModel(new DefaultTableModel(grid, model.header()) {
+            @Override
+            public boolean isCellEditable(int row, int column) {
+                return false;
+            }
+        });
+        table.getTableHeader().setVisible(model.mode() == CalendarModel.DAYS);
+        for (int i = 0; i < cols; i++)
+            table.getColumnModel().getColumn(i).setCellRenderer(CENTER_RENDERER);
+        resizeTableRowHeight();
+
+        int selected = model.selectedIndex();
+        table.changeSelection(selected / cols, selected % cols, false, false);
+
+        boolean showQuick = model.mode() != CalendarModel.YEARS;
+        quickBackButton.setVisible(showQuick);
+        quickForwardButton.setVisible(showQuick);
+        selectButton.setText(model.title());
+        todayButton.setText("Today is " + TimeUtils.formatDate(System.currentTimeMillis()));
     }
 
-    // Sets the current time to the calendar component
     void setTime(long milli) {
-        calendarViewController.setTime(milli);
+        model.setTime(milli);
         updateDateDisplay();
     }
 
     long getTime() {
-        return calendarViewController.getTime();
-    }
-
-    // Panel which acts as a container for the navigation buttons on the top of
-    // the calendar component
-    private class NavigationPanel extends JPanel {
-
-        private final JideButton quickForwardButton = new JideButton(">>");
-        private final JideButton quickBackButton = new JideButton("<<");
-        private final JideButton selectButton = new JideButton();
-
-        NavigationPanel() {
-            setLayout(new BorderLayout());
-
-            JPanel forwardButtonPanel = new JPanel(new FlowLayout(FlowLayout.LEADING, 2, 2));
-            JideButton forwardButton = new JideButton(">");
-            forwardButtonPanel.add(forwardButton);
-            forwardButtonPanel.add(quickForwardButton);
-
-            JPanel selectionButtonPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 2, 2));
-            selectionButtonPanel.add(selectButton);
-
-            JPanel backButtonPanel = new JPanel(new FlowLayout(FlowLayout.TRAILING, 2, 2));
-            backButtonPanel.add(quickBackButton);
-            JideButton backButton = new JideButton("<");
-            backButtonPanel.add(backButton);
-
-            add(forwardButtonPanel, BorderLayout.LINE_END);
-            add(selectionButtonPanel, BorderLayout.CENTER);
-            add(backButtonPanel, BorderLayout.LINE_START);
-
-            quickForwardButton.addActionListener(e -> quickMove(true));
-            quickBackButton.addActionListener(e -> quickMove(false));
-            forwardButton.addActionListener(e -> {
-                calendarViewController.moveForward();
-                updateDateDisplay();
-            });
-            backButton.addActionListener(e -> {
-                calendarViewController.moveBack();
-                updateDateDisplay();
-            });
-            selectButton.addActionListener(e -> {
-                switch (displayMode) {
-                    case DAYS -> changeDisplayMode(DisplayMode.MONTHS);
-                    case MONTHS -> changeDisplayMode(DisplayMode.YEARS);
-                    case YEARS -> {return;}
-                }
-                updateDateDisplay();
-            });
-        }
-
-        // Sets the text of the button which changes the view
-        void setSelectButtonText(String text) {
-            selectButton.setText(text);
-        }
-
-        private void quickMove(boolean forward) {
-            CalendarViewController controller = switch (displayMode) {
-                case DAYS -> new MonthViewController();
-                case MONTHS -> new YearViewController();
-                case YEARS -> null;
-            };
-            if (controller != null) {
-                controller.setTime(calendarViewController.getTime());
-                calendarViewController.setTime(forward ? controller.moveForward() : controller.moveBack());
-                updateDateDisplay();
-            }
-        }
-
-        // Sets the quick forward button and the quick back button visible or
-        // not depending on the current display mode.
-        void updateButtonsVisibility() {
-            quickForwardButton.setVisible(displayMode != DisplayMode.YEARS);
-            quickBackButton.setVisible(displayMode != DisplayMode.YEARS);
-        }
-
-    }
-
-    // Panel which acts as a container of the grid which displays the period of the current view controller
-    private class SelectionPanel extends JPanel {
-
-        final JTable table;
-        private final JPanel contentPane;
-
-        SelectionPanel() {
-            setLayout(new BorderLayout());
-
-            table = new JTable();
-            // allow for individual cell selection and turn off grid lines
-            table.setCellSelectionEnabled(true);
-            table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-            table.setShowGrid(false);
-            table.setRequestFocusEnabled(false); // allow calendarButton to keep focus
-            // avoid reordering and resizing of columns
-            table.getTableHeader().setReorderingAllowed(false);
-            table.getTableHeader().setResizingAllowed(false);
-
-            table.addMouseListener(new MouseAdapter() {
-                // when a cell which contains valid data was clicked, the view controller and view mode will be changed
-                @Override
-                public void mouseClicked(MouseEvent e) {
-                    TableValue v = TableValue.tableValueAtPoint(table, e.getPoint());
-                    if (v == null || v.value == null)
-                        return;
-                    calendarViewController.setTimeOfCellValue(v.value);
-
-                    switch (displayMode) {
-                        case DAYS -> onSelect.run();
-                        case MONTHS -> {
-                            changeDisplayMode(DisplayMode.DAYS);
-                            updateDateDisplay();
-                        }
-                        case YEARS -> {
-                            changeDisplayMode(DisplayMode.MONTHS);
-                            updateDateDisplay();
-                        }
-                    }
-                }
-            });
-
-            // place table on form
-            JPanel headerPane = new JPanel(new FlowLayout(FlowLayout.LEADING, 2, 0));
-            headerPane.add(table.getTableHeader());
-
-            JPanel tablePane = new JPanel(new FlowLayout(FlowLayout.LEADING, 2, 0));
-            tablePane.add(table);
-
-            contentPane = new JPanel();
-            contentPane.setLayout(new BoxLayout(contentPane, BoxLayout.PAGE_AXIS));
-
-            contentPane.add(headerPane);
-            contentPane.add(tablePane);
-            add(contentPane);
-        }
-
-        // Shows data in the grid and selects selectedCell; does nothing if data or columnNames is null.
-        void fillGrid(Object[][] data, String[] columnNames, Point selectedCell, boolean showHeader) {
-            // check if valid data is available
-            if (data == null || columnNames == null)
-                return;
-            // change model of table
-            table.setModel(new DefaultTableModel(data, columnNames));
-            // set header visible or not
-            table.getTableHeader().setVisible(showHeader);
-            // add a cell renderer to all cells which shows cell content centered
-            TableCellRenderer cellRenderer = new CenterTableCellRenderer();
-            int columnCount = table.getColumnCount();
-            for (int i = 0; i < columnCount; i++) {
-                table.getColumnModel().getColumn(i).setCellRenderer(cellRenderer);
-            }
-
-            resizeTableRowHeight();
-
-            // select cell
-            if (selectedCell != null)
-                table.changeSelection(selectedCell.x, selectedCell.y, false, false);
-        }
-
-        // Sets the size of the table to the size of the available space
-        void resizeTableSpace() {
-            table.setSize(new Dimension(contentPane.getWidth(), contentPane.getHeight()));
-            table.setPreferredSize(new Dimension(contentPane.getWidth(), contentPane.getHeight()));
-        }
-
-        // Computes the height of the rows, so they will fit to the whole height of the table
-        void resizeTableRowHeight() {
-            int headerHeight = 0;
-            if (displayMode == DisplayMode.DAYS)
-                headerHeight = table.getTableHeader().getHeight();
-
-            int rowCount = table.getRowCount();
-            int rowHeight;
-            if (rowCount > 0 && (rowHeight = (table.getHeight() - headerHeight) / rowCount) > 0)
-                table.setRowHeight(rowHeight);
-        }
-
-    }
-
-    // Table cell renderer for the used JTable. This renderer displays all cell entries centered.
-    private static class CenterTableCellRenderer extends DefaultTableCellRenderer {
-
-        CenterTableCellRenderer() {
-            setHorizontalAlignment(CENTER);
-        }
-
-    }
-
-    // Panel which acts as a container of the button which displays the current
-    // date and allows to set the current date to the calendar component.
-    private class BottomPanel extends JPanel {
-
-        BottomPanel() {
-            setLayout(new FlowLayout(FlowLayout.CENTER, 2, 2));
-
-            JideButton dateButton = new JideButton("Today is " + TimeUtils.formatDate(System.currentTimeMillis()));
-            // set the calendar component to the current date
-            dateButton.addActionListener(e -> {
-                changeDisplayMode(DisplayMode.DAYS);
-                setTime(System.currentTimeMillis());
-            });
-            add(dateButton);
-        }
-
+        return model.getTime();
     }
 
 }
