@@ -599,8 +599,8 @@ lib/jhv/windows-arm64/spicectx.dll
 
 Supplemental notices: SPICE.txt.
 
-lib/joml-1.10.9.jar
--------------------
+lib/joml-1.10.10-SNAPSHOT.jar
+-----------------------------
 
 Supplemental notices: JOML.txt.
 

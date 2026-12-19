@@ -939,8 +939,8 @@
       ]
     },
     {
-      "path": "lib/joml-1.10.9.jar",
-      "sha256": "feca4db853371704338621c120acc5cc32300d8af635fa42414b6213301e216b",
+      "path": "lib/joml-1.10.10-SNAPSHOT.jar",
+      "sha256": "06de375756cd427bc9614beeebb67d0f63499b08bc5607c355b198e3d083f850",
       "embedded_notices": [],
       "declarations": [],
       "supplemental_notices": [
