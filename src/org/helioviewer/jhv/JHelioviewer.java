@@ -7,13 +7,14 @@ import java.awt.GraphicsEnvironment;
 import javax.swing.JFrame;
 
 import org.helioviewer.jhv.app.AppInit;
-import org.helioviewer.jhv.app.LinuxUiScale;
 import org.helioviewer.jhv.app.Log;
 import org.helioviewer.jhv.app.Message;
 import org.helioviewer.jhv.app.Platform;
 import org.helioviewer.jhv.app.Settings;
 import org.helioviewer.jhv.display.DisplayController;
+import org.helioviewer.jhv.gui.LinuxUiScale;
 import org.helioviewer.jhv.gui.MainFrame;
+import org.helioviewer.jhv.gui.MessageHandler;
 import org.helioviewer.jhv.gui.UIGlobals;
 import org.helioviewer.jhv.gui.UITimer;
 import org.helioviewer.jhv.io.CommandLine;
@@ -34,7 +35,9 @@ public class JHelioviewer {
         System.setProperty("sun.awt.noerasebackground", "true");
         //System.setProperty("org.lwjgl.util.NoChecks", "true");
         boolean headless = isHeadless();
-        AppInit.prologue(headless, args);
+        if (!headless)
+            Message.setHandler(new MessageHandler());
+        AppInit.prologue(args);
 
         DataSources.initSources(); // sources must be initialized before settings
         Settings.load();
@@ -78,7 +81,7 @@ public class JHelioviewer {
             frame.setVisible(true);
             UITimer.start();
 
-            startInitialization(true);
+            startInitialization();
         });
     }
 
@@ -94,14 +97,14 @@ public class JHelioviewer {
 
             Timelines.init();
 
-            startInitialization(false);
+            startInitialization();
         });
         uiThread.run();
     }
 
-    private static void startInitialization(boolean webProfilePopup) {
+    private static void startInitialization() {
         Task.submitBackground("init", () -> {
-            AppInit.init(webProfilePopup);
+            AppInit.init();
             return null;
         }, JHelioviewer::onSuccessInit, "An error occurred during initialization");
     }

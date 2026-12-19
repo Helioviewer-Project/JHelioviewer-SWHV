@@ -1,8 +1,10 @@
-package org.helioviewer.jhv.app;
+package org.helioviewer.jhv.gui;
 
 import java.awt.GraphicsDevice;
 import java.awt.GraphicsEnvironment;
 import java.lang.reflect.Method;
+
+import org.helioviewer.jhv.app.Log;
 
 public final class LinuxUiScale {
 

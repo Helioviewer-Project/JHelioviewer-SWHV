@@ -1,16 +1,26 @@
 package org.helioviewer.jhv.gui;
 
+import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.EventQueue;
+import java.util.concurrent.atomic.AtomicBoolean;
 
+import javax.swing.BorderFactory;
+import javax.swing.JButton;
+import javax.swing.JDialog;
 import javax.swing.JOptionPane;
+import javax.swing.JPanel;
 import javax.swing.JScrollPane;
+import javax.swing.JSeparator;
 import javax.swing.JTextArea;
 
+import org.helioviewer.jhv.app.AppInfo;
 import org.helioviewer.jhv.app.Message;
 import org.helioviewer.jhv.gui.component.HTMLPane;
+import org.helioviewer.jhv.gui.dialog.BaseDialog;
+import org.helioviewer.jhv.gui.dialog.TextDialog;
 
-final class MessageHandler implements Message.Handler {
+public final class MessageHandler implements Message.Handler {
 
     @Override
     public void err(String title, Object msg) {
@@ -24,7 +34,88 @@ final class MessageHandler implements Message.Handler {
 
     @Override
     public void fatalErr(String msg) {
-        JOptionPane.showMessageDialog(null, Message.format(msg), "Fatal Error", JOptionPane.ERROR_MESSAGE);
+        String text = Message.format(msg);
+        Runnable show = () -> JOptionPane.showMessageDialog(null, text, "Fatal Error", JOptionPane.ERROR_MESSAGE);
+        if (EventQueue.isDispatchThread()) {
+            show.run();
+            return;
+        }
+        try {
+            EventQueue.invokeAndWait(show);
+        } catch (Exception e) {
+            if (e instanceof InterruptedException)
+                Thread.currentThread().interrupt();
+            System.err.println("Fatal Error: " + text);
+        }
+    }
+
+    @Override
+    public void uncaught(String report) {
+        EventQueue.invokeLater(() -> showFatalError(report));
+    }
+
+    @Override
+    public void ready(String html) {
+        EventQueue.invokeLater(() -> new TextDialog("Ready", html, false).showDialog());
+    }
+
+    @Override
+    public boolean confirm(String title, String msg, String yesLabel, String noLabel) {
+        AtomicBoolean accepted = new AtomicBoolean(false);
+        Runnable show = () -> {
+            JOptionPane optionPane = new JOptionPane(msg, JOptionPane.WARNING_MESSAGE, JOptionPane.YES_NO_OPTION,
+                    null, new Object[]{noLabel, yesLabel}, noLabel);
+            JDialog dialog = optionPane.createDialog(MainFrame.get(), title);
+            dialog.setAlwaysOnTop(true);
+            dialog.setVisible(true);
+            dialog.dispose();
+            accepted.set(yesLabel.equals(optionPane.getValue()));
+        };
+        if (EventQueue.isDispatchThread()) {
+            show.run();
+            return accepted.get();
+        }
+        try {
+            EventQueue.invokeAndWait(show);
+        } catch (Exception e) {
+            if (e instanceof InterruptedException)
+                Thread.currentThread().interrupt();
+        }
+        return accepted.get();
+    }
+
+    private static void showFatalError(String msg) {
+        HTMLPane report = new HTMLPane();
+        report.setOpaque(false);
+        report.addHyperlinkListener(DesktopIntegration.hyperOpenURL);
+        report.setBorder(BorderFactory.createEmptyBorder(0, 0, BaseDialog.GAP, 0));
+        report.setText("Fatal error detected." +
+                "<p>Please email this report at <a href='mailto:" + AppInfo.emailAddress + "'>" + AppInfo.emailAddress + "</a> " +
+                "or use it to open an issue at <a href='" + AppInfo.bugURL + "'>" + AppInfo.bugURL + "</a>.<br/>");
+
+        JButton copy = new JButton("Copy Report");
+        copy.addActionListener(e -> TransferAccess.writeClipboard(msg));
+        JPanel copyPanel = new JPanel(new BorderLayout());
+        copyPanel.add(copy, BorderLayout.LINE_START);
+
+        JTextArea textArea = new JTextArea();
+        textArea.setText(msg);
+        textArea.setCaretPosition(0);
+        textArea.setEditable(false);
+        textArea.setLineWrap(true);
+        JScrollPane scrollPane = new JScrollPane(textArea);
+        scrollPane.setPreferredSize(new Dimension(600, 400));
+
+        Object[] objects = new Object[]{report, copyPanel, new JSeparator(), scrollPane};
+
+        JOptionPane optionPane = new JOptionPane();
+        optionPane.setMessage(objects);
+        optionPane.setMessageType(JOptionPane.ERROR_MESSAGE);
+        optionPane.setOptions(new String[]{"Quit JHelioviewer", "Continue"});
+        optionPane.createDialog("JHelioviewer: Fatal Error").setVisible(true);
+
+        if ("Quit JHelioviewer".equals(optionPane.getValue()))
+            System.exit(1);
     }
 
     private static void show(String title, Object msg, int type) {

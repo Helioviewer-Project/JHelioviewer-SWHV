@@ -30,8 +30,8 @@ import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.TableCellRenderer;
 import javax.swing.table.TableModel;
 
+import org.helioviewer.jhv.app.CompletionNotifications;
 import org.helioviewer.jhv.display.DisplayController;
-import org.helioviewer.jhv.gui.CompletionNotifications;
 import org.helioviewer.jhv.gui.DesktopIntegration;
 import org.helioviewer.jhv.gui.TransferAccess;
 import org.helioviewer.jhv.gui.UIGlobals;

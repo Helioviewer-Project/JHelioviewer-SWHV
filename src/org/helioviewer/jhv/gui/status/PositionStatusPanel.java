@@ -1,5 +1,6 @@
 package org.helioviewer.jhv.gui.status;
 
+import org.helioviewer.jhv.display.StatusText;
 import org.helioviewer.jhv.gui.TransferAccess;
 import org.helioviewer.jhv.gui.component.StatusPanel;
 import org.helioviewer.jhv.input.InputMouseListener;

@@ -26,15 +26,15 @@ import nom.tam.fits.FitsFactory;
 
 public final class AppInit {
 
-    public static void prologue(boolean headless, String[] arguments) throws Exception {
-        prologue(headless, arguments, null);
+    public static void prologue(String[] arguments) throws Exception {
+        prologue(arguments, null);
     }
 
-    public static void prologue(boolean headless, String[] arguments, @Nullable Path jhvDir) throws Exception {
+    public static void prologue(String[] arguments, @Nullable Path jhvDir) throws Exception {
         System.setProperty("user.timezone", TimeZone.getDefault().getID());
         TimeZone.setDefault(TimeZone.getTimeZone("UTC"));
         Locale.setDefault(Locale.US);
-        JHVUncaughtExceptionHandler.setupHandlerForThread(headless);
+        JHVUncaughtExceptionHandler.setupHandlerForThread();
         if (jhvDir != null)
             Platform.init(jhvDir);
         else
@@ -46,8 +46,8 @@ public final class AppInit {
         AppInfo.loadVersion();
     }
 
-    public static void init(boolean webProfilePopup) {
-        SampClient.init(webProfilePopup);
+    public static void init() {
+        SampClient.init();
         ExitHooks.attach();
         initDomain();
     }

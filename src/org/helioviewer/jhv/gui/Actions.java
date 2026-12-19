@@ -14,6 +14,7 @@ import javax.swing.JOptionPane;
 import javax.swing.KeyStroke;
 
 import org.helioviewer.jhv.annotation.Annotations;
+import org.helioviewer.jhv.app.CompletionNotifications;
 import org.helioviewer.jhv.app.Settings;
 import org.helioviewer.jhv.app.state.State;
 import org.helioviewer.jhv.display.Display;

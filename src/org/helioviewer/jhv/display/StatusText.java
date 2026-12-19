@@ -1,4 +1,4 @@
-package org.helioviewer.jhv.gui.status;
+package org.helioviewer.jhv.display;
 
 import javax.annotation.Nonnull;
 
@@ -6,11 +6,6 @@ import org.helioviewer.jhv.annotation.Annotations;
 import org.helioviewer.jhv.astronomy.Carrington;
 import org.helioviewer.jhv.astronomy.Position;
 import org.helioviewer.jhv.astronomy.Sun;
-import org.helioviewer.jhv.display.Display;
-import org.helioviewer.jhv.display.DisplayController;
-import org.helioviewer.jhv.display.GridType;
-import org.helioviewer.jhv.display.MapView;
-import org.helioviewer.jhv.display.Viewport;
 import org.helioviewer.jhv.math.FastFormat;
 import org.helioviewer.jhv.math.MathUtils;
 import org.helioviewer.jhv.math.Vec2;

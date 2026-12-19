@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.ResourceBundle;
 import java.util.logging.Level;
 
 import javax.annotation.Nullable;
@@ -35,9 +36,9 @@ import org.astrogrid.samp.client.SampException;
 import org.astrogrid.samp.hub.Hub;
 import org.astrogrid.samp.hub.HubProfile;
 import org.astrogrid.samp.hub.HubServiceMode;
-import org.astrogrid.samp.web.ClientAuthorizer;
-import org.astrogrid.samp.web.ClientAuthorizers;
-import org.astrogrid.samp.web.HubSwingClientAuthorizer;
+import org.astrogrid.samp.httpd.HttpServer;
+import org.astrogrid.samp.web.AuthResourceBundle;
+import org.astrogrid.samp.web.CredentialPresenter;
 import org.astrogrid.samp.web.ListMessageRestriction;
 import org.astrogrid.samp.web.WebCredentialPresenter;
 import org.astrogrid.samp.web.WebHubProfile;
@@ -51,16 +52,12 @@ public final class SampClient extends HubConnector {
 
     private static SampClient instance; // keep instance built at startup
 
-    public static void init(boolean webProfilePopup) {
-        init(webProfilePopup ? new HubSwingClientAuthorizer(null, WebCredentialPresenter.INSTANCE) : ClientAuthorizers.TRUE);
-    }
-
-    public static void init(ClientAuthorizer webAuthorizer) {
+    public static void init() {
         AppThread.create(() -> {
             if (Boolean.parseBoolean(Settings.getProperty("startup.sampHub"))) {
                 try {
                     if (Hub.getRunningHubs().length == 0) {
-                        Hub.runHub(HubServiceMode.NO_GUI, hubProfiles(webAuthorizer), null);
+                        Hub.runHub(HubServiceMode.NO_GUI, hubProfiles(), null);
                     }
                 } catch (Exception e) {
                     Log.warn(e);
@@ -70,13 +67,32 @@ public final class SampClient extends HubConnector {
         }, "JHV-StartSamp").start();
     }
 
-    private static HubProfile[] hubProfiles(ClientAuthorizer webAuthorizer) throws IOException, SampException {
+    private static HubProfile[] hubProfiles() throws IOException, SampException {
         return new HubProfile[]{
                 new StandardHubProfile(),
                 new WebHubProfile(new WebHubProfile.ServerFactory(),
-                        webAuthorizer,
+                        SampClient::authorizeWeb,
                         ListMessageRestriction.DEFAULT, WebHubProfile.createKeyGenerator(), true)
         };
+    }
+
+    private static void authorizeWeb(HttpServer.Request request, Map<?, ?> securityMap) throws SampException {
+        AuthResourceBundle.Content content = AuthResourceBundle.getAuthContent(ResourceBundle.getBundle(AuthResourceBundle.class.getName()));
+        CredentialPresenter.Presentation presentation = WebCredentialPresenter.INSTANCE.createPresentation(request, securityMap, content);
+        StringBuilder text = new StringBuilder();
+        text.append(content.appIntroductionLines()).append('\n');
+        for (Object item : presentation.getAuthEntries().entrySet()) {
+            Map.Entry<?, ?> entry = (Map.Entry<?, ?>) item;
+            Object val = entry.getValue();
+            text.append('\n').append(entry.getKey()).append(": ").append(val == null ? content.undeclaredWord() : val);
+        }
+        for (Object line : presentation.getAuthLines())
+            text.append('\n').append(line);
+        text.append("\n\n").append(content.privilegeWarningLines())
+                .append('\n').append(content.adviceLines())
+                .append("\n\n").append(content.questionLine());
+        if (!org.helioviewer.jhv.app.Message.confirm(content.windowTitle(), text.toString(), content.yesWord(), content.noWord()))
+            throw new SampException("User denied authorization");
     }
 
     private SampClient(ClientProfile _profile) {

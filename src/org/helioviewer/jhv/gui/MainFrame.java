@@ -16,7 +16,6 @@ import javax.swing.TransferHandler;
 
 import org.helioviewer.jhv.app.AppInfo;
 import org.helioviewer.jhv.app.Log;
-import org.helioviewer.jhv.app.Message;
 import org.helioviewer.jhv.app.Platform;
 import org.helioviewer.jhv.display.DisplayController;
 import org.helioviewer.jhv.gui.component.MenuBar;
@@ -71,8 +70,6 @@ public final class MainFrame {
 
     public static JFrame prepare() {
         mainFrame = createFrame();
-
-        Message.setHandler(new MessageHandler());
 
         layersPanel = new LayersPanel();
 
