@@ -1,6 +1,6 @@
 # Native FITS reader
 
-The reader uses unmodified CFITSIO 4.7.0 and zlib 1.3.1. `cfitsio.json` pins
+The reader uses unmodified CFITSIO 4.8.0 and zlib 1.4. `cfitsio.json` pins
 upstream revisions and source-archive SHA-256 values. The archives contain full
 upstream source snapshots, matching the existing WCSLIB vendoring policy. This
 allows builds without downloading dependency sources; it is not a CFITSIO

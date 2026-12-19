@@ -34,6 +34,7 @@
                 <arg value="clang"/>
                 <arg value="-O2"/>
                 <arg value="-fobjc-arc"/>
+                <arg value="-fvisibility=hidden"/>
                 <arg value="-dynamiclib"/>
                 <arg value="-mmacosx-version-min=13.0"/>
                 <arg value="-Werror=unguarded-availability-new"/>
@@ -49,6 +50,8 @@
                 <arg value="QuartzCore"/>
                 <arg value="-framework"/>
                 <arg value="Metal"/>
+                <arg value="-Wl,-exported_symbol,_jhv_metal_host_*"/>
+                <arg value="-Wl,-x"/>
                 <arg value="-o"/>
                 <arg value="lib/jhv/@{platform}/libjhvmetalhost.dylib"/>
                 <arg value="native/macos/jhv_metal_host.m"/>

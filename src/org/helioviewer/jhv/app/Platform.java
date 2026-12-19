@@ -9,6 +9,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Optional;
 
+import org.lwjgl.system.linux.DynamicLinkLoader;
 import org.lwjgl.system.windows.WindowsLibrary;
 
 public final class Platform {
@@ -114,6 +115,17 @@ public final class Platform {
             WindowsLibrary library = new WindowsLibrary(path.toString());
             return symbol -> {
                 long address = library.getFunctionAddress(symbol);
+                return address == 0 ? Optional.empty() : Optional.of(MemorySegment.ofAddress(address));
+            };
+        }
+        if (isLinux) {
+            // Isolate bundled libraries from globally-loaded system symbols (e.g. libz, libfreetype).
+            long handle = DynamicLinkLoader.dlopen(path.toString(),
+                    DynamicLinkLoader.RTLD_LAZY | DynamicLinkLoader.RTLD_LOCAL | DynamicLinkLoader.RTLD_DEEPBIND);
+            if (handle == 0)
+                throw new UnsatisfiedLinkError("Failed to load " + path + ": " + DynamicLinkLoader.dlerror());
+            return symbol -> {
+                long address = DynamicLinkLoader.dlsym(handle, symbol);
                 return address == 0 ? Optional.empty() : Optional.of(MemorySegment.ofAddress(address));
             };
         }

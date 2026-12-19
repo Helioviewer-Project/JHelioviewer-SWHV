@@ -75,7 +75,9 @@ static CGFloat jhv_window_scale(CALayer *windowLayer) {
     return windowScale;
 }
 
-void *jhv_metal_host_create(void *surfaceLayersPtr, double x, double y, double width, double height) {
+#define JHV_EXPORT __attribute__((visibility("default")))
+
+JHV_EXPORT void *jhv_metal_host_create(void *surfaceLayersPtr, double x, double y, double width, double height) {
     __block void *result = NULL;
     jhv_run_on_main_sync(^{
         @autoreleasepool {
@@ -100,7 +102,7 @@ void *jhv_metal_host_create(void *surfaceLayersPtr, double x, double y, double w
     return result;
 }
 
-void jhv_metal_host_set_scale(void *boxPtr, double scale) {
+JHV_EXPORT void jhv_metal_host_set_scale(void *boxPtr, double scale) {
     if (boxPtr == NULL)
         return;
 
@@ -113,7 +115,7 @@ void jhv_metal_host_set_scale(void *boxPtr, double scale) {
     });
 }
 
-void *jhv_metal_host_get_layer(void *boxPtr) {
+JHV_EXPORT void *jhv_metal_host_get_layer(void *boxPtr) {
     if (boxPtr == NULL)
         return NULL;
 
@@ -121,7 +123,7 @@ void *jhv_metal_host_get_layer(void *boxPtr) {
     return (__bridge void *)box.metalLayer;
 }
 
-void jhv_metal_host_destroy(void *boxPtr) {
+JHV_EXPORT void jhv_metal_host_destroy(void *boxPtr) {
     if (boxPtr == NULL)
         return;
 

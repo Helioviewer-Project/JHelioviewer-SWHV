@@ -1,0 +1,4 @@
+{
+    global: jhv_wcs_*;
+    local: *;
+};

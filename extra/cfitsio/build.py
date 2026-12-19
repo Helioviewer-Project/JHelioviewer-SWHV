@@ -40,7 +40,7 @@ def main():
     manifest = json.loads((HERE / "cfitsio.json").read_text())
     options = []
     c_flags = ["-ffp-contract=off"]
-    zlib_options = ["-DZLIB_BUILD_EXAMPLES=OFF"]
+    zlib_options = ["-DZLIB_BUILD_TESTING=OFF", "-DZLIB_BUILD_SHARED=OFF", "-DZLIB_BUILD_STATIC=ON"]
     cfitsio_options = []
     if args.target.startswith("macos"):
         if platform.system() != "Darwin":
@@ -70,7 +70,8 @@ def main():
 
     def configure(source, folder, extra):
         command = ["cmake", "-S", str(source), "-B", str(folder), "-DCMAKE_BUILD_TYPE=Release",
-                   "-DCMAKE_POSITION_INDEPENDENT_CODE=ON", "-DCMAKE_C_FLAGS=" + " ".join(c_flags),
+                   "-DCMAKE_POSITION_INDEPENDENT_CODE=ON", "-DCMAKE_C_VISIBILITY_PRESET=hidden",
+                   "-DCMAKE_C_FLAGS=" + " ".join(c_flags),
                    *options, *extra]
         commands.append(command)
         subprocess.run(command, check=True)
@@ -106,13 +107,20 @@ def main():
     commands.append(command)
     subprocess.run(command, check=True)
     library = build / "adapter" / name
+    expected_exports = {"jhv_fits_init", "jhv_fits_read_float", "jhv_fits_read_mask"}
     if args.target.startswith("macos"):
         if output("lipo", "-archs", str(library)) != architecture:
             raise ValueError("Unexpected macOS reader architecture")
-        if not re.search(r"\bminos\s+13\.0\b", output("otool", "-l", str(library))):
+        headers = output("otool", "-l", str(library))
+        if not re.search(r"\bminos\s+13\.0\b", headers):
             raise ValueError("Reader must target macOS 13.0")
+        if not re.search(r"\bnlocalsym\s+0\b", headers):
+            raise ValueError("macOS release reader must be stripped")
         if re.search(r"lib(?:cfitsio|z)\.", output("otool", "-L", str(library))):
             raise ValueError("CFITSIO and zlib must be linked statically")
+        exports = {line.removeprefix("_") for line in output("nm", "-gUj", str(library)).splitlines() if line}
+        if exports != expected_exports:
+            raise ValueError(f"Unexpected macOS reader exports: {sorted(exports ^ expected_exports)}")
     elif args.target.startswith("linux-"):
         architecture = "x86-64" if args.target == "linux-x64" else "aarch64"
         if not re.search(rf"ELF 64-bit.*{architecture}", output("file", str(library))):
@@ -122,6 +130,11 @@ def main():
             raise ValueError("Reader requires a glibc newer than 2.17; use the JPIP manylinux2014 image")
         if re.search(r"lib(?:cfitsio|z|stdc\+\+|gcc_s)\.", output("readelf", "-d", str(library))):
             raise ValueError("Unexpected dynamic dependency")
+        if ".symtab" in output("readelf", "-SW", str(library)):
+            raise ValueError("Linux release reader must be stripped")
+        exports = {line.split()[0] for line in output("nm", "-D", "--defined-only", "-P", str(library)).splitlines() if line}
+        if exports != expected_exports:
+            raise ValueError(f"Unexpected Linux reader exports: {sorted(exports ^ expected_exports)}")
     else:
         subprocess.run([str(tools / "llvm-strip.exe"), "--strip-unneeded", "--preserve-dates", str(library)], check=True)
         headers = output(str(tools / "llvm-readobj.exe"), "--file-headers", "--coff-imports", str(library))

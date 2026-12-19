@@ -45,7 +45,7 @@ elseif(UNIX)
     if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
         set(exports "${CMAKE_CURRENT_SOURCE_DIR}/jhv_j2k.map")
         set_property(TARGET jhvj2k APPEND PROPERTY LINK_DEPENDS "${exports}")
-        target_link_options(jhvj2k PRIVATE -static-libgcc -static-libstdc++
+        target_link_options(jhvj2k PRIVATE -static-libgcc -static-libstdc++ -Wl,-Bsymbolic-functions
             "LINKER:--version-script=${exports}"
             "$<$<CONFIG:Release>:LINKER:--strip-all>")
     endif()

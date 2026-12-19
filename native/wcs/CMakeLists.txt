@@ -41,11 +41,18 @@ if(WIN32)
         PRIVATE YY_NO_UNISTD_H _CRT_SECURE_NO_WARNINGS)
     set_target_properties(jhvwcs PROPERTIES PREFIX "")
     target_link_options(jhvwcs PRIVATE -static -static-libgcc
-        -Wl,--no-insert-timestamp,--major-subsystem-version,5,--minor-subsystem-version,2)
+        -Wl,--no-insert-timestamp,--major-subsystem-version,5,--minor-subsystem-version,2
+        "$<$<CONFIG:Release>:LINKER:--strip-all>")
 elseif(APPLE)
     set_target_properties(jhvwcs PROPERTIES BUILD_WITH_INSTALL_RPATH TRUE INSTALL_RPATH "@loader_path")
+    target_link_options(jhvwcs PRIVATE "LINKER:-exported_symbol,_jhv_wcs_*"
+        "$<$<CONFIG:Release>:LINKER:-x>")
 else()
     target_link_libraries(jhvwcs PRIVATE m)
     set_target_properties(jhvwcs PROPERTIES BUILD_WITH_INSTALL_RPATH TRUE INSTALL_RPATH "$ORIGIN")
-    target_link_options(jhvwcs PRIVATE -static-libgcc -Wl,-z,defs)
+    set(exports "${CMAKE_CURRENT_SOURCE_DIR}/jhv_wcs.map")
+    set_property(TARGET jhvwcs APPEND PROPERTY LINK_DEPENDS "${exports}")
+    target_link_options(jhvwcs PRIVATE -static-libgcc -Wl,-z,defs -Wl,-Bsymbolic-functions
+        "LINKER:--version-script=${exports}"
+        "$<$<CONFIG:Release>:LINKER:--strip-all>")
 endif()

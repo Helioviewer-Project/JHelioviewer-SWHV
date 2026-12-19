@@ -84,11 +84,18 @@ def main():
     commands.append(command)
     subprocess.run(command, check=True)
     library = build / "adapter" / name
+    expected_exports = {"jhv_wcs_create", "jhv_wcs_adjust", "jhv_wcs_destroy", "jhv_wcs_transform"}
     if args.target.startswith("macos"):
         if output("lipo", "-archs", str(library)) != architecture:
             raise ValueError("Unexpected macOS WCS library architecture")
-        if not re.search(r"\bminos\s+13\.0\b", output("otool", "-l", str(library))):
+        headers = output("otool", "-l", str(library))
+        if not re.search(r"\bminos\s+13\.0\b", headers):
             raise ValueError("WCS library must target macOS 13.0")
+        if not re.search(r"\bnlocalsym\s+0\b", headers):
+            raise ValueError("macOS release WCS library must be stripped")
+        exports = {line.removeprefix("_") for line in output("nm", "-gUj", str(library)).splitlines() if line}
+        if exports != expected_exports:
+            raise ValueError(f"Unexpected macOS WCS exports: {sorted(exports ^ expected_exports)}")
     elif args.target.startswith("linux-"):
         architecture = "x86-64" if args.target == "linux-x64" else "aarch64"
         if not re.search(rf"ELF 64-bit.*{architecture}", output("file", str(library))):
@@ -98,6 +105,11 @@ def main():
             raise ValueError("WCS library requires a glibc newer than 2.17; use the JPIP manylinux2014 image")
         if re.search(r"lib(?:stdc\+\+|gcc_s)\.", output("readelf", "-d", str(library))):
             raise ValueError("Unexpected dynamic dependency")
+        if ".symtab" in output("readelf", "-SW", str(library)):
+            raise ValueError("Linux release WCS library must be stripped")
+        exports = {line.split()[0] for line in output("nm", "-D", "--defined-only", "-P", str(library)).splitlines() if line}
+        if exports != expected_exports:
+            raise ValueError(f"Unexpected Linux WCS exports: {sorted(exports ^ expected_exports)}")
     else:
         subprocess.run([str(tools / "llvm-strip.exe"), "--strip-unneeded", "--preserve-dates", str(library)], check=True)
         headers = output(str(tools / "llvm-readobj.exe"), "--file-headers", "--coff-imports", str(library))
