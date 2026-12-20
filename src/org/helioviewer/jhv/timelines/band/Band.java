@@ -1,6 +1,5 @@
 package org.helioviewer.jhv.timelines.band;
 
-import java.awt.Rectangle;
 import java.io.BufferedWriter;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -30,6 +29,7 @@ import org.helioviewer.jhv.timelines.Timelines;
 import org.helioviewer.jhv.timelines.draw.ChartGraphics;
 import org.helioviewer.jhv.timelines.draw.DrawConstants;
 import org.helioviewer.jhv.timelines.draw.DrawController;
+import org.helioviewer.jhv.timelines.draw.Rect;
 import org.helioviewer.jhv.timelines.draw.TimeAxis;
 import org.helioviewer.jhv.timelines.draw.YAxis;
 
@@ -64,7 +64,7 @@ public final class Band extends TimelineLayer {
     private RequestCache requestCache;
     private BandCache bandCache;
     private GraphData graphData = EMPTY;
-    private @Nullable Rectangle plotArea;
+    private @Nullable Rect plotArea;
     private @Nullable FutureTask<GraphData> remap;
     private int graphColor = bandColors.getNextColor();
     private PropagationModel propagationModel = new PropagationModel.Delay(0);
@@ -242,11 +242,11 @@ public final class Band extends TimelineLayer {
     }
 
     @Override
-    public void draw(ChartGraphics g, Rectangle graphArea, TimeAxis timeAxis) {
+    public void draw(ChartGraphics g, Rect graphArea, TimeAxis timeAxis) {
         draw(g, graphArea, true);
     }
 
-    public void draw(ChartGraphics g, Rectangle graphArea, boolean drawWarnings) {
+    public void draw(ChartGraphics g, Rect graphArea, boolean drawWarnings) {
         if (!enabled)
             return;
 
@@ -267,11 +267,11 @@ public final class Band extends TimelineLayer {
                 if (!Double.isFinite(value))
                     continue;
                 int y = mapper.scaledToPixel(value);
-                if (y < graphArea.y || y > graphArea.y + graphArea.height)
+                if (y < graphArea.y() || y > graphArea.bottom())
                     continue;
                 g.setColor(warning.color() == 0 ? graphColor : warning.color());
-                g.drawLine(graphArea.x, y, graphArea.x + graphArea.width, y);
-                g.drawString(warning.label(), graphArea.x, y - 2);
+                g.drawLine(graphArea.x(), y, graphArea.right(), y);
+                g.drawString(warning.label(), graphArea.x(), y - 2);
             }
         }
     }
@@ -319,7 +319,7 @@ public final class Band extends TimelineLayer {
 
         long barWidthMillis = bandType.getBarWidthMillis();
         List<List<BandCache.DateValue>> rawData = bandCache.getValues(
-                Display.pixelScale[0] * plotArea.width,
+                Display.pixelScale[0] * plotArea.width(),
                 start - barWidthMillis, end + barWidthMillis);
         if (rawData.isEmpty()) {
             graphWorker.invalidate();
@@ -514,8 +514,8 @@ public final class Band extends TimelineLayer {
     }
 
     // Data arriving before the first frame stays in the cache until the axes have been measured.
-    public void prepareLayout(Rectangle area) {
-        if (plotArea != area) {
+    public void prepareLayout(Rect area) {
+        if (!area.equals(plotArea)) {
             plotArea = area;
             updateGraph(true);
         }
@@ -524,7 +524,7 @@ public final class Band extends TimelineLayer {
     // A fresh base cannot use pixels from the previous axes. Wait for the computation only,
     // never its UI callback, which cannot run until this frame has finished.
     @Override
-    public void prepare(Rectangle area, TimeAxis axis, boolean hasPointer, int pointerX, int pointerY) {
+    public void prepare(Rect area, TimeAxis axis, boolean hasPointer, int pointerX, int pointerY) {
         if (remap == null)
             return;
         try {

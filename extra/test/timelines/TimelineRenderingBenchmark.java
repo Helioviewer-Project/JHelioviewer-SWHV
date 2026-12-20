@@ -2,7 +2,6 @@ package org.helioviewer.jhv.timelines.band;
 
 import java.awt.Color;
 import java.awt.EventQueue;
-import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
 import java.lang.foreign.Arena;
 import java.lang.reflect.Constructor;
@@ -48,6 +47,7 @@ import org.helioviewer.jhv.timelines.chart.TimelineChart;
 import org.helioviewer.jhv.timelines.draw.ChartGraphics;
 import org.helioviewer.jhv.timelines.draw.DrawController;
 import org.helioviewer.jhv.timelines.draw.GraphGeometry;
+import org.helioviewer.jhv.timelines.draw.Rect;
 import org.helioviewer.jhv.timelines.draw.TimeAxis;
 import org.helioviewer.jhv.timelines.draw.YAxis;
 
@@ -404,7 +404,7 @@ public final class TimelineRenderingBenchmark {
                         throw new AssertionError("Multicolor run misses its exact device-pixel row");
                 }
                 int gapX = scale * DrawController.selectedAxis.mapper(geometry.area()).toPixel(START + 75_000);
-                for (int row = scale * geometry.area().y; row < scale * geometry.graphBottom(); row++) {
+                for (int row = scale * geometry.area().y(); row < scale * geometry.area().bottom(); row++) {
                     int rgb = frame.getRGB(gapX, row);
                     if (rgb == Color.RED.getRGB() || rgb == Color.GREEN.getRGB())
                         throw new AssertionError("Multicolor runs bridge a data gap");
@@ -465,9 +465,9 @@ public final class TimelineRenderingBenchmark {
     private static void prepare(List<Band> bands, GraphGeometry geometry, int scale) throws Exception {
         for (int i = 0; i < bands.size(); i++) {
             Band band = bands.get(i);
-            Rectangle area = geometry.axes().get(i).area();
+            Rect area = geometry.area(geometry.axes().get(i));
             BandCache cache = (BandCache) field(Band.class, "bandCache").get(band);
-            List<List<BandCache.DateValue>> raw = cache.getValues(scale * area.width,
+            List<List<BandCache.DateValue>> raw = cache.getValues(scale * area.width(),
                     DrawController.selectedAxis.start(), DrawController.selectedAxis.end());
             GRAPH.set(band, BUILD.invoke(null, raw, DrawController.selectedAxis.mapper(geometry.area()),
                     band.getYAxis().mapper(area), LongUnaryOperator.identity(), band.isMulticolor()));

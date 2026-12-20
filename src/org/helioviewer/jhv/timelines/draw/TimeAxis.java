@@ -1,7 +1,5 @@
 package org.helioviewer.jhv.timelines.draw;
 
-import java.awt.Rectangle;
-
 import org.helioviewer.jhv.time.TimeUtils;
 
 public final class TimeAxis {
@@ -21,8 +19,8 @@ public final class TimeAxis {
         return end;
     }
 
-    public Mapper mapper(Rectangle area) {
-        return mapper(area.x, area.width);
+    public Mapper mapper(Rect area) {
+        return mapper(area.x(), area.width());
     }
 
     public Mapper mapper(int x0, int width) {
@@ -67,7 +65,7 @@ public final class TimeAxis {
 
     public record Mapper(long start, long end, int x0, int width) {
         public int toPixel(long value) {
-            return (int) ((double) width / (end - start) * (value - start) + x0);
+            return (int) Math.floor((double) width / (end - start) * (value - start) + x0);
         }
 
         public long toValue(int pixel) {

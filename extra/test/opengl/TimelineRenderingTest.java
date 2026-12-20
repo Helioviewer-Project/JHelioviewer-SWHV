@@ -1,6 +1,6 @@
 package org.helioviewer.jhv.opengl;
 
-import java.awt.Rectangle;
+import java.lang.reflect.Method;
 import java.nio.ByteBuffer;
 import java.util.Arrays;
 import java.util.concurrent.LinkedBlockingQueue;
@@ -15,9 +15,14 @@ import org.helioviewer.jhv.gui.AwtUiThread;
 import org.helioviewer.jhv.gui.component.Buttons;
 import org.helioviewer.jhv.image.lut.LUT;
 import org.helioviewer.jhv.io.Directories;
+import org.helioviewer.jhv.layers.Frames;
+import org.helioviewer.jhv.layers.ImageLayer;
+import org.helioviewer.jhv.layers.Layers;
 import org.helioviewer.jhv.layers.swek.SWEKIconImages;
+import org.helioviewer.jhv.movie.Player;
 import org.helioviewer.jhv.opengl.angle.AngleRenderer;
 import org.helioviewer.jhv.thread.UiThread;
+import org.helioviewer.jhv.time.JHVTime;
 import org.helioviewer.jhv.timelines.TimelineLayers;
 import org.helioviewer.jhv.timelines.band.Band;
 import org.helioviewer.jhv.timelines.band.BandImporter;
@@ -25,6 +30,7 @@ import org.helioviewer.jhv.timelines.chart.TimelineChart;
 import org.helioviewer.jhv.timelines.draw.ChartGraphics;
 import org.helioviewer.jhv.timelines.draw.DrawController;
 import org.helioviewer.jhv.timelines.draw.GraphGeometry;
+import org.helioviewer.jhv.timelines.draw.Rect;
 import org.helioviewer.jhv.timelines.draw.TimeTicks;
 
 import org.json.JSONArray;
@@ -96,7 +102,7 @@ public final class TimelineRenderingTest {
         g.setColor(Colors.Black.argb());
         g.fillRect(0, 0, WIDTH, HEIGHT);
         g.setColor(Colors.Red.argb());
-        g.setClip(new Rectangle(5, 0, 70, 100));
+        g.setClip(new Rect(5, 0, 70, 100));
         g.trace(0, 0, 80, 31);
         g.setClip(null);
         g.trace(8, 92, 8, 92);
@@ -107,7 +113,7 @@ public final class TimelineRenderingTest {
         g.fillRect(110, 0, 100, 90);
         float[] shades = {0, .5f, 1, Float.NaN};
         float[] clipped = {-.25f, .75f, 1.25f, .4999f};
-        g.slice(new Rectangle(115, 10, 5, 5), new float[][]{null, shades, shades, clipped, null}, new int[]{2, 1, 0, 3, -1});
+        g.slice(115, 10, new float[][]{null, shades, shades, clipped, null}, new int[]{2, 1, 0, 3, -1});
         byte[] ramp = new byte[256];
         for (int i = 0; i < 256; i++)
             ramp[i] = (byte) i;
@@ -264,7 +270,7 @@ public final class TimelineRenderingTest {
         g.begin(THEME, 0, 0, WIDTH, HEIGHT, 1.5, 1.5, -2, -3);
         g.setColor(Colors.Black.argb());
         g.fillRect(0, 0, WIDTH, HEIGHT);
-        g.setClip(new Rectangle(5, 5, 4, 4));
+        g.setClip(new Rect(5, 5, 4, 4));
         g.setColor(Colors.Red.argb());
         g.fillRect(0, 0, WIDTH, HEIGHT);
         g.setClip(null);
@@ -380,7 +386,7 @@ public final class TimelineRenderingTest {
             DrawController.setStacked(false);
             grab.renderFrame(frame, chart);
             check(framePixel(frame, 120, 87) == 0x00ff00, "Export before display missed layout");
-            int right = DrawController.getGeometry().graphRight();
+            int right = DrawController.getGeometry().area().right();
             before = wakes[0];
             DrawController.pan(120, 87, 10, 6);
             check(wakes[0] == before + 1, "Diagonal pan issued multiple redraws");
@@ -424,9 +430,9 @@ public final class TimelineRenderingTest {
             GLTimeline.present(chart, 0, 0, 0, WIDTH, HEIGHT, 0);
             byte[] image = read();
             GraphGeometry geometry = DrawController.getGeometry();
-            check(pixel(image, 70, geometry.graphBottom() - 1) == 0xff0000, "Fitted minimum was clipped");
+            check(pixel(image, 70, geometry.area().bottom() - 1) == 0xff0000, "Fitted minimum was clipped");
             check(pixel(image, 180, 87) == 0xff0000, "Isolated sample missing");
-            check(pixel(image, geometry.graphRight() - 1, 87) == 0xff0000, "Vertical run at the final timestamp was clipped");
+            check(pixel(image, geometry.area().right() - 1, 87) == 0xff0000, "Vertical run at the final timestamp was clipped");
             check(pixel(image, 150, 87) != 0xff0000 && pixel(image, 150, 87) != 0xffffff,
                     "Joined a gap or drew a non-finite warning");
 
@@ -436,8 +442,8 @@ public final class TimelineRenderingTest {
             try {
                 ByteBuffer frame = ByteBuffer.allocate(WIDTH * HEIGHT * 3);
                 grab.renderFrame(frame, chart);
-                check(framePixel(frame, 35, geometry.graphBottom() / 2 - 1) == 0xff0000, "Export clipped the fitted minimum");
-                check(framePixel(frame, geometry.graphRight() / 2 - 1, 87) == 0xff0000, "Export clipped the final timestamp");
+                check(framePixel(frame, 35, geometry.area().bottom() / 2 - 1) == 0xff0000, "Export clipped the fitted minimum");
+                check(framePixel(frame, geometry.area().right() / 2 - 1, 87) == 0xff0000, "Export clipped the final timestamp");
             } finally {
                 grab.dispose();
             }
@@ -451,12 +457,44 @@ public final class TimelineRenderingTest {
             GLChart g = GLTimeline.painter();
             chart.prepare(g);
             g.setFont(ChartGraphics.TextStyle.BOLD);
-            check(geometry.axisX(0) + g.stringWidth("degree") < geometry.axisX(1)
-                    && geometry.axisX(1) + g.stringWidth("log₁₀(1/cm³)") <= geometry.rightEdge(), "Axis titles overlap");
-            check(geometry.yAxisHit(geometry.axisX(1) - 1, 50) == geometry.axes().get(1)
-                    && geometry.yAxisHit(geometry.axisX(1), 50) == geometry.axes().get(2), "Axis hit bounds differ from labels");
+            check(geometry.axisX(1) + g.stringWidth("degree") < geometry.axisX(2)
+                    && geometry.axisX(2) + g.stringWidth("log₁₀(1/cm³)") <= geometry.rightEdge(), "Axis titles overlap");
+            check(geometry.yAxisHit(geometry.axisX(1), 50) == geometry.axes().get(1)
+                    && geometry.yAxisHit(geometry.axisX(2) - 1, 50) == geometry.axes().get(1)
+                    && geometry.yAxisHit(geometry.axisX(2), 50) == geometry.axes().get(2), "Axis hit bounds differ from labels");
+            Rect plot = geometry.area();
+            check(!plot.contains(plot.x(), plot.bottom()) && geometry.inXAxisOrAbove(plot.x(), plot.bottom()),
+                    "Plot bottom boundary overlapped the X-axis hit zone");
+            ImageLayer movie = ImageLayer.create();
+            try {
+                Method setFrames = ImageLayer.class.getDeclaredMethod("setFrames", Frames.class);
+                setFrames.setAccessible(true);
+                setFrames.invoke(movie, Frames.synthetic(start, start + 120_000, 1));
+                Layers.setActiveImageLayer(movie);
+                DrawController.setSelectedInterval(start, start + 120_000);
+                chart.prepare(g);
+                Player.setTime(new JHVTime(start + 60_000));
+                DrawController.timeChanged(start + 60_000);
+                int lineX = chart.linePosition();
+                check(chart.press(lineX, plot.y() + 5, true, false, false) == TimelineChart.Cursor.RESIZE,
+                        "Movie line press did not enter resize mode");
+                chart.drag(plot.right(), plot.y() + 5);
+                check(Player.getTime().milli == start + 120_000, "Movie line drag did not reach the right endpoint");
+                chart.drag(plot.x() - 20, plot.y() + 5);
+                check(Player.getTime().milli == start, "Movie line drag did not clamp to the left endpoint");
+                chart.release(plot.x() - 20, plot.y() + 5);
+                Player.setTime(new JHVTime(start + 119_000));
+                DrawController.timeChanged(start + 119_000);
+                chart.press(plot.right(), plot.y() + 5, true, false, false);
+                chart.release(plot.right(), plot.y() + 5);
+                chart.click(plot.right(), plot.y() + 5, 0, 0, 1);
+                check(Player.getTime().milli == start + 119_000, "Stationary click on exclusive right edge moved the movie frame");
+            } finally {
+                Layers.remove(movie);
+                DrawController.timeChanged(start - 60_000);
+            }
 
-            int pointerX = geometry.axisX(0) + 6, pointerY = 55;
+            int pointerX = geometry.axisX(1) + 6, pointerY = 55;
             chart.resize(WIDTH - 1, HEIGHT, WIDTH - 1, HEIGHT);
             chart.prepare(g);
             chart.move(pointerX, pointerY);
@@ -472,7 +510,7 @@ public final class TimelineRenderingTest {
             chart.exit();
             chart.resize(180, HEIGHT, 180, HEIGHT);
             GLTimeline.present(chart, 0, 0, 0, 180, HEIGHT, 0);
-            check(geometry.graphWidth() >= 40, "Long unit label consumed the narrow plot");
+            check(geometry.area().width() >= 40, "Long unit label consumed the narrow plot");
             chart.resize(WIDTH, HEIGHT, WIDTH, HEIGHT);
             long day = 1_700_006_400_000L;
             DrawController.setSelectedInterval(day + 3_660_000, day + 3_720_000);
@@ -511,7 +549,7 @@ public final class TimelineRenderingTest {
                 GLTimeline.present(chart, 0, 0, 0, WIDTH, HEIGHT, 0);
                 byte[] image = read();
                 GraphGeometry geometry = DrawController.getGeometry();
-                int y = sign > 0 && !mode.equals("mixed") ? geometry.graphBottom() - 1 : geometry.area().y;
+                int y = sign > 0 && !mode.equals("mixed") ? geometry.area().bottom() - 1 : geometry.area().y();
                 check(pixel(image, 70, y) == 0xff0000 && pixel(image, 70, 87) != 0xff0000,
                         "Fitted bar lost its baseline or height for " + mode);
                 if (mode.equals("mixed"))

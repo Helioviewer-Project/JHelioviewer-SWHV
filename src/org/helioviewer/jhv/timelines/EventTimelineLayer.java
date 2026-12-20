@@ -1,6 +1,5 @@
 package org.helioviewer.jhv.timelines;
 
-import java.awt.Rectangle;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -15,6 +14,7 @@ import org.helioviewer.jhv.time.Interval;
 import org.helioviewer.jhv.timelines.draw.ChartGraphics;
 import org.helioviewer.jhv.timelines.draw.ClickableDrawable;
 import org.helioviewer.jhv.timelines.draw.DrawController;
+import org.helioviewer.jhv.timelines.draw.Rect;
 import org.helioviewer.jhv.timelines.draw.TimeAxis;
 
 import org.json.JSONObject;
@@ -106,7 +106,7 @@ public final class EventTimelineLayer extends TimelineLayer implements SWEKSessi
 
     // hasPointer is false when the pointer is outside the graph
     @Override
-    public void prepare(Rectangle graphArea, TimeAxis xAxis, boolean hasPointer, int pointerX, int pointerY) {
+    public void prepare(Rect graphArea, TimeAxis xAxis, boolean hasPointer, int pointerX, int pointerY) {
         TimeAxis.Mapper xMapper = xAxis.mapper(graphArea);
         plots.clear();
         if (!eventsEnabled) {
@@ -125,7 +125,7 @@ public final class EventTimelineLayer extends TimelineLayer implements SWEKSessi
                 rows++;
             rowEnds[row] = (long) xMapper.toPixel(event.getEnd()) + SWEKIconImages.MARKER / 2;
 
-            int y = graphArea.y + TOP + ROW_HEIGHT * row;
+            int y = graphArea.y() + TOP + ROW_HEIGHT * row;
             for (Interval interval : event.getIntervals()) {
                 if (interval.end() < xAxis.start() || interval.start() > xAxis.end())
                     continue;
@@ -146,7 +146,7 @@ public final class EventTimelineLayer extends TimelineLayer implements SWEKSessi
     }
 
     @Override
-    public void draw(ChartGraphics g, Rectangle graphArea, TimeAxis xAxis) {
+    public void draw(ChartGraphics g, Rect graphArea, TimeAxis xAxis) {
         for (Plot plot : plots) {
             if (!SWEKLayer.SESSION.isHighlighted(plot.event()))
                 drawPlot(g, plot, SWEKIconImages.MARKER);
@@ -158,7 +158,7 @@ public final class EventTimelineLayer extends TimelineLayer implements SWEKSessi
     }
 
     @Override
-    public void drawOverlay(ChartGraphics g, Rectangle graphArea, TimeAxis xAxis, int pointerX, int pointerY) {
+    public void drawOverlay(ChartGraphics g, Rect graphArea, TimeAxis xAxis, int pointerX, int pointerY) {
         if (plotUnderMouse != null)
             drawText(g, graphArea, xAxis.mapper(graphArea), plotUnderMouse, pointerX);
     }
@@ -172,7 +172,7 @@ public final class EventTimelineLayer extends TimelineLayer implements SWEKSessi
     }
 
     // The parameters of the event beneath the pointer, beside it and inside the graph; a box too large clips at the right and bottom
-    private static void drawText(ChartGraphics g, Rectangle graphArea, TimeAxis.Mapper xMapper, Plot plot, int mouseX) {
+    private static void drawText(ChartGraphics g, Rect graphArea, TimeAxis.Mapper xMapper, Plot plot, int mouseX) {
         SolarEvent event = plot.event().getClosestTo(xMapper.toValue(mouseX));
         List<String> lines = event.visibleParameterLines();
         int textWidth = 0;
@@ -183,9 +183,9 @@ public final class EventTimelineLayer extends TimelineLayer implements SWEKSessi
         int width = 3 * PADDING + iconSize + textWidth;
         int height = 2 * PADDING + Math.max(iconSize, lines.size() * g.lineHeight());
         int x = mouseX + PADDING;
-        if (x + width > graphArea.x + graphArea.width)
-            x = Math.max(graphArea.x, mouseX - PADDING - width);
-        @SuppressWarnings("MathClampMigration") int y = Math.max(graphArea.y, Math.min(plot.y() - SWEKIconImages.MARKER_HIGHLIGHTED / 2, graphArea.y + graphArea.height - height));
+        if (x + width > graphArea.right())
+            x = Math.max(graphArea.x(), mouseX - PADDING - width);
+        @SuppressWarnings("MathClampMigration") int y = Math.max(graphArea.y(), Math.min(plot.y() - SWEKIconImages.MARKER_HIGHLIGHTED / 2, graphArea.bottom() - height));
 
         g.setColor(g.theme().box());
         g.fillRect(x, y, width, height);

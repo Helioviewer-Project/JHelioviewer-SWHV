@@ -13,6 +13,7 @@ import org.helioviewer.jhv.timelines.draw.ClickableDrawable;
 import org.helioviewer.jhv.timelines.draw.DrawConstants;
 import org.helioviewer.jhv.timelines.draw.DrawController;
 import org.helioviewer.jhv.timelines.draw.GraphGeometry;
+import org.helioviewer.jhv.timelines.draw.Rect;
 import org.helioviewer.jhv.timelines.draw.TimeAxis;
 
 public final class TimelineChart implements DrawController.Listener {
@@ -51,8 +52,8 @@ public final class TimelineChart implements DrawController.Listener {
 
     public ChartGraphics.Theme theme() { return theme; }
     public IntervalStrip strip() { return strip; }
-    public int width() { return DrawController.getGeometry().size().width; }
-    public int height() { return DrawController.getGeometry().size().height; }
+    public int width() { return DrawController.getGeometry().width(); }
+    public int height() { return DrawController.getGeometry().height(); }
     public int pixelWidth() { return pixelWidth; }
     public int pixelHeight() { return pixelHeight; }
     public int visibleHeight() { return visibleHeight; }
@@ -144,7 +145,7 @@ public final class TimelineChart implements DrawController.Listener {
         boolean remapping = false;
         for (GraphGeometry.LayerLayout plot : geometry.axes()) {
             if (plot.layer() instanceof Band band) {
-                band.prepareLayout(plot.area());
+                band.prepareLayout(geometry.area(plot));
                 remapping |= band.isRemapping();
             }
         }
@@ -159,7 +160,7 @@ public final class TimelineChart implements DrawController.Listener {
         mapper = axis.mapper(geometry.area());
         boolean inGraph = inGraph(geometry);
         for (GraphGeometry.LayerLayout plot : geometry.plots())
-            plot.layer().prepare(plot.area(), axis, inGraph, mouseX, mouseY);
+            plot.layer().prepare(geometry.area(plot), axis, inGraph, mouseX, mouseY);
         // Event highlights changed during preparation are already part of this frame.
         update = Update.NONE;
         return ++revision;
@@ -196,8 +197,9 @@ public final class TimelineChart implements DrawController.Listener {
         // Draw images under the grid and their annotations above the traces.
         for (GraphGeometry.LayerLayout plot : geometry.plots()) {
             if (plot.layer().fillsArea()) {
-                g.setClip(plot.area());
-                plot.layer().draw(g, plot.area(), timeAxis);
+                Rect area = geometry.area(plot);
+                g.setClip(area);
+                plot.layer().draw(g, area, timeAxis);
             }
         }
         g.setClip(null);
@@ -208,19 +210,21 @@ public final class TimelineChart implements DrawController.Listener {
             TimelineLayer layer = plot.layer();
             if (layer.fillsArea())
                 continue;
-            g.setClip(plot.area());
+            Rect area = geometry.area(plot);
+            g.setClip(area);
             if (layer instanceof Band band) {
-                band.draw(g, plot.area(), warnings);
+                band.draw(g, area, warnings);
                 if (!geometry.isStacked() && band.hasWarningLevels())
                     warnings = false;
             } else {
-                layer.draw(g, plot.area(), timeAxis);
+                layer.draw(g, area, timeAxis);
             }
         }
         for (GraphGeometry.LayerLayout plot : geometry.plots()) {
             if (plot.layer().fillsArea()) {
-                g.setClip(plot.area());
-                plot.layer().drawOver(g, plot.area(), timeAxis);
+                Rect area = geometry.area(plot);
+                g.setClip(area);
+                plot.layer().drawOver(g, area, timeAxis);
             }
         }
     }
@@ -235,8 +239,8 @@ public final class TimelineChart implements DrawController.Listener {
         ClickableDrawable element = getDrawableUnderMouse();
         if (element != null)
             element.clicked(screenX, screenY, DrawController.selectedAxis.mapper(DrawController.getGeometry().area()).toValue(x));
-        else
-            DrawController.setMovieFrame(x, y);
+        else if (DrawController.getGeometry().area().contains(x, y))
+            DrawController.setMovieFrame(x);
     }
 
     public void cancel() {
@@ -275,8 +279,8 @@ public final class TimelineChart implements DrawController.Listener {
             return Cursor.DEFAULT;
         if (dragMode == DragMode.CHART) {
             DrawController.pan(dragTargetX, dragTargetY, mousePressedX - x, y - mousePressedY);
-        } else {
-            DrawController.setMovieFrame(x, y);
+        } else if (x != mousePressedX) {
+            DrawController.setMovieFrame(x);
         }
         mousePressedX = x;
         mousePressedY = y;

@@ -1,6 +1,5 @@
 package org.helioviewer.jhv.timelines.image;
 
-import java.awt.Rectangle;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.IdentityHashMap;
@@ -25,6 +24,7 @@ import org.helioviewer.jhv.timelines.TimelineLayer;
 import org.helioviewer.jhv.timelines.Timelines;
 import org.helioviewer.jhv.timelines.draw.ChartGraphics;
 import org.helioviewer.jhv.timelines.draw.DrawController;
+import org.helioviewer.jhv.timelines.draw.Rect;
 import org.helioviewer.jhv.timelines.draw.TimeAxis;
 import org.helioviewer.jhv.timelines.draw.YAxis;
 
@@ -170,7 +170,7 @@ public final class ImageSlice extends TimelineLayer {
     }
 
     @Override
-    public void prepare(Rectangle area, TimeAxis axis, boolean hasPointer, int pointerX, int pointerY) {
+    public void prepare(Rect area, TimeAxis axis, boolean hasPointer, int pointerX, int pointerY) {
         for (ImageLayer layer : Layers.getImageLayers()) {
             Columns c = contributing(layer);
             if (c != null)
@@ -180,21 +180,21 @@ public final class ImageSlice extends TimelineLayer {
 
     // Layers draw in image view order, each over the ones before it where it has data, at device resolution.
     @Override
-    public void draw(ChartGraphics g, Rectangle graphArea, TimeAxis timeAxis) {
-        int w = (int) (Math.round(g.scaleX() * (graphArea.x + graphArea.width)) - Math.round(g.scaleX() * graphArea.x));
-        int h = (int) (Math.round(g.scaleY() * (graphArea.y + graphArea.height)) - Math.round(g.scaleY() * graphArea.y));
+    public void draw(ChartGraphics g, Rect graphArea, TimeAxis timeAxis) {
+        int w = (int) (Math.round(g.scaleX() * graphArea.right()) - Math.round(g.scaleX() * graphArea.x()));
+        int h = (int) (Math.round(g.scaleY() * graphArea.bottom()) - Math.round(g.scaleY() * graphArea.y()));
         if (w <= 0 || h <= 0)
             return;
         double[] valueOfRow = new double[h];
         YAxis.Mapper yMapper = getYAxis().mapper(0, h);
         for (int row = 0; row < h; row++)
-            valueOfRow[row] = yMapper.pixelToScaled(row);
+            valueOfRow[row] = yMapper.pixelToScaled(row + .5);
         TimeAxis.Mapper xMapper = timeAxis.mapper(0, w);
 
         for (ImageLayer layer : Layers.getImageLayers()) {
             Columns c = contributing(layer);
             if (c != null)
-                c.draw(g, graphArea, w, valueOfRow, xMapper);
+                c.draw(g, graphArea.x(), graphArea.y(), w, valueOfRow, xMapper);
         }
     }
 
@@ -279,7 +279,7 @@ public final class ImageSlice extends TimelineLayer {
 
     // Black outline first, then the color, readable on any background.
     @Override
-    public void drawOver(ChartGraphics g, Rectangle graphArea, TimeAxis timeAxis) {
+    public void drawOver(ChartGraphics g, Rect graphArea, TimeAxis timeAxis) {
         TimeAxis.Mapper xMapper = timeAxis.mapper(graphArea);
         YAxis.Mapper yMapper = getYAxis().mapper(graphArea);
         g.setColor(Colors.Black.argb());
@@ -292,7 +292,7 @@ public final class ImageSlice extends TimelineLayer {
     }
 
     // A polyline through the marks in time order, each segment labeled with its speed.
-    private static void drawTrack(ChartGraphics g, Rectangle graphArea, TimeAxis.Mapper xMapper, YAxis.Mapper yMapper, ArrayList<Mark> marks, boolean outline) {
+    private static void drawTrack(ChartGraphics g, Rect graphArea, TimeAxis.Mapper xMapper, YAxis.Mapper yMapper, ArrayList<Mark> marks, boolean outline) {
         g.setLineWidth(outline ? 3 : 1);
         int previousX = 0, previousY = 0;
         for (int i = 0; i < marks.size(); i++) {
@@ -308,13 +308,13 @@ public final class ImageSlice extends TimelineLayer {
                 double nx = (previousY - y) / length, ny = (x - previousX) / length;
                 double offset = Math.abs(nx) * labelWidth / 2. + Math.abs(ny) * labelHeight / 2. + MARK_SIZE / 2.;
                 int lx = (int) (midX + nx * offset - labelWidth / 2.), top = (int) (midY + ny * offset - labelHeight / 2.);
-                if (!graphArea.contains(new Rectangle(lx, top, labelWidth, labelHeight))) {
+                if (!graphArea.contains(lx, top, labelWidth, labelHeight)) {
                     lx = (int) (midX - nx * offset - labelWidth / 2.);
                     top = (int) (midY - ny * offset - labelHeight / 2.);
                 }
                 if (graphArea.contains(midX, midY)) {
-                    lx = Math.clamp(lx, graphArea.x, Math.max(graphArea.x, graphArea.x + graphArea.width - labelWidth));
-                    top = Math.clamp(top, graphArea.y, Math.max(graphArea.y, graphArea.y + graphArea.height - labelHeight));
+                    lx = Math.clamp(lx, graphArea.x(), Math.max(graphArea.x(), graphArea.right() - labelWidth));
+                    top = Math.clamp(top, graphArea.y(), Math.max(graphArea.y(), graphArea.bottom() - labelHeight));
                     if (outline)
                         g.outlinedLabel(label, lx, top + g.ascent());
                     else
@@ -333,7 +333,7 @@ public final class ImageSlice extends TimelineLayer {
 
     // Marks are heights: only the Height slice takes them.
     @Override
-    public boolean markPoint(int x, int y, Rectangle area, TimeAxis.Mapper xMapper, boolean delete) {
+    public boolean markPoint(int x, int y, Rect area, TimeAxis.Mapper xMapper, boolean delete) {
         if (mode != Mode.Height)
             return false;
         YAxis.Mapper yMapper = heightAxis.mapper(area);
@@ -363,7 +363,7 @@ public final class ImageSlice extends TimelineLayer {
                 taken = true;
             }
         } else if (hasData()) {
-            Mark mark = new Mark(xMapper.toValue(x), yMapper.pixelToScaled(y));
+            Mark mark = new Mark(xMapper.toValue(x), yMapper.pixelToScaled(y + .5));
             if (open) {
                 ArrayList<Mark> marks = tracks.getLast();
                 int at = 0;

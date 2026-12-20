@@ -1,6 +1,5 @@
 package org.helioviewer.jhv.timelines.radio;
 
-import java.awt.Rectangle;
 import java.net.URI;
 import java.util.HashMap;
 import java.util.Iterator;
@@ -22,6 +21,7 @@ import org.helioviewer.jhv.timelines.TimelineLayer;
 import org.helioviewer.jhv.timelines.Timelines;
 import org.helioviewer.jhv.timelines.draw.ChartGraphics;
 import org.helioviewer.jhv.timelines.draw.DrawController;
+import org.helioviewer.jhv.timelines.draw.Rect;
 import org.helioviewer.jhv.timelines.draw.TimeAxis;
 import org.helioviewer.jhv.timelines.draw.YAxis;
 
@@ -256,7 +256,7 @@ public final class RadioData extends TimelineLayer {
     }
 
     @Override
-    public void draw(ChartGraphics g, Rectangle graphArea, TimeAxis xAxis) {
+    public void draw(ChartGraphics g, Rect graphArea, TimeAxis xAxis) {
         if (!enabled)
             return;
 
@@ -275,16 +275,16 @@ public final class RadioData extends TimelineLayer {
         yAxis.reset(400, 20);
     }
 
-    static void drawMessage(ChartGraphics g, Rectangle ga, String text) {
+    static void drawMessage(ChartGraphics g, Rect ga, String text) {
         g.setColor(Colors.Gray.argb());
-        g.fillRect(ga.x, ga.y, ga.width, ga.height);
+        g.fillRect(ga.x(), ga.y(), ga.width(), ga.height());
         g.setColor(Colors.White.argb());
 
         int tWidth = g.stringWidth(text);
         int tHeight = g.lineHeight();
-        int y = ga.y + ga.height / 2 - tHeight / 2;
+        int y = ga.y() + ga.height() / 2 - tHeight / 2;
 
-        for (int x = ga.x + tWidth / 2; x < ga.x + ga.width; x += tWidth + tWidth / 2)
+        for (int x = ga.x() + tWidth / 2; x < ga.right(); x += tWidth + tWidth / 2)
             g.drawString(text, x, y);
     }
 

@@ -1,6 +1,5 @@
 package org.helioviewer.jhv.timelines.image;
 
-import java.awt.Rectangle;
 import java.nio.ByteBuffer;
 import java.nio.ShortBuffer;
 import java.util.Arrays;
@@ -152,7 +151,7 @@ final class Columns {
         }
     }
 
-    void draw(ChartGraphics g, Rectangle area, int width, double[] valueOfRow, TimeAxis.Mapper xMapper) {
+    void draw(ChartGraphics g, int x, int y, int width, double[] valueOfRow, TimeAxis.Mapper xMapper) {
         if (shades == null)
             return;
 
@@ -174,7 +173,7 @@ final class Columns {
                 continue;
             visible[col] = shades.get(entry.getKey());
         }
-        g.slice(area, visible, binOfRow);
+        g.slice(x, y, visible, binOfRow);
     }
 
     private static boolean overlaps(@Nullable Map.Entry<Long, Column> entry, long t0, long t1) {

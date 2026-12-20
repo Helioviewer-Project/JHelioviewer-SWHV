@@ -4,14 +4,16 @@ import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Font;
 import java.awt.Graphics2D;
-import java.awt.Rectangle;
 import java.awt.Stroke;
 import java.awt.geom.AffineTransform;
 import java.awt.image.BufferedImage;
 import java.nio.ByteBuffer;
 
+import javax.annotation.Nullable;
+
 import org.helioviewer.jhv.image.lut.LUT;
 import org.helioviewer.jhv.timelines.draw.ChartGraphics;
+import org.helioviewer.jhv.timelines.draw.Rect;
 
 // Offline geometry tests can inspect chart operations independently of the GL implementation.
 public final class ReferenceChart implements ChartGraphics {
@@ -27,7 +29,13 @@ public final class ReferenceChart implements ChartGraphics {
     @Override public Theme theme() { return THEME; }
     @Override public double scaleX() { return g.getTransform().getScaleX(); }
     @Override public double scaleY() { return g.getTransform().getScaleY(); }
-    @Override public void setClip(Rectangle r) { g.setClip(r); }
+    @Override
+    public void setClip(@Nullable Rect r) {
+        if (r == null)
+            g.setClip(null);
+        else
+            g.setClip(r.x(), r.y(), r.width(), r.height());
+    }
     @Override public void setColor(int argb) { g.setColor(new Color(argb, true)); }
     @Override public void setFont(TextStyle style) { g.setFont(style == TextStyle.BOLD ? FONT.deriveFont(Font.BOLD) : FONT); }
     @Override public int stringWidth(String text) { return g.getFontMetrics().stringWidth(text); }
@@ -86,7 +94,7 @@ public final class ReferenceChart implements ChartGraphics {
     }
 
     @Override
-    public void slice(Rectangle area, float[][] columns, int[] bins) {
+    public void slice(int x0, int y0, float[][] columns, int[] bins) {
         BufferedImage image = new BufferedImage(columns.length, bins.length, BufferedImage.TYPE_INT_ARGB);
         for (int x = 0; x < columns.length; x++) {
             float[] values = columns[x];
@@ -102,8 +110,8 @@ public final class ReferenceChart implements ChartGraphics {
         }
         // Each entry in the source grid is already one device pixel.
         AffineTransform t = g.getTransform();
-        int left = (int) Math.round(t.getTranslateX() + t.getScaleX() * area.x);
-        int top = (int) Math.round(t.getTranslateY() + t.getScaleY() * area.y);
+        int left = (int) Math.round(t.getTranslateX() + t.getScaleX() * x0);
+        int top = (int) Math.round(t.getTranslateY() + t.getScaleY() * y0);
         g.setTransform(new AffineTransform());
         g.drawImage(image, left, top, null);
         g.setTransform(t);

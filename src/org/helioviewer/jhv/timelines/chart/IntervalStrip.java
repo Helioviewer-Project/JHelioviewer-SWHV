@@ -14,11 +14,11 @@ public final class IntervalStrip {
 
     private record Geometry(TimeAxis.Mapper mapper, int selectedLeft, int selectedRight) {
         boolean inside(int x) {
-            return x >= 0 && x <= mapper.width();
+            return x >= 0 && x < mapper.width();
         }
 
         boolean inSelection(int x) {
-            return x >= selectedLeft && x <= selectedRight;
+            return x >= selectedLeft && x < selectedRight;
         }
 
         int selectedMiddle() {
@@ -36,8 +36,10 @@ public final class IntervalStrip {
 
     public void click(int x, int button) {
         Geometry geometry = geometry();
+        if (!geometry.inside(x))
+            return;
         long delta = geometry.mapper.toValue(x) - geometry.mapper.toValue(geometry.selectedMiddle());
-        if (button == 1 && geometry.inside(x))
+        if (button == 1)
             DrawController.moveSelectedInterval(delta);
         else if (button == 3)
             DrawController.moveSelectedInterval(-delta);

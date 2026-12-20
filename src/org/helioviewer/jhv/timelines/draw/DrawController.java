@@ -1,6 +1,5 @@
 package org.helioviewer.jhv.timelines.draw;
 
-import java.awt.Rectangle;
 import java.util.ArrayList;
 
 import org.helioviewer.jhv.layers.ImageLayers;
@@ -128,7 +127,7 @@ public final class DrawController {
             return;
 
         setFollowMovie(false);
-        selectedAxis.move(geometry.graphWidth(), pixelDistance);
+        selectedAxis.move(geometry.area().width(), pixelDistance);
         timeRangeChanged();
     }
 
@@ -143,8 +142,8 @@ public final class DrawController {
 
     private static void zoomX(int x, double factor) {
         setFollowMovie(false);
-        Rectangle graphArea = geometry.area();
-        selectedAxis.zoom(graphArea.x, graphArea.width, x, factor);
+        Rect graphArea = geometry.area();
+        selectedAxis.zoom(graphArea.x(), graphArea.width(), x, factor);
         timeRangeChanged();
     }
 
@@ -168,8 +167,8 @@ public final class DrawController {
     public static void zoomXY(int x, int y, double scrollDistance, boolean shift, boolean alt, boolean ctrl) {
         if (scrollDistance == 0)
             return;
-        boolean inGraph = geometry.inGraph(x, y);
-        boolean zoomTime = geometry.inXAxisOrAboveGraph(x, y) || (inGraph && !alt && !shift);
+        boolean inGraph = geometry.area().contains(x, y);
+        boolean zoomTime = geometry.inXAxisOrAbove(x, y) || (inGraph && !alt && !shift);
         boolean panTime = inGraph && shift && !zoomTime;
         if ((inGraph && (alt || ctrl)) || geometry.yAxisHit(x, y) != null)
             changeY(x, y, scrollDistance, true, zoomTime || panTime);
@@ -187,11 +186,11 @@ public final class DrawController {
         for (GraphGeometry.LayerLayout layout : geometry.axes()) {
             if (target != null && target != layout)
                 continue;
-            Rectangle area = layout.area();
+            Rect area = geometry.area(layout);
             if (zoom)
-                layout.yAxis().zoomSelectedRange(distance, area.y + area.height - y, area.height);
+                layout.yAxis().zoomSelectedRange(distance, area.bottom() - y, area.height());
             else
-                layout.yAxis().shiftDownPixels(distance, area.height);
+                layout.yAxis().shiftDownPixels(distance, area.height());
             if (!timeChanges)
                 layout.layer().yaxisChanged();
         }
@@ -268,7 +267,8 @@ public final class DrawController {
     public static boolean markPoint(int x, int y, boolean delete) {
         TimeAxis.Mapper xMapper = selectedAxis.mapper(geometry.area());
         for (GraphGeometry.LayerLayout layout : geometry.axes()) {
-            if (layout.area().contains(x, y) && layout.layer().markPoint(x, y, layout.area(), xMapper, delete))
+            Rect area = geometry.area(layout);
+            if (area.contains(x, y) && layout.layer().markPoint(x, y, area, xMapper, delete))
                 return true;
         }
         return false;
@@ -278,10 +278,10 @@ public final class DrawController {
         TimelineLayers.get().forEach(TimelineLayer::endMarks);
     }
 
-    public static void setMovieFrame(int x, int y) {
-        if (!geometry.inGraph(x, y))
-            return;
-        Player.setTime(new JHVTime(selectedAxis.mapper(geometry.area()).toValue(x)));
+    public static void setMovieFrame(int x) {
+        Rect area = geometry.area();
+        int clamped = Math.clamp(x, area.x(), area.right());
+        Player.setTime(new JHVTime(selectedAxis.mapper(area).toValue(clamped)));
     }
 
     public static void layoutChanged() {

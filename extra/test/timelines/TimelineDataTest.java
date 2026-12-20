@@ -56,6 +56,7 @@ import org.helioviewer.jhv.timelines.chart.TimelineChart;
 import org.helioviewer.jhv.timelines.draw.ChartGraphics;
 import org.helioviewer.jhv.timelines.draw.DrawController;
 import org.helioviewer.jhv.timelines.draw.GraphGeometry;
+import org.helioviewer.jhv.timelines.draw.Rect;
 import org.helioviewer.jhv.timelines.draw.TimeAxis;
 import org.helioviewer.jhv.timelines.draw.YAxis;
 import org.helioviewer.jhv.timelines.radio.RadioData;
@@ -165,8 +166,8 @@ public final class TimelineDataTest {
         build.setAccessible(true);
         Field graph = Band.class.getDeclaredField("graphData");
         graph.setAccessible(true);
-        Rectangle clip = new Rectangle(2, 2, 12, 12);
-        Rectangle fullClip = new Rectangle(-8, -8, 40, 40);
+        Rect clip = new Rect(2, 2, 12, 12);
+        Rect fullClip = new Rect(-8, -8, 40, 40);
         int[][][] fixtures = {
                 {{13, 8, 14, 12}}, {{3, 8, 1, 12}}, {{8, 3, 12, 1}}, {{8, 13, 12, 14}},
                 {{11, 1, 13, 7}}, {{8, 7, 1, 3}},
@@ -223,7 +224,8 @@ public final class TimelineDataTest {
                                     graphics.translate(32, 32);
                                     graphics.scale(scale, scale);
                                     graphics.translate(translation, translation);
-                                    graphics.setClip(clipped ? clip : fullClip);
+                                    Rect activeClip = clipped ? clip : fullClip;
+                                    graphics.setClip(activeClip.x(), activeClip.y(), activeClip.width(), activeClip.height());
                                     graphics.setStroke(new BasicStroke(3));
                                     Stroke stroke = graphics.getStroke();
                                     AffineTransform transform = graphics.getTransform();
@@ -239,10 +241,10 @@ public final class TimelineDataTest {
                             checkBandRasterGeometry(full, paths, multicolor, scale, translation, context);
                             // A viewport masks an already rasterized line. It must not change the line's slope or phase.
                             // Rectangle membership is sampled at pixel centers, with an exclusive upper boundary.
-                            double minX = 32 + scale * (clip.x + translation);
-                            double minY = 32 + scale * (clip.y + translation);
-                            double maxX = minX + scale * clip.width;
-                            double maxY = minY + scale * clip.height;
+                            double minX = 32 + scale * (clip.x() + translation);
+                            double minY = 32 + scale * (clip.y() + translation);
+                            double maxX = minX + scale * clip.width();
+                            double maxY = minY + scale * clip.height();
                             for (int y = 0; y < 128; y++) {
                                 for (int x = 0; x < 128; x++) {
                                     boolean inside = x + .5 >= minX && x + .5 < maxX && y + .5 >= minY && y + .5 < maxY;
@@ -325,7 +327,7 @@ public final class TimelineDataTest {
         Field graph = Band.class.getDeclaredField("graphData");
         graph.setAccessible(true);
         YAxis.Mapper mapper = new YAxis(100 - 1e-9, 100 + 1e-9, YAxis.generateScale("linear", "")).mapper(2, 12);
-        Rectangle clip = new Rectangle(2, 2, 12, 12);
+        Rect clip = new Rect(2, 2, 12, 12);
         for (boolean multicolor : new boolean[]{false, true}) {
             JSONObject type = new JSONObject().put("name", "coordinate limits").put("range", new JSONArray(List.of(0, 200)));
             if (multicolor)
@@ -343,7 +345,7 @@ public final class TimelineDataTest {
                         Graphics2D graphics = image.createGraphics();
                         try {
                             graphics.scale(scale, scale);
-                            graphics.setClip(clip);
+                            graphics.setClip(clip.x(), clip.y(), clip.width(), clip.height());
                             band.draw(new ReferenceChart(graphics), clip, false);
                         } finally {
                             graphics.dispose();
@@ -392,7 +394,7 @@ public final class TimelineDataTest {
                     geometry.setSize(1000, 600);
                     setStacked.invoke(geometry, stacked);
                     geometry.layout(layers);
-                    Rectangle area = geometry.axes().get(0).area();
+                    Rect area = geometry.area(geometry.axes().get(0));
                     TimeAxis.Mapper xMapper = time.mapper(geometry.area());
                     YAxis.Mapper yMapper = band.getYAxis().mapper(area);
                     graph.set(band, build.invoke(null, samples, xMapper, yMapper, LongUnaryOperator.identity(), false));
@@ -416,10 +418,10 @@ public final class TimelineDataTest {
                         int gapX = (int) (scale * xMapper.toPixel(START + 50_000));
                         for (int dy = -2; dy <= 2; dy++)
                             check(image.getRGB(gapX, y + dy) != Color.RED.getRGB(), "Painting bridges a data gap");
-                        Rectangle radioArea = geometry.axes().get(1).area();
+                        Rect radioArea = geometry.area(geometry.axes().get(1));
                         int gridPixels = 0, backgroundPixels = 0;
-                        int column = (int) (scale * (radioArea.x + radioArea.width * .47));
-                        for (int row = (int) (scale * radioArea.y) + 1; row < scale * (radioArea.y + radioArea.height) - 1; row++) {
+                        int column = (int) (scale * (radioArea.x() + radioArea.width() * .47));
+                        for (int row = (int) (scale * radioArea.y()) + 1; row < scale * radioArea.bottom() - 1; row++) {
                             int rgb = image.getRGB(column, row);
                             if (rgb == ReferenceChart.THEME.ticks())
                                 gridPixels++;
@@ -592,8 +594,8 @@ public final class TimelineDataTest {
                             long before = System.nanoTime();
                             for (int i = 0; i < layers.size(); i++) {
                                 Band band = (Band) layers.get(i);
-                                Rectangle area = geometry.axes().get(i).area();
-                                List<List<BandCache.DateValue>> raw = caches.get(i).getValues(scale * area.width, start, end);
+                                Rect area = geometry.area(geometry.axes().get(i));
+                                List<List<BandCache.DateValue>> raw = caches.get(i).getValues(scale * area.width(), start, end);
                                 Object prepared = build.invoke(null, raw, new TimeAxis(start, end).mapper(area),
                                         band.getYAxis().mapper(area), LongUnaryOperator.identity(), band.isMulticolor());
                                 graphData.set(band, prepared);
@@ -796,10 +798,10 @@ public final class TimelineDataTest {
                 DrawController.setStacked(true);
                 GraphGeometry geometry = DrawController.getGeometry();
                 check(geometry.plots().size() == 2 && geometry.axes().getLast().layer() == last, "Hidden band kept a row");
-                Rectangle bottom = geometry.axes().getLast().area();
+                Rect bottom = geometry.area(geometry.axes().getLast());
                 last.getYAxis().reset(10, 20);
                 existing.getYAxis().reset(30, 40);
-                DrawController.resetAxis(bottom.x + 5, bottom.y + 5);
+                DrawController.resetAxis(bottom.x() + 5, bottom.y() + 5);
                 check(last.getYAxis().start() == third.getMin() && existing.getYAxis().start() == 30, "Reset targeted the wrong stacked axis");
                 TimelineLayers.setEnabled(middle, true);
                 check(geometry.axes().size() == 3 && geometry.axes().get(1).layer() == middle, "Showing a band changed its order");
@@ -1356,12 +1358,12 @@ public final class TimelineDataTest {
 
     private static void benchmarkView(String name, BandCacheFull cache, long start, long end, int count, int scale, ThreadMXBean allocations)
             throws ReflectiveOperationException {
-        Rectangle area = new Rectangle(0, 0, 1200, 500);
-        BufferedImage image = new BufferedImage(scale * area.width, scale * area.height, BufferedImage.TYPE_INT_RGB);
+        Rect area = new Rect(0, 0, 1200, 500);
+        BufferedImage image = new BufferedImage(scale * area.width(), scale * area.height(), BufferedImage.TYPE_INT_RGB);
         Graphics2D graphics = image.createGraphics();
         // Match TimelineChart's logical coordinates on a display-scaled image.
         graphics.scale(scale, scale);
-        graphics.setClip(area);
+        graphics.setClip(area.x(), area.y(), area.width(), area.height());
         Band band = new Band(new BandType(new JSONObject().put("name", "benchmark")), true);
         band.setDataColor(Color.WHITE.getRGB());
         Method build = Band.class.getDeclaredMethod("buildPolylines", List.class, TimeAxis.Mapper.class,
@@ -1369,8 +1371,8 @@ public final class TimelineDataTest {
         build.setAccessible(true);
         Field graphData = Band.class.getDeclaredField("graphData");
         graphData.setAccessible(true);
-        TimeAxis.Mapper xMapper = new TimeAxis.Mapper(start, end, 0, area.width);
-        YAxis.Mapper yMapper = AXIS.mapper(0, area.height);
+        TimeAxis.Mapper xMapper = new TimeAxis.Mapper(start, end, 0, area.width());
+        YAxis.Mapper yMapper = AXIS.mapper(0, area.height());
         String[] phases = {"extraction", "polylines", "painting"};
         double[][] times = new double[phases.length][MEASURED_RUNS];
         double[][] bytes = new double[phases.length][MEASURED_RUNS];
@@ -1378,7 +1380,7 @@ public final class TimelineDataTest {
             for (int run = 0; run < WARMUP_RUNS + MEASURED_RUNS; run++) {
                 long allocatedBefore = allocations.getCurrentThreadAllocatedBytes();
                 long before = System.nanoTime();
-                List<List<BandCache.DateValue>> graph = cache.getValues(area.width, start, end);
+                List<List<BandCache.DateValue>> graph = cache.getValues(area.width(), start, end);
                 long extracted = System.nanoTime();
                 long allocatedExtracted = allocations.getCurrentThreadAllocatedBytes();
                 Object prepared = build.invoke(null, graph, xMapper, yMapper, LongUnaryOperator.identity(), false);
@@ -1387,7 +1389,7 @@ public final class TimelineDataTest {
                 check(graph.size() == 1 && graph.getFirst().size() == count, "Benchmark view loses samples");
                 graphData.set(band, prepared);
                 graphics.setColor(Color.BLACK);
-                graphics.fillRect(0, 0, area.width, area.height);
+                graphics.fillRect(0, 0, area.width(), area.height());
                 long allocatedPaint = allocations.getCurrentThreadAllocatedBytes();
                 long paintStart = System.nanoTime();
                 band.draw(new ReferenceChart(graphics), area, false);
@@ -1408,7 +1410,7 @@ public final class TimelineDataTest {
                 }
             }
             System.out.printf("%s: %,d samples, %dx%d logical plot, %dx display scale, single-color offscreen painting%n",
-                    name, count, area.width, area.height, scale);
+                    name, count, area.width(), area.height(), scale);
             for (int phase = 0; phase < phases.length; phase++)
                 System.out.printf("  %s: %.3f ms, %.3f MiB allocated%n", phases[phase], median(times[phase]), median(bytes[phase]));
         } finally {

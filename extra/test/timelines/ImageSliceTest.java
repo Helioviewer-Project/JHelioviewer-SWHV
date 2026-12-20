@@ -4,7 +4,6 @@ import java.awt.Color;
 import java.awt.EventQueue;
 import java.awt.Font;
 import java.awt.Graphics2D;
-import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.lang.reflect.Field;
@@ -38,6 +37,7 @@ import org.helioviewer.jhv.thread.UiThread;
 import org.helioviewer.jhv.time.JHVTime;
 import org.helioviewer.jhv.timelines.ReferenceChart;
 import org.helioviewer.jhv.timelines.Timelines;
+import org.helioviewer.jhv.timelines.draw.Rect;
 import org.helioviewer.jhv.timelines.draw.TimeAxis;
 import org.helioviewer.jhv.timelines.draw.YAxis;
 import org.helioviewer.jhv.wcs.ImageGeometry;
@@ -190,7 +190,7 @@ public final class ImageSliceTest {
             BufferedImage canvas = new BufferedImage(w * scale, h * scale, BufferedImage.TYPE_INT_ARGB);
             Graphics2D g = canvas.createGraphics();
             g.scale(scale, scale);
-            row.draw(new ReferenceChart(g), new Rectangle(0, 0, w, h), axis);
+            row.draw(new ReferenceChart(g), new Rect(0, 0, w, h), axis);
             g.dispose();
             return canvas;
         });
@@ -199,7 +199,7 @@ public final class ImageSliceTest {
     private static void draw(Columns columns, int[] pixels, int width, double[] rows, TimeAxis.Mapper mapper) {
         BufferedImage image = new BufferedImage(width, rows.length, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g = image.createGraphics();
-        columns.draw(new ReferenceChart(g), new Rectangle(width, rows.length), width, rows, mapper);
+        columns.draw(new ReferenceChart(g), 0, 0, width, rows, mapper);
         g.dispose();
         image.getRGB(0, 0, width, rows.length, pixels, 0, width);
     }
@@ -493,6 +493,7 @@ public final class ImageSliceTest {
         check(gray(canvas.getRGB(late, m.scaledToPixel(3))) > 140, "3 Rsun: inside the outer occulter, the inner layer");
         check(gray(canvas.getRGB(late, m.scaledToPixel(4.5))) < 115, "4 to 5 Rsun: the later layer draws over the earlier one");
         check(gray(canvas.getRGB(late, m.scaledToPixel(10))) < 115, "10 Rsun: only the outer layer");
+        check(canvas.getRGB(late, 0) >>> 24 == 0xFF, "top device row of a fitted slice is sampled inside the top bin");
         check(canvas.getRGB(5, m.scaledToPixel(10)) >>> 24 == 0, "no data before the first frame");
 
         edt(() -> Layers.reorderImageLayer(1, 0));
@@ -506,7 +507,7 @@ public final class ImageSliceTest {
 
         // Device resolution: a front rising 0.2 Rsun per frame, 60 bins in 40 rows; at 2x, paired rows differ.
         edt(() -> {
-            row.setSector(90, 10);
+            row.setSector(90, 20);
             for (int i = 0; i < 13; i++) {
                 double front = 2.5 + 0.2 * i;
                 row.add(inner, data(frame(fine, T0 + i * 60_000), image(fine,
@@ -526,7 +527,7 @@ public final class ImageSliceTest {
             BufferedImage fractional = new BufferedImage(210, 80, BufferedImage.TYPE_INT_ARGB);
             Graphics2D g = fractional.createGraphics();
             g.scale(1.25, 1.25);
-            row.draw(new ReferenceChart(g), new Rectangle(61, 5, 101, 41), frontAxis);
+            row.draw(new ReferenceChart(g), new Rect(61, 5, 101, 41), frontAxis);
             g.dispose();
             // The right edge is round(162 * 1.25) = 203, one past round(61 * 1.25) + round(101 * 1.25).
             check(fractional.getRGB(202, 25) >>> 24 != 0 && fractional.getRGB(203, 25) == 0,
@@ -552,7 +553,7 @@ public final class ImageSliceTest {
             row.setEnabled(true);
         });
         int fw = 200;
-        Rectangle area = new Rectangle(0, 0, fw, ph);
+        Rect area = new Rect(0, 0, fw, ph);
         TimeAxis frameAxis = new TimeAxis(T0, T0 + 20 * 60_000L);
         TimeAxis.Mapper xm = frameAxis.mapper(0, fw);
         check(!edt(() -> row.markPoint(20, 400, area, xm, false)) && shape(row).isEmpty(), "without data a Shift+click is left to the chart");
@@ -630,7 +631,7 @@ public final class ImageSliceTest {
                 pg.scale(s, s);
                 pg.translate(margin, margin);
                 pg.setColor(Color.GRAY);
-                pg.fill(area);
+                pg.fillRect(area.x(), area.y(), area.width(), area.height());
                 pg.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 11));
                 pg.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
                 row.drawOver(new ReferenceChart(pg), area, frameAxis);

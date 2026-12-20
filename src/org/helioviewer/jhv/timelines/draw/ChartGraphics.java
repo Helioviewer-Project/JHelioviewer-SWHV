@@ -1,7 +1,5 @@
 package org.helioviewer.jhv.timelines.draw;
 
-import java.awt.Rectangle;
-
 import javax.annotation.Nullable;
 
 import org.helioviewer.jhv.image.lut.LUT;
@@ -15,7 +13,7 @@ public interface ChartGraphics {
     Theme theme();
     double scaleX();
     double scaleY();
-    void setClip(@Nullable Rectangle area);
+    void setClip(@Nullable Rect area);
     void setColor(int argb);
     void setFont(TextStyle style);
     int stringWidth(String text);
@@ -35,5 +33,5 @@ public interface ChartGraphics {
     void trace(int x0, int y0, int x1, int y1);
 
     void radio(byte[] samples, int width, int height, LUT palette, int x0, int y0, int x1, int y1);
-    void slice(Rectangle area, float[][] columns, int[] bins);
+    void slice(int x, int y, float[][] columns, int[] bins);
 }

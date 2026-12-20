@@ -1,15 +1,17 @@
 package org.helioviewer.jhv.opengl;
 
-import java.awt.Rectangle;
 import java.nio.ByteBuffer;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
 
+import javax.annotation.Nullable;
+
 import org.helioviewer.jhv.base.Colors;
 import org.helioviewer.jhv.image.lut.LUT;
 import org.helioviewer.jhv.layers.swek.SWEKIconImages;
 import org.helioviewer.jhv.timelines.draw.ChartGraphics;
+import org.helioviewer.jhv.timelines.draw.Rect;
 
 import org.lwjgl.system.MemoryUtil;
 
@@ -41,7 +43,7 @@ public final class GLChart extends GLSLShader implements ChartGraphics {
     private double sx, sy;
     private int dx, dy;
     private int originX, originY, width, height;
-    private Rectangle traceClip;
+    private @Nullable Rect traceClip;
 
     public GLChart() {
         super("/glsl/chart.vert", "/glsl/chart.frag");
@@ -158,15 +160,15 @@ public final class GLChart extends GLSLShader implements ChartGraphics {
     }
 
     @Override
-    public void setClip(Rectangle area) {
+    public void setClip(@Nullable Rect area) {
         flush();
         traceClip = sx < 1 || sy < 1 ? area : null;
         int left = 0, top = 0, right = width, bottom = height;
         if (area != null) {
-            left = Math.max(0, px(area.x));
-            top = Math.max(0, py(area.y));
-            right = Math.min(width, px(area.x + area.width));
-            bottom = Math.min(height, py(area.y + area.height));
+            left = Math.max(0, px(area.x()));
+            top = Math.max(0, py(area.y()));
+            right = Math.min(width, px(area.right()));
+            bottom = Math.min(height, py(area.bottom()));
         }
         GL.glScissor(originX + left, originY + height - bottom, Math.max(0, right - left), Math.max(0, bottom - top));
     }
@@ -242,7 +244,7 @@ public final class GLChart extends GLSLShader implements ChartGraphics {
         // Downscaling can round an interior sample onto the exclusive plot edge.
         // Use the plot bounds before intersection with the current tile.
         if (traceClip != null) {
-            int right = traceClip.x + traceClip.width, bottom = traceClip.y + traceClip.height;
+            int right = traceClip.right(), bottom = traceClip.bottom();
             int lastX = px(right) - 1, lastY = py(bottom) - 1;
             if (x0 < right)
                 ax = Math.min(ax, lastX);
@@ -353,9 +355,9 @@ public final class GLChart extends GLSLShader implements ChartGraphics {
     private final IdentityHashMap<byte[], Boolean> used = new IdentityHashMap<>();
 
     @Override
-    public void slice(Rectangle area, float[][] columns, int[] bins) {
+    public void slice(int x, int y, float[][] columns, int[] bins) {
         flush();
-        int left = px(area.x), top = py(area.y);
+        int left = px(x), top = py(y);
         int start = Math.max(0, -left), end = Math.min(columns.length, width - left);
         int first = Math.max(0, -top), last = Math.min(bins.length, height - top);
         if (start >= end || first >= last)

@@ -1,7 +1,5 @@
 package org.helioviewer.jhv.timelines.draw;
 
-import java.awt.Rectangle;
-
 public final class YAxis {
 
     public static final float BLANK = -Float.MAX_VALUE;
@@ -49,8 +47,8 @@ public final class YAxis {
         end = _end;
     }
 
-    public Mapper mapper(Rectangle area) {
-        return mapper(area.y, area.height);
+    public Mapper mapper(Rect area) {
+        return mapper(area.y(), area.height());
     }
 
     public Mapper mapper(int y0, int height) {
@@ -156,12 +154,12 @@ public final class YAxis {
             return new Ticks(low, high, first, last, step);
         }
 
-        public double pixelToScaled(int pixel) {
+        public double pixelToScaled(double pixel) {
             return (scaledEnd - scaledStart) * (-pixel + y0 + height) / height + scaledStart;
         }
 
         public int scaledToPixel(double value) {
-            return (int) (-height * (value - scaledStart) / (scaledEnd - scaledStart) + y0 + height);
+            return (int) Math.floor(-height * (value - scaledStart) / (scaledEnd - scaledStart) + y0 + height);
         }
 
         public int dataToPixel(double value) {

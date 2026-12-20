@@ -1,11 +1,10 @@
 package org.helioviewer.jhv.timelines;
 
-import java.awt.Rectangle;
-
 import javax.annotation.Nullable;
 
 import org.helioviewer.jhv.timelines.draw.ChartGraphics;
 import org.helioviewer.jhv.timelines.draw.ClickableDrawable;
+import org.helioviewer.jhv.timelines.draw.Rect;
 import org.helioviewer.jhv.timelines.draw.TimeAxis;
 import org.helioviewer.jhv.timelines.draw.YAxis;
 
@@ -43,11 +42,11 @@ public abstract class TimelineLayer {
 
     public boolean isDeletable() { return false; }
 
-    public void prepare(Rectangle area, TimeAxis axis, boolean hasPointer, int pointerX, int pointerY) {}
+    public void prepare(Rect area, TimeAxis axis, boolean hasPointer, int pointerX, int pointerY) {}
 
-    public abstract void draw(ChartGraphics g, Rectangle graphArea, TimeAxis timeAxis);
+    public abstract void draw(ChartGraphics g, Rect graphArea, TimeAxis timeAxis);
 
-    public void drawOverlay(ChartGraphics g, Rectangle graphArea, TimeAxis timeAxis, int pointerX, int pointerY) {}
+    public void drawOverlay(ChartGraphics g, Rect graphArea, TimeAxis timeAxis, int pointerX, int pointerY) {}
 
     // Drawn first, under the grid, filling its plot area.
     public boolean fillsArea() {
@@ -55,10 +54,10 @@ public abstract class TimelineLayer {
     }
 
     // Drawn last, over the grid and the other layers, for an area-filling layer.
-    public void drawOver(ChartGraphics g, Rectangle graphArea, TimeAxis timeAxis) {}
+    public void drawOver(ChartGraphics g, Rect graphArea, TimeAxis timeAxis) {}
 
     // A Shift or Alt click in the layer area, Alt to delete; true when taken.
-    public boolean markPoint(int x, int y, Rectangle area, TimeAxis.Mapper xMapper, boolean delete) {
+    public boolean markPoint(int x, int y, Rect area, TimeAxis.Mapper xMapper, boolean delete) {
         return false;
     }
 

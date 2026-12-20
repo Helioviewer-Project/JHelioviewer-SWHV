@@ -1,7 +1,6 @@
 package org.helioviewer.jhv.layers;
 
 import java.awt.EventQueue;
-import java.awt.Rectangle;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.LinkedHashMap;
@@ -30,6 +29,7 @@ import org.helioviewer.jhv.thread.UiThread;
 import org.helioviewer.jhv.timelines.EventTimelineLayer;
 import org.helioviewer.jhv.timelines.TimelineLayers;
 import org.helioviewer.jhv.timelines.draw.DrawController;
+import org.helioviewer.jhv.timelines.draw.Rect;
 import org.helioviewer.jhv.timelines.draw.TimeAxis;
 
 import org.json.JSONObject;
@@ -187,7 +187,7 @@ public final class SWEKLayerTest {
         visible.setAccessible(true);
         visible.set(events, List.of(group));
         try {
-            events.prepare(new Rectangle(50, 20, 600, 160), new TimeAxis(start, start + 60_000), false, 0, 0);
+            events.prepare(new Rect(50, 20, 600, 160), new TimeAxis(start, start + 60_000), false, 0, 0);
             check(events.highlightChanged(51, 26), "Entering an event should enlarge its icon");
             check(!events.highlightChanged(52, 26), "Moving inside an event invalidated the base");
             check(events.clearHighlight(), "Leaving an event should restore its icon");

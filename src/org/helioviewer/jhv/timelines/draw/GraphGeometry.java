@@ -1,6 +1,5 @@
 package org.helioviewer.jhv.timelines.draw;
 
-import java.awt.Rectangle;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -15,19 +14,23 @@ public final class GraphGeometry {
     private static final int MINIMUM_STACKED_LAYER_HEIGHT = 64;
     private static final int STACKED_SEPARATOR = 8;
 
-    private final Rectangle size = new Rectangle();
-    private Rectangle area = new Rectangle();
+    private int width;
+    private int height;
+    private int rowHeight;
+    private Rect area = new Rect(0, 0, 0, 0);
     private boolean stacked;
     private int[] rightAxisOffsets;
     private List<LayerLayout> plots = List.of();
     private List<LayerLayout> axes = List.of();
     private List<Band> propagated = List.of();
 
-    // Events span the whole graph. Only layers with a Y axis occupy a stacked row.
-    public record LayerLayout(TimelineLayer layer, @Nullable YAxis yAxis, Rectangle area, int axisIndex) {}
+    // Events span the whole graph. Only layers with a Y axis occupy a stacked row;
+    // axisIndex is 0-based into axes() (-1 for layers without a Y axis).
+    public record LayerLayout(TimelineLayer layer, @Nullable YAxis yAxis, int axisIndex) {}
 
-    public void setSize(int width, int height) {
-        size.setBounds(0, 0, Math.max(1, width), Math.max(1, height));
+    public void setSize(int _width, int _height) {
+        width = Math.max(1, _width);
+        height = Math.max(1, _height);
     }
 
     void setStacked(boolean _stacked) {
@@ -36,42 +39,36 @@ public final class GraphGeometry {
 
     public void layout(List<? extends TimelineLayer> layers) {
         rightAxisOffsets = null;
-        area = new Rectangle();
-        ArrayList<LayerLayout> visible = new ArrayList<>();
+        ArrayList<LayerLayout> all = new ArrayList<>();
         ArrayList<LayerLayout> rows = new ArrayList<>();
         ArrayList<Band> delayed = new ArrayList<>();
         for (TimelineLayer layer : layers) {
             if (!layer.isEnabled())
                 continue;
             YAxis axis = layer.getYAxis();
-            Rectangle bounds = stacked && axis != null ? new Rectangle() : area;
-            LayerLayout layout = new LayerLayout(layer, axis, bounds, rows.size() - 1);
-            visible.add(layout);
+            LayerLayout layout = new LayerLayout(layer, axis, axis != null ? rows.size() : -1);
+            all.add(layout);
             if (axis != null)
                 rows.add(layout);
             if (layer instanceof Band band && band.isPropagated())
                 delayed.add(band);
         }
-        plots = List.copyOf(visible);
+        plots = List.copyOf(all);
         axes = List.copyOf(rows);
         propagated = List.copyOf(delayed);
 
-        int width = rightEdge() - DrawConstants.GRAPH_LEFT_SPACE;
-        int height = size.height - margins();
+        int plotWidth = rightEdge() - DrawConstants.GRAPH_LEFT_SPACE;
+        int plotHeight = height - margins();
         if (!stacked)
-            width -= Math.max(0, axes.size() - 1) * DrawConstants.RIGHT_AXIS_WIDTH;
-        area.setBounds(DrawConstants.GRAPH_LEFT_SPACE, DrawConstants.GRAPH_TOP_SPACE,
-                Math.max(1, width), Math.max(1, height));
+            plotWidth -= Math.max(0, axes.size() - 1) * DrawConstants.RIGHT_AXIS_WIDTH;
+        rowHeight = 0;
         if (stacked && !axes.isEmpty()) {
             int gaps = STACKED_SEPARATOR * (axes.size() - 1);
-            int rowHeight = Math.max(1, (height - gaps) / axes.size());
-            area.height = rowHeight * axes.size() + gaps;
-            int y = area.y;
-            for (LayerLayout row : axes) {
-                row.area.setBounds(area.x, y, area.width, rowHeight);
-                y += rowHeight + STACKED_SEPARATOR;
-            }
+            rowHeight = Math.max(1, (plotHeight - gaps) / axes.size());
+            plotHeight = rowHeight * axes.size() + gaps;
         }
+        area = new Rect(DrawConstants.GRAPH_LEFT_SPACE, DrawConstants.GRAPH_TOP_SPACE,
+                Math.max(1, plotWidth), Math.max(1, plotHeight));
     }
 
     private int margins() {
@@ -87,24 +84,25 @@ public final class GraphGeometry {
         int[] offsets = new int[axes.size() - 1];
         g.setFont(ChartGraphics.TextStyle.BOLD);
         // An arbitrarily long imported unit must not consume the entire plot.
-        int limit = Math.max(DrawConstants.RIGHT_AXIS_WIDTH, (rightEdge() - area.x) / axes.size());
-        int width = 0;
+        int limit = Math.max(DrawConstants.RIGHT_AXIS_WIDTH, (rightEdge() - area.x()) / axes.size());
+        int rightWidth = 0;
         for (int i = 0; i < offsets.length; i++) {
-            offsets[i] = width;
+            offsets[i] = rightWidth;
             String title = axes.get(i + 1).yAxis.getLabel();
-            width += Math.clamp(g.stringWidth(title) + 4, DrawConstants.RIGHT_AXIS_WIDTH, limit);
+            rightWidth += Math.clamp(g.stringWidth(title) + 4, DrawConstants.RIGHT_AXIS_WIDTH, limit);
         }
         g.setFont(ChartGraphics.TextStyle.REGULAR);
         rightAxisOffsets = offsets;
-        area.width = Math.max(1, rightEdge() - area.x - width);
+        area = new Rect(area.x(), area.y(), Math.max(1, rightEdge() - area.x() - rightWidth), area.height());
     }
 
+    // 0-based index into axes(): 0 is the left axis, 1..n-1 are right axes, n is rightEdge().
     public int axisX(int index) {
-        if (index < 0 || stacked)
-            return area.x;
-        if (index >= axes.size() - 1)
+        if (index <= 0 || stacked)
+            return area.x();
+        if (index >= axes.size())
             return rightEdge();
-        return graphRight() + (rightAxisOffsets == null ? index * DrawConstants.RIGHT_AXIS_WIDTH : rightAxisOffsets[index]);
+        return area.right() + (rightAxisOffsets == null ? (index - 1) * DrawConstants.RIGHT_AXIS_WIDTH : rightAxisOffsets[index - 1]);
     }
 
     public boolean isStacked() {
@@ -130,61 +128,52 @@ public final class GraphGeometry {
         return propagated;
     }
 
-    public Rectangle size() {
-        return size;
+    public int width() {
+        return width;
     }
 
-    public Rectangle area() {
+    public int height() {
+        return height;
+    }
+
+    public Rect area() {
         return area;
     }
 
-    public int graphWidth() {
-        return area.width;
+    public Rect area(LayerLayout layout) {
+        if (!stacked || layout.yAxis == null)
+            return area;
+        return new Rect(area.x(), area.y() + layout.axisIndex * (rowHeight + STACKED_SEPARATOR), area.width(), rowHeight);
     }
 
     public int rightEdge() {
-        return size.width - DrawConstants.GRAPH_RIGHT_SPACE;
+        return width - DrawConstants.GRAPH_RIGHT_SPACE;
     }
 
-    public int graphRight() {
-        return area.x + area.width;
-    }
-
-    public int graphBottom() {
-        return area.y + area.height;
-    }
-
-    public boolean inGraph(int x, int y) {
-        return x >= area.x && x <= graphRight() && y > area.y && y <= graphBottom();
-    }
-
-    public boolean inXAxisOrAboveGraph(int x, int y) {
-        return x >= area.x && x <= graphRight() && (y <= area.y || y >= graphBottom());
+    public boolean inXAxisOrAbove(int x, int y) {
+        return x >= area.x() && x < area.right() && (y < area.y() || y >= area.bottom());
     }
 
     // A stacked plot targets the row under the pointer. Overlays target a single
     // axis only in its margin, otherwise the gesture applies to all axes.
     @Nullable
     LayerLayout axisTarget(int x, int y) {
+        if (y < area.y() || y >= area.bottom() || axes.isEmpty())
+            return null;
         if (stacked) {
-            if (x > graphRight())
+            if (x >= area.right())
                 return null;
-            for (LayerLayout row : axes) {
-                Rectangle r = row.area;
-                if (y >= r.y && y <= r.y + r.height)
-                    return row;
-            }
-            return null;
+            int step = rowHeight + STACKED_SEPARATOR;
+            int rel = y - area.y();
+            int i = rel / step;
+            return i < axes.size() && rel - i * step < rowHeight ? axes.get(i) : null;
         }
-        if (y <= area.y || y > graphBottom() || axes.isEmpty())
-            return null;
-        if (x < area.x)
+        if (x < area.x())
             return axes.getFirst();
-        if (x > graphRight()) {
+        if (x >= area.right()) {
             for (int i = axes.size() - 1; i > 0; i--) {
-                LayerLayout row = axes.get(i);
-                if (x >= axisX(row.axisIndex))
-                    return row;
+                if (x >= axisX(i))
+                    return axes.get(i);
             }
         }
         return null;
@@ -192,7 +181,7 @@ public final class GraphGeometry {
 
     @Nullable
     public LayerLayout yAxisHit(int x, int y) {
-        return stacked && x >= area.x ? null : axisTarget(x, y);
+        return stacked && x >= area.x() ? null : axisTarget(x, y);
     }
 
 }
