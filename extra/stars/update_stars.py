@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Regenerate resources/data/stars.bin from the Gaia archive.
+# Regenerate lib/jhv/data/stars.bin from the Gaia archive.
 #
 #   python3 extra/stars/update_stars.py [--release gaiadr3] [--table gaia_source_lite] [--gmax 9]
 #
@@ -27,7 +27,7 @@ from pathlib import Path
 TAP = "https://gea.esac.esa.int/tap-server/tap/sync"
 MAXREC = 5_000_000
 VERSION = 1
-OUTPUT = Path(__file__).resolve().parents[2] / "resources" / "data" / "stars.bin"
+OUTPUT = Path(__file__).resolve().parents[2] / "lib" / "jhv" / "data" / "stars.bin"
 HIPPARCOS_EPOCH = 1991.25
 G_V = (-0.01597, -0.02809, -0.2483, 0.03656, -0.002939)  # Gaia DR3 Table 5.9, -0.4 < V - I_C < 5.0
 # a Gaia star is the same star within MATCH_ANY at any magnitude (variables, binaries), or within MATCH and MATCH_MAG

@@ -34,9 +34,10 @@ def main():
         natives = work / "resources/jhv" / resource
         natives.mkdir(parents=True)
         shutil.copy2(library, natives / name)
+        shutil.copytree(ROOT / "lib/jhv/data", work / "resources/jhv/data")
         jars = sorted((ROOT / "lib").rglob("*.jar"))
         # Exclude bin and lib so neither stale classes nor a bundled reader can substitute.
-        classpath = os.pathsep.join(map(str, [work / "resources", classes, ROOT / "resources", *jars]))
+        classpath = os.pathsep.join(map(str, [work / "resources", classes, *jars]))
         subprocess.run(["javac", "--release", "25", "-encoding", "UTF-8", "-sourcepath", str(ROOT / "src"),
                         "-cp", classpath, "-d", str(classes), str(ROOT / "extra/test/uri/FITSReaderTest.java")],
                        cwd=ROOT, check=True, timeout=120)

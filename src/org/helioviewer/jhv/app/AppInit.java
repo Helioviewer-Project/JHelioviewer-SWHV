@@ -86,7 +86,7 @@ public final class AppInit {
 
         List<String> allKernels = new ArrayList<>();
         for (String kernel : kernels)
-            allKernels.add(Platform.kernelFile(kernel).toString());
+            allKernels.add(Platform.resourceFile("/kernels/" + kernel).toString());
 
         Path userKernelsPath = Path.of(Directories.KERNELS.getPath());
         List<String> userKernels = new ArrayList<>();

@@ -252,7 +252,7 @@ source = original pixel coordinate / original image size
 ```
 
 `GLSLImageShader` builds this affine mapping from the original `planeToPixel` and `referencePixel`
-divided by the original size. [`imageCommon.frag`](../resources/glsl/imageCommon.frag) stores its two columns
+divided by the original size. [`imageCommon.frag`](../lib/jhv/glsl/imageCommon.frag) stores its two columns
 in `imageFromPlaneX` and `imageFromPlaneY`, with the translation in `imageOffset`. Clipping and wrapping act on `source`. Right before the texture reads,
 `getColor` converts it to decoded coordinates with `texScale` and `texOffset` per image:
 
@@ -298,7 +298,7 @@ Projection coefficients travel in the same record as their transforms.
 The native WCSLIB interface exposes the projection axes, coefficients and pole directions as named fields.
 Java retains those names when preparing the shader values.
 
-[`imageGeometry.frag`](../resources/glsl/imageGeometry.frag) transforms source directions into the
+[`imageGeometry.frag`](../lib/jhv/glsl/imageGeometry.frag) transforms source directions into the
 projection-local frame and applies the selected projection. Observer points and warp-plane inputs enter
 that frame without converting to angles and back. TAN uses formal WCS except in Orthographic, where the
 binder packs the renderer-specific `ORTHOGRAPHIC_TAN` code. This path maps source XY directly,

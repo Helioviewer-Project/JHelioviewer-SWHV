@@ -2,13 +2,13 @@
   "generated_by": "extra/licenses/sync_licenses.py",
   "description": "Installed artifacts and sources of notices. Supplemental texts are not automatically verified against new builds.",
   "shared_licenses": [
-    "resources/licenses/Apache-2.0.txt",
-    "resources/licenses/CC-BY-2.5.txt",
-    "resources/licenses/GPL-2.0-with-Classpath-Exception.txt",
-    "resources/licenses/GPL-3.0.txt",
-    "resources/licenses/LGPL-2.1.txt",
-    "resources/licenses/LGPL-3.0.txt",
-    "resources/licenses/MIT.txt"
+    "lib/jhv/licenses/Apache-2.0.txt",
+    "lib/jhv/licenses/CC-BY-2.5.txt",
+    "lib/jhv/licenses/GPL-2.0-with-Classpath-Exception.txt",
+    "lib/jhv/licenses/GPL-3.0.txt",
+    "lib/jhv/licenses/LGPL-2.1.txt",
+    "lib/jhv/licenses/LGPL-3.0.txt",
+    "lib/jhv/licenses/MIT.txt"
   ],
   "artifacts": [
     {
@@ -393,7 +393,7 @@
       "declarations": [],
       "supplemental_notices": [],
       "external_notices": [
-        "resources/licenses/FFmpeg-Notices.txt"
+        "lib/jhv/licenses/FFmpeg-Notices.txt"
       ],
       "native_members": [
         "lib/jhv/linux-amd64/ffmpeg"
@@ -485,7 +485,7 @@
       "declarations": [],
       "supplemental_notices": [],
       "external_notices": [
-        "resources/licenses/FFmpeg-Notices.txt"
+        "lib/jhv/licenses/FFmpeg-Notices.txt"
       ],
       "native_members": [
         "lib/jhv/linux-arm64/ffmpeg"
@@ -577,7 +577,7 @@
       "declarations": [],
       "supplemental_notices": [],
       "external_notices": [
-        "resources/licenses/FFmpeg-Notices.txt"
+        "lib/jhv/licenses/FFmpeg-Notices.txt"
       ],
       "native_members": [
         "lib/jhv/macos-amd64/ffmpeg"
@@ -669,7 +669,7 @@
       "declarations": [],
       "supplemental_notices": [],
       "external_notices": [
-        "resources/licenses/FFmpeg-Notices.txt"
+        "lib/jhv/licenses/FFmpeg-Notices.txt"
       ],
       "native_members": [
         "lib/jhv/macos-arm64/ffmpeg"
@@ -761,7 +761,7 @@
       "declarations": [],
       "supplemental_notices": [],
       "external_notices": [
-        "resources/licenses/FFmpeg-Notices.txt"
+        "lib/jhv/licenses/FFmpeg-Notices.txt"
       ],
       "native_members": [
         "lib/jhv/windows-amd64/ffmpeg"
@@ -853,7 +853,7 @@
       "declarations": [],
       "supplemental_notices": [],
       "external_notices": [
-        "resources/licenses/FFmpeg-Notices.txt"
+        "lib/jhv/licenses/FFmpeg-Notices.txt"
       ],
       "native_members": [
         "lib/jhv/windows-arm64/ffmpeg"

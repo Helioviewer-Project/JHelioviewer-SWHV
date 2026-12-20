@@ -19,9 +19,9 @@ The Windows x64 and ARM64 installers use distinct media IDs in `updates.xml`
 installed architecture.
 
 JHV loads its own native libraries (including the per-architecture macOS Metal
-host) and FFmpeg from `classes/jhv/<platform>/` and built-in SPICE kernels from
-`classes/jhv/kernels/`. Keep `classes/jhv/` alongside the application JAR. User
-kernels still load last.
+host) and FFmpeg from `classes/jhv/<platform>/`, and built-in SPICE kernels and
+runtime resources from `classes/jhv/`. Keep `classes/jhv/` alongside the
+application JAR. User kernels still load last.
 
 Build on macOS with JDK 25, Ant, the Xcode command-line tools, and install4j.
 Ant prompts for the macOS keystore password before a signed build. For an

@@ -8,7 +8,7 @@ python3 extra/ffmpeg/update_ffmpeg.py
 
 The script discovers the latest stable Jellyfin portable release, obtains GitHub's
 SHA-256 checksums, and updates `lib/jhv/<platform>/ffmpeg`. It generates `extra/ffmpeg/ffmpeg.json` and
-the About-dialog notice in `resources/licenses/FFmpeg-Notices.txt` with the selected
+the About-dialog notice in `lib/jhv/licenses/FFmpeg-Notices.txt` with the selected
 version, download URLs, hashes, and source links. **Do not prepare or edit the
 JSON file before updating.** It is the record of what was installed.
 Commit it and the generated notice together with the updated executables, so

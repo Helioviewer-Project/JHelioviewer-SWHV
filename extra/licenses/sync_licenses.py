@@ -165,20 +165,22 @@ def archive_evidence(archive, location):
 
 def third_party_artifacts(root):
     artifacts = set((root / "lib").rglob("*.jar"))
-    kernels_dir = root / "lib/jhv/kernels"
-    artifacts.update(
-        path for path in (root / "lib/jhv").rglob("*")
-        if path.is_file()
-        and not path.is_relative_to(kernels_dir)
-        and path.name != "libjhvmetalhost.dylib"
-    )
+    jhv_dir = root / "lib/jhv"
+    if jhv_dir.is_dir():
+        for entry in jhv_dir.iterdir():
+            if not entry.is_dir() or not entry.name.startswith(("linux-", "macos-", "windows-")):
+                continue
+            artifacts.update(
+                path for path in entry.rglob("*")
+                if path.is_file() and path.name != "libjhvmetalhost.dylib"
+            )
     return sorted(artifacts)
 
 
 def prepare(root):
     """Collect and validate everything before replacing any output."""
     source_dir = root / "extra/licenses"
-    output_dir = root / "resources/licenses"
+    output_dir = root / "lib/jhv/licenses"
     if not (root / "lib").is_dir():
         raise ValueError("Missing lib directory; refusing to prune license files")
     for directory in (source_dir, output_dir):
@@ -316,7 +318,7 @@ def prepare(root):
                     "extra/licenses/" + name for name in sorted(additional)
                 ],
                 "external_notices": [
-                    "resources/licenses/" + name for name in sorted(external)
+                    "lib/jhv/licenses/" + name for name in sorted(external)
                 ],
                 "native_members": binaries,
             }
@@ -341,14 +343,14 @@ def prepare(root):
     report = {
         "generated_by": "extra/licenses/sync_licenses.py",
         "description": "Installed artifacts and sources of notices. Supplemental texts are not automatically verified against new builds.",
-        "shared_licenses": ["resources/licenses/" + name for name in sorted(used)],
+        "shared_licenses": ["lib/jhv/licenses/" + name for name in sorted(used)],
         "artifacts": inventory,
     }
     return desired, json.dumps(report, indent=2, ensure_ascii=False) + "\n"
 
 
 def changes(root, desired):
-    output_dir = root / "resources/licenses"
+    output_dir = root / "lib/jhv/licenses"
     updates = {}
     removals = []
     for name in desired:
@@ -390,7 +392,7 @@ def sync(root, check=False):
         print(f"Remove {path.relative_to(root)}")
     if check:
         raise ValueError("License files are out of sync. Run extra/licenses/sync_licenses.py.")
-    output_dir = root / "resources/licenses"
+    output_dir = root / "lib/jhv/licenses"
     output_dir.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(prefix=".license-sync-", dir=output_dir) as temporary:
         for path, text in updates.items():

@@ -1,11 +1,13 @@
 package org.helioviewer.jhv.app;
 
+import java.io.IOException;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.lang.foreign.SymbolLookup;
 import java.net.URISyntaxException;
 import java.net.URL;
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.Optional;
 
@@ -90,13 +92,19 @@ public final class Platform {
         return isWindows;
     }
 
-    public static Path kernelFile(String name) {
+    public static Path resourceFile(String path) throws IOException {
         if (nativeDir == null)
             init();
-        Path path = jhvDir.resolve("kernels").resolve(name);
-        if (!Files.isRegularFile(path))
-            throw new IllegalStateException("Missing kernel file: " + path);
-        return path;
+        String relative = path.startsWith("/") ? path.substring(1) : path;
+        Path resolved;
+        try {
+            resolved = jhvDir.resolve(relative).normalize();
+        } catch (InvalidPathException e) {
+            throw new IOException("Invalid resource path: " + path, e);
+        }
+        if (!resolved.startsWith(jhvDir) || !Files.isRegularFile(resolved))
+            throw new IOException("Resource " + path + " not found");
+        return resolved;
     }
 
     public static Path nativeFile(String name) {

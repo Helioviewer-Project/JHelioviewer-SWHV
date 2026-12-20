@@ -41,7 +41,7 @@ public final class SWEKIconTest {
             Thread.sleep(10);
         }
 
-        BufferedImage source = ImageIO.read(SWEKIconTest.class.getResource("/images/EventIcons/fl_icon.png"));
+        BufferedImage source = ImageIO.read(Platform.resourceFile("/images/EventIcons/fl_icon.png").toFile());
         SWEKIcon[] icons = UiThread.postAndWait(() -> new SWEKIcon[]{
                 new SWEKIcon("Flare", SWEKIcon.TEXT), new SWEKIcon("Flare", SWEKIcon.DESCRIPTION)});
         for (SWEKIcon icon : icons) {

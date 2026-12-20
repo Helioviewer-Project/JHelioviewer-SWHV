@@ -70,7 +70,7 @@ def main():
         shutil.copy2(library, natives / library.name)
         jars = sorted((ROOT / "lib").rglob("*.jar"))
         # Only the candidate WCS library is on the resource path, with fresh classes.
-        classpath = os.pathsep.join(map(str, [work / "resources", classes, ROOT / "resources", *jars]))
+        classpath = os.pathsep.join(map(str, [work / "resources", classes, *jars]))
         run(["javac", "--release", "25", "-encoding", "UTF-8", "-sourcepath", str(ROOT / "src"),
              "-cp", classpath, "-d", str(classes), str(ROOT / "extra/test/wcs/WcsLibraryTest.java")],
             logs / "javac.log")
@@ -93,7 +93,7 @@ def main():
     shutil.copy2(library, artifact / library.name)
     shutil.copy2(ROOT / "extra/licenses/WCSLIB.txt", artifact / "WCSLIB.txt")
     for name in ("LGPL-3.0.txt", "GPL-3.0.txt"):
-        shutil.copy2(ROOT / "resources/licenses" / name, artifact / name)
+        shutil.copy2(ROOT / "lib/jhv/licenses" / name, artifact / name)
     (artifact / "builds.json").write_text(json.dumps([record], indent=2) + "\n")
     validation = {
         "status": "passed", "platform": args.platform, "binary_sha256": record["sha256"],

@@ -24,10 +24,10 @@ class LicenseSyncTest(unittest.TestCase):
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name).resolve()
         self.sources = self.root / "extra/licenses"
-        self.output = self.root / "resources/licenses"
+        self.output = self.root / "lib/jhv/licenses"
         self.report_path = self.root / "extra/licenses/licenses.json"
         for directory in (self.sources, self.output, self.root / "lib"):
-            directory.mkdir(parents=True)
+            directory.mkdir(parents=True, exist_ok=True)
         self.apache = "Apache License\nExample terms retained in full."
         self.mit = (syncer.ROOT / "extra/licenses/MIT.txt").read_text()
         self.shared = ("Apache-2.0.txt", "MIT.txt", "GPL-3.0.txt")
@@ -269,7 +269,7 @@ class LicenseSyncTest(unittest.TestCase):
     def test_unknown_loose_native_prevents_changes(self):
         self.native["EGL"] = ("ANGLE.txt",)
         (self.sources / "ANGLE.txt").write_text("Copyright ANGLE")
-        directory = self.root / "lib/jhv/test"
+        directory = self.root / "lib/jhv/linux-amd64"
         directory.mkdir(parents=True)
         (directory / "libEGL.so").write_bytes(b"angle")
         (directory / "ffmpeg").write_bytes(b"ffmpeg")
@@ -294,10 +294,11 @@ class LicenseSyncTest(unittest.TestCase):
         self.assertEqual(self.snapshot(), before)
 
     def test_missing_lib_is_not_treated_as_removing_all_dependencies(self):
-        (self.root / "lib").rmdir()
+        shutil.rmtree(self.root / "lib")
         with self.assertRaisesRegex(ValueError, "Missing lib directory"):
             self.run_sync()
-        self.assertEqual(self.snapshot(), self.protected)
+        self.assertFalse((self.root / "lib").exists())
+        self.assertFalse(self.report_path.exists())
 
     def test_json_is_generated_and_never_controls_extraction(self):
         self.jar("foo.jar", {"LICENSE": self.apache})
@@ -442,7 +443,10 @@ class LicenseSyncTest(unittest.TestCase):
         self.additional = syncer.ADDITIONAL_NOTICES
         self.native = syncer.NATIVE_NOTICES
         all_files = list((syncer.ROOT / "lib").rglob("*.jar"))
-        all_files.extend(path for path in (syncer.ROOT / "lib/jhv").rglob("*") if path.is_file())
+        all_files.extend(
+            path for path in (syncer.ROOT / "lib/jhv").rglob("*")
+            if path.is_file() and not path.is_relative_to(syncer.ROOT / "lib/jhv/licenses")
+        )
         for artifact in all_files:
             link = self.root / "lib" / artifact.relative_to(syncer.ROOT / "lib")
             link.parent.mkdir(parents=True, exist_ok=True)
@@ -450,8 +454,14 @@ class LicenseSyncTest(unittest.TestCase):
         expected = sorted(
             artifact.relative_to(syncer.ROOT).as_posix()
             for artifact in all_files
-            if not artifact.is_relative_to(syncer.ROOT / "lib/jhv/kernels")
-            and artifact.name != "libjhvmetalhost.dylib"
+            if (
+                artifact.suffix == ".jar"
+                or (
+                    artifact.is_relative_to(syncer.ROOT / "lib/jhv")
+                    and artifact.relative_to(syncer.ROOT / "lib/jhv").parts[0].startswith(("linux-", "macos-", "windows-"))
+                    and artifact.name != "libjhvmetalhost.dylib"
+                )
+            )
         )
         self.run_sync()
         reported = sorted(entry["path"] for entry in self.report()["artifacts"])
@@ -463,7 +473,7 @@ class LicenseSyncTest(unittest.TestCase):
         new_text = " ".join(
             " ".join(p.read_text().split()) for p in self.output.glob("*.txt")
         )
-        for old in (syncer.ROOT / "resources/licenses").glob("*.txt"):
+        for old in (syncer.ROOT / "lib/jhv/licenses").glob("*.txt"):
             if old.name.casefold() in syncer.PROTECTED:
                 continue
             for line in old.read_text().splitlines():

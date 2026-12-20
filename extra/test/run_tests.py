@@ -59,17 +59,19 @@ def run_java_suite(suite, native_resources=None, render_output=None, *, candidat
             staged_jhv = staged / "jhv"
             if candidate_only:
                 stage_tree(native_resources / "jhv", staged_jhv)
-                if not (staged_jhv / "kernels").exists() and (ROOT / "lib/jhv/kernels").is_dir():
-                    stage_tree(ROOT / "lib/jhv/kernels", staged_jhv / "kernels")
-                directories = [staged, ROOT / "resources"]
+                if (ROOT / "lib/jhv").is_dir():
+                    for entry in (ROOT / "lib/jhv").iterdir():
+                        if entry.is_dir() and not entry.name.startswith(("linux-", "macos-", "windows-")) and not (staged_jhv / entry.name).exists():
+                            stage_tree(entry, staged_jhv / entry.name)
+                directories = [staged]
                 compile_options = ["--release", "25", "-encoding", "UTF-8", "-sourcepath", str(ROOT / "src")]
             else:
                 stage_tree(ROOT / "lib/jhv", staged_jhv)
                 stage_tree(native_resources / "jhv", staged_jhv)
-                directories = [ROOT / "bin", ROOT / "resources", staged, ROOT / "lib"]
+                directories = [ROOT / "bin", staged, ROOT / "lib"]
                 compile_options = []
         else:
-            directories = [ROOT / "bin", ROOT / "resources", ROOT / "lib"]
+            directories = [ROOT / "bin", ROOT / "lib"]
             compile_options = []
         classpath = os.pathsep.join(map(str, [*directories, *jars]))
         sources = [TESTS / suite / (name.rsplit(".", 1)[-1] + ".java") for name in JAVA_TESTS[suite]]

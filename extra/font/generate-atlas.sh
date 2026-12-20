@@ -7,8 +7,8 @@ atlas_tmp=$(mktemp -d)
 trap 'rm -rf "$atlas_tmp"' EXIT
 
 "$SDF_ATLAS_GEN" \
-    -font resources/fonts/DejaVuSansCondensed.ttf \
-    -charset resources/sdf/charset \
+    -font lib/jhv/fonts/DejaVuSansCondensed.ttf \
+    -charset lib/jhv/sdf/charset \
     -type sdf \
     -format png \
     -size 128 \
@@ -22,4 +22,4 @@ trap 'rm -rf "$atlas_tmp"' EXIT
     -threads 0
 
 "$SDF_ATLAS_PYTHON" extra/font/align-atlas.py "$atlas_tmp"
-mv "$atlas_tmp/atlas-128.png" "$atlas_tmp/atlas-128.json" resources/sdf/
+mv "$atlas_tmp/atlas-128.png" "$atlas_tmp/atlas-128.json" lib/jhv/sdf/

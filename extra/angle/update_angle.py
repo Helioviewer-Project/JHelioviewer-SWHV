@@ -75,7 +75,7 @@ def install(root, output, original_hashes):
     replacements[Path("extra/angle/angle.json")] = output / "angle.json"
     replacements[Path("extra/licenses/ANGLE.txt")] = output / "ANGLE.txt"
     # The license synchronizer can update or remove generated notices.
-    notices = root / "resources/licenses"
+    notices = root / "lib/jhv/licenses"
     paths = set(replacements) | {Path("extra/licenses/licenses.json")}
     paths.update(path.relative_to(root) for path in notices.glob("*.txt"))
     backups = output / "original-files"

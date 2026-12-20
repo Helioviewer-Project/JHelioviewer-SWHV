@@ -33,7 +33,7 @@ class UpdateFFmpegTest(unittest.TestCase):
         (self.root / "lib/jhv").mkdir(parents=True)
         (self.root / "extra/ffmpeg").mkdir(parents=True)
         self.record = self.root / "extra/ffmpeg/ffmpeg.json"
-        self.notice = self.root / "resources/licenses/FFmpeg-Notices.txt"
+        self.notice = self.root / "lib/jhv/licenses/FFmpeg-Notices.txt"
         self.notice.parent.mkdir(parents=True)
         self.notice.write_text("old notice\n")
         self.license = self.notice.with_name("GPL-3.0.txt")

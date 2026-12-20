@@ -7,7 +7,7 @@ python3 extra/licenses/sync_licenses.py
 ```
 
 The script scans the installed JARs and writes the extracted notices to
-`resources/licenses/ThirdParty-Notices.txt`. Common license terms are kept in
+`lib/jhv/licenses/ThirdParty-Notices.txt`. Common license terms are kept in
 shared files, and supplemental notices are included only when needed by the
 installed artifacts.
 

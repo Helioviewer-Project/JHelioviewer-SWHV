@@ -25,7 +25,7 @@ output = args.output.resolve()
 output.mkdir(parents=True, exist_ok=False)
 classes = output / "classes"
 classes.mkdir()
-classpath = os.pathsep.join([str(root / "bin"), str(root / "resources"), str(root / "lib"),
+classpath = os.pathsep.join([str(root / "bin"), str(root / "lib"),
                             *(str(p) for p in sorted((root / "lib").rglob("*.jar")))])
 saved_sources = output / "sources"
 saved_sources.mkdir()
@@ -34,7 +34,7 @@ shutil.copy2(benchmark, saved_sources / benchmark.name)
 java = root / "src/org/helioviewer/jhv"
 for source in [java / "timelines/band/Band.java", java / "timelines/chart/TimelineChart.java",
                java / "opengl/GLChart.java", java / "opengl/GLTimeline.java", java / "timelines/draw/DrawController.java",
-               java / "opengl/GLRenderTarget.java", java / "opengl/GLGrab.java", java / "movie/ExportWriter.java", *sorted((root / "resources/glsl").glob("chart.*"))]:
+               java / "opengl/GLRenderTarget.java", java / "opengl/GLGrab.java", java / "movie/ExportWriter.java", *sorted((root / "lib/jhv/glsl").glob("chart.*"))]:
     shutil.copy2(source, saved_sources / source.name)
 subprocess.run(["javac", "-cp", classpath, "-d", str(classes), str(benchmark)], check=True)
 command = ["java", "--enable-native-access=ALL-UNNAMED", "-Djhv.benchmark.scale=" + str(args.scale), "-Djava.awt.headless=true", "-Duser.timezone=UTC", "-Duser.home=" + str(output / "home")]

@@ -19,7 +19,7 @@ tests = {
     "SWEKLayerTest": "layers",
 }
 # Headless event layers must load their OpenGL icons without the Swing look and feel.
-classpath = os.pathsep.join([str(root / "bin"), str(root / "resources"), str(root / "lib"),
+classpath = os.pathsep.join([str(root / "bin"), str(root / "lib"),
                              *(str(p) for p in (root / "lib").rglob("*.jar") if not p.name.startswith("flatlaf-"))])
 with tempfile.TemporaryDirectory(prefix="jhv-event-tests-") as workspace:
     work = Path(workspace)
@@ -43,7 +43,7 @@ with tempfile.TemporaryDirectory(prefix="jhv-event-tests-") as workspace:
         ], cwd=root, check=True)
 
     for scenario in ("duplicate-supplier", "missing-definition", "disabled-source"):
-        config = json.loads((root / "resources/settings/SWEK.json").read_text())
+        config = json.loads((root / "lib/jhv/settings/SWEK.json").read_text())
         suppliers = config["events_types"][0]["suppliers"]
         if scenario == "duplicate-supplier":
             suppliers[1]["id"] = suppliers[0]["id"]
@@ -52,8 +52,9 @@ with tempfile.TemporaryDirectory(prefix="jhv-event-tests-") as workspace:
         else:
             suppliers[0]["source"] = "COMESEP"
         resources = work / scenario
-        (resources / "settings").mkdir(parents=True)
-        (resources / "settings/SWEK.json").write_text(json.dumps(config))
+        settings = resources / "jhv/settings"
+        settings.mkdir(parents=True)
+        (settings / "SWEK.json").write_text(json.dumps(config))
         run("SWEKIntegrationTest", "config-" + scenario, cache=scenario, resources=resources)
 
     for name in tests:

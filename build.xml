@@ -2,7 +2,6 @@
 <project name="JHelioviewer" default="all">
     <property name="src" location="src"/>
     <property name="bin" location="bin"/>
-    <property name="resources" location="resources"/>
     <property name="jarfile" location="JHelioviewer.jar"/>
 
     <condition property="is.macos">
@@ -132,7 +131,6 @@
         </manifestclasspath>
         <jar destfile="${jarfile}">
             <fileset dir="${bin}"/>
-            <fileset dir="${resources}"/>
             <manifest>
                 <attribute name="Automatic-Module-Name" value="org.helioviewer.jhv"/>
                 <attribute name="Add-Exports" value="java.desktop/sun.awt java.desktop/sun.swing"/>

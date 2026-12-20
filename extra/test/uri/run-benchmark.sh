@@ -12,13 +12,13 @@ BUILD_DIR="${TMPDIR:-/tmp}/jhv-fits-benchmark"
 rm -rf "$BUILD_DIR"
 mkdir -p "$BUILD_DIR"
 
-CP="bin:resources:lib"
+CP="bin:lib"
 if [[ -n "${JHV_NOM_TAM_JAR:-}" ]]; then
   if [[ ! -f "$JHV_NOM_TAM_JAR" ]]; then
     echo "Candidate nom-tam JAR not found: $JHV_NOM_TAM_JAR" >&2
     exit 1
   fi
-  CP="resources:$JHV_NOM_TAM_JAR"
+  CP="lib:$JHV_NOM_TAM_JAR"
 fi
 while IFS= read -r jar; do
   if [[ -n "${JHV_NOM_TAM_JAR:-}" && "${jar##*/}" == nom-tam-fits-*.jar ]]; then

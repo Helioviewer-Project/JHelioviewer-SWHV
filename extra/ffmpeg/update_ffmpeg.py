@@ -211,7 +211,7 @@ def verify_binary(binary, build):
 
 
 def update(root, manifest, check=False):
-    notice = root / "resources/licenses/FFmpeg-Notices.txt"
+    notice = root / "lib/jhv/licenses/FFmpeg-Notices.txt"
     if not notice.with_name("GPL-3.0.txt").is_file():
         raise ValueError("Bundled GPL-3.0.txt license is missing")
     pending = []

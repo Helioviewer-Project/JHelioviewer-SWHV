@@ -25,16 +25,14 @@ import java.util.List;
 import java.util.stream.Stream;
 
 import org.helioviewer.jhv.app.Log;
+import org.helioviewer.jhv.app.Platform;
 
 import org.apache.commons.io.function.IOConsumer;
 
 public final class FileUtils {
 
     public static InputStream getResource(String path) throws IOException {
-        InputStream is = FileUtils.class.getResourceAsStream(path);
-        if (is == null)
-            throw new IOException("Resource " + path + " not found");
-        return is;
+        return Files.newInputStream(Platform.resourceFile(path));
     }
 
     public static String readResourceString(String path) throws IOException {

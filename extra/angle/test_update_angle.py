@@ -49,7 +49,7 @@ class UpdateAngleTest(unittest.TestCase):
             "extra/angle/angle.json": b"old version",
             "extra/licenses/ANGLE.txt": b"old source",
             "extra/licenses/licenses.json": b"old inventory",
-            "resources/licenses/ANGLE.txt": b"old notice",
+            "lib/jhv/licenses/ANGLE.txt": b"old notice",
         }
         for name, content in originals.items():
             path = self.root / name
@@ -63,8 +63,8 @@ class UpdateAngleTest(unittest.TestCase):
         def fail_sync(*args, **kwargs):
             self.assertEqual((self.root / "extra/angle/angle.json").read_bytes(), b"new")
             self.assertTrue((self.root / "lib/jhv/linux-arm64/libEGL.so").is_file())
-            (self.root / "resources/licenses/ANGLE.txt").unlink()
-            (self.root / "resources/licenses/New.txt").write_bytes(b"new notice")
+            (self.root / "lib/jhv/licenses/ANGLE.txt").unlink()
+            (self.root / "lib/jhv/licenses/New.txt").write_bytes(b"new notice")
             (self.root / "extra/licenses/licenses.json").write_bytes(b"new inventory")
             raise subprocess.CalledProcessError(1, "sync")
 
@@ -75,7 +75,7 @@ class UpdateAngleTest(unittest.TestCase):
                 updater.install(self.root, output, hashes)
         for name, content in originals.items():
             self.assertEqual((self.root / name).read_bytes(), content)
-        self.assertFalse((self.root / "resources/licenses/New.txt").exists())
+        self.assertFalse((self.root / "lib/jhv/licenses/New.txt").exists())
         self.assertFalse((self.root / "lib/jhv/linux-arm64/libEGL.so").exists())
 
     def test_checksum_corruption_rejected_before_metadata(self):

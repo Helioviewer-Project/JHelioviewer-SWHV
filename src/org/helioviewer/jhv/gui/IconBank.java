@@ -2,9 +2,14 @@ package org.helioviewer.jhv.gui;
 
 import java.awt.GraphicsEnvironment;
 import java.awt.Transparency;
+import java.io.IOException;
+import java.io.InputStream;
 
 import javax.annotation.Nonnull;
 import javax.swing.ImageIcon;
+
+import org.helioviewer.jhv.app.Log;
+import org.helioviewer.jhv.io.FileUtils;
 
 public final class IconBank {
 
@@ -25,7 +30,12 @@ public final class IconBank {
     }
 
     public static ImageIcon getIcon(JHVIcon icon) {
-        return com.jidesoft.icons.IconsFactory.getImageIcon(IconBank.class, "/images/" + icon.fname);
+        try (InputStream is = FileUtils.getResource("/images/" + icon.fname)) {
+            return new ImageIcon(is.readAllBytes());
+        } catch (IOException e) {
+            Log.error("Cannot load icon " + icon.fname, e);
+            return blank;
+        }
     }
 
     @Nonnull

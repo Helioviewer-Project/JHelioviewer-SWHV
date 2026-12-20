@@ -12,7 +12,7 @@ from tempfile import TemporaryDirectory
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 REPO_ROOT = SCRIPT_DIR.parents[2]
-GLSL_DIR = REPO_ROOT / "resources" / "glsl"
+GLSL_DIR = REPO_ROOT / "lib" / "jhv" / "glsl"
 
 COMMON_FRAGMENTS = (GLSL_DIR / "imageCommon.frag", GLSL_DIR / "imageGeometry.frag")
 IMAGE_FRAGMENTS = (

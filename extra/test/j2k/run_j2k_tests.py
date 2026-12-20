@@ -27,7 +27,7 @@ args = parser.parse_args()
 if args.cleaner and not args.live:
     parser.error("--cleaner requires --live")
 root = Path(__file__).resolve().parents[3]
-classpath = os.pathsep.join([str(root / "bin"), str(root / "resources"), str(root / "lib"),
+classpath = os.pathsep.join([str(root / "bin"), str(root / "lib"),
                              *(str(p) for p in sorted((root / "lib").rglob("*.jar")))])
 with tempfile.TemporaryDirectory(prefix="jhv-jpip-tests-") as temporary:
     work = Path(temporary)

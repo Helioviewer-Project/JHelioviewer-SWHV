@@ -31,13 +31,13 @@ Java display geometry is organized as follows:
 
 Image reprojection is split across:
 
-- `resources/glsl/imageCommon.frag`
-- `resources/glsl/imageGeometry.frag`
-- `resources/glsl/imageOrtho.frag`
-- `resources/glsl/imageHpc.frag`
-- `resources/glsl/imageLati.frag`
-- `resources/glsl/imageRadialWarp.frag`
-- `resources/glsl/imageRectWarp.frag`
+- `lib/jhv/glsl/imageCommon.frag`
+- `lib/jhv/glsl/imageGeometry.frag`
+- `lib/jhv/glsl/imageOrtho.frag`
+- `lib/jhv/glsl/imageHpc.frag`
+- `lib/jhv/glsl/imageLati.frag`
+- `lib/jhv/glsl/imageRadialWarp.frag`
+- `lib/jhv/glsl/imageRectWarp.frag`
 
 `imageCommon.frag` contains shared declarations and texture/color processing. `imageGeometry.frag` contains
 the shared observer geometry, WCS projections, image-coordinate conversion, mask predicates, and HPC rendering

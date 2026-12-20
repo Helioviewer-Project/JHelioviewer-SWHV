@@ -311,16 +311,16 @@ ${warpSource.replace(render, diagnostic)}`;
 
 function productionFragment(job, commonSource) {
   if (job.mode === "hpc")
-    return `${commonSource}\n${fs.readFileSync(path.join(job.repoRoot, "resources/glsl/imageHpc.frag"), "utf8")}`;
+    return `${commonSource}\n${fs.readFileSync(path.join(job.repoRoot, "lib/jhv/glsl/imageHpc.frag"), "utf8")}`;
   // The formal-TAN diagnostic control uses Java-prepared formal projection data.
   if (job.mode === "ortho")
-    return `${commonSource}\n${fs.readFileSync(path.join(job.repoRoot, "resources/glsl/imageOrtho.frag"), "utf8")}`;
+    return `${commonSource}\n${fs.readFileSync(path.join(job.repoRoot, "lib/jhv/glsl/imageOrtho.frag"), "utf8")}`;
   if (job.mode === "lati_zenithal")
-    return `${commonSource}\n${fs.readFileSync(path.join(job.repoRoot, "resources/glsl/imageLati.frag"), "utf8")}`;
+    return `${commonSource}\n${fs.readFileSync(path.join(job.repoRoot, "lib/jhv/glsl/imageLati.frag"), "utf8")}`;
   if (job.mode === "radial_warp")
-    return `${commonSource}\n${fs.readFileSync(path.join(job.repoRoot, "resources/glsl/imageRadialWarp.frag"), "utf8")}`;
+    return `${commonSource}\n${fs.readFileSync(path.join(job.repoRoot, "lib/jhv/glsl/imageRadialWarp.frag"), "utf8")}`;
   if (job.mode === "rect_warp")
-    return `${commonSource}\n${fs.readFileSync(path.join(job.repoRoot, "resources/glsl/imageRectWarp.frag"), "utf8")}`;
+    return `${commonSource}\n${fs.readFileSync(path.join(job.repoRoot, "lib/jhv/glsl/imageRectWarp.frag"), "utf8")}`;
   throw new Error(`Unsupported mode: ${job.mode}`);
 }
 
@@ -469,20 +469,20 @@ function diagnosticFragment(job, commonSource) {
   if (job.colorSmoke || job.colorDiffSmoke)
     return productionFragment(job, commonSource);
   if (job.mode === "hpc") {
-    const hpcSource = fs.readFileSync(path.join(job.repoRoot, "resources/glsl/imageHpc.frag"), "utf8");
+    const hpcSource = fs.readFileSync(path.join(job.repoRoot, "lib/jhv/glsl/imageHpc.frag"), "utf8");
     return hpcDiagnostic(commonSource, hpcSource, !!job.diffSelfcheck);
   }
   if (job.mode === "ortho")
     return job.diffSelfcheck
-        ? orthoDiagnostic(commonSource, fs.readFileSync(path.join(job.repoRoot, "resources/glsl/imageOrtho.frag"), "utf8"), true)
-        : orthoDiagnostic(commonSource, fs.readFileSync(path.join(job.repoRoot, "resources/glsl/imageOrtho.frag"), "utf8"));
+        ? orthoDiagnostic(commonSource, fs.readFileSync(path.join(job.repoRoot, "lib/jhv/glsl/imageOrtho.frag"), "utf8"), true)
+        : orthoDiagnostic(commonSource, fs.readFileSync(path.join(job.repoRoot, "lib/jhv/glsl/imageOrtho.frag"), "utf8"));
   if (job.mode === "lati_zenithal")
     return job.diffSelfcheck
-        ? latiDiagnostic(commonSource, fs.readFileSync(path.join(job.repoRoot, "resources/glsl/imageLati.frag"), "utf8"), job.latiDiffSelfcheckMode || "normal", true)
-        : latiDiagnostic(commonSource, fs.readFileSync(path.join(job.repoRoot, "resources/glsl/imageLati.frag"), "utf8"));
+        ? latiDiagnostic(commonSource, fs.readFileSync(path.join(job.repoRoot, "lib/jhv/glsl/imageLati.frag"), "utf8"), job.latiDiffSelfcheckMode || "normal", true)
+        : latiDiagnostic(commonSource, fs.readFileSync(path.join(job.repoRoot, "lib/jhv/glsl/imageLati.frag"), "utf8"));
   if (job.mode === "radial_warp" || job.mode === "rect_warp") {
     const warpShader = job.mode === "radial_warp" ? "imageRadialWarp.frag" : "imageRectWarp.frag";
-    const warpSource = fs.readFileSync(path.join(job.repoRoot, "resources/glsl", warpShader), "utf8");
+    const warpSource = fs.readFileSync(path.join(job.repoRoot, "lib/jhv/glsl", warpShader), "utf8");
     return warpDiagnostic(commonSource, warpSource, !!job.diffSelfcheck);
   }
   throw new Error(`Unsupported mode: ${job.mode}`);
@@ -580,7 +580,7 @@ function renderJob(gl, commonSource, vertexSource, renderer, quadVao, job) {
   gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   const clearError = gl.getError();
   if (job.solarSphere) {
-    const sphere = createProgram(gl, vertexSource, fs.readFileSync(path.join(job.repoRoot, "resources/glsl/sphere.frag"), "utf8"));
+    const sphere = createProgram(gl, vertexSource, fs.readFileSync(path.join(job.repoRoot, "lib/jhv/glsl/sphere.frag"), "utf8"));
     gl.useProgram(sphere);
     bindUniformBlock(gl, sphere, "ScreenBlock", 1, screenBlock(job));
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
@@ -674,11 +674,11 @@ async function main() {
   const quadVao = prepareFullscreenQuad(gl);
 
   let commonSource = ["imageCommon.frag", "imageGeometry.frag"]
-    .map(fragment => fs.readFileSync(path.join(jobs[0].repoRoot, "resources/glsl", fragment), "utf8"))
+    .map(fragment => fs.readFileSync(path.join(jobs[0].repoRoot, "lib/jhv/glsl", fragment), "utf8"))
     .join("");
   if (renderer.includes("SwiftShader"))
     commonSource = commonSource.replace("\n", "\n#define JHV_SWIFTSHADER\n");
-  const vertexSource = fs.readFileSync(path.join(jobs[0].repoRoot, "resources/glsl/screen.vert"), "utf8");
+  const vertexSource = fs.readFileSync(path.join(jobs[0].repoRoot, "lib/jhv/glsl/screen.vert"), "utf8");
   const results = [];
   for (const job of jobs)
     results.push(renderJob(gl, commonSource, vertexSource, renderer, quadVao, job));
