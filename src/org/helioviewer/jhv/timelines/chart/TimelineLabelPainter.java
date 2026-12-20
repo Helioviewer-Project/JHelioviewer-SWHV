@@ -43,7 +43,7 @@ final class TimelineLabelPainter {
         g.setFont(ChartGraphics.TextStyle.REGULAR);
         Rectangle graphArea = geometry.area();
         long ts = mapper.toValue(mouseX);
-        g.setClip(new Rectangle(graphArea.x, 0, graphArea.width, DrawConstants.GRAPH_TOP_SPACE));
+        g.setClip(new Rectangle(graphArea.x, 0, Math.max(0, graphArea.width - 2), DrawConstants.GRAPH_TOP_SPACE));
         int x = graphArea.x;
         if (!geometry.isStacked() && !geometry.axes().isEmpty()) {
             int title = g.stringWidth(geometry.axes().getFirst().yAxis().getLabel());

@@ -84,7 +84,15 @@ public final class SampClient extends HubConnector {
         for (Object item : presentation.getAuthEntries().entrySet()) {
             Map.Entry<?, ?> entry = (Map.Entry<?, ?>) item;
             Object val = entry.getValue();
-            text.append('\n').append(entry.getKey()).append(": ").append(val == null ? content.undeclaredWord() : val);
+            String display;
+            if (val == null) {
+                display = content.undeclaredWord();
+            } else {
+                display = val.toString().replaceAll("[\\p{Cc}\\p{Cf}]+", " ");
+                if (display.length() > 256)
+                    display = display.substring(0, 256) + '…';
+            }
+            text.append('\n').append(entry.getKey()).append(": ").append(display);
         }
         for (Object line : presentation.getAuthLines())
             text.append('\n').append(line);

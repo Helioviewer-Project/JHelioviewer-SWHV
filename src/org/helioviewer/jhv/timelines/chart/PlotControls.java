@@ -176,11 +176,12 @@ public final class PlotControls implements AccessibleAction {
     }
 
     private void button(GLChart g, Part part, int x, String glyph) {
-        if (hover == part || focus == part) {
+        boolean active = hover == part || focus == part;
+        if (active) {
             g.setColor(chart.theme().ticks());
             g.fillRect(x, stripTop, BUTTON, IntervalStrip.HEIGHT);
         }
-        g.setColor(chart.theme().label());
+        g.setColor(active ? chart.theme().text() : chart.theme().label());
         g.drawString(glyph, x + (BUTTON - g.stringWidth(glyph)) / 2, stripTop + 15);
     }
 

@@ -9,7 +9,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Optional;
 
-import org.lwjgl.system.linux.DynamicLinkLoader;
+import org.lwjgl.system.SharedLibrary;
+import org.lwjgl.system.linux.LinuxLibrary;
 import org.lwjgl.system.windows.WindowsLibrary;
 
 public final class Platform {
@@ -52,6 +53,10 @@ public final class Platform {
         else
             throw new IllegalStateException("Please install Java 64-bit to run JHelioviewer.");
 
+        Path dir = _jhvDir.toAbsolutePath().normalize();
+        if (!Files.isDirectory(dir))
+            throw new IllegalStateException("Missing jhv directory: " + dir);
+
         isWindows = false;
         isMacOS = false;
         isLinux = false;
@@ -68,10 +73,6 @@ public final class Platform {
             osDir = "linux";
         } else
             throw new IllegalStateException("Could not determine platform. OS: " + os + " - arch: " + arch);
-
-        Path dir = _jhvDir.toAbsolutePath().normalize();
-        if (!Files.isDirectory(dir))
-            throw new IllegalStateException("Missing jhv directory: " + dir);
 
         jhvDir = dir;
         nativeDir = dir.resolve(osDir + '-' + archDir);
@@ -110,22 +111,12 @@ public final class Platform {
     @SuppressWarnings("restricted")
     public static SymbolLookup loadLibrary(String name) {
         Path path = nativeFile(System.mapLibraryName(name));
-        if (isWindows) {
-            // LoadLibraryW accepts Unicode paths. Keep the DLL loaded for the lifetime of the downcalls.
-            WindowsLibrary library = new WindowsLibrary(path.toString());
+        if (isWindows || isLinux) {
+            // Windows: LoadLibraryW accepts Unicode paths.
+            // Linux: uses src/org/lwjgl/system/linux/LinuxLibrary.java override (RTLD_DEEPBIND with fallback).
+            SharedLibrary library = isWindows ? new WindowsLibrary(path.toString()) : new LinuxLibrary(path.toString());
             return symbol -> {
                 long address = library.getFunctionAddress(symbol);
-                return address == 0 ? Optional.empty() : Optional.of(MemorySegment.ofAddress(address));
-            };
-        }
-        if (isLinux) {
-            // Isolate bundled libraries from globally-loaded system symbols (e.g. libz, libfreetype).
-            long handle = DynamicLinkLoader.dlopen(path.toString(),
-                    DynamicLinkLoader.RTLD_LAZY | DynamicLinkLoader.RTLD_LOCAL | DynamicLinkLoader.RTLD_DEEPBIND);
-            if (handle == 0)
-                throw new UnsatisfiedLinkError("Failed to load " + path + ": " + DynamicLinkLoader.dlerror());
-            return symbol -> {
-                long address = DynamicLinkLoader.dlsym(handle, symbol);
                 return address == 0 ? Optional.empty() : Optional.of(MemorySegment.ofAddress(address));
             };
         }

@@ -226,7 +226,7 @@ public final class ExportMovie {
                 if (!mainCanvasVisible && timeline == null)
                     throw new IllegalStateException("The timeline is not available.");
                 int graphHeight = timeline == null ? 0 : mainCanvasVisible ?
-                        graphRows(height, Display.fullViewport.height, timeline.visibleHeight()) : height;
+                        graphRows(width, height, Display.fullViewport.height, timeline.pixelWidth(), timeline.visibleHeight()) : height;
                 int sceneHeight = height - graphHeight;
                 if (grabber == null || grabber.sceneHeight() != sceneHeight) {
                     disposeGrabber();
@@ -264,9 +264,11 @@ public final class ExportMovie {
         }
     }
 
-    // Keep the visible split even when a fixed preset changes the aspect ratio.
-    static int graphRows(int height, int sceneHeight, int visibleHeight) {
-        return Math.clamp(Math.round(height * (double) visibleHeight / (sceneHeight + visibleHeight)), 0, height - 1);
+    // Scale the timeline uniformly without letting a narrow window crowd out the solar scene.
+    static int graphRows(int width, int height, int sceneHeight, int chartWidth, int visibleHeight) {
+        long uniform = Math.round(visibleHeight * (double) width / Math.max(1, chartWidth));
+        long split = Math.round(height * (double) visibleHeight / Math.max(1L, (long) sceneHeight + visibleHeight));
+        return Math.clamp(Math.min(uniform, split), 0, height - 1);
     }
 
     private static void failed(Commands.Completion completion, Exception e) {

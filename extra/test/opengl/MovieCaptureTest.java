@@ -31,8 +31,11 @@ public final class MovieCaptureTest {
 
     public static void main(String[] args) throws Exception {
         UiThread.install(new AwtUiThread());
-        if (ExportMovie.graphRows(1080, 600, 200) != 270 || ExportMovie.graphRows(800, 600, 200) != 200)
-            throw new AssertionError("Capture lost the visible scene and plot proportions");
+        if (ExportMovie.graphRows(1024, 1024, 675, 1600, 225) != 144
+                || ExportMovie.graphRows(1920, 1080, 400, 1000, 600) != 648
+                || ExportMovie.graphRows(800, 800, 600, 800, 200) != 200
+                || ExportMovie.graphRows(800, 100, 0, 800, 200) != 99)
+            throw new AssertionError("Capture lost timeline aspect ratio or scene split");
         Platform.init();
         Directories.createPersistentDirs();
         Log.init();

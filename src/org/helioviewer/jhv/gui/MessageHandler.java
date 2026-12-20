@@ -13,6 +13,7 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JSeparator;
 import javax.swing.JTextArea;
+import javax.swing.UIManager;
 
 import org.helioviewer.jhv.app.AppInfo;
 import org.helioviewer.jhv.app.Message;
@@ -63,7 +64,15 @@ public final class MessageHandler implements Message.Handler {
     public boolean confirm(String title, String msg, String yesLabel, String noLabel) {
         AtomicBoolean accepted = new AtomicBoolean(false);
         Runnable show = () -> {
-            JOptionPane optionPane = new JOptionPane(msg, JOptionPane.WARNING_MESSAGE, JOptionPane.YES_NO_OPTION,
+            JTextArea textArea = new JTextArea(msg, 0, 50);
+            textArea.setEditable(false);
+            textArea.setLineWrap(true);
+            textArea.setWrapStyleWord(true);
+            textArea.setOpaque(false);
+            textArea.setBorder(null);
+            textArea.setFont(UIManager.getFont("Label.font"));
+            textArea.setSize(textArea.getPreferredSize().width, Short.MAX_VALUE);
+            JOptionPane optionPane = new JOptionPane(textArea, JOptionPane.WARNING_MESSAGE, JOptionPane.YES_NO_OPTION,
                     null, new Object[]{noLabel, yesLabel}, noLabel);
             JDialog dialog = optionPane.createDialog(MainFrame.get(), title);
             dialog.setAlwaysOnTop(true);
