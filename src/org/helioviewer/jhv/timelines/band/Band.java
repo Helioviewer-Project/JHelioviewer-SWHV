@@ -1,6 +1,5 @@
 package org.helioviewer.jhv.timelines.band;
 
-import java.awt.Color;
 import java.awt.Point;
 import java.awt.Rectangle;
 import java.io.BufferedWriter;
@@ -42,7 +41,7 @@ public final class Band extends TimelineLayer {
 
     private record Polyline(int[] xPoints, int[] yPoints, float[] values) {}
 
-    private record Bar(int x1, int y1, int x2, int y2, Color levelColor) {}
+    private record Bar(int x1, int y1, int x2, int y2, int levelColor) {}
 
     private sealed interface GraphData {}
 
@@ -68,7 +67,7 @@ public final class Band extends TimelineLayer {
     private GraphData graphData = EMPTY;
     private @Nullable Rectangle plotArea;
     private @Nullable FutureTask<GraphData> remap;
-    private Color graphColor = bandColors.getNextColor();
+    private int graphColor = bandColors.getNextColor();
     private PropagationModel propagationModel = new PropagationModel.Delay(0);
     private boolean multicolor;
 
@@ -129,7 +128,7 @@ public final class Band extends TimelineLayer {
     public void serialize(JSONObject jo) {
         bandType.serialize(jo);
         jo.put("fullResolution", fullResolution);
-        jo.put("color", new JSONObject().put("r", graphColor.getRed()).put("g", graphColor.getGreen()).put("b", graphColor.getBlue()));
+        jo.put("color", new JSONObject().put("r", Colors.red(graphColor)).put("g", Colors.green(graphColor)).put("b", Colors.blue(graphColor)));
         jo.put("multicolor", multicolor);
     }
 
@@ -144,7 +143,7 @@ public final class Band extends TimelineLayer {
             int r = Math.clamp(jcolor.optInt("r", 0), 0, 255);
             int g = Math.clamp(jcolor.optInt("g", 0), 0, 255);
             int b = Math.clamp(jcolor.optInt("b", 0), 0, 255);
-            band.setDataColor(new Color(r, g, b));
+            band.setDataColor(Colors.rgb(r, g, b));
         }
         band.multicolor = band.hasLevelColors() && jo.optBoolean("multicolor", band.bandType.hasLevels());
         return band;
@@ -200,11 +199,11 @@ public final class Band extends TimelineLayer {
     }
 
     @Override
-    public Color getDataColor() {
+    public int getDataColor() {
         return graphColor;
     }
 
-    public void setDataColor(Color c) {
+    public void setDataColor(int c) {
         graphColor = c;
         DrawController.drawRequest();
         notifyStateChanged();
@@ -255,7 +254,7 @@ public final class Band extends TimelineLayer {
         switch (graphData) {
             case BarGraph bars -> {
                 for (Bar bar : bars.bars) {
-                    g.setColor(bar.levelColor != null ? bar.levelColor : graphColor);
+                    g.setColor(bar.levelColor != 0 ? bar.levelColor : graphColor);
                     g.fillRect(bar.x1, bar.y1, bar.x2 - bar.x1, bar.y2 - bar.y1);
                 }
             }
@@ -271,7 +270,7 @@ public final class Band extends TimelineLayer {
                 int y = mapper.scaledToPixel(value);
                 if (y < graphArea.y || y > graphArea.y + graphArea.height)
                     continue;
-                g.setColor(warning.color() == null ? graphColor : warning.color());
+                g.setColor(warning.color() == 0 ? graphColor : warning.color());
                 g.drawLine(graphArea.x, y, graphArea.x + graphArea.width, y);
                 g.drawString(warning.label(), graphArea.x, y - 2);
             }
@@ -286,17 +285,17 @@ public final class Band extends TimelineLayer {
                 continue;
             }
             for (int i = 1; i < line.xPoints.length; i++) {
-                Color color = segmentColor(line, i - 1);
+                int color = segmentColor(line, i - 1);
                 g.setColor(color);
                 int x = line.xPoints[i - 1], y = line.yPoints[i - 1];
-                if (line.xPoints[i] != x || color.getAlpha() != 255) {
+                if (line.xPoints[i] != x || Colors.alpha(color) != 255) {
                     g.trace(x, y, line.xPoints[i], line.yPoints[i]);
                     continue;
                 }
 
                 // A continuous opaque run of one color in a column covers exactly its vertical extent.
                 int low = Math.min(y, line.yPoints[i]), high = Math.max(y, line.yPoints[i]);
-                while (i + 1 < line.xPoints.length && line.xPoints[i + 1] == x && color.equals(segmentColor(line, i))) {
+                while (i + 1 < line.xPoints.length && line.xPoints[i + 1] == x && color == segmentColor(line, i)) {
                     i++;
                     low = Math.min(low, line.yPoints[i]);
                     high = Math.max(high, line.yPoints[i]);
@@ -306,9 +305,9 @@ public final class Band extends TimelineLayer {
         }
     }
 
-    private Color segmentColor(Polyline line, int start) {
-        Color level = multicolor && line.values != null ? bandType.getLevelColor(line.values[start]) : null;
-        return level == null ? graphColor : level;
+    private int segmentColor(Polyline line, int start) {
+        int level = multicolor && line.values != null ? bandType.getLevelColor(line.values[start]) : 0;
+        return level == 0 ? graphColor : level;
     }
 
     private void updateGraph(boolean axesChanged) {
@@ -373,7 +372,7 @@ public final class Band extends TimelineLayer {
                     top = Math.clamp(baselineY - (dv.value > 0 ? 1 : 0), yMapper.y0(), bottomEdge - 1);
                     bottom = top + 1;
                 }
-                Color levelColor = useMulticolor ? bandType.getLevelColor(dv.value) : null;
+                int levelColor = useMulticolor ? bandType.getLevelColor(dv.value) : 0;
                 bars.add(new Bar(left, top, right, bottom, levelColor));
             }
         }

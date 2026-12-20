@@ -16,8 +16,8 @@ import org.helioviewer.jhv.timelines.draw.ChartGraphics;
 // Offline geometry tests can inspect chart operations independently of the GL implementation.
 public final class ReferenceChart implements ChartGraphics {
     private static final Font FONT = new Font("SansSerif", Font.PLAIN, 12);
-    public static final Theme THEME = new Theme(Color.GRAY, Color.BLACK, Color.DARK_GRAY, Color.WHITE,
-            Color.WHITE, Color.GRAY, Color.WHITE);
+    public static final Theme THEME = new Theme(Color.GRAY.getRGB(), Color.BLACK.getRGB(), Color.DARK_GRAY.getRGB(), Color.WHITE.getRGB(),
+            Color.WHITE.getRGB(), Color.GRAY.getRGB(), Color.WHITE.getRGB());
     private final Graphics2D g;
 
     public ReferenceChart(Graphics2D graphics) {
@@ -28,7 +28,7 @@ public final class ReferenceChart implements ChartGraphics {
     @Override public double scaleX() { return g.getTransform().getScaleX(); }
     @Override public double scaleY() { return g.getTransform().getScaleY(); }
     @Override public void setClip(Rectangle r) { g.setClip(r); }
-    @Override public void setColor(Color color) { g.setColor(color); }
+    @Override public void setColor(int argb) { g.setColor(new Color(argb, true)); }
     @Override public void setFont(TextStyle style) { g.setFont(style == TextStyle.BOLD ? FONT.deriveFont(Font.BOLD) : FONT); }
     @Override public int stringWidth(String text) { return g.getFontMetrics().stringWidth(text); }
     @Override public int ascent() { return g.getFontMetrics().getAscent(); }

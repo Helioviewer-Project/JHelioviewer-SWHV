@@ -1,12 +1,12 @@
 package org.helioviewer.jhv.opengl;
 
-import java.awt.Color;
 import java.awt.Rectangle;
 import java.nio.ByteBuffer;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
 
+import org.helioviewer.jhv.base.Colors;
 import org.helioviewer.jhv.image.lut.LUT;
 import org.helioviewer.jhv.layers.swek.SWEKIconImages;
 import org.helioviewer.jhv.timelines.draw.ChartGraphics;
@@ -36,7 +36,7 @@ public final class GLChart extends GLSLShader implements ChartGraphics {
     private int kind;
     private int source;
     private Theme theme;
-    private Color color;
+    private int color;
     private float lineWidth;
     private double sx, sy;
     private int dx, dy;
@@ -172,14 +172,14 @@ public final class GLChart extends GLSLShader implements ChartGraphics {
     }
 
     private void instance(int type, int texture, float x0, float y0, float x1, float y1,
-                          float u0, float v0, float u1, float v1, Color tint) {
+                          float u0, float v0, float u1, float v1, int tint) {
         if (kind != type || source != texture || buffer.remaining() < STRIDE)
             flush();
         kind = type;
         source = texture;
         buffer.putFloat(x0).putFloat(y0).putFloat(x1).putFloat(y1);
         buffer.putFloat(u0).putFloat(v0).putFloat(u1).putFloat(v1);
-        buffer.put((byte) tint.getRed()).put((byte) tint.getGreen()).put((byte) tint.getBlue()).put((byte) tint.getAlpha());
+        buffer.put((byte) Colors.red(tint)).put((byte) Colors.green(tint)).put((byte) Colors.blue(tint)).put((byte) Colors.alpha(tint));
     }
 
     void flush() {
@@ -196,7 +196,7 @@ public final class GLChart extends GLSLShader implements ChartGraphics {
     @Override public Theme theme() { return theme; }
     @Override public double scaleX() { return sx; }
     @Override public double scaleY() { return sy; }
-    @Override public void setColor(Color value) { color = value; }
+    @Override public void setColor(int value) { color = value; }
     @Override public void setFont(TextStyle style) { font = fonts.computeIfAbsent(style, ChartFont::new); }
     @Override public int stringWidth(String text) { return font.shape(text); }
     @Override public int ascent() { return font.ascent; }
@@ -333,7 +333,7 @@ public final class GLChart extends GLSLShader implements ChartGraphics {
                     crops.put(crop, id);
                 }
                 instance(RADIO, id, (float) (px(x0) + x * stepX), (float) (py(y0) + y * stepY),
-                        (float) (px(x0) + (x + tw) * stepX), (float) (py(y0) + (y + th) * stepY), 0, 0, 1, 1, Color.WHITE);
+                        (float) (px(x0) + (x + tw) * stepX), (float) (py(y0) + (y + th) * stepY), 0, 0, 1, 1, Colors.White.argb());
             }
         }
         flush();
@@ -398,7 +398,7 @@ public final class GLChart extends GLSLShader implements ChartGraphics {
         GL.glActiveTexture(GL.TEXTURE0);
         GL.glBindTexture(GL.TEXTURE_2D, shades);
         GL.glTexImage2D(GL.TEXTURE_2D, 0, GL.R16F, count, indices.size(), 0, GL.RED, GL.HALF_FLOAT, data.rewind());
-        instance(SLICE, shades, left + start, top + first, left + end, top + last, 0, 0, 1, 1, Color.WHITE);
+        instance(SLICE, shades, left + start, top + first, left + end, top + last, 0, 0, 1, 1, Colors.White.argb());
         flush();
     }
 }

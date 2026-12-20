@@ -362,7 +362,7 @@ public final class ToolBar extends JToolBar implements ViewState.ModeListener {
         panel.setBorder(BorderFactory.createEmptyBorder(0, 8, 3, 8));
         ButtonGroup colorGroup = new ButtonGroup();
         for (Colors color : Annotations.BASE_COLORS) {
-            JToggleButton button = new JToggleButton(new ColorIcon(color.awtColor()));
+            JToggleButton button = new JToggleButton(new ColorIcon(new Color(color.argb(), true)));
             button.setSelected(color == Annotations.getBaseColor());
             button.setToolTipText(color.toString());
             button.setFocusPainted(false);

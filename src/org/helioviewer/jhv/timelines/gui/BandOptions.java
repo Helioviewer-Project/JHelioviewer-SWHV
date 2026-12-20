@@ -43,7 +43,7 @@ class BandOptions extends JPanel {
 
             @Override
             public void paintIcon(Component c, Graphics g, int x, int y) {
-                g.setColor(band.getDataColor());
+                g.setColor(new Color(band.getDataColor(), true));
                 g.fillRect(x, y, SIZE, SIZE);
                 g.setColor(Color.DARK_GRAY);
                 g.drawRect(x, y, SIZE - 1, SIZE - 1);
@@ -51,9 +51,9 @@ class BandOptions extends JPanel {
         });
         pickColor.setToolTipText("Change line color");
         pickColor.addActionListener(e -> {
-            Color newColor = JColorChooser.showDialog(MainFrame.get(), "Choose Line Color", band.getDataColor());
+            Color newColor = JColorChooser.showDialog(MainFrame.get(), "Choose Line Color", new Color(band.getDataColor(), true), false);
             if (newColor != null) {
-                band.setDataColor(newColor);
+                band.setDataColor(newColor.getRGB());
                 pickColor.repaint();
             }
         });

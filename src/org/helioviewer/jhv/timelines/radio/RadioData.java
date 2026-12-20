@@ -1,6 +1,5 @@
 package org.helioviewer.jhv.timelines.radio;
 
-import java.awt.Color;
 import java.awt.Rectangle;
 import java.net.URI;
 import java.util.HashMap;
@@ -11,6 +10,7 @@ import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
 import org.helioviewer.jhv.app.Log;
+import org.helioviewer.jhv.base.Colors;
 import org.helioviewer.jhv.image.lut.LUT;
 import org.helioviewer.jhv.io.APIRequest;
 import org.helioviewer.jhv.io.DataUri;
@@ -276,9 +276,9 @@ public final class RadioData extends TimelineLayer {
     }
 
     static void drawMessage(ChartGraphics g, Rectangle ga, String text) {
-        g.setColor(Color.GRAY);
+        g.setColor(Colors.Gray.argb());
         g.fillRect(ga.x, ga.y, ga.width, ga.height);
-        g.setColor(Color.WHITE);
+        g.setColor(Colors.White.argb());
 
         int tWidth = g.stringWidth(text);
         int tHeight = g.lineHeight();

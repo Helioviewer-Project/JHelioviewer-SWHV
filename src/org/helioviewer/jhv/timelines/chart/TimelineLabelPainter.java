@@ -1,6 +1,5 @@
 package org.helioviewer.jhv.timelines.chart;
 
-import java.awt.Color;
 import java.awt.Point;
 import java.awt.Rectangle;
 import java.util.List;
@@ -22,9 +21,9 @@ final class TimelineLabelPainter {
     private TimelineLabelPainter() {}
 
     // Layers without a colour of their own use the label colour.
-    private static Color dataColor(ChartGraphics g, TimelineLayer layer) {
-        Color color = layer.getDataColor();
-        return color == null ? g.theme().label() : color;
+    private static int dataColor(ChartGraphics g, TimelineLayer layer) {
+        int color = layer.getDataColor();
+        return color == 0 ? g.theme().label() : color;
     }
 
     static void drawStaticLabels(ChartGraphics g, GraphGeometry geometry, TimeAxis xAxis, @Nullable GraphGeometry.LayerLayout highlighted) {
@@ -114,7 +113,7 @@ final class TimelineLabelPainter {
 
         TimeAxis.Mapper xMapper = new TimeAxis.Mapper(start, end, graphArea.x, graphArea.width);
         TimeTicks.Step step = TimeTicks.step(g, start, end, graphArea.width);
-        Color textColor = band == null ? g.theme().label() : band.getDataColor();
+        int textColor = band == null ? g.theme().label() : band.getDataColor();
         int y = geometry.graphBottom() + 2 + g.lineHeight() + row * DrawConstants.GRAPH_BOTTOM_AXIS_SPACE;
 
         long previousDay = Long.MIN_VALUE;
@@ -147,7 +146,7 @@ final class TimelineLabelPainter {
         int axisX = geometry.axisX(layout.axisIndex());
         boolean stacked = geometry.isStacked();
         boolean left = stacked || layout.axisIndex() == -1;
-        Color color = dataColor(g, layout.layer());
+        int color = dataColor(g, layout.layer());
         YAxis axis = layout.yAxis();
         YAxis.Mapper mapper = axis.mapper(area);
         YAxis.Ticks ticks = mapper.ticks();

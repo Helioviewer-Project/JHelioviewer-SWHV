@@ -1,6 +1,7 @@
 package org.helioviewer.jhv.layers.swek.swing;
 
 import java.awt.BorderLayout;
+import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
@@ -27,7 +28,7 @@ class EventDescriptionPanel extends JPanel {
         times.addRow("End", timeText(event.end));
 
         JLabel colorLabel = new JLabel();
-        colorLabel.setBackground(related.getColor());
+        colorLabel.setBackground(new Color(related.getColor(), true));
         colorLabel.setOpaque(true);
         colorLabel.setPreferredSize(new Dimension(0, 4));
 

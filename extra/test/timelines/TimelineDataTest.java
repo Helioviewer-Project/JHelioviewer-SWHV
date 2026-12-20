@@ -200,7 +200,7 @@ public final class TimelineDataTest {
                         .put(new JSONObject().put("range", new JSONArray(List.of(8, 16))).put("color", "#00ff00")));
             }
             Band band = new Band(new BandType(type));
-            band.setDataColor(Color.YELLOW);
+            band.setDataColor(Color.YELLOW.getRGB());
             try {
                 for (int[][] paths : cases) {
                     List<List<BandCache.DateValue>> samples = new ArrayList<>();
@@ -333,7 +333,7 @@ public final class TimelineDataTest {
                 type.put("levels", new JSONArray().put(new JSONObject()
                         .put("range", new JSONArray(List.of(0, 200))).put("color", "#ffff00")));
             Band band = new Band(new BandType(type));
-            band.setDataColor(Color.YELLOW);
+            band.setDataColor(Color.YELLOW.getRGB());
             try {
                 for (float value : new float[]{0, 200}) {
                     List<BandCache.DateValue> samples = List.of(new BandCache.DateValue(3, 100), new BandCache.DateValue(13, value));
@@ -372,7 +372,7 @@ public final class TimelineDataTest {
             Band band = new Band(new BandType(new JSONObject().put("name", "grid-aligned trace").put("range", new JSONArray(List.of(0, 100)))));
             RadioData radio = new RadioData(null);
             radio.setEnabled(true);
-            band.setDataColor(Color.RED);
+            band.setDataColor(Color.RED.getRGB());
             List<TimelineLayer> layers = List.of(band, radio);
             try {
                 TimelineChart chart = new TimelineChart(ReferenceChart.THEME, () -> {});
@@ -422,7 +422,7 @@ public final class TimelineDataTest {
                         int column = (int) (scale * (radioArea.x + radioArea.width * .47));
                         for (int row = (int) (scale * radioArea.y) + 1; row < scale * (radioArea.y + radioArea.height) - 1; row++) {
                             int rgb = image.getRGB(column, row);
-                            if (rgb == ReferenceChart.THEME.ticks().getRGB())
+                            if (rgb == ReferenceChart.THEME.ticks())
                                 gridPixels++;
                             if (rgb == Color.GRAY.getRGB())
                                 backgroundPixels++;
@@ -529,7 +529,7 @@ public final class TimelineDataTest {
         allocations.setThreadAllocatedMemoryEnabled(true);
         List<TimelineLayer> layers = new ArrayList<>();
         List<BandCache> caches = new ArrayList<>();
-        Color[] colors = {Color.WHITE, Color.CYAN, Color.YELLOW, Color.GREEN, Color.MAGENTA};
+        int[] colors = {Color.WHITE.getRGB(), Color.CYAN.getRGB(), Color.YELLOW.getRGB(), Color.GREEN.getRGB(), Color.MAGENTA.getRGB()};
         Method build = Band.class.getDeclaredMethod("buildPolylines", List.class, TimeAxis.Mapper.class,
                 YAxis.Mapper.class, LongUnaryOperator.class, boolean.class);
         build.setAccessible(true);
@@ -644,11 +644,11 @@ public final class TimelineDataTest {
                 check(state.getBoolean("fullResolution"), "Saved state omits full resolution");
                 Band restored = Band.deserialize(new JSONObject(state.toString()));
                 check(restored.isFullResolution(), "Restored state loses full resolution");
-                restored.setDataColor(Color.RED);
+                restored.setDataColor(Color.RED.getRGB());
                 TimelineLayers.restore(List.of(restored));
                 check(TimelineLayers.get().getFirst() == original, "Matching resolution discards the existing band");
                 check(field(Band.class, original, "bandCache") == cache && original.hasData(), "Matching resolution discards cached data");
-                check(original.getDataColor().equals(Color.RED), "Reusing a band loses restored appearance");
+                check(original.getDataColor() == Color.RED.getRGB(), "Reusing a band loses restored appearance");
                 check(original.getPropagationDelay() == 1.5, "Reusing a band loses the Inspector delay");
 
                 state.put("fullResolution", false);
@@ -1184,7 +1184,7 @@ public final class TimelineDataTest {
             EventQueue.invokeAndWait(() -> {
                 check(!band.isRemapping(), "Latest graph was never published");
                 long before = chart.prepare(painter);
-                band.setDataColor(Color.RED);
+                band.setDataColor(Color.RED.getRGB());
                 check(chart.prepareForDisplay(painter, before) == before + 1, "Band color edit was throttled");
             });
         } finally {
@@ -1210,7 +1210,7 @@ public final class TimelineDataTest {
                 DrawController.setSelectedInterval(start, start + 60_000);
                 TimelineLayers.add(band);
                 chart.setActive(true);
-                band.setDataColor(Color.RED);
+                band.setDataColor(Color.RED.getRGB());
                 band.addToCache(new float[]{50, 50}, new long[]{start, start + 60_000});
                 long before = chart.prepareForDisplay(painter, -1);
                 band.draw(painter, DrawController.getGeometry().area(), false);
@@ -1364,7 +1364,7 @@ public final class TimelineDataTest {
         graphics.scale(scale, scale);
         graphics.setClip(area);
         Band band = new Band(new BandType(new JSONObject().put("name", "benchmark")), true);
-        band.setDataColor(Color.WHITE);
+        band.setDataColor(Color.WHITE.getRGB());
         Method build = Band.class.getDeclaredMethod("buildPolylines", List.class, TimeAxis.Mapper.class,
                 YAxis.Mapper.class, LongUnaryOperator.class, boolean.class);
         build.setAccessible(true);

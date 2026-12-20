@@ -112,7 +112,7 @@ public final class GLGrab {
                 if (position >= 0)
                     line = (int) Math.round(position * sx);
                 lineWidth = Math.max(1, (int) Math.round(sx));
-                color = chart.theme().movieLine().getRGB();
+                color = chart.theme().movieLine();
             }
             readPixels(buffer, line, lineWidth, color);
         } finally {

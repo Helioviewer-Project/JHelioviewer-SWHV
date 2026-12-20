@@ -153,7 +153,7 @@ public final class EventCacheTest {
                 groups.getRelatedEvents(1), groups.getRelatedEvents(4))), "reconstruction preserves the order of groups sharing a start time");
         check(groups.getRelatedEvents(1).getClosestTo(150).getUniqueID() == 1 && groups.getRelatedEvents(4).getClosestTo(150).getUniqueID() == 4,
                 "reconstruction preserves representative-event ties");
-        check(groups.getRelatedEvents(3).getColor().equals(original.getColor()), "isolated survivor retains its color");
+        check(groups.getRelatedEvents(3).getColor() == original.getColor(), "isolated survivor retains its color");
     }
 
     private static void checkVersionsSurviveRegrouping() {
@@ -194,7 +194,7 @@ public final class EventCacheTest {
         RelatedEvents original = groups.getRelatedEvents(1), separate = groups.getRelatedEvents(4);
         groups.replace(new EventBatch(3, List.of(bridge), List.of()));
         check(groups.getRelatedEvents(1) != groups.getRelatedEvents(2) && groups.getRelatedEvents(2) != groups.getRelatedEvents(3), "removed bridge links split the group");
-        check(groups.getRelatedEvents(1).getColor().equals(original.getColor()), "split retains color");
+        check(groups.getRelatedEvents(1).getColor() == original.getColor(), "split retains color");
         check(groups.getRelatedEvents(4) == separate && groups.getRelatedEvents(5) == separate, "other interval stays untouched");
         check(groups.getEvents(300, 400).equals(List.of(groups.getRelatedEvents(2))), "split observation remains visible");
         groups.replace(new EventBatch(2, List.of(first, event(null, 2, 0, 1000)), List.of(firstLink)));
@@ -328,7 +328,7 @@ public final class EventCacheTest {
         check(groups.getRelatedEvents(2) == null, "supplier observation removed");
         check(groups.getRelatedEvents(1) != groups.getRelatedEvents(3), "removing bridge splits group");
         check(groups.getRelatedEvents(3) == groups.getRelatedEvents(4), "surviving association retained");
-        check(groups.getRelatedEvents(1).getColor().equals(merged.getColor()), "split preserves color");
+        check(groups.getRelatedEvents(1).getColor() == merged.getColor(), "split preserves color");
         check(groups.getEvents(300, 400).isEmpty(), "removed bridge absent from time index");
         groups.addEvent(event(firstSupplier, 5, 900, 1000));
         groups.addEvent(bridge);

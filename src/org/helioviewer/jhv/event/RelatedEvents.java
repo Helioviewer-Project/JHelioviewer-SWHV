@@ -1,6 +1,5 @@
 package org.helioviewer.jhv.event;
 
-import java.awt.Color;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -16,7 +15,7 @@ public class RelatedEvents {
 
     private final LinkedHashMap<Integer, SolarEvent> events = new LinkedHashMap<>();
     private final LinkedHashSet<SolarEvent.Link> associations = new LinkedHashSet<>();
-    private final Color color;
+    private final int color;
 
     private List<Interval> intervals;
 
@@ -24,7 +23,7 @@ public class RelatedEvents {
         this(event, eventColors.getNextColor());
     }
 
-    public RelatedEvents(SolarEvent event, Color _color) {
+    public RelatedEvents(SolarEvent event, int _color) {
         color = _color;
         events.put(event.getUniqueID(), event);
         intervals = List.of(new Interval(event.start, event.end));
@@ -42,7 +41,7 @@ public class RelatedEvents {
         return intervals.getFirst().start();
     }
 
-    public Color getColor() {
+    public int getColor() {
         return color;
     }
 

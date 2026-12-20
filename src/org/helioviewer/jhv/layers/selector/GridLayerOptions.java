@@ -128,7 +128,7 @@ final class GridLayerOptions extends FormPanel {
 
         @Override
         public void paintIcon(Component c, Graphics g, int x, int y) {
-            g.setColor(color.awtColor());
+            g.setColor(new Color(color.argb(), true));
             g.fillRect(x, y, WIDTH, HEIGHT);
             g.setColor(Color.DARK_GRAY);
             g.drawRect(x, y, WIDTH - 1, HEIGHT - 1);

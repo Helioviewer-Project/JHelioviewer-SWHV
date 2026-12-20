@@ -58,8 +58,8 @@ import org.lwjgl.opengles.GLES30;
 
 // Opt-in ANGLE pbuffer benchmark of the production renderer.
 public final class TimelineRenderingBenchmark {
-    private static final ChartGraphics.Theme THEME = new ChartGraphics.Theme(Color.GRAY, Color.BLACK,
-            Color.DARK_GRAY, Color.WHITE, Color.WHITE, Color.GRAY, Color.WHITE);
+    private static final ChartGraphics.Theme THEME = new ChartGraphics.Theme(Color.GRAY.getRGB(), Color.BLACK.getRGB(),
+            Color.DARK_GRAY.getRGB(), Color.WHITE.getRGB(), Color.WHITE.getRGB(), Color.GRAY.getRGB(), Color.WHITE.getRGB());
     private static ByteBuffer readback;
     private static final long START = 1_700_006_400_000L;
     private static final int WIDTH = 1200;
@@ -344,7 +344,7 @@ public final class TimelineRenderingBenchmark {
                 .put("range", new JSONArray(List.of(0, 100)))), true);
         TimelineChart chart = new TimelineChart(THEME, () -> {});
         try {
-            band.setDataColor(Color.RED);
+            band.setDataColor(Color.RED.getRGB());
             BandCache cache = (BandCache) field(Band.class, "bandCache").get(band);
             cache.addToCache(band.getYAxis(), new float[]{50, 50, 50, Float.NaN, 50, 50},
                     new long[]{START, START + 20_000, START + 40_000, START + 50_000, START + 60_000, START + 100_000});
@@ -381,7 +381,7 @@ public final class TimelineRenderingBenchmark {
             Band colored = new Band(new BandType(new JSONObject().put("name", "color-check")
                     .put("range", new JSONArray(List.of(0, 100))).put("levels", levels)), true);
             try {
-                colored.setDataColor(Color.BLUE);
+                colored.setDataColor(Color.BLUE.getRGB());
                 BandCache colors = (BandCache) field(Band.class, "bandCache").get(colored);
                 colors.addToCache(colored.getYAxis(), new float[]{25, 25, 75, 75, Float.NaN, 25, 25},
                         new long[]{START, START + 20_000, START + 40_000, START + 60_000,
@@ -432,7 +432,7 @@ public final class TimelineRenderingBenchmark {
 
     private static List<Band> fixture(String workload) throws Exception {
         List<Band> bands = new ArrayList<>();
-        Color[] colors = {Color.WHITE, Color.CYAN, Color.YELLOW, Color.GREEN, Color.MAGENTA};
+        int[] colors = {Color.WHITE.getRGB(), Color.CYAN.getRGB(), Color.YELLOW.getRGB(), Color.GREEN.getRGB(), Color.MAGENTA.getRGB()};
         int count = "reduced".equals(workload) ? 4320 : 100_000;
         long cadence = "reduced".equals(workload) ? 60_000 : 1000;
         for (int layer = 0; layer < 5; layer++) {

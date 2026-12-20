@@ -1,6 +1,5 @@
 package org.helioviewer.jhv.timelines;
 
-import java.awt.Color;
 import java.awt.Point;
 import java.awt.Rectangle;
 
@@ -37,8 +36,7 @@ public abstract class TimelineLayer {
         return true;
     }
 
-    @Nullable
-    public Color getDataColor() { return null; }
+    public int getDataColor() { return 0; }
 
     public boolean isDownloading() { return false; }
 

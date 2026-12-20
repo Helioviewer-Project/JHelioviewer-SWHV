@@ -1,6 +1,5 @@
 package org.helioviewer.jhv.timelines.band;
 
-import java.awt.Color;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -26,9 +25,9 @@ public class BandType {
     private final boolean isXRSB;
     private final List<String> groups;
 
-    private record Level(double min, double max, Color color) {}
+    private record Level(double min, double max, int color) {}
 
-    record WarningLevel(String label, double value, Color color) {}
+    record WarningLevel(String label, double value, int color) {}
 
     record PredefinedEntry(String name, int order) {}
 
@@ -135,12 +134,12 @@ public class BandType {
         return isXRSB;
     }
 
-    Color getLevelColor(double value) {
+    int getLevelColor(double value) {
         for (Level level : levels) {
             if (value >= level.min && value <= level.max)
                 return level.color;
         }
-        return null;
+        return 0;
     }
 
     private static Level[] parseLevels(JSONArray ja) {
@@ -157,7 +156,7 @@ public class BandType {
             double min = range.optDouble(0, -Double.MAX_VALUE);
             double max = range.optDouble(1, Double.MAX_VALUE);
             String colorName = jo.optString("color", "black");
-            Color color = Colors.parseColor(colorName);
+            int color = Colors.parseColor(colorName);
             list.add(new Level(min, max, color));
         }
         return list.isEmpty() ? NO_LEVELS : list.toArray(Level[]::new);
@@ -205,7 +204,7 @@ public class BandType {
             String label = jo.optString("label", null);
             double value = jo.optDouble("value", 0);
             String colorName = jo.optString("color", "white");
-            Color color = Colors.parseColor(colorName);
+            int color = Colors.parseColor(colorName);
             if (label != null)
                 list.add(new WarningLevel(label, value, color));
         }
@@ -215,7 +214,7 @@ public class BandType {
     private static WarningLevel[] defaultXRayWarningLevels() {
         WarningLevel[] result = new WarningLevel[xWarnLabels.length];
         for (int i = 0; i < result.length; i++)
-            result[i] = new WarningLevel(xWarnLabels[i], xWarnValues[i], null);
+            result[i] = new WarningLevel(xWarnLabels[i], xWarnValues[i], 0);
         return result;
     }
 

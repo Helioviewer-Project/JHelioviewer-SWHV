@@ -1,6 +1,5 @@
 package org.helioviewer.jhv.opengl;
 
-import java.awt.Color;
 import java.awt.Point;
 import java.awt.Rectangle;
 import java.nio.ByteBuffer;
@@ -12,6 +11,7 @@ import org.helioviewer.jhv.app.AppInit;
 import org.helioviewer.jhv.app.Log;
 import org.helioviewer.jhv.app.Platform;
 import org.helioviewer.jhv.astronomy.Sun;
+import org.helioviewer.jhv.base.Colors;
 import org.helioviewer.jhv.gui.AwtUiThread;
 import org.helioviewer.jhv.gui.component.Buttons;
 import org.helioviewer.jhv.image.lut.LUT;
@@ -33,8 +33,8 @@ import org.json.JSONObject;
 
 public final class TimelineRenderingTest {
     private static final int WIDTH = 320, HEIGHT = 180;
-    private static final ChartGraphics.Theme THEME = new ChartGraphics.Theme(Color.GRAY, Color.BLACK,
-            Color.DARK_GRAY, Color.WHITE, Color.WHITE, Color.BLUE, Color.MAGENTA);
+    private static final ChartGraphics.Theme THEME = new ChartGraphics.Theme(Colors.Gray.argb(), Colors.Black.argb(),
+            Colors.DarkGray.argb(), Colors.White.argb(), Colors.White.argb(), Colors.Blue.argb(), Colors.Magenta.argb());
     private static final ByteBuffer RGBA = ByteBuffer.allocateDirect(WIDTH * HEIGHT * 4);
 
     public static void main(String[] args) throws Exception {
@@ -94,17 +94,17 @@ public final class TimelineRenderingTest {
     private static void checkDrawing() {
         GLChart g = GLTimeline.painter();
         g.begin(THEME, 0, 0, WIDTH, HEIGHT, 1, 1, 0, 0);
-        g.setColor(Color.BLACK);
+        g.setColor(Colors.Black.argb());
         g.fillRect(0, 0, WIDTH, HEIGHT);
-        g.setColor(Color.RED);
+        g.setColor(Colors.Red.argb());
         g.setClip(new Rectangle(5, 0, 70, 100));
         g.trace(0, 0, 80, 31);
         g.setClip(null);
         g.trace(8, 92, 8, 92);
         g.trace(20, 92, 40, Integer.MAX_VALUE);
-        g.setColor(Color.GREEN);
+        g.setColor(Colors.Green.argb());
         g.trace(90, 85, 100, 5);
-        g.setColor(Color.BLUE);
+        g.setColor(Colors.Blue.argb());
         g.fillRect(110, 0, 100, 90);
         float[] shades = {0, .5f, 1, Float.NaN};
         float[] clipped = {-.25f, .75f, 1.25f, .4999f};
@@ -115,7 +115,7 @@ public final class TimelineRenderingTest {
         byte[] crop = {0, 64, (byte) 128, (byte) 255};
         LUT palette = LUT.fromOpaqueRgb("ramp", ramp, ramp, ramp);
         g.radio(crop, 2, 2, palette, 130, 50, 150, 30);
-        g.setColor(Color.WHITE);
+        g.setColor(Colors.White.argb());
         g.drawString("μ T°", 160, 45);
         g.verticalLabel("MHz", 220, 80);
         g.drawCircle(240, 40, 6);
@@ -124,7 +124,7 @@ public final class TimelineRenderingTest {
         try {
             byte[] icon = {(byte) 128, 0, 0, (byte) 128, 0, 0, 0, 0};
             atlas.icon(new SWEKIconImages.Pixels(2, 1, icon), 155, 20, 1, 1);
-            g.setColor(new Color(255, 0, 0, 128));
+            g.setColor(0x80FF0000);
             font.draw(atlas, "■", 1, 1, 264, 130, false, false);
             // Force an icon page refill between two draws of the same glyph.
             byte[] green = {0, -1, 0, -1};
@@ -172,9 +172,9 @@ public final class TimelineRenderingTest {
     private static void checkLabels(double scale) {
         GLChart g = GLTimeline.painter();
         g.begin(THEME, 0, 0, WIDTH, HEIGHT, scale, scale, 0, 0);
-        g.setColor(Color.BLACK);
+        g.setColor(Colors.Black.argb());
         g.fillRect(0, 0, WIDTH, HEIGHT);
-        g.setColor(Color.WHITE);
+        g.setColor(Colors.White.argb());
         check(g.stringWidth("1".repeat(40000)) > 200000, "Long external label");
         check(g.stringWidth("") == 0 && g.drawString("", 0, 0) == 0, "Empty label");
         int width = g.stringWidth("2026-11-11 11:11:11");
@@ -236,9 +236,9 @@ public final class TimelineRenderingTest {
     private static void checkGlyphSize(double sx, double sy) {
         GLChart g = GLTimeline.painter();
         g.begin(THEME, 0, 0, WIDTH, HEIGHT, sx, sy, 0, 0);
-        g.setColor(Color.BLACK);
+        g.setColor(Colors.Black.argb());
         g.fillRect(0, 0, WIDTH, HEIGHT);
-        g.setColor(Color.WHITE);
+        g.setColor(Colors.White.argb());
         g.drawString("■", 8, 24);
         g.outlinedLabel("■", 40, 24);
         g.end();
@@ -263,15 +263,15 @@ public final class TimelineRenderingTest {
     private static void checkEdges() {
         GLChart g = GLTimeline.painter();
         g.begin(THEME, 0, 0, WIDTH, HEIGHT, 1.5, 1.5, -2, -3);
-        g.setColor(Color.BLACK);
+        g.setColor(Colors.Black.argb());
         g.fillRect(0, 0, WIDTH, HEIGHT);
         g.setClip(new Rectangle(5, 5, 4, 4));
-        g.setColor(Color.RED);
+        g.setColor(Colors.Red.argb());
         g.fillRect(0, 0, WIDTH, HEIGHT);
         g.setClip(null);
         g.drawLine(0, Integer.MAX_VALUE, WIDTH, Integer.MAX_VALUE);
         g.drawLine(Integer.MIN_VALUE, 0, Integer.MIN_VALUE, HEIGHT);
-        g.setColor(Color.GREEN);
+        g.setColor(Colors.Green.argb());
         g.trace(40, 35, 44, 35);
         g.trace(20, Integer.MIN_VALUE, 20, Integer.MAX_VALUE);
         g.trace(Integer.MAX_VALUE, 20, Integer.MIN_VALUE, 20);
@@ -303,9 +303,9 @@ public final class TimelineRenderingTest {
                 if (frame == 0) {
                     GLChart g = GLTimeline.painter();
                     g.begin(THEME, 0, scene, w, graph, 1, 1, 0, 0);
-                    g.setColor(Color.BLUE);
+                    g.setColor(Colors.Blue.argb());
                     g.fillRect(0, 0, w, graph);
-                    g.setColor(Color.GREEN);
+                    g.setColor(Colors.Green.argb());
                     g.fillRect(0, 0, w, 1);
                     g.end();
                 }
@@ -355,8 +355,8 @@ public final class TimelineRenderingTest {
             }
             Band first = (Band) TimelineLayers.get().get(0);
             Band second = (Band) TimelineLayers.get().get(1);
-            first.setDataColor(Color.RED);
-            second.setDataColor(Color.GREEN);
+            first.setDataColor(Colors.Red.argb());
+            second.setDataColor(Colors.Green.argb());
             DrawController.setSelectedInterval(start, start + 120_000);
             check(!first.isRemapping() && !second.isRemapping(), "Projected before measuring the new layout");
             GLTimeline.present(chart, 0, 0, 0, WIDTH, HEIGHT, 0);
@@ -420,7 +420,7 @@ public final class TimelineRenderingTest {
             while (TimelineLayers.get().isEmpty())
                 pendingWake(queue).run();
             Band band = (Band) TimelineLayers.get().getFirst();
-            band.setDataColor(Color.RED);
+            band.setDataColor(Colors.Red.argb());
             band.zoomToFitAxis();
             GLTimeline.present(chart, 0, 0, 0, WIDTH, HEIGHT, 0);
             byte[] image = read();
@@ -506,7 +506,7 @@ public final class TimelineRenderingTest {
                 while (TimelineLayers.get().isEmpty())
                     pendingWake(queue).run();
                 Band band = (Band) TimelineLayers.get().getFirst();
-                band.setDataColor(Color.RED);
+                band.setDataColor(Colors.Red.argb());
                 band.zoomToFitAxis();
                 chart.prepare(GLTimeline.painter());
                 GLTimeline.present(chart, 0, 0, 0, WIDTH, HEIGHT, 0);

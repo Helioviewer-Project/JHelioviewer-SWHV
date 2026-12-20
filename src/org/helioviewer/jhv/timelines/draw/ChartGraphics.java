@@ -1,6 +1,5 @@
 package org.helioviewer.jhv.timelines.draw;
 
-import java.awt.Color;
 import java.awt.Rectangle;
 
 import javax.annotation.Nullable;
@@ -11,13 +10,13 @@ import org.helioviewer.jhv.image.lut.LUT;
 public interface ChartGraphics {
     enum TextStyle { REGULAR, BOLD, ICONS }
 
-    record Theme(Color panel, Color background, Color ticks, Color label, Color text, Color box, Color movieLine) {}
+    record Theme(int panel, int background, int ticks, int label, int text, int box, int movieLine) {}
 
     Theme theme();
     double scaleX();
     double scaleY();
     void setClip(@Nullable Rectangle area);
-    void setColor(Color color);
+    void setColor(int argb);
     void setFont(TextStyle style);
     int stringWidth(String text);
     int ascent();

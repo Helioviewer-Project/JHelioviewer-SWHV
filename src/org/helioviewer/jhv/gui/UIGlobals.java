@@ -93,10 +93,11 @@ public final class UIGlobals {
         }
 
         timelineTheme = switch (DisplaySettings.getUITheme()) {
-            case Dark -> new ChartGraphics.Theme(backColor, backColor.darker().darker(), foreColor.darker().darker(),
-                    foreColor, foreColor, backColor, foreColor);
-            case Light -> new ChartGraphics.Theme(backColor, Color.WHITE, Color.DARK_GRAY, Color.BLACK,
-                    Color.WHITE, Color.GRAY, Color.BLACK);
+            case Dark -> new ChartGraphics.Theme(backColor.getRGB(), backColor.darker().darker().getRGB(),
+                    foreColor.darker().darker().getRGB(), foreColor.getRGB(), foreColor.getRGB(),
+                    backColor.getRGB(), foreColor.getRGB());
+            case Light -> new ChartGraphics.Theme(backColor.getRGB(), Color.WHITE.getRGB(), Color.DARK_GRAY.getRGB(),
+                    Color.BLACK.getRGB(), Color.WHITE.getRGB(), Color.GRAY.getRGB(), Color.BLACK.getRGB());
         };
     }
 /*

@@ -1,6 +1,5 @@
 package org.helioviewer.jhv.timelines.image;
 
-import java.awt.Color;
 import java.awt.Point;
 import java.awt.Rectangle;
 import java.util.ArrayList;
@@ -53,7 +52,7 @@ public final class ImageSlice extends TimelineLayer {
 
     private static final ImageSlice instance = new ImageSlice();
     private static final int MARK_SIZE = 6;
-    private static final Color MARK_COLOR = Color.YELLOW;
+    private static final int MARK_COLOR = Colors.Yellow.argb();
     private static final byte[] WEDGE_COLOR = Colors.Yellow.bytes();
 
     public static ImageSlice instance() {
@@ -284,7 +283,7 @@ public final class ImageSlice extends TimelineLayer {
     public void drawOver(ChartGraphics g, Rectangle graphArea, TimeAxis timeAxis) {
         TimeAxis.Mapper xMapper = timeAxis.mapper(graphArea);
         YAxis.Mapper yMapper = getYAxis().mapper(graphArea);
-        g.setColor(Color.BLACK);
+        g.setColor(Colors.Black.argb());
         for (ArrayList<Mark> marks : tracks)
             drawTrack(g, graphArea, xMapper, yMapper, marks, true);
         g.setColor(MARK_COLOR);

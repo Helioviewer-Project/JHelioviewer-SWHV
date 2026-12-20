@@ -23,7 +23,7 @@ class CellRenderer {
     static final class LineColor extends DefaultTableCellRenderer {
 
         private final BusyIndicator over = new BusyIndicator();
-        private Color c;
+        private int c;
         private boolean multicolor;
 
         @Override
@@ -44,14 +44,14 @@ class CellRenderer {
 
         @Override
         public void setValue(Object value) {
-            c = value instanceof TimelineLayer layer ? layer.getDataColor() : null;
+            c = value instanceof TimelineLayer layer ? layer.getDataColor() : 0;
             multicolor = value instanceof Band band && band.isMulticolor();
         }
 
         @Override
         public void paintComponent(Graphics g) {
             super.paintComponent(g);
-            if (c != null) {
+            if (c != 0) {
                 int w = getWidth() - 4;
                 int h = 2;
                 int y = getHeight() / 2 - 1;
@@ -61,7 +61,7 @@ class CellRenderer {
                     g.setColor(Color.GREEN);
                     g.fillRect(4 + w / 2, y, w - w / 2, h);
                 } else {
-                    g.setColor(c);
+                    g.setColor(new Color(c, true));
                     g.fillRect(4, y, w, h);
                 }
             }

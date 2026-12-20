@@ -61,8 +61,8 @@ public final class MovieCaptureTest {
     }
 
     private static void checkFrames() throws Exception {
-        TimelineChart chart = new TimelineChart(new ChartGraphics.Theme(Color.GRAY, Color.BLUE,
-                Color.DARK_GRAY, Color.WHITE, Color.WHITE, Color.BLUE, Color.MAGENTA), () -> {});
+        TimelineChart chart = new TimelineChart(new ChartGraphics.Theme(Color.GRAY.getRGB(), Color.BLUE.getRGB(),
+                Color.DARK_GRAY.getRGB(), Color.WHITE.getRGB(), Color.WHITE.getRGB(), Color.BLUE.getRGB(), Color.MAGENTA.getRGB()), () -> {});
         DrawController.setSelectedInterval(START, START + 3600000);
         chart.resize(WIDTH, GRAPH, WIDTH, GRAPH);
         GLGrab scene = new GLGrab(WIDTH, SCENE, 1);
