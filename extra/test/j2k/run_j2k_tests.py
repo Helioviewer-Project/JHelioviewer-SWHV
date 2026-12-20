@@ -33,7 +33,7 @@ with tempfile.TemporaryDirectory(prefix="jhv-jpip-tests-") as temporary:
     work = Path(temporary)
     if platform.system() == "Windows" and not temporary.isascii():
         parser.error("Set TMPDIR to a writable ASCII path so the Windows test cache stays isolated")
-    sources = ["JPIPCacheManagerTest.java", "HTTPStreamTest.java", "JPIPSocketTest.java", "ImageBufferCacheTest.java", "J2KReaderTest.java", "FramesTest.java", "TimeMapTest.java", "ImageRequestSettingsTest.java", "../uri/FramesLoadTest.java", "../uri/LayerLoadTest.java"]
+    sources = ["JPIPCacheManagerTest.java", "HTTPStreamTest.java", "JPIPSocketTest.java", "ImageBufferCacheTest.java", "RasterSourceTest.java", "J2KReaderTest.java", "FramesTest.java", "TimeMapTest.java", "ImageRequestSettingsTest.java", "../uri/FramesLoadTest.java", "../uri/LayerLoadTest.java"]
     # Compile live tests offline too, so API changes cannot silently break them.
     sources.extend(["J2KFixture.java", "FrameDecoderTest.java", "CallistoTest.java", "../timelines/ReferenceChart.java"])
     subprocess.run(["javac", "-cp", classpath, "-d", temporary,
@@ -46,6 +46,9 @@ with tempfile.TemporaryDirectory(prefix="jhv-jpip-tests-") as temporary:
     print("Running ImageBufferCacheTest", flush=True)
     subprocess.run([*java, "-da", "-Dorg.lwjgl.util.DebugAllocator=true",
                     "org.helioviewer.jhv.image.ImageBufferCacheTest"], check=True, timeout=60)
+    print("Running RasterSourceTest", flush=True)
+    subprocess.run([*java, "-da", "-Dorg.lwjgl.util.DebugAllocator=true",
+                    "org.helioviewer.jhv.image.RasterSourceTest"], check=True, timeout=60)
     for name in ["JPIPCacheManagerTest", "http.HTTPStreamTest", "JPIPSocketTest"]:
         print("Running " + name, flush=True)
         subprocess.run([*java, "-Xmx64m", "org.helioviewer.jhv.source.jpip." + name],

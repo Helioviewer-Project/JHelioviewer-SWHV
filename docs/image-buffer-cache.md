@@ -97,9 +97,10 @@ worker. Each source produces an `ImageBuffer`:
   floats (1 MiB). Larger sets of finite pixels use deterministic reservoir sampling.
 - Changing a layer's FITS selection replaces its timeline, including metadata,
   geometry, clipping and cache owner.
-- `RasterSource` uses raster arrays for gray and indexed images. For other images, Java2D
-  draws premultiplied RGBA pixels directly into the cleared native `WriteBuffer`.
-  The destination raster borrows the pixels only for the duration of the draw.
+- `RasterSource` decodes PNG and JPEG images via `STBImage` into `Gray8`, `Gray16F` or
+  premultiplied `RGBA32` `WriteBuffer`s (preserving 8-bit indexed PNG `PLTE` palettes as
+  256-entry LUTs with raw `Gray8` indices), freeing its temporary native input and decoded
+  buffers in `finally`.
 
 An unfinished `WriteBuffer` frees its pixels on `close()`. After `finish()` the returned
 image owns those pixels and closing the writer does not free them.
