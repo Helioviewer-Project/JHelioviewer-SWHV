@@ -14,15 +14,16 @@ import org.helioviewer.jhv.app.Log;
 import org.helioviewer.jhv.app.Platform;
 import org.helioviewer.jhv.display.Display;
 import org.helioviewer.jhv.display.MapView;
+import org.helioviewer.jhv.gui.AngleCanvas;
 import org.helioviewer.jhv.gui.AwtInputAdapter;
 import org.helioviewer.jhv.gui.AwtUiThread;
+import org.helioviewer.jhv.gui.PlotControls;
 import org.helioviewer.jhv.gui.UIGlobals;
 import org.helioviewer.jhv.input.InputController;
 import org.helioviewer.jhv.input.InputMouseListener;
 import org.helioviewer.jhv.input.PointerEvent;
 import org.helioviewer.jhv.io.Directories;
 import org.helioviewer.jhv.thread.UiThread;
-import org.helioviewer.jhv.timelines.chart.PlotControls;
 import org.helioviewer.jhv.timelines.draw.DrawController;
 
 public final class TimelineCanvasTest {

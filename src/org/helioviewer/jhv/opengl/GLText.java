@@ -5,7 +5,6 @@ import java.util.List;
 import org.helioviewer.jhv.base.Colors;
 import org.helioviewer.jhv.display.Display;
 import org.helioviewer.jhv.display.Viewport;
-import org.helioviewer.jhv.opengl.text.SdfTextRenderer;
 
 public final class GLText {
     public static final float[] SHADOW_COLOR = {0.1f, 0.1f, 0.1f, 0.75f};
@@ -22,7 +21,7 @@ public final class GLText {
         return renderer;
     }
 
-    public static void dispose() {
+    static void dispose() {
         if (renderer != null) {
             renderer.dispose();
             renderer = null;

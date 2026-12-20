@@ -25,7 +25,7 @@ public final class SamplingModel {
     }
 
     public static final int CADENCE_MAX = 10000;
-    public static final int FRAME_COUNT_MAX = 1000;
+    static final int FRAME_COUNT_MAX = 1000;
 
     private static final Unit[] UNITS = Unit.values();
 

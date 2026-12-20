@@ -8,7 +8,7 @@ import javax.swing.Timer;
 
 final class HoldRepeat {
 
-    public static void install(AbstractButton button, int repeatMs) {
+    static void install(AbstractButton button, int repeatMs) {
         Timer timer = new Timer(repeatMs, e -> {
             if (button.isEnabled())
                 button.doClick(0);

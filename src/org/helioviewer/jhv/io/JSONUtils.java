@@ -37,19 +37,19 @@ public class JSONUtils {
         }
     }
 
-    public static JSONArray getArray(URI uri) throws IOException, JSONException {
+    static JSONArray getArray(URI uri) throws IOException, JSONException {
         try (NetClient nc = NetClient.of(uri)) {
             return new JSONArray(new JSONTokener(new BufferedReader(nc.getReader(), BUFSIZ)));
         }
     }
 
-    public static JSONObject getUncached(URI uri) throws IOException, JSONException {
+    static JSONObject getUncached(URI uri) throws IOException, JSONException {
         try (NetClient nc = NetClient.of(uri, false, NetClient.NetCache.NETWORK)) {
             return get(nc.getReader());
         }
     }
 
-    public static JSONArray post(URI uri, JSONObject json) throws IOException, JSONException {
+    static JSONArray post(URI uri, JSONObject json) throws IOException, JSONException {
         byte[] body = json.toString().getBytes(StandardCharsets.UTF_8);
         try (NetClient nc = NetClient.post(uri, "application/json; charset=utf-8", body, false, NetClient.NetCache.NETWORK)) {
             return new JSONArray(new JSONTokener(new BufferedReader(nc.getReader(), BUFSIZ)));

@@ -1,9 +1,9 @@
 package org.helioviewer.jhv.astronomy;
 
 @SuppressWarnings("serial")
-public final class SpiceException extends Exception {
+final class SpiceException extends Exception {
 
-    public SpiceException(String message) {
+    SpiceException(String message) {
         super(message);
     }
 

@@ -133,7 +133,7 @@ public final class UIGlobals {
     }
 */
 
-    public static Font sansFont;
+    static Font sansFont;
 
     public static Font uiFont;
     public static Font uiFontBold;
@@ -141,7 +141,7 @@ public final class UIGlobals {
     public static Font uiFontSmall;
     public static Font uiFontSmallBold;
 
-    public static Font uiFontMono;
+    static Font uiFontMono;
     public static Font uiFontMonoSmall;
 
     public static Font uiFontMDI;
@@ -152,7 +152,7 @@ public final class UIGlobals {
     public static Color foreColor;
     public static Color backColor;
 
-    public static ChartGraphics.Theme timelineTheme;
+    static ChartGraphics.Theme timelineTheme;
 
     private UIGlobals() {}
 }

@@ -1,9 +1,9 @@
 package org.helioviewer.jhv.timelines.gui;
 
+import org.helioviewer.jhv.gui.PlotControls;
 import org.helioviewer.jhv.layers.selector.LayersPanel;
 import org.helioviewer.jhv.timelines.Timelines;
 import org.helioviewer.jhv.timelines.band.BandReaderHapi;
-import org.helioviewer.jhv.timelines.chart.PlotControls;
 
 public final class TimelinesGUI implements Timelines.Listener {
 

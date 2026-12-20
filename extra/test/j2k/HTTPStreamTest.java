@@ -1,4 +1,4 @@
-package org.helioviewer.jhv.source.jpip.http;
+package org.helioviewer.jhv.source.jpip;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;

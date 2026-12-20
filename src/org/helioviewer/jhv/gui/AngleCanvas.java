@@ -1,4 +1,4 @@
-package org.helioviewer.jhv.opengl;
+package org.helioviewer.jhv.gui;
 
 import java.awt.Canvas;
 import java.awt.Color;
@@ -22,11 +22,11 @@ import org.helioviewer.jhv.app.Platform;
 import org.helioviewer.jhv.astronomy.Position;
 import org.helioviewer.jhv.display.Display;
 import org.helioviewer.jhv.movie.ExportMovie;
+import org.helioviewer.jhv.opengl.GLRenderer;
 import org.helioviewer.jhv.opengl.angle.AngleRenderer;
 import org.helioviewer.jhv.opengl.angle.MacAngleBridge;
 import org.helioviewer.jhv.opengl.angle.WinAngleBridge;
 import org.helioviewer.jhv.opengl.angle.X11AngleBridge;
-import org.helioviewer.jhv.timelines.chart.PlotControls;
 
 @SuppressWarnings("serial")
 public final class AngleCanvas extends Canvas {
@@ -177,7 +177,7 @@ public final class AngleCanvas extends Canvas {
             angleRenderer.render(surfaceResized, () -> {
                 if (sceneHeight > 0) {
                     boolean retain = plot.isVisible();
-                    if (!retain || resized || viewpoint != null || GLRenderer.sceneFramebuffer() == 0) {
+                    if (!retain || resized || viewpoint != null || !GLRenderer.hasScene()) {
                         GLRenderer.display(viewpoint == null ? GLRenderer.getDisplayedViewpoint() : viewpoint, retain);
                         fpsCount++;
                     }

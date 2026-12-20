@@ -29,12 +29,10 @@ import org.helioviewer.jhv.input.InputController;
 import org.helioviewer.jhv.layers.selector.LayersPanel;
 import org.helioviewer.jhv.layers.swek.swing.SWEKSwingUI;
 import org.helioviewer.jhv.movie.Player;
-import org.helioviewer.jhv.opengl.AngleCanvas;
 import org.helioviewer.jhv.opengl.angle.AngleRenderer;
 import org.helioviewer.jhv.opengl.angle.MacAngleBridge;
 import org.helioviewer.jhv.thread.Task;
 import org.helioviewer.jhv.timelines.Timelines;
-import org.helioviewer.jhv.timelines.chart.PlotControls;
 import org.helioviewer.jhv.timelines.gui.TimelinesGUI;
 
 public final class MainFrame {

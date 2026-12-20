@@ -20,7 +20,6 @@ import org.helioviewer.jhv.io.Directories;
 import org.helioviewer.jhv.io.FileUtils;
 import org.helioviewer.jhv.io.JSONUtils;
 import org.helioviewer.jhv.opengl.angle.AngleRenderer;
-import org.helioviewer.jhv.opengl.text.SdfTextRenderer;
 import org.helioviewer.jhv.thread.UiThread;
 
 import org.joml.Vector3f;

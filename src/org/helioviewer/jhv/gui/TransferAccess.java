@@ -12,12 +12,12 @@ import org.helioviewer.jhv.thread.Task;
 
 public final class TransferAccess {
 
-    public static boolean canImport(Transferable transferable) {
+    static boolean canImport(Transferable transferable) {
         return transferable.isDataFlavorSupported(DataFlavor.javaFileListFlavor)
                 || transferable.isDataFlavorSupported(DataFlavor.stringFlavor);
     }
 
-    public static boolean importTransferable(Transferable transferable) {
+    static boolean importTransferable(Transferable transferable) {
         try {
             if (transferable.isDataFlavorSupported(DataFlavor.javaFileListFlavor)) {
                 List<?> objects = (List<?>) transferable.getTransferData(DataFlavor.javaFileListFlavor);
@@ -40,7 +40,7 @@ public final class TransferAccess {
         return false;
     }
 
-    public static void readClipboard() {
+    static void readClipboard() {
         try {
             Transferable contents = Toolkit.getDefaultToolkit().getSystemClipboard().getContents(null);
             if (contents != null)

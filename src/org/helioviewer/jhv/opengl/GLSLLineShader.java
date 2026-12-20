@@ -27,7 +27,7 @@ class GLSLLineShader extends GLSLShader {
         }
     }
 
-    public static void dispose() {
+    static void dispose() {
         line._dispose();
         screenBuffer.dispose();
     }

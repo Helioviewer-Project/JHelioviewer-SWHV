@@ -38,6 +38,7 @@ import org.helioviewer.jhv.app.state.ViewState;
 import org.helioviewer.jhv.astronomy.UpdateViewpoint;
 import org.helioviewer.jhv.display.DisplayController;
 import org.helioviewer.jhv.gui.AwtUiThread;
+import org.helioviewer.jhv.gui.PlotControls;
 import org.helioviewer.jhv.gui.UIGlobals;
 import org.helioviewer.jhv.gui.component.Buttons;
 import org.helioviewer.jhv.gui.component.MoviePanel;
@@ -65,7 +66,6 @@ import org.helioviewer.jhv.timelines.EventTimelineLayer;
 import org.helioviewer.jhv.timelines.TimelineLayers;
 import org.helioviewer.jhv.timelines.band.Band;
 import org.helioviewer.jhv.timelines.band.BandType;
-import org.helioviewer.jhv.timelines.chart.PlotControls;
 import org.helioviewer.jhv.timelines.gui.TimelinesGUI;
 import org.helioviewer.jhv.timelines.radio.RadioData;
 

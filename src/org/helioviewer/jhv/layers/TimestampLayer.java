@@ -10,7 +10,7 @@ import org.helioviewer.jhv.display.MapView;
 import org.helioviewer.jhv.display.Viewport;
 import org.helioviewer.jhv.math.Vec2;
 import org.helioviewer.jhv.opengl.GLText;
-import org.helioviewer.jhv.opengl.text.SdfTextRenderer;
+import org.helioviewer.jhv.opengl.SdfTextRenderer;
 
 import org.json.JSONObject;
 

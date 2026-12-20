@@ -1,4 +1,4 @@
-package org.helioviewer.jhv.opengl.text;
+package org.helioviewer.jhv.opengl;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -13,11 +13,6 @@ import org.helioviewer.jhv.app.Log;
 import org.helioviewer.jhv.base.Colors;
 import org.helioviewer.jhv.io.FileUtils;
 import org.helioviewer.jhv.io.JSONUtils;
-import org.helioviewer.jhv.opengl.BufCoord;
-import org.helioviewer.jhv.opengl.GL;
-import org.helioviewer.jhv.opengl.GLSLTexture;
-import org.helioviewer.jhv.opengl.GLTexture;
-import org.helioviewer.jhv.opengl.Transform;
 
 import org.joml.Vector3f;
 import org.json.JSONArray;
@@ -61,7 +56,7 @@ public final class SdfTextRenderer {
 
     private CoordPut coordPut = this::putDirect;
 
-    public SdfTextRenderer() {
+    SdfTextRenderer() {
         try {
             AtlasMetadata atlas = loadAtlas();
             fallbackGlyph = glyphs.get(FALLBACK_CODE_POINT);
@@ -167,7 +162,7 @@ public final class SdfTextRenderer {
         endRendering(false);
     }
 
-    public void dispose() {
+    void dispose() {
         texture.delete();
         glslTexture.dispose();
     }

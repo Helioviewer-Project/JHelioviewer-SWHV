@@ -9,11 +9,11 @@ import org.helioviewer.jhv.time.TimeUtils;
 
 public class Carrington {
 
-    public static final double CR_SIDEREAL = 25.38; // days
+    private static final double CR_SIDEREAL = 25.38; // days
     public static final double CR_SYNODIC_MEAN = 27.2753;
 
     public static final int CR_MINIMAL = 1825;
-    public static final int CR_MAXIMAL = 2627;
+    private static final int CR_MAXIMAL = 2627;
 
     public static final long[] CR_start = CarringtonData.CR_START;
 
@@ -34,7 +34,7 @@ public class Carrington {
         return flon + icr;
     }
 
-    public static void computeTable() {
+    private static void computeTable() {
         JHVTime next = TimeUtils.MINIMAL_TIME;
 
         while (next.milli < TimeUtils.MAXIMAL_TIME.milli) {

@@ -30,7 +30,7 @@ import com.jidesoft.swing.JideButton;
 public final class LayersPanel extends JPanel implements Layers.Listener {
 
     // Each pane is at least this wide; the Inspector grows to its widest card.
-    public static final int PANE_WIDTH = 200;
+    static final int PANE_WIDTH = 200;
 
     private final ImageDialog imageDialog = new ImageDialog();
     private final LayerOptions options = new LayerOptions();

@@ -20,8 +20,8 @@ import org.helioviewer.jhv.opengl.GLHelper;
 import org.helioviewer.jhv.opengl.GLSLLine;
 import org.helioviewer.jhv.opengl.GLSLShape;
 import org.helioviewer.jhv.opengl.GLText;
+import org.helioviewer.jhv.opengl.SdfTextRenderer;
 import org.helioviewer.jhv.opengl.Transform;
-import org.helioviewer.jhv.opengl.text.SdfTextRenderer;
 import org.helioviewer.jhv.time.JHVTime;
 
 import org.json.JSONObject;

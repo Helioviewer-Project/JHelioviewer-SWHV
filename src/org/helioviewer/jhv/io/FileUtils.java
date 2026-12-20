@@ -193,7 +193,7 @@ public final class FileUtils {
 
     private static final String lockSuffix = ".lck";
 
-    public static File tempDir(File parent, String name) throws IOException {
+    static File tempDir(File parent, String name) throws IOException {
         // delete all directories without a lock file
         FileFilter filter = p -> p.getName().startsWith(name) && !p.getName().endsWith(lockSuffix);
         File[] dirs = parent.listFiles(filter);

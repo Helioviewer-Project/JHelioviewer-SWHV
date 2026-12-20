@@ -69,6 +69,10 @@ public final class GLRenderer {
         return scene == null ? 0 : scene.framebuffer;
     }
 
+    public static boolean hasScene() {
+        return scene != null;
+    }
+
     private static void disposeScene() {
         if (scene != null) {
             scene.dispose();

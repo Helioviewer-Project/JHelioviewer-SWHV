@@ -51,7 +51,7 @@ public class CommandLine {
     }
 
     // after DataSources is loaded
-    public static void loadRequest() {
+    static void loadRequest() {
         // -request: works only for default server
         for (URI uri : getURIOptionValues("-request")) {
             Load.request(uri);

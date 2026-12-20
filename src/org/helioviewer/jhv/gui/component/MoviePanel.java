@@ -28,7 +28,6 @@ import org.helioviewer.jhv.app.Settings;
 import org.helioviewer.jhv.app.state.ViewState;
 import org.helioviewer.jhv.gui.Actions;
 import org.helioviewer.jhv.gui.ComponentUtils;
-import org.helioviewer.jhv.gui.Interfaces;
 import org.helioviewer.jhv.gui.UIGlobals;
 import org.helioviewer.jhv.gui.UITimer;
 import org.helioviewer.jhv.movie.ExportFormat;
@@ -43,7 +42,7 @@ import com.jidesoft.swing.JideToggleButton;
 import com.jidesoft.utils.PortingUtils;
 
 @SuppressWarnings("serial")
-public class MoviePanel extends JPanel implements Player.StatusListener, ExportMovie.StatusListener, ViewState.PlaybackConfigListener, ViewState.RecordingConfigListener, Interfaces.LazyComponent {
+public class MoviePanel extends JPanel implements Player.StatusListener, ExportMovie.StatusListener, ViewState.PlaybackConfigListener, ViewState.RecordingConfigListener, UITimer.LazyComponent {
 
     private static final int FRAME_HOLD_REPEAT_MS = 125;
 

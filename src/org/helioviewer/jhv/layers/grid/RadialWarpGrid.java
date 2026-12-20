@@ -9,7 +9,7 @@ import org.helioviewer.jhv.math.FastFormat;
 import org.helioviewer.jhv.opengl.BufVertex;
 import org.helioviewer.jhv.opengl.GLSLLine;
 import org.helioviewer.jhv.opengl.GLText;
-import org.helioviewer.jhv.opengl.text.SdfTextRenderer;
+import org.helioviewer.jhv.opengl.SdfTextRenderer;
 
 // Radius rings and angular spokes in RadialWarp's circular output coordinates.
 public final class RadialWarpGrid {

@@ -27,7 +27,6 @@ import javax.swing.plaf.basic.BasicSliderUI;
 
 import org.helioviewer.jhv.app.Platform;
 import org.helioviewer.jhv.gui.Actions;
-import org.helioviewer.jhv.gui.Interfaces;
 import org.helioviewer.jhv.gui.UIGlobals;
 import org.helioviewer.jhv.gui.UITimer;
 import org.helioviewer.jhv.layers.Frames;
@@ -38,7 +37,7 @@ import org.helioviewer.jhv.movie.Player;
 // This element provides its own look and feel. Therefore, it is independent
 // of the global look and feel.
 @SuppressWarnings("serial")
-public final class TimeSlider extends JSlider implements Interfaces.LazyComponent, MouseListener, MouseMotionListener, MouseWheelListener, Player.Listener, Player.StatusListener, Player.PlaybackRangeListener {
+public final class TimeSlider extends JSlider implements UITimer.LazyComponent, MouseListener, MouseMotionListener, MouseWheelListener, Player.Listener, Player.StatusListener, Player.PlaybackRangeListener {
 
     private enum DragMode {
         Frame, Range, RangeStart, RangeEnd

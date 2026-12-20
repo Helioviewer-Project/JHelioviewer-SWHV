@@ -23,7 +23,7 @@ class GLSLTextureShader extends GLSLShader {
         }
     }
 
-    public static void dispose() {
+    static void dispose() {
         texture._dispose();
         sdf._dispose();
     }

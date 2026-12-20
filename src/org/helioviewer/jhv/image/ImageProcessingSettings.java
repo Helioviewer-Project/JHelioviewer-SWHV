@@ -86,12 +86,12 @@ public final class ImageProcessingSettings {
     }
 
     public static final double CLIP_LIMIT = 1e20;
-    public static final double GAMMA_MIN = 0.25;
-    public static final double GAMMA_MAX = 1;
-    public static final double BETA_MIN = 1. / 4096;
-    public static final double BETA_MAX = 0.5;
-    public static final double ALPHA_MIN = 10;
-    public static final double ALPHA_MAX = 100000;
+    private static final double GAMMA_MIN = 0.25;
+    private static final double GAMMA_MAX = 1;
+    private static final double BETA_MIN = 1. / 4096;
+    private static final double BETA_MAX = 0.5;
+    private static final double ALPHA_MIN = 10;
+    private static final double ALPHA_MAX = 100000;
 
     public record FITSParameters(
             ClippingMode clippingMode,

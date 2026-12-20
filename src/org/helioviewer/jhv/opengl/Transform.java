@@ -28,12 +28,12 @@ public final class Transform {
     private static int projDepth;
     private static int viewDepth;
 
-    public static void pushProjection() {
+    static void pushProjection() {
         proj.pushMatrix();
         projDepth++;
     }
 
-    public static void popProjection() {
+    static void popProjection() {
         proj.popMatrix();
         projDepth--;
     }
@@ -48,11 +48,11 @@ public final class Transform {
         viewDepth--;
     }
 
-    public static void setOrtho2DProjection(float left, float right, float bottom, float top) {
+    static void setOrtho2DProjection(float left, float right, float bottom, float top) {
         proj.setOrtho2D(left, right, bottom, top);
     }
 
-    public static void setIdentityView() {
+    static void setIdentityView() {
         view.identity();
     }
 

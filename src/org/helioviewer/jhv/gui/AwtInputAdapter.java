@@ -15,7 +15,6 @@ import org.helioviewer.jhv.input.InputController;
 import org.helioviewer.jhv.input.KeyInputEvent;
 import org.helioviewer.jhv.input.PointerEvent;
 import org.helioviewer.jhv.input.ScrollEvent;
-import org.helioviewer.jhv.timelines.chart.PlotControls;
 
 public final class AwtInputAdapter extends MouseAdapter implements KeyListener, FocusListener {
 

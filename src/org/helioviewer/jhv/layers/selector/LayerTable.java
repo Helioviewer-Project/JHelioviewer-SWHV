@@ -17,7 +17,6 @@ import javax.swing.table.TableCellRenderer;
 import javax.swing.table.TableColumn;
 import javax.swing.table.TableModel;
 
-import org.helioviewer.jhv.gui.Interfaces;
 import org.helioviewer.jhv.gui.UITimer;
 import org.helioviewer.jhv.gui.component.Buttons;
 
@@ -122,7 +121,7 @@ public class LayerTable extends JTable {
     }
 
     // Image and timeline data can update faster than the sidebar needs to paint.
-    public static class Deferred extends LayerTable implements Interfaces.LazyComponent {
+    public static class Deferred extends LayerTable implements UITimer.LazyComponent {
 
         private boolean dirty;
         @Nullable

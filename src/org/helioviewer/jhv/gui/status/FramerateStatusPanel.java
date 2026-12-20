@@ -1,13 +1,12 @@
 package org.helioviewer.jhv.gui.status;
 
 import org.helioviewer.jhv.display.StatusText;
-import org.helioviewer.jhv.gui.Interfaces;
 import org.helioviewer.jhv.gui.MainFrame;
 import org.helioviewer.jhv.gui.UITimer;
 import org.helioviewer.jhv.gui.component.StatusPanel;
 
 @SuppressWarnings("serial")
-public final class FramerateStatusPanel extends StatusPanel.StatusPlugin implements Interfaces.LazyComponent {
+public final class FramerateStatusPanel extends StatusPanel.StatusPlugin implements UITimer.LazyComponent {
 
     private int fps = -1;
 

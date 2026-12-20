@@ -6,7 +6,7 @@ import javax.annotation.Nullable;
 public class JulianDay {
 
     public static final double DJM0 = 2400000.5;
-    public static final double UNIX_EPOCH_MJD = (2440587.5 - DJM0);
+    private static final double UNIX_EPOCH_MJD = (2440587.5 - DJM0);
 
     public static double milli2mjd(long milli) {
         return UNIX_EPOCH_MJD + milli / (double) TimeUtils.DAY_IN_MILLIS;
@@ -21,7 +21,7 @@ public class JulianDay {
     /* Month lengths in days */
     private static final int[] mtab = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
 
-    public static double cal2mjd(int iy, int im, int id) {
+    private static double cal2mjd(int iy, int im, int id) {
         int my;
         long iypmy;
 
@@ -50,7 +50,7 @@ public class JulianDay {
     private static final double DJMAX = 1e9;
 
     @Nullable
-    public static double[] mjd2cal(double dj2) {
+    private static double[] mjd2cal(double dj2) {
         double id, im, iy, dj1 = DJM0;
 
         long jd, l, n, i, k;

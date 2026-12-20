@@ -7,7 +7,7 @@ import java.util.Arrays;
 public final class CalendarModel {
 
     public static final int DAYS = 0;
-    public static final int MONTHS = 1;
+    static final int MONTHS = 1;
     public static final int YEARS = 2;
 
     private static final String[] WEEKDAYS = {"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"};

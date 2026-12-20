@@ -1,4 +1,4 @@
-package org.helioviewer.jhv.source.jpip.http;
+package org.helioviewer.jhv.source.jpip;
 
 import java.io.BufferedInputStream;
 import java.io.IOException;
@@ -18,16 +18,16 @@ import javax.net.ssl.SSLSocketFactory;
 import org.helioviewer.jhv.app.AppInfo;
 import org.helioviewer.jhv.io.ProxySettings;
 
-public class HTTPSocket {
+class HTTPSocket {
 
     private static final int TIMEOUT_CONNECT = 60000;
     private static final int TIMEOUT_READ = 60000;
 
     private final Socket socket;
     private final InputStream inputStream;
-    protected final String httpHeader;
+    final String httpHeader;
 
-    protected HTTPSocket(URI uri) throws IOException {
+    HTTPSocket(URI uri) throws IOException {
         Socket openSocket = null;
         try {
             String host = uri.getHost();
@@ -79,7 +79,7 @@ public class HTTPSocket {
         }
     }
 
-    protected InputStream getInputStream(Map<String, String> hdr) throws IOException {
+    InputStream getInputStream(Map<String, String> hdr) throws IOException {
         String head = hdr.get("Transfer-Encoding");
         String transferEncoding = head == null ? "identity" : head.toLowerCase();
         head = hdr.get("Content-Encoding");
@@ -110,7 +110,7 @@ public class HTTPSocket {
         };
     }
 
-    protected Map<String, String> readHeader() throws IOException {
+    Map<String, String> readHeader() throws IOException {
         String line = LineRead.readAsciiLine(inputStream);
         if (!"HTTP/1.1 200 OK".equals(line))
             throw new IOException("Invalid HTTP response: " + line);
@@ -129,11 +129,11 @@ public class HTTPSocket {
         }
     }
 
-    protected void write(String str) throws IOException {
+    void write(String str) throws IOException {
         socket.getOutputStream().write(str.getBytes(StandardCharsets.US_ASCII));
     }
 
-    protected void close() throws IOException {
+    void close() throws IOException {
         socket.close();
     }
 

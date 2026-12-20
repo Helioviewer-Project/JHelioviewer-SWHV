@@ -27,9 +27,9 @@ public final class AppInfo {
     public static String version = "2.-1.-1";
     public static String revision = "-1";
     public static String userAgent = "JHV/SWHV-";
-    public static String versionDetail = "";
+    private static String versionDetail = "";
 
-    public static void loadVersion() {
+    static void loadVersion() {
         try (InputStream is = AppInfo.class.getResourceAsStream("/version.properties")) {
             Properties p = new Properties();
             p.load(is);

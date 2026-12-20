@@ -22,7 +22,7 @@ class SoarTable {
         Log.setLoggerLevel("uk.ac.starlink", Level.WARNING); // shut-up info logs
     }
 
-    public static List<SoarClient.DataItem> get(URI uri) throws Exception {
+    static List<SoarClient.DataItem> get(URI uri) throws Exception {
         List<SoarClient.DataItem> items = new ArrayList<>();
         TableSink sink = new TableSink() {
             private int col_id = -1;

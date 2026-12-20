@@ -25,7 +25,7 @@ import uk.ac.bristol.star.cdf.GlobalAttribute;
 import uk.ac.bristol.star.cdf.Variable;
 import uk.ac.bristol.star.cdf.VariableAttribute;
 
-public class BandReaderCdf {
+class BandReaderCdf {
 
     private static final double EV_TO_KELVIN = 11604.5250061657;
     private static final Set<String> SWA_INCLUDED = Set.of("N", "V_RTN", "T");

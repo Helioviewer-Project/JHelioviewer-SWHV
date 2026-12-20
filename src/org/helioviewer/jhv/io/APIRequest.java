@@ -15,7 +15,7 @@ public record APIRequest(@Nonnull String server, int sourceId, long startTime, l
 
     private static final long RANGE_EXPAND = 15 * TimeUtils.MINUTE_IN_MILLIS;
     public static final int CADENCE_ALL = -100;
-    public static final int CADENCE_DEFAULT = 1800;
+    static final int CADENCE_DEFAULT = 1800;
     // The server returns at most this many frames.
     public static final int MAX_FRAMES = 10000;
     public static final int CallistoID = 5000;
@@ -104,7 +104,7 @@ public record APIRequest(@Nonnull String server, int sourceId, long startTime, l
         return new APIRequest(_server, _sourceId, _startTime, _endTime, _cadence);
     }
 
-    public static APIRequest fromRequestJson(JSONObject jo) throws Exception {
+    static APIRequest fromRequestJson(JSONObject jo) throws Exception {
         long t = System.currentTimeMillis();
         long _startTime = TimeUtils.optParse(jo.optString("startTime"), t - 2 * TimeUtils.DAY_IN_MILLIS);
         long _endTime = TimeUtils.optParse(jo.optString("endTime"), t);

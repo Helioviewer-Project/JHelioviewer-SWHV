@@ -1,4 +1,4 @@
-package org.helioviewer.jhv.timelines.chart;
+package org.helioviewer.jhv.gui;
 
 import java.awt.Cursor;
 import java.awt.KeyEventDispatcher;
@@ -13,12 +13,12 @@ import javax.swing.Timer;
 
 import org.helioviewer.jhv.app.Settings;
 import org.helioviewer.jhv.display.Display;
-import org.helioviewer.jhv.gui.UIGlobals;
 import org.helioviewer.jhv.gui.component.Buttons;
 import org.helioviewer.jhv.movie.ExportMovie;
-import org.helioviewer.jhv.opengl.AngleCanvas;
 import org.helioviewer.jhv.opengl.GLChart;
 import org.helioviewer.jhv.opengl.GLTimeline;
+import org.helioviewer.jhv.timelines.chart.IntervalStrip;
+import org.helioviewer.jhv.timelines.chart.TimelineChart;
 import org.helioviewer.jhv.timelines.draw.ChartGraphics;
 import org.helioviewer.jhv.timelines.draw.DrawConstants;
 import org.helioviewer.jhv.timelines.draw.DrawController;

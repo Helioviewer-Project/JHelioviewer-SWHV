@@ -39,11 +39,11 @@ public class Message {
         System.exit(-1);
     }
 
-    public static void uncaught(String report) {
+    static void uncaught(String report) {
         handler.uncaught(report);
     }
 
-    public static void ready(String html) {
+    static void ready(String html) {
         handler.ready(html);
     }
 

@@ -12,7 +12,7 @@ import org.helioviewer.jhv.opengl.GL;
 import org.helioviewer.jhv.opengl.GLSLShape;
 import org.helioviewer.jhv.opengl.GLText;
 import org.helioviewer.jhv.opengl.RasterLine;
-import org.helioviewer.jhv.opengl.text.SdfTextRenderer;
+import org.helioviewer.jhv.opengl.SdfTextRenderer;
 
 public class FlatGrid {
 

@@ -61,7 +61,7 @@ public enum Directories {
     }
 
     public static File fileCacheDir;
-    public static File clientCacheDir;
+    static File clientCacheDir;
     public static File exportCacheDir;
 
     private static String transientRoot() {

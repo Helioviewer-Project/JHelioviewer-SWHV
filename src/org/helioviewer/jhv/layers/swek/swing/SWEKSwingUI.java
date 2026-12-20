@@ -66,7 +66,7 @@ public final class SWEKSwingUI implements SWEKLayer.CanvasUi, EventTimelineLayer
     }
 
     // The canvas bounds on screen; p is relative to the canvas.
-    public static Point calcWindowPosition(Rectangle canvas, Point p, int hekWidth, int hekHeight) {
+    static Point calcWindowPosition(Rectangle canvas, Point p, int hekWidth, int hekHeight) {
         int compWidth = canvas.width;
         int compHeight = canvas.height;
         int compLocX = canvas.x;

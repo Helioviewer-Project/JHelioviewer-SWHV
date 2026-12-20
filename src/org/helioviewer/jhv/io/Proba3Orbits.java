@@ -16,14 +16,14 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 // Orbit time ranges from the Proba-3 Science Center.
-public final class Proba3Orbits {
+final class Proba3Orbits {
 
     private static final String ORBITS_URL = "https://p3sc.oma.be/api/l3_orbit_time_ranges";
 
-    public record Orbit(int id, long start, long end) {
+    record Orbit(int id, long start, long end) {
     }
 
-    public static Future<List<Orbit>> submitLoad(@Nonnull Consumer<List<Orbit>> onResult) {
+    static Future<List<Orbit>> submitLoad(@Nonnull Consumer<List<Orbit>> onResult) {
         return Task.submitBackground("Proba-3 orbits", new LoadOrbits(), onResult, "Failed to load Proba-3 orbits");
     }
 

@@ -15,7 +15,7 @@ import org.helioviewer.jhv.math.Quat;
 import org.helioviewer.jhv.opengl.BufVertex;
 import org.helioviewer.jhv.opengl.GLSLLine;
 import org.helioviewer.jhv.opengl.GLText;
-import org.helioviewer.jhv.opengl.text.SdfTextRenderer;
+import org.helioviewer.jhv.opengl.SdfTextRenderer;
 
 import org.joml.Intersectionf;
 import org.joml.Vector2f;

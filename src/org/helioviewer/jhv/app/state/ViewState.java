@@ -139,7 +139,7 @@ public final class ViewState {
         return new RecordingData(recordingMode, recordingSize);
     }
 
-    public static void writeModeJson(JSONObject target) {
+    static void writeModeJson(JSONObject target) {
         ModeData data = modeData();
         target.put("multiview", data.multiview());
         target.put("projection", data.projection());

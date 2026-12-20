@@ -4,8 +4,8 @@ import org.helioviewer.jhv.base.Colors;
 
 public class FOVShape {
 
-    public static final int RECT_SUBDIVS = 32;
-    public static final int CIRC_SUBDIVS = 90;
+    static final int RECT_SUBDIVS = 32;
+    static final int CIRC_SUBDIVS = 90;
     private static final float SIZE_POINT = 0.02f;
     private static final double epsilon = 0.006;
 

@@ -49,7 +49,7 @@ with tempfile.TemporaryDirectory(prefix="jhv-jpip-tests-") as temporary:
     print("Running RasterSourceTest", flush=True)
     subprocess.run([*java, "-da", "-Dorg.lwjgl.util.DebugAllocator=true",
                     "org.helioviewer.jhv.image.RasterSourceTest"], check=True, timeout=60)
-    for name in ["JPIPCacheManagerTest", "http.HTTPStreamTest", "JPIPSocketTest"]:
+    for name in ["JPIPCacheManagerTest", "HTTPStreamTest", "JPIPSocketTest"]:
         print("Running " + name, flush=True)
         subprocess.run([*java, "-Xmx64m", "org.helioviewer.jhv.source.jpip." + name],
                        check=True, timeout=60)

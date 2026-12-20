@@ -39,7 +39,7 @@ public final class IconBank {
     }
 
     @Nonnull
-    public static ImageIcon getBlank() {
+    static ImageIcon getBlank() {
         return blank;
     }
 

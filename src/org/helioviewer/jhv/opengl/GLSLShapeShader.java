@@ -25,7 +25,7 @@ class GLSLShapeShader extends GLSLShader {
         }
     }
 
-    public static void dispose() {
+    static void dispose() {
         point._dispose();
         shape._dispose();
     }

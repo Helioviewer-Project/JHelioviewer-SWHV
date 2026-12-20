@@ -7,8 +7,6 @@ import java.nio.ByteBuffer;
 import java.util.HashMap;
 import java.util.Map;
 
-import org.helioviewer.jhv.source.jpip.http.HTTPSocket;
-
 // One JPIP channel over a persistent HTTP connection. Responses arrive in request order.
 public final class JPIPSocket extends HTTPSocket {
 

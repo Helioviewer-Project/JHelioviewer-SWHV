@@ -34,7 +34,7 @@ public class Player {
     }
 
     public static final int FPS_RELATIVE_DEFAULT = 20;
-    public static final int FPS_ABSOLUTE = 30;
+    static final int FPS_ABSOLUTE = 30;
 
     private static int playbackFirstFrame;
     private static int playbackLastFrame;

@@ -2,7 +2,7 @@ package org.helioviewer.jhv.layers.fov;
 
 import org.helioviewer.jhv.opengl.BufVertex;
 import org.helioviewer.jhv.opengl.FOVShape;
-import org.helioviewer.jhv.opengl.text.SdfTextRenderer;
+import org.helioviewer.jhv.opengl.SdfTextRenderer;
 
 public final class FOVInstrument {
 

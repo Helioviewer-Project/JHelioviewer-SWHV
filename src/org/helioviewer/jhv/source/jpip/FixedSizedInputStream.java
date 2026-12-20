@@ -1,4 +1,4 @@
-package org.helioviewer.jhv.source.jpip.http;
+package org.helioviewer.jhv.source.jpip;
 
 import java.io.EOFException;
 import java.io.IOException;

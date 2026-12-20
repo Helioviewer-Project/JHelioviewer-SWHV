@@ -8,20 +8,24 @@ import org.helioviewer.jhv.gui.component.BusyIndicator;
 
 public final class UITimer {
 
-    private static final ArrayList<Interfaces.LazyComponent> lazyComponents = new ArrayList<>();
+    public interface LazyComponent {
+        void lazyRepaint();
+    }
+
+    private static final ArrayList<LazyComponent> lazyComponents = new ArrayList<>();
 
     public static void start() {
         new Timer(1000 / 10, e -> action()).start();
     }
 
-    public static void register(Interfaces.LazyComponent component) {
+    public static void register(LazyComponent component) {
         if (!lazyComponents.contains(component))
             lazyComponents.add(component);
     }
 
     private static void action() {
         BusyIndicator.incrementAngle();
-        lazyComponents.forEach(Interfaces.LazyComponent::lazyRepaint);
+        lazyComponents.forEach(LazyComponent::lazyRepaint);
     }
 
     private UITimer() {}

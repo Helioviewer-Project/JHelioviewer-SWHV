@@ -134,7 +134,7 @@ public final class CSPICE {
         }
     }
 
-    public static double[] gdpool(String name, int start, int room) throws SpiceException {
+    static double[] gdpool(String name, int start, int room) throws SpiceException {
         try (Arena arena = Arena.ofConfined()) {
             MemorySegment nameSeg = arena.allocateFrom(name);
             MemorySegment n = arena.allocate(I);
@@ -161,7 +161,7 @@ public final class CSPICE {
         }
     }
 
-    public static int bods2c(String name) throws SpiceException {
+    static int bods2c(String name) throws SpiceException {
         try (Arena arena = Arena.ofConfined()) {
             MemorySegment nameSeg = arena.allocateFrom(name);
             MemorySegment code = arena.allocate(I);
@@ -202,7 +202,7 @@ public final class CSPICE {
         }
     }
 
-    public static String et2utc(double et, String format, int prec) throws SpiceException {
+    static String et2utc(double et, String format, int prec) throws SpiceException {
         try (Arena arena = Arena.ofConfined()) {
             int len = 64;
             MemorySegment formatSeg = arena.allocateFrom(format);
@@ -222,7 +222,7 @@ public final class CSPICE {
         }
     }
 
-    public static double deltet(double epoch, String eptype) throws SpiceException {
+    static double deltet(double epoch, String eptype) throws SpiceException {
         try (Arena arena = Arena.ofConfined()) {
             MemorySegment eptypeSeg = arena.allocateFrom(eptype);
             MemorySegment delta = arena.allocate(D);
@@ -293,11 +293,11 @@ public final class CSPICE {
         }
     }
 
-    public static double[] spkezpBatch(int targ, double[] ets, String ref, String abcorr, int obs) throws SpiceException, InterruptedException {
+    static double[] spkezpBatch(int targ, double[] ets, String ref, String abcorr, int obs) throws SpiceException, InterruptedException {
         return runBatch(spkezpBatch, "spice_spkezp_batch", 3, targ, ets, ref, abcorr, obs);
     }
 
-    public static double[] spkezBatch(int targ, double[] ets, String ref, String abcorr, int obs) throws SpiceException, InterruptedException {
+    static double[] spkezBatch(int targ, double[] ets, String ref, String abcorr, int obs) throws SpiceException, InterruptedException {
         return runBatch(spkezBatch, "spice_spkez_batch", 6, targ, ets, ref, abcorr, obs);
     }
 
@@ -359,7 +359,7 @@ public final class CSPICE {
         }
     }
 
-    public static double[] pxformEuler(String from, String to, double et, int axis3, int axis2, int axis1) throws SpiceException {
+    static double[] pxformEuler(String from, String to, double et, int axis3, int axis2, int axis1) throws SpiceException {
         try (Arena arena = Arena.ofConfined()) {
             MemorySegment fromSeg = arena.allocateFrom(from);
             MemorySegment toSeg = arena.allocateFrom(to);
