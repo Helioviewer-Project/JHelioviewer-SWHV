@@ -1,6 +1,5 @@
 package org.helioviewer.jhv.opengl;
 
-import java.awt.Point;
 import java.awt.Rectangle;
 import java.nio.ByteBuffer;
 import java.util.Arrays;
@@ -383,12 +382,12 @@ public final class TimelineRenderingTest {
             check(framePixel(frame, 120, 87) == 0x00ff00, "Export before display missed layout");
             int right = DrawController.getGeometry().graphRight();
             before = wakes[0];
-            DrawController.pan(new Point(120, 87), 10, 6);
+            DrawController.pan(120, 87, 10, 6);
             check(wakes[0] == before + 1, "Diagonal pan issued multiple redraws");
             grab.renderFrame(frame, chart);
             check(framePixel(frame, 120, 93) == 0x00ff00 && framePixel(frame, right - 5, 93) != 0x00ff00,
                     "Pending pan lost the crossing segment or extended past the last sample");
-            DrawController.pan(new Point(120, 87), 0, -6);
+            DrawController.pan(120, 87, 0, -6);
 
             chart.resize(WIDTH, 160, WIDTH, 160);
             GLTimeline.present(chart, 0, 0, 0, WIDTH, 160, 0);
@@ -454,20 +453,20 @@ public final class TimelineRenderingTest {
             g.setFont(ChartGraphics.TextStyle.BOLD);
             check(geometry.axisX(0) + g.stringWidth("degree") < geometry.axisX(1)
                     && geometry.axisX(1) + g.stringWidth("log₁₀(1/cm³)") <= geometry.rightEdge(), "Axis titles overlap");
-            check(geometry.yAxisHit(new Point(geometry.axisX(1) - 1, 50)) == geometry.axes().get(1)
-                    && geometry.yAxisHit(new Point(geometry.axisX(1), 50)) == geometry.axes().get(2), "Axis hit bounds differ from labels");
+            check(geometry.yAxisHit(geometry.axisX(1) - 1, 50) == geometry.axes().get(1)
+                    && geometry.yAxisHit(geometry.axisX(1), 50) == geometry.axes().get(2), "Axis hit bounds differ from labels");
 
-            Point pointer = new Point(geometry.axisX(0) + 6, 55);
+            int pointerX = geometry.axisX(0) + 6, pointerY = 55;
             chart.resize(WIDTH - 1, HEIGHT, WIDTH - 1, HEIGHT);
             chart.prepare(g);
-            chart.move(pointer);
+            chart.move(pointerX, pointerY);
             chart.resize(WIDTH, HEIGHT, WIDTH, HEIGHT);
             GLTimeline.present(chart, 0, 0, 0, WIDTH, HEIGHT, 0);
             byte[] resized = read();
             chart.exit();
             GLTimeline.present(chart, 0, 0, 0, WIDTH, HEIGHT, 0);
             check(!Arrays.equals(resized, read()), "Resize lost the highlight on a measured axis");
-            chart.move(pointer);
+            chart.move(pointerX, pointerY);
             GLTimeline.present(chart, 0, 0, 0, WIDTH, HEIGHT, 0);
             check(Arrays.equals(resized, read()), "Moving back onto the same axis changed its highlight");
             chart.exit();
@@ -576,7 +575,7 @@ public final class TimelineRenderingTest {
             DrawController.moveX(1);
             check(wakes[0] == beforeInput + 1, "Pending data delayed a pan");
             long panned = chart.prepareForDisplay(painter, revision + 2);
-            DrawController.zoomXY(new Point(WIDTH / 2, HEIGHT / 2), 1, false, false, false);
+            DrawController.zoomXY(WIDTH / 2, HEIGHT / 2, 1, false, false, false);
             check(wakes[0] == beforeInput + 2 && chart.prepareForDisplay(painter, panned) == panned + 1, "Zoom waited for a timer");
 
             int beforeEdit = wakes[0];

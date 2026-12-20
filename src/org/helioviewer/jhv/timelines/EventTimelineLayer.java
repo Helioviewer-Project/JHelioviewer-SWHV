@@ -1,6 +1,5 @@
 package org.helioviewer.jhv.timelines;
 
-import java.awt.Point;
 import java.awt.Rectangle;
 import java.util.ArrayList;
 import java.util.List;
@@ -24,7 +23,7 @@ public final class EventTimelineLayer extends TimelineLayer implements SWEKSessi
 
     // Toolkit part of a click on an event: the event information window.
     public interface Ui {
-        void open(RelatedEvents related, SolarEvent event, Point locationOnScreen);
+        void open(RelatedEvents related, SolarEvent event, int screenX, int screenY);
     }
 
     // Rows are as tall as a marker icon; the first row leaves room for a highlighted icon
@@ -41,10 +40,10 @@ public final class EventTimelineLayer extends TimelineLayer implements SWEKSessi
         }
 
         // The square of the icon, widened to the bar; for a marker, the bar's row cell
-        boolean contains(@Nullable Point p, int iconSize) {
+        boolean contains(int px, int py, int iconSize) {
             int barWidth = barWidth(iconSize);
             int left = center - barWidth / 2;
-            return p != null && p.x >= left && p.x < left + barWidth && p.y >= y - iconSize / 2 && p.y < y - iconSize / 2 + iconSize;
+            return px >= left && px < left + barWidth && py >= y - iconSize / 2 && py < y - iconSize / 2 + iconSize;
         }
     }
 
@@ -105,9 +104,9 @@ public final class EventTimelineLayer extends TimelineLayer implements SWEKSessi
         DrawController.dataChanged();
     }
 
-    // A null mouse position means the pointer is outside the graph
+    // hasPointer is false when the pointer is outside the graph
     @Override
-    public void prepare(Rectangle graphArea, TimeAxis xAxis, @Nullable Point mousePosition) {
+    public void prepare(Rectangle graphArea, TimeAxis xAxis, boolean hasPointer, int pointerX, int pointerY) {
         TimeAxis.Mapper xMapper = xAxis.mapper(graphArea);
         plots.clear();
         if (!eventsEnabled) {
@@ -138,9 +137,12 @@ public final class EventTimelineLayer extends TimelineLayer implements SWEKSessi
         }
 
         // The bars move with the axis, so the event beneath a still pointer can change
-        plotUnderMouse = plotAt(mousePosition);
-        if (mousePosition != null)
+        if (hasPointer) {
+            plotUnderMouse = plotAt(pointerX, pointerY);
             SWEKLayer.SESSION.highlight(plotUnderMouse == null ? null : plotUnderMouse.event());
+        } else {
+            plotUnderMouse = null;
+        }
     }
 
     @Override
@@ -156,9 +158,9 @@ public final class EventTimelineLayer extends TimelineLayer implements SWEKSessi
     }
 
     @Override
-    public void drawOverlay(ChartGraphics g, Rectangle graphArea, TimeAxis xAxis, Point pointer) {
+    public void drawOverlay(ChartGraphics g, Rectangle graphArea, TimeAxis xAxis, int pointerX, int pointerY) {
         if (plotUnderMouse != null)
-            drawText(g, graphArea, xAxis.mapper(graphArea), plotUnderMouse, pointer.x);
+            drawText(g, graphArea, xAxis.mapper(graphArea), plotUnderMouse, pointerX);
     }
 
     // The bar is half as thick as its icon and at least as wide; both are centered on the interval
@@ -200,15 +202,15 @@ public final class EventTimelineLayer extends TimelineLayer implements SWEKSessi
 
     // Topmost first, in reverse drawing order: highlighted plots at their drawn size, then the others
     @Nullable
-    private Plot plotAt(@Nullable Point p) {
+    private Plot plotAt(int x, int y) {
         for (int i = plots.size() - 1; i >= 0; i--) {
             Plot plot = plots.get(i);
-            if (SWEKLayer.SESSION.isHighlighted(plot.event()) && plot.contains(p, SWEKIconImages.MARKER_HIGHLIGHTED))
+            if (SWEKLayer.SESSION.isHighlighted(plot.event()) && plot.contains(x, y, SWEKIconImages.MARKER_HIGHLIGHTED))
                 return plot;
         }
         for (int i = plots.size() - 1; i >= 0; i--) {
             Plot plot = plots.get(i);
-            if (plot.contains(p, SWEKIconImages.MARKER))
+            if (plot.contains(x, y, SWEKIconImages.MARKER))
                 return plot;
         }
         return null;
@@ -230,11 +232,19 @@ public final class EventTimelineLayer extends TimelineLayer implements SWEKSessi
     }
 
     @Override
-    public boolean highlightChanged(@Nullable Point p) {
-        Plot current = plotAt(p);
+    public boolean highlightChanged(int x, int y) {
+        Plot current = plotAt(x, y);
         boolean changed = current != plotUnderMouse;
         plotUnderMouse = current;
         SWEKLayer.SESSION.highlight(current == null ? null : current.event());
+        return changed;
+    }
+
+    @Override
+    public boolean clearHighlight() {
+        boolean changed = plotUnderMouse != null;
+        plotUnderMouse = null;
+        SWEKLayer.SESSION.highlight(null);
         return changed;
     }
 
@@ -246,7 +256,7 @@ public final class EventTimelineLayer extends TimelineLayer implements SWEKSessi
 
         Ui target = ui;
         RelatedEvents event = plotUnderMouse.event();
-        return (location, timestamp) -> target.open(event, event.getClosestTo(timestamp), location);
+        return (screenX, screenY, timestamp) -> target.open(event, event.getClosestTo(timestamp), screenX, screenY);
     }
 
 }

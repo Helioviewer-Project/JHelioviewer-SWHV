@@ -4,7 +4,6 @@ import java.awt.Color;
 import java.awt.EventQueue;
 import java.awt.Font;
 import java.awt.Graphics2D;
-import java.awt.Point;
 import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
@@ -556,52 +555,52 @@ public final class ImageSliceTest {
         Rectangle area = new Rectangle(0, 0, fw, ph);
         TimeAxis frameAxis = new TimeAxis(T0, T0 + 20 * 60_000L);
         TimeAxis.Mapper xm = frameAxis.mapper(0, fw);
-        check(!edt(() -> row.markPoint(new Point(20, 400), area, xm, false)) && shape(row).isEmpty(), "without data a Shift+click is left to the chart");
+        check(!edt(() -> row.markPoint(20, 400, area, xm, false)) && shape(row).isEmpty(), "without data a Shift+click is left to the chart");
         edt(() -> row.add(outer, data(frame(coarse, T0), image(coarse, (x, y) -> 100))));
 
         Action releaseShift = () -> edt(row::endMarks);
-        check(edt(() -> row.markPoint(new Point(20, 400), area, xm, false)), "a Shift+click with data is taken");
+        check(edt(() -> row.markPoint(20, 400, area, xm, false)), "a Shift+click with data is taken");
         edt(() -> {
-            row.markPoint(new Point(60, 350), area, xm, false);
-            row.markPoint(new Point(100, 280), area, xm, false);
+            row.markPoint(60, 350, area, xm, false);
+            row.markPoint(100, 280, area, xm, false);
         });
         check(shape(row).equals("3"), "three Shift+clicks make one line of two segments: " + shape(row));
         releaseShift.run();
         edt(() -> {
-            row.markPoint(new Point(40, 200), area, xm, false);
-            row.markPoint(new Point(80, 150), area, xm, false);
+            row.markPoint(40, 200, area, xm, false);
+            row.markPoint(80, 150, area, xm, false);
         });
         check(shape(row).equals("3 2"), "after Shift is released, Shift+clicks start a second line: " + shape(row));
-        check(edt(() -> row.markPoint(new Point(60, 351), area, xm, true)) && shape(row).equals("2 2"), "Alt+click on a point deletes it: " + shape(row));
-        check(!edt(() -> row.markPoint(new Point(150, 50), area, xm, true)) && shape(row).equals("2 2"), "Alt+click on empty space is left to the chart: " + shape(row));
-        edt(() -> row.markPoint(new Point(120, 100), area, xm, false));
+        check(edt(() -> row.markPoint(60, 351, area, xm, true)) && shape(row).equals("2 2"), "Alt+click on a point deletes it: " + shape(row));
+        check(!edt(() -> row.markPoint(150, 50, area, xm, true)) && shape(row).equals("2 2"), "Alt+click on empty space is left to the chart: " + shape(row));
+        edt(() -> row.markPoint(120, 100, area, xm, false));
         check(shape(row).equals("2 3"), "while Shift stays down, Alt+clicks do not end the line: " + shape(row));
-        edt(() -> row.markPoint(new Point(120, 300), area, xm, false));
+        edt(() -> row.markPoint(120, 300, area, xm, false));
         check(shape(row).equals("2 3"), "a second point at the same time is ignored: " + shape(row));
         edt(() -> {
-            row.markPoint(new Point(40, 200), area, xm, true);
-            row.markPoint(new Point(80, 150), area, xm, true);
-            row.markPoint(new Point(120, 100), area, xm, true);
+            row.markPoint(40, 200, area, xm, true);
+            row.markPoint(80, 150, area, xm, true);
+            row.markPoint(120, 100, area, xm, true);
         });
         check(shape(row).equals("2"), "deleting all points of a line removes it: " + shape(row));
-        edt(() -> row.markPoint(new Point(140, 120), area, xm, false));
+        edt(() -> row.markPoint(140, 120, area, xm, false));
         check(shape(row).equals("2 1"), "then a Shift+click starts a new line: " + shape(row));
         edt(() -> {
-            row.markPoint(new Point(160, 60), area, xm, false);
-            row.markPoint(new Point(180, 30), area, xm, false);
+            row.markPoint(160, 60, area, xm, false);
+            row.markPoint(180, 30, area, xm, false);
         });
         check(shape(row).equals("2 3"), "and it extends: " + shape(row));
         releaseShift.run();
-        edt(() -> row.markPoint(new Point(20, 400), area, xm, true));
+        edt(() -> row.markPoint(20, 400, area, xm, true));
         check(shape(row).equals("3"), "deleting an ended line down to one point removes it: " + shape(row));
-        edt(() -> row.markPoint(new Point(30, 450), area, xm, false));
+        edt(() -> row.markPoint(30, 450, area, xm, false));
         check(shape(row).equals("3 1"), "a first point shows while drawing: " + shape(row));
         releaseShift.run();
         check(shape(row).equals("3"), "releasing Shift after one point leaves no lone point: " + shape(row));
         edt(() -> {
-            row.markPoint(new Point(10, 500), area, xm, false);
-            row.markPoint(new Point(30, 480), area, xm, false);
-            row.markPoint(new Point(10, 500), area, xm, true);
+            row.markPoint(10, 500, area, xm, false);
+            row.markPoint(30, 480, area, xm, false);
+            row.markPoint(10, 500, area, xm, true);
         });
         check(shape(row).equals("3 1"), "the line being drawn keeps its one point after a delete: " + shape(row));
         releaseShift.run();
@@ -610,13 +609,13 @@ public final class ImageSliceTest {
         // Labels stay inside the plot: a steep line along the right edge and a flat one along the top.
         edt(() -> {
             row.clearMarks();
-            row.markPoint(new Point(fw - 8, 500), area, xm, false);
-            row.markPoint(new Point(fw - 4, 100), area, xm, false);
+            row.markPoint(fw - 8, 500, area, xm, false);
+            row.markPoint(fw - 4, 100, area, xm, false);
         });
         releaseShift.run();
         edt(() -> {
-            row.markPoint(new Point(10, 5), area, xm, false);
-            row.markPoint(new Point(150, 6), area, xm, false);
+            row.markPoint(10, 5, area, xm, false);
+            row.markPoint(150, 6, area, xm, false);
         });
         releaseShift.run();
         check(shape(row).equals("2 2"), "two edge lines: " + shape(row));

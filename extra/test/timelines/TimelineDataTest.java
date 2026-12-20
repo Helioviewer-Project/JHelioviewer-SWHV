@@ -4,7 +4,6 @@ import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.EventQueue;
 import java.awt.Graphics2D;
-import java.awt.Point;
 import java.awt.Rectangle;
 import java.awt.Stroke;
 import java.awt.geom.AffineTransform;
@@ -800,7 +799,7 @@ public final class TimelineDataTest {
                 Rectangle bottom = geometry.axes().getLast().area();
                 last.getYAxis().reset(10, 20);
                 existing.getYAxis().reset(30, 40);
-                DrawController.resetAxis(new Point(bottom.x + 5, bottom.y + 5));
+                DrawController.resetAxis(bottom.x + 5, bottom.y + 5);
                 check(last.getYAxis().start() == third.getMin() && existing.getYAxis().start() == 30, "Reset targeted the wrong stacked axis");
                 TimelineLayers.setEnabled(middle, true);
                 check(geometry.axes().size() == 3 && geometry.axes().get(1).layer() == middle, "Showing a band changed its order");

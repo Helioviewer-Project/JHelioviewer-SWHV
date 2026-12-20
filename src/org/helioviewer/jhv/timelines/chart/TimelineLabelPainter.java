@@ -1,6 +1,5 @@
 package org.helioviewer.jhv.timelines.chart;
 
-import java.awt.Point;
 import java.awt.Rectangle;
 import java.util.List;
 
@@ -40,10 +39,10 @@ final class TimelineLabelPainter {
         g.setLineWidth(1);
     }
 
-    static void drawMouseValues(ChartGraphics g, GraphGeometry geometry, TimeAxis.Mapper mapper, Point mousePosition) {
+    static void drawMouseValues(ChartGraphics g, GraphGeometry geometry, TimeAxis.Mapper mapper, int mouseX, int mouseY) {
         g.setFont(ChartGraphics.TextStyle.REGULAR);
         Rectangle graphArea = geometry.area();
-        long ts = mapper.toValue(mousePosition.x);
+        long ts = mapper.toValue(mouseX);
         g.setClip(new Rectangle(graphArea.x, 0, graphArea.width, DrawConstants.GRAPH_TOP_SPACE));
         int x = graphArea.x;
         if (!geometry.isStacked() && !geometry.axes().isEmpty()) {
@@ -67,14 +66,14 @@ final class TimelineLabelPainter {
         // The axis value under the mouse in a row that fills its area, to the resolution of one pixel.
         for (GraphGeometry.LayerLayout layout : geometry.axes()) {
             Rectangle area = layout.area();
-            if (layout.layer().fillsArea() && area.contains(mousePosition)) {
+            if (layout.layer().fillsArea() && area.contains(mouseX, mouseY)) {
                 YAxis.Mapper yMapper = layout.yAxis().mapper(area);
                 double perPixel = Math.abs(yMapper.pixelToScaled(area.y + 1) - yMapper.pixelToScaled(area.y));
                 int digits = Math.clamp((int) Math.ceil(-Math.log10(perPixel)), 0, 4);
                 g.setColor(g.theme().label());
                 x += g.drawString(", ", x, y);
                 g.setColor(dataColor(g, layout.layer()));
-                x += g.drawString(String.format("%." + digits + "f ", yMapper.pixelToScaled(mousePosition.y)) + layout.yAxis().getLabel(), x, y);
+                x += g.drawString(String.format("%." + digits + "f ", yMapper.pixelToScaled(mouseY)) + layout.yAxis().getLabel(), x, y);
             }
         }
 

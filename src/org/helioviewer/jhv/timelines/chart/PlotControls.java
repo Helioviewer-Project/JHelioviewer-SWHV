@@ -3,7 +3,6 @@ package org.helioviewer.jhv.timelines.chart;
 import java.awt.Cursor;
 import java.awt.KeyEventDispatcher;
 import java.awt.KeyboardFocusManager;
-import java.awt.Point;
 import java.awt.event.KeyEvent;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseWheelEvent;
@@ -264,17 +263,17 @@ public final class PlotControls implements AccessibleAction {
             return false;
         }
         switch (target) {
-            case GRAPH -> graphEvent(e, new Point(x, y - graphTop + scroll));
+            case GRAPH -> graphEvent(e, x, y - graphTop + scroll);
             case STRIP -> {
-                Point p = new Point(x - DrawConstants.GRAPH_LEFT_SPACE, y - stripTop);
+                int sx = x - DrawConstants.GRAPH_LEFT_SPACE;
                 IntervalStrip strip = chart.strip();
                 switch (id) {
-                    case MouseEvent.MOUSE_CLICKED -> strip.click(p, e.getButton());
-                    case MouseEvent.MOUSE_PRESSED -> strip.press(p);
-                    case MouseEvent.MOUSE_DRAGGED -> strip.dragTo(p);
-                    case MouseEvent.MOUSE_RELEASED -> strip.release(p);
+                    case MouseEvent.MOUSE_CLICKED -> strip.click(sx, e.getButton());
+                    case MouseEvent.MOUSE_PRESSED -> strip.press(sx);
+                    case MouseEvent.MOUSE_DRAGGED -> strip.dragTo(sx);
+                    case MouseEvent.MOUSE_RELEASED -> strip.release(sx);
                 }
-                cursor(strip.cursor(p));
+                cursor(strip.cursor(sx));
             }
             case DIVIDER -> {
                 if (id == MouseEvent.MOUSE_PRESSED)
@@ -311,18 +310,18 @@ public final class PlotControls implements AccessibleAction {
         update();
     }
 
-    private void graphEvent(MouseEvent e, Point p) {
+    private void graphEvent(MouseEvent e, int x, int y) {
         switch (e.getID()) {
-            case MouseEvent.MOUSE_CLICKED -> chart.click(p, e.getLocationOnScreen(), e.getClickCount());
-            case MouseEvent.MOUSE_PRESSED -> cursor(chart.press(p, e.getButton() == 1, e.isShiftDown(), e.isAltDown()));
-            case MouseEvent.MOUSE_DRAGGED -> cursor(chart.drag(p));
-            case MouseEvent.MOUSE_RELEASED -> cursor(chart.release(p));
-            case MouseEvent.MOUSE_MOVED -> cursor(chart.move(p));
+            case MouseEvent.MOUSE_CLICKED -> chart.click(x, y, e.getXOnScreen(), e.getYOnScreen(), e.getClickCount());
+            case MouseEvent.MOUSE_PRESSED -> cursor(chart.press(x, y, e.getButton() == 1, e.isShiftDown(), e.isAltDown()));
+            case MouseEvent.MOUSE_DRAGGED -> cursor(chart.drag(x, y));
+            case MouseEvent.MOUSE_RELEASED -> cursor(chart.release(x, y));
+            case MouseEvent.MOUSE_MOVED -> cursor(chart.move(x, y));
             case MouseEvent.MOUSE_WHEEL -> {
                 MouseWheelEvent wheel = (MouseWheelEvent) e;
                 if (wheel.getScrollType() == MouseWheelEvent.WHEEL_UNIT_SCROLL) {
                     double distance = wheel.getPreciseWheelRotation() * wheel.getScrollAmount();
-                    DrawController.zoomXY(p, distance, e.isShiftDown(), e.isAltDown(), e.isControlDown());
+                    DrawController.zoomXY(x, y, distance, e.isShiftDown(), e.isAltDown(), e.isControlDown());
                 }
             }
         }

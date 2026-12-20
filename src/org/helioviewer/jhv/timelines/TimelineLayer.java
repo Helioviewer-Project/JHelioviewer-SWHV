@@ -1,6 +1,5 @@
 package org.helioviewer.jhv.timelines;
 
-import java.awt.Point;
 import java.awt.Rectangle;
 
 import javax.annotation.Nullable;
@@ -44,11 +43,11 @@ public abstract class TimelineLayer {
 
     public boolean isDeletable() { return false; }
 
-    public void prepare(Rectangle area, TimeAxis axis, @Nullable Point pointer) {}
+    public void prepare(Rectangle area, TimeAxis axis, boolean hasPointer, int pointerX, int pointerY) {}
 
     public abstract void draw(ChartGraphics g, Rectangle graphArea, TimeAxis timeAxis);
 
-    public void drawOverlay(ChartGraphics g, Rectangle graphArea, TimeAxis timeAxis, Point pointer) {}
+    public void drawOverlay(ChartGraphics g, Rectangle graphArea, TimeAxis timeAxis, int pointerX, int pointerY) {}
 
     // Drawn first, under the grid, filling its plot area.
     public boolean fillsArea() {
@@ -59,7 +58,7 @@ public abstract class TimelineLayer {
     public void drawOver(ChartGraphics g, Rectangle graphArea, TimeAxis timeAxis) {}
 
     // A Shift or Alt click in the layer area, Alt to delete; true when taken.
-    public boolean markPoint(Point p, Rectangle area, TimeAxis.Mapper xMapper, boolean delete) {
+    public boolean markPoint(int x, int y, Rectangle area, TimeAxis.Mapper xMapper, boolean delete) {
         return false;
     }
 
@@ -81,7 +80,11 @@ public abstract class TimelineLayer {
 
     public void resetAxis() {}
 
-    public boolean highlightChanged(@Nullable Point p) {
+    public boolean highlightChanged(int x, int y) {
+        return false;
+    }
+
+    public boolean clearHighlight() {
         return false;
     }
 

@@ -1,6 +1,5 @@
 package org.helioviewer.jhv.timelines.image;
 
-import java.awt.Point;
 import java.awt.Rectangle;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -171,7 +170,7 @@ public final class ImageSlice extends TimelineLayer {
     }
 
     @Override
-    public void prepare(Rectangle area, TimeAxis axis, Point pointer) {
+    public void prepare(Rectangle area, TimeAxis axis, boolean hasPointer, int pointerX, int pointerY) {
         for (ImageLayer layer : Layers.getImageLayers()) {
             Columns c = contributing(layer);
             if (c != null)
@@ -334,7 +333,7 @@ public final class ImageSlice extends TimelineLayer {
 
     // Marks are heights: only the Height slice takes them.
     @Override
-    public boolean markPoint(Point p, Rectangle area, TimeAxis.Mapper xMapper, boolean delete) {
+    public boolean markPoint(int x, int y, Rectangle area, TimeAxis.Mapper xMapper, boolean delete) {
         if (mode != Mode.Height)
             return false;
         YAxis.Mapper yMapper = heightAxis.mapper(area);
@@ -345,7 +344,7 @@ public final class ImageSlice extends TimelineLayer {
             for (int t = 0; t < tracks.size(); t++) {
                 ArrayList<Mark> marks = tracks.get(t);
                 for (int i = 0; i < marks.size(); i++) {
-                    long dx = (long) xMapper.toPixel(marks.get(i).time) - p.x, dy = (long) yMapper.scaledToPixel(marks.get(i).height) - p.y;
+                    long dx = (long) xMapper.toPixel(marks.get(i).time) - x, dy = (long) yMapper.scaledToPixel(marks.get(i).height) - y;
                     if (dx * dx + dy * dy < hitDistance) {
                         hitTrack = t;
                         hit = i;
@@ -364,7 +363,7 @@ public final class ImageSlice extends TimelineLayer {
                 taken = true;
             }
         } else if (hasData()) {
-            Mark mark = new Mark(xMapper.toValue(p.x), yMapper.pixelToScaled(p.y));
+            Mark mark = new Mark(xMapper.toValue(x), yMapper.pixelToScaled(y));
             if (open) {
                 ArrayList<Mark> marks = tracks.getLast();
                 int at = 0;

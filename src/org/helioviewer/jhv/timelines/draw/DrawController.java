@@ -1,6 +1,5 @@
 package org.helioviewer.jhv.timelines.draw;
 
-import java.awt.Point;
 import java.awt.Rectangle;
 import java.util.ArrayList;
 
@@ -149,8 +148,8 @@ public final class DrawController {
         timeRangeChanged();
     }
 
-    public static void resetAxis(Point p) {
-        GraphGeometry.LayerLayout target = geometry.axisTarget(p);
+    public static void resetAxis(int x, int y) {
+        GraphGeometry.LayerLayout target = geometry.axisTarget(x, y);
         if (target != null)
             target.layer().resetAxis();
         else if (!geometry.isStacked()) {
@@ -160,29 +159,29 @@ public final class DrawController {
         drawRequest();
     }
 
-    public static void pan(Point p, double dx, double dy) {
+    public static void pan(int x, int y, double dx, double dy) {
         if (dy != 0)
-            changeY(p, dy, false, dx != 0);
+            changeY(x, y, dy, false, dx != 0);
         moveX(dx);
     }
 
-    public static void zoomXY(Point p, double scrollDistance, boolean shift, boolean alt, boolean ctrl) {
+    public static void zoomXY(int x, int y, double scrollDistance, boolean shift, boolean alt, boolean ctrl) {
         if (scrollDistance == 0)
             return;
-        boolean inGraph = geometry.inGraph(p);
-        boolean zoomTime = geometry.inXAxisOrAboveGraph(p) || (inGraph && !alt && !shift);
+        boolean inGraph = geometry.inGraph(x, y);
+        boolean zoomTime = geometry.inXAxisOrAboveGraph(x, y) || (inGraph && !alt && !shift);
         boolean panTime = inGraph && shift && !zoomTime;
-        if ((inGraph && (alt || ctrl)) || geometry.yAxisHit(p) != null)
-            changeY(p, scrollDistance, true, zoomTime || panTime);
+        if ((inGraph && (alt || ctrl)) || geometry.yAxisHit(x, y) != null)
+            changeY(x, y, scrollDistance, true, zoomTime || panTime);
         if (zoomTime)
-            zoomX(p.x, 10 * scrollDistance);
+            zoomX(x, 10 * scrollDistance);
         else if (panTime)
             moveX(10 * scrollDistance);
     }
 
     // Apply Y first. A time change will already reproject every band with the new axes.
-    private static void changeY(Point p, double distance, boolean zoom, boolean timeChanges) {
-        GraphGeometry.LayerLayout target = geometry.axisTarget(p);
+    private static void changeY(int x, int y, double distance, boolean zoom, boolean timeChanges) {
+        GraphGeometry.LayerLayout target = geometry.axisTarget(x, y);
         if (geometry.isStacked() && target == null)
             return;
         for (GraphGeometry.LayerLayout layout : geometry.axes()) {
@@ -190,7 +189,7 @@ public final class DrawController {
                 continue;
             Rectangle area = layout.area();
             if (zoom)
-                layout.yAxis().zoomSelectedRange(distance, area.y + area.height - p.y, area.height);
+                layout.yAxis().zoomSelectedRange(distance, area.y + area.height - y, area.height);
             else
                 layout.yAxis().shiftDownPixels(distance, area.height);
             if (!timeChanges)
@@ -266,10 +265,10 @@ public final class DrawController {
         return movieLinePosition;
     }
 
-    public static boolean markPoint(Point point, boolean delete) {
+    public static boolean markPoint(int x, int y, boolean delete) {
         TimeAxis.Mapper xMapper = selectedAxis.mapper(geometry.area());
         for (GraphGeometry.LayerLayout layout : geometry.axes()) {
-            if (layout.area().contains(point) && layout.layer().markPoint(point, layout.area(), xMapper, delete))
+            if (layout.area().contains(x, y) && layout.layer().markPoint(x, y, layout.area(), xMapper, delete))
                 return true;
         }
         return false;
@@ -279,10 +278,10 @@ public final class DrawController {
         TimelineLayers.get().forEach(TimelineLayer::endMarks);
     }
 
-    public static void setMovieFrame(Point point) {
-        if (!geometry.inGraph(point))
+    public static void setMovieFrame(int x, int y) {
+        if (!geometry.inGraph(x, y))
             return;
-        Player.setTime(new JHVTime(selectedAxis.mapper(geometry.area()).toValue(point.x)));
+        Player.setTime(new JHVTime(selectedAxis.mapper(geometry.area()).toValue(x)));
     }
 
     public static void layoutChanged() {

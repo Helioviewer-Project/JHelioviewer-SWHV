@@ -1,7 +1,5 @@
 package org.helioviewer.jhv.timelines.chart;
 
-import java.awt.Point;
-import java.awt.Rectangle;
 import java.util.concurrent.TimeUnit;
 
 import javax.annotation.Nullable;
@@ -29,9 +27,10 @@ public final class TimelineChart implements DrawController.Listener {
     private final Runnable wake;
     private final UiTimer fallback;
     private final IntervalStrip strip = new IntervalStrip();
-    private Point mousePressedPosition;
-    private Point dragTargetPosition;
-    private Point mousePosition;
+    private int mousePressedX, mousePressedY;
+    private int dragTargetX, dragTargetY;
+    private boolean hasMouse;
+    private int mouseX, mouseY;
     private boolean marked;
     private DragMode dragMode = DragMode.NODRAG;
     private boolean active;
@@ -158,9 +157,9 @@ public final class TimelineChart implements DrawController.Listener {
         TimeAxis selected = DrawController.selectedAxis;
         axis = new TimeAxis(selected.start(), selected.end());
         mapper = axis.mapper(geometry.area());
-        Point pointer = inGraph(geometry, mousePosition);
+        boolean inGraph = inGraph(geometry);
         for (GraphGeometry.LayerLayout plot : geometry.plots())
-            plot.layer().prepare(plot.area(), axis, pointer);
+            plot.layer().prepare(plot.area(), axis, inGraph, mouseX, mouseY);
         // Event highlights changed during preparation are already part of this frame.
         update = Update.NONE;
         return ++revision;
@@ -183,13 +182,12 @@ public final class TimelineChart implements DrawController.Listener {
             g.drawLine(position, 0, position, height());
         }
         GraphGeometry geometry = DrawController.getGeometry();
-        Point pointer = inGraph(geometry, mousePosition);
-        if (pointer != null) {
+        if (inGraph(geometry)) {
             g.setClip(geometry.area());
             for (GraphGeometry.LayerLayout plot : geometry.plots())
-                plot.layer().drawOverlay(g, geometry.area(), axis, pointer);
+                plot.layer().drawOverlay(g, geometry.area(), axis, mouseX, mouseY);
             g.setClip(null);
-            TimelineLabelPainter.drawMouseValues(g, geometry, mapper, pointer);
+            TimelineLabelPainter.drawMouseValues(g, geometry, mapper, mouseX, mouseY);
         }
     }
 
@@ -203,7 +201,7 @@ public final class TimelineChart implements DrawController.Listener {
             }
         }
         g.setClip(null);
-        TimelineLabelPainter.drawStaticLabels(g, geometry, timeAxis, highlightedAxis(geometry, mousePosition));
+        TimelineLabelPainter.drawStaticLabels(g, geometry, timeAxis, highlightedAxis(geometry, hasMouse, mouseX, mouseY));
 
         boolean warnings = true;
         for (GraphGeometry.LayerLayout plot : geometry.plots()) {
@@ -227,81 +225,81 @@ public final class TimelineChart implements DrawController.Listener {
         }
     }
 
-    public void click(Point p, Point screen, int count) {
+    public void click(int x, int y, int screenX, int screenY, int count) {
         if (marked)
             return;
         if (count == 2) {
-            DrawController.resetAxis(p);
+            DrawController.resetAxis(x, y);
             return;
         }
         ClickableDrawable element = getDrawableUnderMouse();
         if (element != null)
-            element.clicked(screen, DrawController.selectedAxis.mapper(DrawController.getGeometry().area()).toValue(p.x));
+            element.clicked(screenX, screenY, DrawController.selectedAxis.mapper(DrawController.getGeometry().area()).toValue(x));
         else
-            DrawController.setMovieFrame(p);
+            DrawController.setMovieFrame(x, y);
     }
 
     public void cancel() {
         marked = false;
         dragMode = DragMode.NODRAG;
-        mousePressedPosition = dragTargetPosition = null;
         strip.cancel();
         DrawController.endMarks();
         exit();
     }
 
     public void exit() {
-        if (updatePointer(null))
+        if (updatePointer(false, 0, 0))
             drawRequest();
         else
             requestPresentation();
     }
 
-    public Cursor press(Point p, boolean primary, boolean shift, boolean alt) {
-        marked = primary && (shift || alt) && DrawController.markPoint(p, alt);
+    public Cursor press(int x, int y, boolean primary, boolean shift, boolean alt) {
+        marked = primary && (shift || alt) && DrawController.markPoint(x, y, alt);
         if (marked)
             return Cursor.DEFAULT;
-        mousePressedPosition = dragTargetPosition = p;
-        dragMode = overMovieLine(p) ? DragMode.MOVIELINE : DragMode.CHART;
+        mousePressedX = dragTargetX = x;
+        mousePressedY = dragTargetY = y;
+        dragMode = overMovieLine(x) ? DragMode.MOVIELINE : DragMode.CHART;
         return dragMode == DragMode.CHART ? Cursor.CLOSED : Cursor.RESIZE;
     }
 
-    public Cursor release(Point p) {
-        drag(p);
+    public Cursor release(int x, int y) {
+        drag(x, y);
         dragMode = DragMode.NODRAG;
-        mousePressedPosition = dragTargetPosition = null;
-        return move(p);
+        return move(x, y);
     }
 
-    public Cursor drag(Point p) {
+    public Cursor drag(int x, int y) {
         if (dragMode == DragMode.NODRAG)
             return Cursor.DEFAULT;
         if (dragMode == DragMode.CHART) {
-            DrawController.pan(dragTargetPosition, mousePressedPosition.x - p.x, p.y - mousePressedPosition.y);
+            DrawController.pan(dragTargetX, dragTargetY, mousePressedX - x, y - mousePressedY);
         } else {
-            DrawController.setMovieFrame(p);
+            DrawController.setMovieFrame(x, y);
         }
-        mousePressedPosition = p;
-        if (updatePointer(p))
+        mousePressedX = x;
+        mousePressedY = y;
+        if (updatePointer(true, x, y))
             drawRequest();
         return dragMode == DragMode.CHART ? Cursor.CLOSED : Cursor.RESIZE;
     }
 
-    private boolean overMovieLine(Point p) {
-        int x = mapper == null ? -1 : linePosition();
-        return x >= 0 && Math.abs(p.x - x) <= 3;
+    private boolean overMovieLine(int x) {
+        int line = mapper == null ? -1 : linePosition();
+        return line >= 0 && Math.abs(x - line) <= 3;
     }
 
-    public Cursor move(Point p) {
-        if (updatePointer(p))
+    public Cursor move(int x, int y) {
+        if (updatePointer(true, x, y))
             drawRequest();
         else
             requestPresentation();
-        if (overMovieLine(p))
+        if (overMovieLine(x))
             return Cursor.RESIZE;
         if (getDrawableUnderMouse() != null)
             return Cursor.HAND;
-        return DrawController.getGeometry().area().contains(p) ? Cursor.OPEN : Cursor.DEFAULT;
+        return DrawController.getGeometry().area().contains(x, y) ? Cursor.OPEN : Cursor.DEFAULT;
     }
 
     @Nullable
@@ -315,23 +313,24 @@ public final class TimelineChart implements DrawController.Listener {
     }
 
     // Layers see the pointer only inside the graph, where they draw
-    @Nullable
-    private static Point inGraph(GraphGeometry geometry, @Nullable Point p) {
-        return p != null && geometry.area().contains(p) ? p : null;
+    private boolean inGraph(GraphGeometry geometry) {
+        return hasMouse && geometry.area().contains(mouseX, mouseY);
     }
 
     @Nullable
-    private static GraphGeometry.LayerLayout highlightedAxis(GraphGeometry geometry, @Nullable Point p) {
-        return p == null || geometry.isStacked() ? null : geometry.yAxisHit(p);
+    private static GraphGeometry.LayerLayout highlightedAxis(GraphGeometry geometry, boolean hasPointer, int x, int y) {
+        return !hasPointer || geometry.isStacked() ? null : geometry.yAxisHit(x, y);
     }
 
-    private boolean updatePointer(@Nullable Point p) {
+    private boolean updatePointer(boolean present, int x, int y) {
         GraphGeometry geometry = DrawController.getGeometry();
-        boolean changed = highlightedAxis(geometry, mousePosition) != highlightedAxis(geometry, p);
-        mousePosition = p;
-        Point pointer = inGraph(geometry, p);
+        boolean changed = highlightedAxis(geometry, hasMouse, mouseX, mouseY) != highlightedAxis(geometry, present, x, y);
+        hasMouse = present;
+        mouseX = x;
+        mouseY = y;
+        boolean inGraph = inGraph(geometry);
         for (GraphGeometry.LayerLayout plot : geometry.plots())
-            changed |= plot.layer().highlightChanged(pointer);
+            changed |= inGraph ? plot.layer().highlightChanged(x, y) : plot.layer().clearHighlight();
         return changed;
     }
 }

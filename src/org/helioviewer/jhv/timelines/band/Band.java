@@ -1,6 +1,5 @@
 package org.helioviewer.jhv.timelines.band;
 
-import java.awt.Point;
 import java.awt.Rectangle;
 import java.io.BufferedWriter;
 import java.nio.file.Files;
@@ -525,7 +524,7 @@ public final class Band extends TimelineLayer {
     // A fresh base cannot use pixels from the previous axes. Wait for the computation only,
     // never its UI callback, which cannot run until this frame has finished.
     @Override
-    public void prepare(Rectangle area, TimeAxis axis, @Nullable Point pointer) {
+    public void prepare(Rectangle area, TimeAxis axis, boolean hasPointer, int pointerX, int pointerY) {
         if (remap == null)
             return;
         try {

@@ -2,7 +2,6 @@ package org.helioviewer.jhv.timelines.band;
 
 import java.awt.Color;
 import java.awt.EventQueue;
-import java.awt.Point;
 import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
 import java.lang.foreign.Arena;
@@ -274,7 +273,7 @@ public final class TimelineRenderingBenchmark {
         }
 
         private void interactions() throws Exception {
-            Point center = new Point(WIDTH / 2, PLOT / 2);
+            int centerX = WIDTH / 2, centerY = PLOT / 2;
             for (String action : List.of("pan", "diagonal", "zoom")) {
                 double[] times = new double[11];
                 for (int i = 0; i < times.length; i++) {
@@ -285,9 +284,9 @@ public final class TimelineRenderingBenchmark {
                             previous.add(GRAPH.get(band));
                         input = System.nanoTime();
                         if (action.equals("zoom"))
-                            DrawController.zoomXY(center, direction, false, false, false);
+                            DrawController.zoomXY(centerX, centerY, direction, false, false, false);
                         else
-                            DrawController.pan(center, direction, action.equals("diagonal") ? direction : 0);
+                            DrawController.pan(centerX, centerY, direction, action.equals("diagonal") ? direction : 0);
                         return null;
                     });
                     Long elapsed = response.poll(3, TimeUnit.SECONDS);

@@ -43,8 +43,8 @@ public final class SWEKSwingUI implements SWEKLayer.CanvasUi, EventTimelineLayer
     }
 
     @Override
-    public void open(RelatedEvents related, SolarEvent event, Point locationOnScreen) {
-        showInformation(related, event, dialog -> dialog.setLocation(locationOnScreen));
+    public void open(RelatedEvents related, SolarEvent event, int screenX, int screenY) {
+        showInformation(related, event, dialog -> dialog.setLocation(screenX, screenY));
     }
 
     @Override

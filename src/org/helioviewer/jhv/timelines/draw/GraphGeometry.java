@@ -1,6 +1,5 @@
 package org.helioviewer.jhv.timelines.draw;
 
-import java.awt.Point;
 import java.awt.Rectangle;
 import java.util.ArrayList;
 import java.util.List;
@@ -155,36 +154,36 @@ public final class GraphGeometry {
         return area.y + area.height;
     }
 
-    public boolean inGraph(Point p) {
-        return p.x >= area.x && p.x <= graphRight() && p.y > area.y && p.y <= graphBottom();
+    public boolean inGraph(int x, int y) {
+        return x >= area.x && x <= graphRight() && y > area.y && y <= graphBottom();
     }
 
-    public boolean inXAxisOrAboveGraph(Point p) {
-        return p.x >= area.x && p.x <= graphRight() && (p.y <= area.y || p.y >= graphBottom());
+    public boolean inXAxisOrAboveGraph(int x, int y) {
+        return x >= area.x && x <= graphRight() && (y <= area.y || y >= graphBottom());
     }
 
     // A stacked plot targets the row under the pointer. Overlays target a single
     // axis only in its margin, otherwise the gesture applies to all axes.
     @Nullable
-    LayerLayout axisTarget(Point p) {
+    LayerLayout axisTarget(int x, int y) {
         if (stacked) {
-            if (p.x > graphRight())
+            if (x > graphRight())
                 return null;
             for (LayerLayout row : axes) {
                 Rectangle r = row.area;
-                if (p.y >= r.y && p.y <= r.y + r.height)
+                if (y >= r.y && y <= r.y + r.height)
                     return row;
             }
             return null;
         }
-        if (p.y <= area.y || p.y > graphBottom() || axes.isEmpty())
+        if (y <= area.y || y > graphBottom() || axes.isEmpty())
             return null;
-        if (p.x < area.x)
+        if (x < area.x)
             return axes.getFirst();
-        if (p.x > graphRight()) {
+        if (x > graphRight()) {
             for (int i = axes.size() - 1; i > 0; i--) {
                 LayerLayout row = axes.get(i);
-                if (p.x >= axisX(row.axisIndex))
+                if (x >= axisX(row.axisIndex))
                     return row;
             }
         }
@@ -192,8 +191,8 @@ public final class GraphGeometry {
     }
 
     @Nullable
-    public LayerLayout yAxisHit(Point p) {
-        return stacked && p.x >= area.x ? null : axisTarget(p);
+    public LayerLayout yAxisHit(int x, int y) {
+        return stacked && x >= area.x ? null : axisTarget(x, y);
     }
 
 }

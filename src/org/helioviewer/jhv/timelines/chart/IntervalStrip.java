@@ -1,9 +1,5 @@
 package org.helioviewer.jhv.timelines.chart;
 
-import java.awt.Point;
-
-import javax.annotation.Nullable;
-
 import org.helioviewer.jhv.time.TimeUtils;
 import org.helioviewer.jhv.timelines.draw.ChartGraphics;
 import org.helioviewer.jhv.timelines.draw.DrawConstants;
@@ -17,12 +13,12 @@ public final class IntervalStrip {
     private int width;
 
     private record Geometry(TimeAxis.Mapper mapper, int selectedLeft, int selectedRight) {
-        boolean inside(Point p) {
-            return p.x >= 0 && p.x <= mapper.width();
+        boolean inside(int x) {
+            return x >= 0 && x <= mapper.width();
         }
 
-        boolean inSelection(Point p) {
-            return p.x >= selectedLeft && p.x <= selectedRight;
+        boolean inSelection(int x) {
+            return x >= selectedLeft && x <= selectedRight;
         }
 
         int selectedMiddle() {
@@ -31,33 +27,34 @@ public final class IntervalStrip {
 
     }
 
-    @Nullable
-    private Point dragFrom;
+    private boolean dragging;
+    private int dragFrom;
 
     void setWidth(int value) {
         width = value;
     }
 
-    public void click(Point p, int button) {
+    public void click(int x, int button) {
         Geometry geometry = geometry();
-        long delta = geometry.mapper.toValue(p.x) - geometry.mapper.toValue(geometry.selectedMiddle());
-        if (button == 1 && geometry.inside(p))
+        long delta = geometry.mapper.toValue(x) - geometry.mapper.toValue(geometry.selectedMiddle());
+        if (button == 1 && geometry.inside(x))
             DrawController.moveSelectedInterval(delta);
         else if (button == 3)
             DrawController.moveSelectedInterval(-delta);
     }
 
-    public void press(Point p) {
-        dragFrom = geometry().inSelection(p) ? p : null;
+    public void press(int x) {
+        dragging = geometry().inSelection(x);
+        dragFrom = x;
     }
 
-    public void release(Point p) {
-        dragTo(p);
+    public void release(int x) {
+        dragTo(x);
         cancel();
     }
 
     public void cancel() {
-        dragFrom = null;
+        dragging = false;
     }
 
     private Geometry geometry() {
@@ -68,21 +65,21 @@ public final class IntervalStrip {
         return new Geometry(mapper, left, Math.max(left + 1, right));
     }
 
-    public void dragTo(Point p) {
-        if (dragFrom != null) {
+    public void dragTo(int x) {
+        if (dragging) {
             Geometry geometry = geometry();
-            DrawController.moveSelectedInterval(geometry.mapper.toValue(p.x) - geometry.mapper.toValue(dragFrom.x));
-            dragFrom = p;
+            DrawController.moveSelectedInterval(geometry.mapper.toValue(x) - geometry.mapper.toValue(dragFrom));
+            dragFrom = x;
         }
     }
 
-    public TimelineChart.Cursor cursor(Point p) {
-        if (dragFrom != null)
+    public TimelineChart.Cursor cursor(int x) {
+        if (dragging)
             return TimelineChart.Cursor.CLOSED;
         Geometry geometry = geometry();
-        if (geometry.inSelection(p))
+        if (geometry.inSelection(x))
             return TimelineChart.Cursor.OPEN;
-        return geometry.inside(p) ? TimelineChart.Cursor.HAND : TimelineChart.Cursor.DEFAULT;
+        return geometry.inside(x) ? TimelineChart.Cursor.HAND : TimelineChart.Cursor.DEFAULT;
     }
 
     public void draw(ChartGraphics g) {
