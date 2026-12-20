@@ -31,7 +31,11 @@ public final class DataSourcesTest {
         Directories.createPersistentDirs();
         Directories.createCacheDirs();
         DataSources.initSources();
+        check("IAS".equals(DataSources.defaultServer()), "unset default server falls back to IAS");
+        Settings.setProperty("dataSources.defaultServer", "MISSING");
+        check("IAS".equals(DataSources.defaultServer()), "unknown default server falls back to IAS");
         Settings.setProperty("dataSources.defaultServer", "ROB");
+        check("ROB".equals(DataSources.defaultServer()), "configured known server is returned");
         DataSourcesParser parser = new DataSourcesParser("ROB", catalog());
         checkParser(parser);
         UiThread.postAndWait(() -> {

@@ -54,11 +54,11 @@ import org.helioviewer.jhv.timelines.GraphGeometry;
 import org.helioviewer.jhv.timelines.Rect;
 import org.helioviewer.jhv.timelines.ReferenceChart;
 import org.helioviewer.jhv.timelines.TimeAxis;
+import org.helioviewer.jhv.timelines.TimelineChart;
 import org.helioviewer.jhv.timelines.TimelineLayer;
 import org.helioviewer.jhv.timelines.TimelineLayers;
 import org.helioviewer.jhv.timelines.Timelines;
 import org.helioviewer.jhv.timelines.YAxis;
-import org.helioviewer.jhv.timelines.chart.TimelineChart;
 import org.helioviewer.jhv.timelines.radio.RadioData;
 
 import org.json.JSONArray;

@@ -82,7 +82,7 @@ public abstract class TimelineLayer {
     }
 
     @Nullable
-    public ClickableDrawable getDrawableUnderMouse() {
+    ClickableDrawable getDrawableUnderMouse() {
         return null;
     }
 

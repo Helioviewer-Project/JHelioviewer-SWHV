@@ -7,7 +7,7 @@ import javax.annotation.Nullable;
 import org.helioviewer.jhv.display.Display;
 import org.helioviewer.jhv.display.MapView;
 import org.helioviewer.jhv.display.Viewport;
-import org.helioviewer.jhv.timelines.chart.TimelineChart;
+import org.helioviewer.jhv.timelines.TimelineChart;
 
 public final class GLGrab {
 

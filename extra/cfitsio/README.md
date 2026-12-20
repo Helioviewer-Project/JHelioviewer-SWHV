@@ -105,7 +105,9 @@ as doubles before narrowing, because CFITSIO's direct float conversion rejects
 infinities as overflow. Double-to-float overflow becomes signed infinity.
 
 `jhv_fits_read_mask()` reads a two-dimensional primary byte image into raw byte
-storage. It bypasses BZERO/BSCALE and BLANK interpretation for detector masks.
+storage, bypassing BZERO/BSCALE and BLANK interpretation. Java's `DetectorMask`
+now streams unscaled 8-bit primary FITS rows directly; the native export remains
+for compatibility with existing prebuilt binaries until the next native rebuild.
 
 The adapter reports status text without consuming CFITSIO's shared error-message stack.
 

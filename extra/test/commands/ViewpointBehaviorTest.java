@@ -9,7 +9,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
 import org.helioviewer.jhv.app.AppInit;
-import org.helioviewer.jhv.app.Commands;
+import org.helioviewer.jhv.app.Completion;
 import org.helioviewer.jhv.app.Platform;
 import org.helioviewer.jhv.app.state.State;
 import org.helioviewer.jhv.app.state.ViewState;
@@ -235,7 +235,7 @@ public final class ViewpointBehaviorTest {
         check(layer.isEnabled() && DisplayController.getViewpointUpdate() instanceof UpdateViewpoint.Location, "Location activation");
         layer.setCameraMode(ViewpointLayerOptions.CameraMode.Observer);
         JSONObject saved = sessionJson();
-        State.load(Commands.Completion.NONE, saved);
+        State.load(Completion.NONE, saved);
         check(Layers.getViewpointLayer().getCameraMode() == ViewpointLayerOptions.CameraMode.Observer, "Explicit Observer restore");
         layer = Layers.getViewpointLayer();
         layer.setCameraMode(ViewpointLayerOptions.CameraMode.ObserverAt1au);

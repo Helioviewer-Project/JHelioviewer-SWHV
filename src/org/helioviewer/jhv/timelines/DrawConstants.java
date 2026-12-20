@@ -7,10 +7,10 @@ import org.helioviewer.jhv.math.MathUtils;
 public class DrawConstants {
 
     public static final int GRAPH_LEFT_SPACE = 50;
-    public static final int GRAPH_RIGHT_SPACE = 10;
-    public static final int GRAPH_TOP_SPACE = 20;
+    static final int GRAPH_RIGHT_SPACE = 10;
+    static final int GRAPH_TOP_SPACE = 20;
     static final int GRAPH_BOTTOM_SPACE = 8;
-    public static final int GRAPH_BOTTOM_AXIS_SPACE = 18;
+    static final int GRAPH_BOTTOM_AXIS_SPACE = 18;
     static final int RIGHT_AXIS_WIDTH = 30;
 
     public static final DecimalFormat valueFormatter = MathUtils.numberFormatter("0", 4);

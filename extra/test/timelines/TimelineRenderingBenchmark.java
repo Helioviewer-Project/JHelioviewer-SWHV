@@ -47,9 +47,9 @@ import org.helioviewer.jhv.timelines.DrawController;
 import org.helioviewer.jhv.timelines.GraphGeometry;
 import org.helioviewer.jhv.timelines.Rect;
 import org.helioviewer.jhv.timelines.TimeAxis;
+import org.helioviewer.jhv.timelines.TimelineChart;
 import org.helioviewer.jhv.timelines.TimelineLayers;
 import org.helioviewer.jhv.timelines.YAxis;
-import org.helioviewer.jhv.timelines.chart.TimelineChart;
 
 import org.json.JSONArray;
 import org.json.JSONObject;

@@ -245,7 +245,7 @@ public final class EventTimelineLayer extends TimelineLayer implements SWEKSessi
 
     @Nullable
     @Override
-    public ClickableDrawable getDrawableUnderMouse() {
+    ClickableDrawable getDrawableUnderMouse() {
         if (plotUnderMouse == null || ui == null)
             return null;
 

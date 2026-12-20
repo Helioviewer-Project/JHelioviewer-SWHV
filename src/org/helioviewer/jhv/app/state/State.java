@@ -11,7 +11,7 @@ import java.util.concurrent.CompletableFuture;
 import javax.annotation.Nullable;
 
 import org.helioviewer.jhv.annotation.Annotations;
-import org.helioviewer.jhv.app.Commands;
+import org.helioviewer.jhv.app.Completion;
 import org.helioviewer.jhv.app.Log;
 import org.helioviewer.jhv.display.DisplayController;
 import org.helioviewer.jhv.io.APIRequest;
@@ -33,7 +33,6 @@ import org.helioviewer.jhv.movie.Player;
 import org.helioviewer.jhv.thread.AppThread;
 import org.helioviewer.jhv.thread.UiThread;
 import org.helioviewer.jhv.time.JHVTime;
-import org.helioviewer.jhv.time.TimeUtils;
 import org.helioviewer.jhv.timelines.DrawController;
 import org.helioviewer.jhv.timelines.EventTimelineLayer;
 import org.helioviewer.jhv.timelines.TimelineLayer;
@@ -207,7 +206,7 @@ public final class State {
         TimelineLayers.restore(newList);
     }
 
-    private static void loadLayers(JSONObject data, Commands.Completion completion, ViewState.ModeData modeData, int serial) {
+    private static void loadLayers(JSONObject data, Completion completion, ViewState.ModeData modeData, int serial) {
         LinkedHashMap<Layer, Boolean> restoredLayers = new LinkedHashMap<>();
 
         JSONArray layers = data.optJSONArray("layers");
@@ -262,7 +261,7 @@ public final class State {
                 .thenRun(() -> UiThread.post(callback::onSuccess));
     }
 
-    private record Callback(Commands.Completion completion, Map<ImageLayer, Boolean> newLayers,
+    private record Callback(Completion completion, Map<ImageLayer, Boolean> newLayers,
                             @Nullable ImageLayer masterLayer, JHVTime time, ViewState.ModeData modeData, int serial) {
 
         private void applyRestoredPlaybackState() {
@@ -289,7 +288,7 @@ public final class State {
 
     }
 
-    public static void load(Commands.Completion completion, JSONObject jo) {
+    public static void load(Completion completion, JSONObject jo) {
         int serial = ++loadSerial;
         try {
             ViewState.ModeData modeData = ViewState.readModeJson(jo);

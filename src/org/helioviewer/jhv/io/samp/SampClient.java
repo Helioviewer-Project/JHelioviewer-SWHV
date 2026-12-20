@@ -10,7 +10,7 @@ import java.util.logging.Level;
 import javax.annotation.Nullable;
 
 import org.helioviewer.jhv.app.AppInfo;
-import org.helioviewer.jhv.app.Commands;
+import org.helioviewer.jhv.app.Completion;
 import org.helioviewer.jhv.app.Log;
 import org.helioviewer.jhv.app.Settings;
 import org.helioviewer.jhv.io.APIRequest;
@@ -33,10 +33,10 @@ import org.astrogrid.samp.client.DefaultClientProfile;
 import org.astrogrid.samp.client.HubConnection;
 import org.astrogrid.samp.client.HubConnector;
 import org.astrogrid.samp.client.SampException;
+import org.astrogrid.samp.httpd.HttpServer;
 import org.astrogrid.samp.hub.Hub;
 import org.astrogrid.samp.hub.HubProfile;
 import org.astrogrid.samp.hub.HubServiceMode;
-import org.astrogrid.samp.httpd.HttpServer;
 import org.astrogrid.samp.web.AuthResourceBundle;
 import org.astrogrid.samp.web.CredentialPresenter;
 import org.astrogrid.samp.web.ListMessageRestriction;
@@ -126,7 +126,7 @@ public final class SampClient extends HubConnector {
         setAutoconnect(10);
     }
 
-    static Commands.Completion completion(String senderId, Message msg, String mtype, String completionMType) {
+    static Completion completion(String senderId, Message msg, String mtype, String completionMType) {
         String requestId = SampHandlers.optionalString(msg, "requestId");
         return (success, message, output) -> UiThread.post(() ->
                 notifyCompletion(senderId, requestId, mtype, completionMType, success, message, output));

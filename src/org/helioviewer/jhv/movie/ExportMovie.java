@@ -6,14 +6,14 @@ import java.util.concurrent.ExecutorService;
 
 import javax.annotation.Nullable;
 
-import org.helioviewer.jhv.app.Commands;
+import org.helioviewer.jhv.app.Completion;
 import org.helioviewer.jhv.app.Log;
 import org.helioviewer.jhv.app.state.ViewState;
 import org.helioviewer.jhv.display.Display;
 import org.helioviewer.jhv.display.DisplayController;
 import org.helioviewer.jhv.opengl.GLGrab;
 import org.helioviewer.jhv.thread.AppThread;
-import org.helioviewer.jhv.timelines.chart.TimelineChart;
+import org.helioviewer.jhv.timelines.TimelineChart;
 
 import org.json.JSONObject;
 
@@ -31,7 +31,7 @@ public final class ExportMovie {
     private static @Nullable TimelineChart timeline;
     private static boolean mainCanvasVisible = true;
 
-    public static void start(Commands.Completion completion, @Nullable JSONObject input) {
+    public static void start(Completion completion, @Nullable JSONObject input) {
         if (isRecording()) {
             completion.finished(false, "Recording already in progress.", null);
             return;
@@ -129,7 +129,7 @@ public final class ExportMovie {
     }
 
     private static final class RecordingSession {
-        private final Commands.Completion completion;
+        private final Completion completion;
         private final ViewState.RecordingMode mode;
         private final int width;
         private final int height;
@@ -140,7 +140,7 @@ public final class ExportMovie {
         private boolean canvasFramePending;
         private boolean stopAfterFrame;
 
-        RecordingSession(Commands.Completion _completion,
+        RecordingSession(Completion _completion,
                          ViewState.RecordingData recordingData, int fps) {
             completion = _completion;
             mode = recordingData.mode();
@@ -271,13 +271,13 @@ public final class ExportMovie {
         return Math.clamp(Math.min(uniform, split), 0, height - 1);
     }
 
-    private static void failed(Commands.Completion completion, Exception e) {
+    private static void failed(Completion completion, Exception e) {
         Log.error(e);
         String message = e.getMessage();
         completion.finished(false, message == null || message.isBlank() ? "Recording failed." : message, null);
     }
 
-    private record EncodeMovie(ExportWriter writer, Commands.Completion completion) implements Runnable {
+    private record EncodeMovie(ExportWriter writer, Completion completion) implements Runnable {
         @Override
         public void run() {
             String output;

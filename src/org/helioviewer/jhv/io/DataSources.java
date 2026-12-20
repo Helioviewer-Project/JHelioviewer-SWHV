@@ -28,10 +28,11 @@ public class DataSources {
 
     public record Server(String label, String catalogURL, String jp2URL, String jpxURL, @Nullable String availabilityURL) {}
 
+    private static final String DEFAULT_SERVER = "IAS";
     private static final String enabledDatasetsV2 = "[MLSO,TRACE,Hinode,Yohkoh,STEREO_A,STEREO_B,PROBA2,SOLO,GOES-R,IRIS,GONG,ROB,Kanzelhoehe,RHESSI,GOES,PUNCH,Proba-3]";
 
-    private static ImmutableMap<String, Server> imageServers;
-    private static ImmutableMap<String, String> hapiServers;
+    private static ImmutableMap<String, Server> imageServers = ImmutableMap.of();
+    private static ImmutableMap<String, String> hapiServers = ImmutableMap.of();
 
     private static Server createImageServer(String api, String label, @Nullable String availability) {
         return new Server(label,
@@ -97,9 +98,11 @@ public class DataSources {
         JSONObject json = readUserSources();
         imageServers = loadImageServers(json);
         hapiServers = loadHapiServers(json);
+    }
+
+    public static String defaultServer() {
         String server = Settings.getProperty("dataSources.defaultServer");
-        if (getServer(server) == null)
-            Settings.setProperty("dataSources.defaultServer", "IAS");
+        return getServer(server) != null ? server : DEFAULT_SERVER;
     }
 
     public static Map<String, String> getHapiServers() {

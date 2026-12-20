@@ -5,7 +5,7 @@ import java.util.concurrent.CompletableFuture;
 
 import javax.annotation.Nullable;
 
-import org.helioviewer.jhv.app.Commands;
+import org.helioviewer.jhv.app.Completion;
 import org.helioviewer.jhv.app.state.Load;
 
 import org.astrogrid.samp.Message;
@@ -16,7 +16,7 @@ final class LoadImageHandler {
 
     static AbstractMessageHandler create() {
         return SampHandlers.create("jhv.load.image", (senderId, sender, msg) -> {
-            Commands.Completion completion = SampClient.completion(senderId, msg, "jhv.load.image", "jhv.load.image.completed");
+            Completion completion = SampClient.completion(senderId, msg, "jhv.load.image", "jhv.load.image.completed");
             try {
                 JSONObject imageParams = imageParams(msg);
                 if (!LoadHandlers.loadURIList(msg,
@@ -39,7 +39,7 @@ final class LoadImageHandler {
         };
     }
 
-    private static void waitImageLoad(Commands.Completion completion, CompletableFuture<Boolean> future) {
+    private static void waitImageLoad(Completion completion, CompletableFuture<Boolean> future) {
         future.thenAccept(success -> completion.finished(success, success ? "Image loaded." : "Image load failed.", null));
     }
 

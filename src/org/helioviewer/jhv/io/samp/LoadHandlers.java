@@ -6,7 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
-import org.helioviewer.jhv.app.Commands;
+import org.helioviewer.jhv.app.Completion;
 import org.helioviewer.jhv.app.Log;
 import org.helioviewer.jhv.app.state.Load;
 import org.helioviewer.jhv.thread.UiThread;
@@ -63,7 +63,7 @@ final class LoadHandlers {
     }
 
     private static void loadState(Message msg, String senderId) throws Exception {
-        Commands.Completion completion = SampClient.completion(senderId, msg, "jhv.load.state", "jhv.load.state.completed");
+        Completion completion = SampClient.completion(senderId, msg, "jhv.load.state", "jhv.load.state.completed");
 
         try {
             Object input = msg.getParam("url");

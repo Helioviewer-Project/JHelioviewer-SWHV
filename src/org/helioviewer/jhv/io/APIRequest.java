@@ -6,7 +6,6 @@ import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
 import org.helioviewer.jhv.app.Log;
-import org.helioviewer.jhv.app.Settings;
 import org.helioviewer.jhv.time.TimeUtils;
 
 import org.json.JSONObject;
@@ -92,7 +91,7 @@ public record APIRequest(@Nonnull String server, int sourceId, long startTime, l
     public static APIRequest fromJson(JSONObject jo) {
         String _server = jo.optString("server", "");
         if (DataSources.getServer(_server) == null)
-            _server = Settings.getProperty("dataSources.defaultServer");
+            _server = DataSources.defaultServer();
 
         int _sourceId = jo.optInt("sourceId", 10);
 
@@ -115,7 +114,7 @@ public record APIRequest(@Nonnull String server, int sourceId, long startTime, l
 
         String _server = jo.optString("server", "");
         if (DataSources.getServer(_server) == null)
-            _server = Settings.getProperty("dataSources.defaultServer");
+            _server = DataSources.defaultServer();
         if (DataSources.getServer(_server) == null) // very unlikely
             throw new Exception("Unknown server");
 

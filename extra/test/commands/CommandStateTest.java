@@ -8,7 +8,7 @@ import java.util.logging.LogRecord;
 import java.util.logging.Logger;
 
 import org.helioviewer.jhv.app.AppInit;
-import org.helioviewer.jhv.app.Commands;
+import org.helioviewer.jhv.app.Completion;
 import org.helioviewer.jhv.app.Platform;
 import org.helioviewer.jhv.app.Settings;
 import org.helioviewer.jhv.app.state.ViewState;
@@ -140,7 +140,7 @@ public final class CommandStateTest {
         List<Boolean> states = new ArrayList<>();
         List<String> failures = new ArrayList<>();
         ExportMovie.StatusListener listener = () -> states.add(ExportMovie.isRecording());
-        Commands.Completion completion = (success, message, output) -> {
+        Completion completion = (success, message, output) -> {
             check(!success && output == null && !ExportMovie.isRecording(), "Recording failure left an active session");
             failures.add(message);
         };
@@ -173,7 +173,7 @@ public final class CommandStateTest {
 
         List<Boolean> outcomes = new ArrayList<>();
         List<String> messages = new ArrayList<>();
-        Commands.Completion completion = (success, message, output) -> {
+        Completion completion = (success, message, output) -> {
             outcomes.add(success);
             messages.add(message);
             check(output == null, "Failed recording reported an output file");
@@ -200,7 +200,7 @@ public final class CommandStateTest {
         ExportMovie.start(completion, null);
         check(outcomes.equals(List.of(false, false, false)) && ExportMovie.isRecording(), "GUI start bypassed the recording guard");
         check(messages.equals(List.of("The timeline is not available.", "Recording already in progress.", "Recording already in progress.")), "Recording refusal changed its completion message");
-        ExportMovie.start(Commands.Completion.NONE, null);
+        ExportMovie.start(Completion.NONE, null);
         check(ExportMovie.isRecording() && outcomes.size() == 3, "Unobserved recording refusal changed the active operation");
         System.out.println("PASS: recording partial updates, combined start settings, failure completion and already-recording guard");
     }

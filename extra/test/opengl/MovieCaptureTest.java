@@ -22,7 +22,7 @@ import org.helioviewer.jhv.opengl.angle.AngleRenderer;
 import org.helioviewer.jhv.thread.UiThread;
 import org.helioviewer.jhv.timelines.ChartGraphics;
 import org.helioviewer.jhv.timelines.DrawController;
-import org.helioviewer.jhv.timelines.chart.TimelineChart;
+import org.helioviewer.jhv.timelines.TimelineChart;
 
 public final class MovieCaptureTest {
     // Deliberately leave both rows and frame offsets unaligned.

@@ -85,7 +85,7 @@ public final class SettingsDialog extends BaseDialog {
         FormPanel form = new FormPanel();
 
         JComboBox<String> comboServer = new JComboBox<>(DataSources.getServers().toArray(new String[0]));
-        comboServer.setSelectedItem(Settings.getProperty("dataSources.defaultServer"));
+        comboServer.setSelectedItem(DataSources.defaultServer());
         comboServer.addActionListener(e -> Settings.setProperty("dataSources.defaultServer", (String) Objects.requireNonNull(comboServer.getSelectedItem())));
         form.addRow("Preferred server", comboServer);
 

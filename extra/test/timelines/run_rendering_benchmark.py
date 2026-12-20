@@ -32,7 +32,7 @@ saved_sources.mkdir()
 benchmark = root / "extra/test/timelines/TimelineRenderingBenchmark.java"
 shutil.copy2(benchmark, saved_sources / benchmark.name)
 java = root / "src/org/helioviewer/jhv"
-for source in [java / "timelines/band/Band.java", java / "timelines/chart/TimelineChart.java",
+for source in [java / "timelines/band/Band.java", java / "timelines/TimelineChart.java",
                java / "opengl/GLChart.java", java / "opengl/GLTimeline.java", java / "timelines/DrawController.java",
                java / "opengl/GLRenderTarget.java", java / "opengl/GLGrab.java", java / "movie/ExportWriter.java", *sorted((root / "lib/jhv/glsl").glob("chart.*"))]:
     shutil.copy2(source, saved_sources / source.name)

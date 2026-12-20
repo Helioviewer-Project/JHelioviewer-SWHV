@@ -1,4 +1,4 @@
-package org.helioviewer.jhv.timelines.chart;
+package org.helioviewer.jhv.timelines;
 
 import java.util.concurrent.TimeUnit;
 
@@ -6,14 +6,6 @@ import javax.annotation.Nullable;
 
 import org.helioviewer.jhv.movie.ExportMovie;
 import org.helioviewer.jhv.thread.UiTimer;
-import org.helioviewer.jhv.timelines.ChartGraphics;
-import org.helioviewer.jhv.timelines.ClickableDrawable;
-import org.helioviewer.jhv.timelines.DrawConstants;
-import org.helioviewer.jhv.timelines.DrawController;
-import org.helioviewer.jhv.timelines.GraphGeometry;
-import org.helioviewer.jhv.timelines.Rect;
-import org.helioviewer.jhv.timelines.TimeAxis;
-import org.helioviewer.jhv.timelines.TimelineLayer;
 import org.helioviewer.jhv.timelines.band.Band;
 
 public final class TimelineChart implements DrawController.Listener {

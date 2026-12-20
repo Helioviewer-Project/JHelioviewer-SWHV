@@ -8,7 +8,7 @@ import java.util.concurrent.CompletableFuture;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
-import org.helioviewer.jhv.app.Commands;
+import org.helioviewer.jhv.app.Completion;
 import org.helioviewer.jhv.app.Log;
 import org.helioviewer.jhv.io.SoarClient;
 import org.helioviewer.jhv.layers.ImageLayer;
@@ -48,14 +48,14 @@ public final class Load {
     }
 
     public static void state(@Nonnull URI uri) {
-        LoadState.submit(Commands.Completion.NONE, uri);
+        LoadState.submit(Completion.NONE, uri);
     }
 
-    public static void state(Commands.Completion completion, @Nonnull URI uri) {
+    public static void state(Completion completion, @Nonnull URI uri) {
         LoadState.submit(completion, uri);
     }
 
-    public static void state(Commands.Completion completion, @Nonnull String json) {
+    public static void state(Completion completion, @Nonnull String json) {
         LoadState.submit(completion, json);
     }
 

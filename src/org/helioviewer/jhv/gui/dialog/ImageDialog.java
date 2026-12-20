@@ -13,7 +13,6 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.tree.TreeSelectionModel;
 
-import org.helioviewer.jhv.app.Settings;
 import org.helioviewer.jhv.gui.ComponentUtils;
 import org.helioviewer.jhv.gui.DesktopIntegration;
 import org.helioviewer.jhv.gui.MainFrame;
@@ -133,7 +132,7 @@ public final class ImageDialog extends BaseDialog implements DataSources.Listene
     @Override
     public void setupSources(DataSourcesParser parser) {
         sourcesTree.setParsedData(parser);
-        if (!parser.getServer().equals(Settings.getProperty("dataSources.defaultServer")))
+        if (!parser.getServer().equals(DataSources.defaultServer()))
             return;
 
         DataSourcesParser.SourceItem item = parser.getDefault();

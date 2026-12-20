@@ -1,6 +1,6 @@
 package org.helioviewer.jhv.io.samp;
 
-import org.helioviewer.jhv.app.Commands;
+import org.helioviewer.jhv.app.Completion;
 import org.helioviewer.jhv.app.state.ViewState;
 import org.helioviewer.jhv.movie.ExportMovie;
 import org.helioviewer.jhv.thread.UiThread;
@@ -22,7 +22,7 @@ final class RecordHandlers {
     }
 
     private static void recordStart(Message msg, String senderId) {
-        Commands.Completion completion = SampClient.completion(senderId, msg, "jhv.record.start", "jhv.record.start.completed");
+        Completion completion = SampClient.completion(senderId, msg, "jhv.record.start", "jhv.record.start.completed");
         JSONObject parameters = SampHandlers.parameters(msg, "mode", "size", "advanceMode", "speed", "speedUnit");
         UiThread.post(() -> ExportMovie.start(completion, parameters));
     }

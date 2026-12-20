@@ -1,11 +1,6 @@
-package org.helioviewer.jhv.timelines.chart;
+package org.helioviewer.jhv.timelines;
 
 import org.helioviewer.jhv.time.TimeUtils;
-import org.helioviewer.jhv.timelines.ChartGraphics;
-import org.helioviewer.jhv.timelines.DrawConstants;
-import org.helioviewer.jhv.timelines.DrawController;
-import org.helioviewer.jhv.timelines.TimeAxis;
-import org.helioviewer.jhv.timelines.TimeTicks;
 
 // The available interval with the selected one inside it; dragging or clicking moves the selection.
 public final class IntervalStrip {
