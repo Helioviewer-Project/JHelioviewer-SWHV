@@ -1,6 +1,5 @@
 package org.helioviewer.jhv.layers.viewpoint;
 
-import java.awt.geom.Rectangle2D;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -18,6 +17,9 @@ import org.helioviewer.jhv.opengl.GLSLLine;
 import org.helioviewer.jhv.opengl.GLText;
 import org.helioviewer.jhv.opengl.text.SdfTextRenderer;
 
+import org.joml.Intersectionf;
+import org.joml.Vector2f;
+
 public final class ViewpointObjectNames {
 
     private static final float[] DARK_TEXT = {.15f, .15f, .15f, 1};
@@ -26,8 +28,6 @@ public final class ViewpointObjectNames {
     private static final byte[] DARK_LEADER = Colors.bytes(64, 64, 64, 128);
     private static final byte[] LIGHT_LEADER = Colors.bytes(192, 192, 192, 145);
     private static final int PLACEMENT_BANDS = 6;
-    private static final int POSITIONS_PER_BAND = 6;
-    private static final double[][] REFERENCE_RING_POINTS = referenceRingPoints(32);
 
     private record Anchor(String name, float x, float y, boolean reference) {}
     private record Label(Anchor anchor, float x, float y, float width, boolean displaced) {}
@@ -35,6 +35,8 @@ public final class ViewpointObjectNames {
     private final GLSLLine leaders = new GLSLLine(true);
     private final BufVertex leaderBuf = new BufVertex();
     private final ArrayList<Anchor> anchors = new ArrayList<>();
+    private final ArrayList<Label> labels = new ArrayList<>();
+    private final Vector2f hit = new Vector2f();
     private Viewport drawnViewport;
     private float markerRadius;
 
@@ -50,6 +52,7 @@ public final class ViewpointObjectNames {
     public void clear() {
         drawnViewport = null;
         anchors.clear();
+        labels.clear();
     }
 
     public void prepare(List<ViewpointOrbitGeometry.Marker> markers, @Nullable PositionLoad reference, MapView mv, Viewport vp,
@@ -99,11 +102,11 @@ public final class ViewpointObjectNames {
         float size = 12 * pixelScale;
         float textScale = size / text.getFontSize();
         float height = 1.1f * size + 2 * pixelScale;
-        ArrayList<Label> labels = new ArrayList<>(anchors.size());
+        labels.clear();
         byte[] leaderColor = Display.whiteBackground ? DARK_LEADER : LIGHT_LEADER;
         for (Anchor anchor : anchors) {
             float width = text.measureWidth(anchor.name) * textScale + 2 * pixelScale;
-            labels.add(place(anchor, width, height, pixelScale, labels, vp));
+            labels.add(place(anchor, width, height, pixelScale, vp));
             if (anchor.reference)
                 putReferenceRing(anchor, markerRadius + 2 * pixelScale, leaderColor);
         }
@@ -121,7 +124,7 @@ public final class ViewpointObjectNames {
             float start = (markerRadius + (label.anchor.reference ? 3 : 1) * pixelScale) / distance;
             float startX = label.anchor.x + dx * start;
             float startY = label.anchor.y + dy * start;
-            if (crossesOtherName(label, labels, height, pixelScale, startX, startY, endX, endY))
+            if (crossesOtherName(label, height, pixelScale, startX, startY, endX, endY))
                 continue;
             leaderBuf.startLine(startX, startY, 0, 1, leaderColor);
             leaderBuf.putVertex(endX, endY, 0, 1, leaderColor);
@@ -141,81 +144,80 @@ public final class ViewpointObjectNames {
         clear();
     }
 
-    private static double[][] referenceRingPoints(int segments) {
-        double[][] points = new double[segments - 1][2];
-        for (int i = 0; i < points.length; i++) {
-            double angle = 2 * Math.PI * (i + 1) / segments;
-            points[i][0] = Math.cos(angle);
-            points[i][1] = Math.sin(angle);
-        }
-        return points;
-    }
-
     private void putReferenceRing(Anchor anchor, float radius, byte[] color) {
+        int segments = 32;
         leaderBuf.startLine(anchor.x + radius, anchor.y, 0, 1, color);
-        for (double[] point : REFERENCE_RING_POINTS) {
-            float x = anchor.x + (float) (radius * point[0]);
-            float y = anchor.y + (float) (radius * point[1]);
-            leaderBuf.putVertex(x, y, 0, 1, color);
+        for (int i = 1; i < segments; i++) {
+            double angle = 2 * Math.PI * i / segments;
+            leaderBuf.putVertex(anchor.x + (float) (radius * Math.cos(angle)), anchor.y + (float) (radius * Math.sin(angle)), 0, 1, color);
         }
         leaderBuf.putVertex(anchor.x + radius, anchor.y, 0, 1, color);
         leaderBuf.endLine();
     }
 
-    private static boolean crossesOtherName(Label owner, List<Label> labels, float height, float margin,
-                                            float startX, float startY, float endX, float endY) {
-        Rectangle2D.Float bounds = new Rectangle2D.Float();
+    private boolean crossesOtherName(Label owner, float height, float margin,
+                                     float startX, float startY, float endX, float endY) {
         for (Label label : labels) {
             if (label == owner)
                 continue;
-            bounds.setRect(label.x - margin, label.y - margin, label.width + 2 * margin, height + 2 * margin);
-            if (bounds.intersectsLine(startX, startY, endX, endY))
+            if (Intersectionf.intersectLineSegmentAar(startX, startY, endX, endY,
+                    label.x - margin, label.y - margin, label.x + label.width + margin, label.y + height + margin, hit) != Intersectionf.OUTSIDE)
                 return true;
         }
         return false;
     }
 
-    private Label place(Anchor anchor, float width, float height, float pixelScale, List<Label> labels, Viewport vp) {
+    private Label place(Anchor anchor, float width, float height, float pixelScale, Viewport vp) {
         float gap = markerRadius + 3 * pixelScale;
+        float rightX = anchor.x + gap;
+        float leftX = anchor.x - gap - width;
+        float centerX = anchor.x - width / 2;
+        float midY = anchor.y - height / 2;
+        float maxX = Math.max(pixelScale, vp.width - width - pixelScale);
+        float maxY = Math.max(pixelScale, vp.height - height - pixelScale);
+
         float bestOverlap = Float.POSITIVE_INFINITY;
-        Label best = null;
-        for (int slot = 0; slot < 2 + PLACEMENT_BANDS * POSITIONS_PER_BAND; slot++) {
-            float x;
-            float y;
-            if (slot < 2) {
-                x = slot == 0 ? anchor.x + gap : anchor.x - gap - width;
-                y = anchor.y - height / 2;
-            } else {
-                int band = (slot - 2) / POSITIONS_PER_BAND + 1;
-                int side = (slot - 2) % POSITIONS_PER_BAND;
-                if (side < 4) {
-                    x = side % 2 == 0 ? anchor.x + gap : anchor.x - gap - width;
-                    float offset = band * (height + 2 * pixelScale);
-                    y = anchor.y - height / 2 + (side < 2 ? offset : -offset);
-                } else {
-                    x = anchor.x - width / 2;
-                    float offset = gap + (band - 1) * (height + 2 * pixelScale);
-                    y = side == 4 ? anchor.y + offset : anchor.y - offset - height;
+        float bestX = 0;
+        float bestY = 0;
+        boolean bestDisplaced = false;
+
+        // Try left/right of the marker first, then outward bands above/below.
+        for (int band = 0; band <= PLACEMENT_BANDS; band++) {
+            int count = band == 0 ? 2 : 6;
+            float dy = band * (height + 2 * pixelScale);
+            float vGap = gap + (band - 1) * (height + 2 * pixelScale);
+            for (int side = 0; side < count; side++) {
+                float x = switch (side) {
+                    case 0, 2 -> rightX;
+                    case 1, 3 -> leftX;
+                    default -> centerX;
+                };
+                float y = switch (side) {
+                    case 0, 1 -> midY + dy;
+                    case 2, 3 -> midY - dy;
+                    case 4 -> anchor.y + vGap;
+                    default -> anchor.y - vGap - height;
+                };
+                float clampedX = Math.clamp(x, pixelScale, maxX);
+                float clampedY = Math.clamp(y, pixelScale, maxY);
+                float overlap = 0;
+                for (Label label : labels)
+                    overlap += overlap(clampedX, clampedY, width, height, label.x - pixelScale, label.y - pixelScale,
+                            label.width + 2 * pixelScale, height + 2 * pixelScale);
+                for (Anchor marker : anchors)
+                    overlap += overlap(clampedX, clampedY, width, height, marker.x - markerRadius, marker.y - markerRadius,
+                            2 * markerRadius, 2 * markerRadius);
+                if (overlap < bestOverlap) {
+                    bestOverlap = overlap;
+                    bestX = clampedX;
+                    bestY = clampedY;
+                    bestDisplaced = band > 0 || Math.abs(x - clampedX) > pixelScale || Math.abs(y - clampedY) > pixelScale;
+                    if (overlap == 0)
+                        return new Label(anchor, bestX, bestY, width, bestDisplaced);
                 }
             }
-            float clampedX = Math.clamp(x, pixelScale, Math.max(pixelScale, vp.width - width - pixelScale));
-            float clampedY = Math.clamp(y, pixelScale, Math.max(pixelScale, vp.height - height - pixelScale));
-            float overlap = 0;
-            for (Label label : labels)
-                overlap += overlap(clampedX, clampedY, width, height, label.x - pixelScale, label.y - pixelScale,
-                        label.width + 2 * pixelScale, height + 2 * pixelScale);
-            for (Anchor marker : anchors)
-                overlap += overlap(clampedX, clampedY, width, height, marker.x - markerRadius, marker.y - markerRadius,
-                        2 * markerRadius, 2 * markerRadius);
-            if (overlap < bestOverlap) {
-                bestOverlap = overlap;
-                best = new Label(anchor, clampedX, clampedY, width,
-                        slot > 1 || Math.abs(x - clampedX) > pixelScale || Math.abs(y - clampedY) > pixelScale);
-            }
-            if (overlap == 0)
-                break;
         }
-        return best;
+        return new Label(anchor, bestX, bestY, width, bestDisplaced);
     }
 
     private static float overlap(float x, float y, float width, float height,
