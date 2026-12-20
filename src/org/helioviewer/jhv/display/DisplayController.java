@@ -29,7 +29,10 @@ public final class DisplayController {
         KEEP_TRANSFORM
     }
 
-    private static UpdateViewpoint viewpointUpdate = UpdateViewpoint.observer;
+    public static final UpdateViewpoint observer = time -> Layers.getActiveImageLayer().frames().metaData(time).getViewpoint();
+    public static final UpdateViewpoint observerAt1au = time -> Position.toFixedDistance(observer.update(time), Sun.MeanEarthDistance);
+
+    private static UpdateViewpoint viewpointUpdate = observer;
     private static Position mainViewpoint = Sun.StartEarth;
     private static boolean tracking;
     private static Position miniViewpoint = Sun.StartEarth;

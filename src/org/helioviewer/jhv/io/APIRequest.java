@@ -97,17 +97,17 @@ public record APIRequest(@Nonnull String server, int sourceId, long startTime, l
         int _sourceId = jo.optInt("sourceId", 10);
 
         long t = System.currentTimeMillis();
-        long _startTime = TimeUtils.optParse(jo.optString("startTime"), t - 2 * TimeUtils.DAY_IN_MILLIS);
-        long _endTime = TimeUtils.optParse(jo.optString("endTime"), t);
+        long _startTime = TimeParser.optParse(jo.optString("startTime"), t - 2 * TimeUtils.DAY_IN_MILLIS);
+        long _endTime = TimeParser.optParse(jo.optString("endTime"), t);
 
         int _cadence = jo.optInt("cadence", TimeUtils.defaultCadence(_startTime, _endTime));
         return new APIRequest(_server, _sourceId, _startTime, _endTime, _cadence);
     }
 
-    static APIRequest fromRequestJson(JSONObject jo) throws Exception {
+    public static APIRequest fromRequestJson(JSONObject jo) throws Exception {
         long t = System.currentTimeMillis();
-        long _startTime = TimeUtils.optParse(jo.optString("startTime"), t - 2 * TimeUtils.DAY_IN_MILLIS);
-        long _endTime = TimeUtils.optParse(jo.optString("endTime"), t);
+        long _startTime = TimeParser.optParse(jo.optString("startTime"), t - 2 * TimeUtils.DAY_IN_MILLIS);
+        long _endTime = TimeParser.optParse(jo.optString("endTime"), t);
         int _cadence = jo.optInt("cadence", TimeUtils.defaultCadence(_startTime, _endTime));
 
         String observatory = jo.optString("observatory", "");

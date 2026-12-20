@@ -16,6 +16,7 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.WindowConstants;
 
+import org.helioviewer.jhv.app.DisplaySettings;
 import org.helioviewer.jhv.app.Log;
 import org.helioviewer.jhv.base.Colors;
 import org.helioviewer.jhv.event.RelatedEvents;
@@ -145,7 +146,7 @@ final class SWEKEventInformationDialog extends JDialog {
     private CollapsiblePane createOtherRelatedEventsCollapsiblePane(List<SolarEvent> events) {
         JPanel eventPanels = new JPanel();
         eventPanels.setLayout(new BoxLayout(eventPanels, BoxLayout.PAGE_AXIS));
-        Colors.Data colors = new Colors.Data();
+        Colors.Data colors = new Colors.Data(DisplaySettings.getUITheme() == DisplaySettings.UITheme.Dark);
         for (SolarEvent relatedEvent : events) {
             RelatedEvents relatedEvents = SWEKLayer.SESSION.getRelatedEvents(relatedEvent.getUniqueID());
             if (relatedEvents == null)

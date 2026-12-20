@@ -12,6 +12,7 @@ import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
 import org.helioviewer.jhv.app.Log;
+import org.helioviewer.jhv.app.Settings;
 import org.helioviewer.jhv.time.TimeUtils;
 
 import org.json.JSONArray;
@@ -96,6 +97,9 @@ public class DataSources {
         JSONObject json = readUserSources();
         imageServers = loadImageServers(json);
         hapiServers = loadHapiServers(json);
+        String server = Settings.getProperty("dataSources.defaultServer");
+        if (getServer(server) == null)
+            Settings.setProperty("dataSources.defaultServer", "IAS");
     }
 
     public static Map<String, String> getHapiServers() {
@@ -135,12 +139,13 @@ public class DataSources {
     }
 
     private static int toLoad;
-    private static boolean loadCommandLineRequest;
+    @Nullable
+    private static Runnable afterLoad;
 
-    public static void loadSources(boolean requestAfterLoad) {
+    public static void loadSources(@Nullable Runnable _afterLoad) {
         datasetMap.clear(); // clear stale datasets on reload of DataSources
         toLoad = imageServers.size();
-        loadCommandLineRequest = requestAfterLoad;
+        afterLoad = _afterLoad;
         imageServers.forEach(LoadSources::submit);
     }
 
@@ -155,9 +160,10 @@ public class DataSources {
         }
 
         toLoad--;
-        if (toLoad == 0 && loadCommandLineRequest) {
-            loadCommandLineRequest = false;
-            CommandLine.loadRequest();
+        if (toLoad == 0 && afterLoad != null) {
+            Runnable callback = afterLoad;
+            afterLoad = null;
+            callback.run();
         }
     }
 

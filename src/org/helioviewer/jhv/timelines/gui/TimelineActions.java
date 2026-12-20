@@ -7,10 +7,10 @@ import java.io.File;
 
 import javax.swing.KeyStroke;
 
+import org.helioviewer.jhv.app.state.Load;
 import org.helioviewer.jhv.gui.Actions;
 import org.helioviewer.jhv.gui.DesktopIntegration;
 import org.helioviewer.jhv.io.ExtensionFileFilter;
-import org.helioviewer.jhv.io.Load;
 
 @SuppressWarnings("serial")
 public class TimelineActions {

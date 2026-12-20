@@ -98,10 +98,10 @@ public final class CommandStateTest {
                 .addParam("tracking", "FALSE").addParam("warpLambda", "-1");
         JSONObject parameters = SampHandlers.parameters(message, "projection", "multiview", "tracking");
         message.addParam("projection", "Orthographic");
-        Commands.setViewState(parameters);
+        ViewState.setViewState(parameters);
         check(ViewState.getProjection() == MapMode.HPC && ViewState.isMultiview() && !ViewState.isTracking(), "SAMP booleans or parameter snapshot");
         check(ViewState.getWarpLambda() == before.warpLambda(), "Unsupported SAMP parameter changed warp");
-        Commands.setViewState(new JSONObject().put("projection", "invalid").put("tracking", "invalid").put("showCorona", !before.showCorona()));
+        ViewState.setViewState(new JSONObject().put("projection", "invalid").put("tracking", "invalid").put("showCorona", !before.showCorona()));
         check(ViewState.getProjection() == MapMode.HPC && !ViewState.isTracking() && ViewState.isShowCorona() != before.showCorona(), "Partial mode update");
         checkWarning(warnings, "projection");
         checkWarning(warnings, "tracking");

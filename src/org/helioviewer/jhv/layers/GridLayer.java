@@ -40,7 +40,6 @@ public final class GridLayer extends AbstractLayer {
     public static final double GRID_LINE_SCALE_MAX = 5;
     public static final double GRID_LABEL_SIZE_MIN = 8;
     public static final double GRID_LABEL_SIZE_MAX = 48;
-    public static final double GRID_LABEL_SIZE_REF = 22;
     public static final double GRID_LABEL_ANGLE_MIN = 0;
     public static final double GRID_LABEL_ANGLE_MAX = 360;
 
@@ -68,7 +67,7 @@ public final class GridLayer extends AbstractLayer {
     private float[] labelColor = LABEL_COLOR;
     private float[] radialLabelColor = RADIAL_LABEL_COLOR;
     private double gridLineScale = 1;
-    private double gridLabelSize = GRID_LABEL_SIZE_REF;
+    private double gridLabelSize = GridLabel.SIZE_REF;
     private double gridLabelAngle = 120;
 
     private final GLSLShape earthPoint = new GLSLShape(false);
@@ -211,7 +210,7 @@ public final class GridLayer extends AbstractLayer {
     private void drawRadialGridText(List<GridLabel> labels, float z, float[] labelPos, float[] color) {
         SdfTextRenderer renderer = GLText.renderer();
         renderer.setColor(color);
-        float textScaleFactor = (float) (textScale * gridLabelSize / GRID_LABEL_SIZE_REF / renderer.getFontSize());
+        float textScaleFactor = (float) (textScale * gridLabelSize / GridLabel.SIZE_REF / renderer.getFontSize());
         float fuzz = 0.75f;
 
         GL.glDisable(GL.CULL_FACE);
@@ -227,7 +226,7 @@ public final class GridLayer extends AbstractLayer {
         SdfTextRenderer renderer = GLText.renderer();
         renderer.setColor(labelColor);
         // the scale factor has to be divided by the current font size
-        float textScaleFactor = (float) (textScale * gridLabelSize / GRID_LABEL_SIZE_REF / renderer.getFontSize());
+        float textScaleFactor = (float) (textScale * gridLabelSize / GridLabel.SIZE_REF / renderer.getFontSize());
 
         renderer.begin3DRendering();
 

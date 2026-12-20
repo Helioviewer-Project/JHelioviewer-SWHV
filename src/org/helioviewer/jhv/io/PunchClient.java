@@ -94,10 +94,6 @@ public final class PunchClient {
         Task.submitBackground("punch", new QueryCoverage(level, product), onResult::accept, "Error listing the PUNCH archive");
     }
 
-    public static void submitLoad(@Nonnull List<DataItem> items) {
-        Load.image(items.stream().map(DataItem::uri).toList());
-    }
-
     private static String readIndex(String url) throws Exception {
         try (NetClient nc = NetClient.of(new URI(url), true, NetClient.NetCache.NETWORK)) {
             boolean ok = nc.isSuccessful();

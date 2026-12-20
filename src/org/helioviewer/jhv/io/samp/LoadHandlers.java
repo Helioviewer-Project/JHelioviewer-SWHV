@@ -8,7 +8,7 @@ import java.util.function.Consumer;
 
 import org.helioviewer.jhv.app.Commands;
 import org.helioviewer.jhv.app.Log;
-import org.helioviewer.jhv.io.Load;
+import org.helioviewer.jhv.app.state.Load;
 import org.helioviewer.jhv.thread.UiThread;
 
 import org.astrogrid.samp.Message;

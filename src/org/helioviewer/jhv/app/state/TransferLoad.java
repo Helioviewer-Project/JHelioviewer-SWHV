@@ -1,4 +1,4 @@
-package org.helioviewer.jhv.io;
+package org.helioviewer.jhv.app.state;
 
 import java.io.File;
 import java.net.URI;
@@ -7,6 +7,7 @@ import java.util.List;
 
 import org.helioviewer.jhv.app.Log;
 import org.helioviewer.jhv.base.Regex;
+import org.helioviewer.jhv.io.FileUtils;
 import org.helioviewer.jhv.thread.UiThread;
 
 public final class TransferLoad {

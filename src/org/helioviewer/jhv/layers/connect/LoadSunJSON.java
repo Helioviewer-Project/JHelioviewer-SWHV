@@ -6,12 +6,12 @@ import java.util.Objects;
 import java.util.concurrent.Callable;
 
 import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
 
 import org.helioviewer.jhv.app.Log;
 import org.helioviewer.jhv.app.Message;
 //import org.helioviewer.jhv.io.JSONUtils;
 import org.helioviewer.jhv.io.NetClient;
-import org.helioviewer.jhv.layers.Layers;
 import org.helioviewer.jhv.thread.Task;
 
 //import com.google.common.base.Stopwatch;
@@ -22,18 +22,16 @@ public class LoadSunJSON {
         void setGeometry(List<SunJSONTypes.GeometryCollection> g);
     }
 
-    public static void submit(@Nonnull List<URI> uriList) {
-        if (uriList.isEmpty())
+    public static void submit(@Nullable Receiver receiver, @Nonnull List<URI> uriList) {
+        if (receiver == null || uriList.isEmpty())
             return;
-        Receiver receiver = Layers.getConnectionLayer();
-        if (receiver != null) // ConnectionLayer() can be null in current releases
-            Task.submitBackground("sunjson", new LoadSunJSONURI(uriList), receiver::setGeometry, LoadSunJSON::onFailure);
+        Task.submitBackground("sunjson", new LoadSunJSONURI(uriList), receiver::setGeometry, LoadSunJSON::onFailure);
     }
 
-    public static void submit(@Nonnull String json) {
-        Receiver receiver = Layers.getConnectionLayer();
-        if (receiver != null) // ConnectionLayer() can be null in current releases
-            Task.submitBackground("sunjson", new LoadSunJSONString(json), receiver::setGeometry, LoadSunJSON::onFailure);
+    public static void submit(@Nullable Receiver receiver, @Nonnull String json) {
+        if (receiver == null)
+            return;
+        Task.submitBackground("sunjson", new LoadSunJSONString(json), receiver::setGeometry, LoadSunJSON::onFailure);
     }
 
     private record LoadSunJSONURI(List<URI> uriList) implements Callable<List<SunJSONTypes.GeometryCollection>> {

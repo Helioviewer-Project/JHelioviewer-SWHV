@@ -45,7 +45,7 @@ public final class ViewpointBehaviorTest {
                 DisplayController.setRenderRequestHandler(_ -> {});
                 Layers.restore(Map.of());
                 check(Layers.getViewpointLayer().getCameraMode() == ViewpointLayerOptions.CameraMode.Observer, "New session mode");
-                check(DisplayController.getViewpointUpdate() == UpdateViewpoint.observer, "New session strategy");
+                check(DisplayController.getViewpointUpdate() == DisplayController.observer, "New session strategy");
             });
             for (String mode : List.of("ObserverAt1au", "Location", "Heliosphere")) {
                 for (boolean enabled : new boolean[]{false, true})
@@ -99,7 +99,7 @@ public final class ViewpointBehaviorTest {
             ViewpointLayerOptionsExpert equatorial = layer.getOptions().getEquatorialOptions();
             check(equatorial.isSpiral() == !enabled && equatorial.getSpiralSpeedValue() == (enabled ? 1300 : 850), "Spiral settings not restored");
             if (!enabled)
-                check(DisplayController.getViewpointUpdate() == UpdateViewpoint.observer, "Disabled legacy mode changed observer");
+                check(DisplayController.getViewpointUpdate() == DisplayController.observer, "Disabled legacy mode changed observer");
             return viewpointEntry(sessionJson());
         });
         check(before.similar(after), "Camera or per-mode settings did not round-trip: " + mode + "/" + enabled + "\n" + before + "\n" + after);
@@ -222,14 +222,14 @@ public final class ViewpointBehaviorTest {
     private static void checkModeSwitching() {
         ViewpointLayer layer = Layers.getViewpointLayer();
         layer.setCameraMode(ViewpointLayerOptions.CameraMode.ObserverAt1au);
-        check(DisplayController.getViewpointUpdate() == UpdateViewpoint.observerAt1au, "Observer at 1au strategy");
+        check(DisplayController.getViewpointUpdate() == DisplayController.observerAt1au, "Observer at 1au strategy");
         JSONObject camera = DisplayController.cameraToJson();
         layer.setCameraMode(ViewpointLayerOptions.CameraMode.Observer);
-        check(!layer.isEnabled() && DisplayController.getViewpointUpdate() == UpdateViewpoint.observer, "Observer is not equivalent to off");
+        check(!layer.isEnabled() && DisplayController.getViewpointUpdate() == DisplayController.observer, "Observer is not equivalent to off");
         check(camera.similar(DisplayController.cameraToJson()), "Observer reset camera transform");
         layer.getOptions().setCameraMode(ViewpointLayerOptions.CameraMode.Location, DisplayController.ViewpointApplyMode.RESET);
         layer.getOptions().getLocationOptions().setSyncInterval(false);
-        check(DisplayController.getViewpointUpdate() == UpdateViewpoint.observer, "Inactive options changed viewpoint");
+        check(DisplayController.getViewpointUpdate() == DisplayController.observer, "Inactive options changed viewpoint");
         layer.getOptions().getLocationOptions().setSyncInterval(true);
         layer.setCameraMode(ViewpointLayerOptions.CameraMode.Location);
         check(layer.isEnabled() && DisplayController.getViewpointUpdate() instanceof UpdateViewpoint.Location, "Location activation");
@@ -241,7 +241,7 @@ public final class ViewpointBehaviorTest {
         layer.setCameraMode(ViewpointLayerOptions.CameraMode.ObserverAt1au);
         Layers.restore(Map.of());
         Player.resetToMaster();
-        check(DisplayController.getViewpointUpdate() == UpdateViewpoint.observer, "Missing viewpoint retained previous strategy");
+        check(DisplayController.getViewpointUpdate() == DisplayController.observer, "Missing viewpoint retained previous strategy");
         ViewpointLayer oldWithoutMode = new ViewpointLayer(new JSONObject().put("location", new JSONObject().put("objects", new JSONArray())));
         oldWithoutMode.setEnabled(true);
         check(oldWithoutMode.getCameraMode() == ViewpointLayerOptions.CameraMode.Location, "Legacy enabled state missing mode changed its default");

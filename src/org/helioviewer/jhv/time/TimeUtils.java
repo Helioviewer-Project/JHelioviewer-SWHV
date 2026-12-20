@@ -9,10 +9,6 @@ import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 
-import org.helioviewer.jhv.astronomy.Spice;
-
-import org.ocpsoft.prettytime.nlp.PrettyTimeParser;
-
 public final class TimeUtils {
 
     private static final DateTimeFormatter milliFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS");
@@ -21,11 +17,6 @@ public final class TimeUtils {
     private static final ZoneId localZone = resolveLocalZone();
     private static final DateTimeFormatter fileFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd_HH.mm.ss.SSS").withZone(localZone); //! local time
     private static final DateTimeFormatter logFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss.SSS").withZone(localZone); //! local time
-
-    private static final class PrettyHolder {
-        // Use the no-arg constructor: PrettyTimeParser(TimeZone) skips word-number translations, and AppInit sets UTC default.
-        static final PrettyTimeParser PARSER = new PrettyTimeParser();
-    }
 
     private TimeUtils() {}
 
@@ -51,10 +42,6 @@ public final class TimeUtils {
 
     public static long floorSec(long milli) {
         return Math.floorDiv(milli, 1000L) * 1000L;
-    }
-
-    private static long roundSec(long milli) {
-        return Math.floorDiv(milli + 500L, 1000L) * 1000L;
     }
 
     public static long ceilSec(long milli) {
@@ -117,26 +104,6 @@ public final class TimeUtils {
 
     public static long parseDate(String date) {
         return LocalDate.parse(date, DateTimeFormatter.ISO_LOCAL_DATE).toEpochDay() * DAY_IN_MILLIS;
-    }
-
-    public static long optParse(String date, long alt) {
-        if (date == null || date.isBlank())
-            return alt;
-
-        String spice = Spice.timeParse2UTC(date);
-        if (spice != null) { // understood by SPICE, may still fail Java parser
-            try {
-                return parse(spice);
-            } catch (Exception e) {
-                return alt;
-            }
-        }
-        // try NLP
-        try {
-            return roundSec(PrettyHolder.PARSER.parse(date).getFirst().getTime());
-        } catch (Exception e) {
-            return alt;
-        }
     }
 
 }

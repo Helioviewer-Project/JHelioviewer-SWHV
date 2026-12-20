@@ -5,7 +5,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Properties;
 
-import org.helioviewer.jhv.io.DataSources;
 import org.helioviewer.jhv.io.Directories;
 import org.helioviewer.jhv.io.FileUtils;
 
@@ -42,9 +41,6 @@ public class Settings {
             setProperty("path.local", Directories.DOWNLOADS.getPath());
         if (getProperty("path.state") == null)
             setProperty("path.state", Directories.STATES.getPath());
-        String server = getProperty("dataSources.defaultServer");
-        if (DataSources.getServer(server) == null)
-            setProperty("dataSources.defaultServer", "IAS");
     }
 
     public static void setProperty(String key, String val) {

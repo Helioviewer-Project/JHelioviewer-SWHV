@@ -108,8 +108,8 @@ public final class ViewpointLayerOptions implements TimeListener.Range, ImageReq
         long start = Player.getStartTime();
         long end = Player.getEndTime();
         return switch (cameraMode) {
-            case Observer -> UpdateViewpoint.observer;
-            case ObserverAt1au -> UpdateViewpoint.observerAt1au;
+            case Observer -> DisplayController.observer;
+            case ObserverAt1au -> DisplayController.observerAt1au;
             case Location -> new UpdateViewpoint.Location(locationOptions.getHighlightedLoad(), start, end);
             case Heliosphere ->
                     new UpdateViewpoint.Equatorial(equatorialOptions.getHighlightedLoad(), equatorialOptions.getFrame(), equatorialOptions.isRelative(),

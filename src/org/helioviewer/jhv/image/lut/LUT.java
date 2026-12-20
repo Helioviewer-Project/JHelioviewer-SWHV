@@ -20,7 +20,6 @@ import org.helioviewer.jhv.app.Log;
 import org.helioviewer.jhv.base.BufferUtils;
 import org.helioviewer.jhv.io.Directories;
 import org.helioviewer.jhv.io.FileUtils;
-import org.helioviewer.jhv.metadata.FitsMetaData;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -41,11 +40,11 @@ public record LUT(String name, ByteBuffer rgba) {
             measurement = normalize(measurement);
         }
 
-        boolean matches(FitsMetaData meta) {
-            return matches(observatory, meta.getObservatory())
-                    && matches(instrument, meta.getInstrument())
-                    && matches(detector, meta.getDetector())
-                    && matches(measurement, meta.getMeasurement());
+        boolean matches(@Nullable String obs, @Nullable String inst, @Nullable String det, @Nullable String meas) {
+            return matches(observatory, obs)
+                    && matches(instrument, inst)
+                    && matches(detector, det)
+                    && matches(measurement, meas);
         }
 
         private static boolean matches(@Nullable String expected, @Nullable String actual) {
@@ -165,9 +164,9 @@ public record LUT(String name, ByteBuffer rgba) {
     }
 
     @Nullable
-    public static LUT get(FitsMetaData meta) {
+    public static LUT get(@Nullable String observatory, @Nullable String instrument, @Nullable String detector, @Nullable String measurement) {
         for (ColorRule rule : colorRules) {
-            if (rule.matches(meta))
+            if (rule.matches(observatory, instrument, detector, measurement))
                 return rule.lut;
         }
         return null;

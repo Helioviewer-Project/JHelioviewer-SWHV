@@ -1,4 +1,4 @@
-package org.helioviewer.jhv.io;
+package org.helioviewer.jhv.app.state;
 
 import java.net.URI;
 
@@ -7,7 +7,7 @@ import javax.annotation.Nonnull;
 import org.helioviewer.jhv.app.Commands;
 import org.helioviewer.jhv.app.Log;
 import org.helioviewer.jhv.app.Message;
-import org.helioviewer.jhv.app.state.State;
+import org.helioviewer.jhv.io.JSONUtils;
 import org.helioviewer.jhv.thread.Task;
 
 import org.json.JSONObject;

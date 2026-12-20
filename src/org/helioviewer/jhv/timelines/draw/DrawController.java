@@ -2,6 +2,7 @@ package org.helioviewer.jhv.timelines.draw;
 
 import java.util.ArrayList;
 
+import org.helioviewer.jhv.io.TimeParser;
 import org.helioviewer.jhv.layers.ImageLayers;
 import org.helioviewer.jhv.movie.Player;
 import org.helioviewer.jhv.thread.UiTimer;
@@ -67,8 +68,8 @@ public final class DrawController {
         JSONObject js = jo.optJSONObject("selectedAxis");
         if (js != null) {
             long t = System.currentTimeMillis();
-            long start = TimeUtils.optParse(js.optString("startTime"), t - 2 * TimeUtils.DAY_IN_MILLIS);
-            long end = TimeUtils.optParse(js.optString("endTime"), t);
+            long start = TimeParser.optParse(js.optString("startTime"), t - 2 * TimeUtils.DAY_IN_MILLIS);
+            long end = TimeParser.optParse(js.optString("endTime"), t);
             setSelectedInterval(start, end);
         }
         setLocked(jo.optBoolean("locked", false));

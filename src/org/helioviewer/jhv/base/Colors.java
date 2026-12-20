@@ -1,7 +1,5 @@
 package org.helioviewer.jhv.base;
 
-import org.helioviewer.jhv.app.DisplaySettings;
-
 // Packed 0xAARRGGBB colors (0 means no color).
 public enum Colors {
 
@@ -171,11 +169,8 @@ public enum Colors {
         private final int[] colors;
         private int next;
 
-        public Data() {
-            colors = switch (DisplaySettings.getUITheme()) {
-                case Dark -> brightColors;
-                case Light -> darkColors;
-            };
+        public Data(boolean dark) {
+            colors = dark ? brightColors : darkColors;
         }
 
         public int getNextColor() {

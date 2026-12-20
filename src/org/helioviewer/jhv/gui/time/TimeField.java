@@ -11,6 +11,7 @@ import javax.swing.Popup;
 import javax.swing.PopupFactory;
 
 import org.helioviewer.jhv.gui.component.Buttons;
+import org.helioviewer.jhv.io.TimeParser;
 import org.helioviewer.jhv.time.TimeUtils;
 
 import com.jidesoft.swing.JideButton;
@@ -98,7 +99,7 @@ class TimeField extends JTextField {
     private void setTimeFromText() {
         String text = getText();
         if (text != null) // satisfy coverity
-            commitTime(TimeUtils.optParse(text, getTime()));
+            commitTime(TimeParser.optParse(text, getTime()));
     }
 
     private void commitTime(long time) {

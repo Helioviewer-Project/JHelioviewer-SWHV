@@ -6,12 +6,13 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 
+import org.helioviewer.jhv.app.DisplaySettings;
 import org.helioviewer.jhv.base.Colors;
 import org.helioviewer.jhv.time.Interval;
 
 public class RelatedEvents {
 
-    private static final Colors.Data eventColors = new Colors.Data();
+    private static final Colors.Data eventColors = new Colors.Data(DisplaySettings.getUITheme() == DisplaySettings.UITheme.Dark);
 
     private final LinkedHashMap<Integer, SolarEvent> events = new LinkedHashMap<>();
     private final LinkedHashSet<SolarEvent.Link> associations = new LinkedHashSet<>();

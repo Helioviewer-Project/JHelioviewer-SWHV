@@ -7,6 +7,7 @@ import java.util.function.LongConsumer;
 
 import javax.annotation.Nullable;
 
+import org.helioviewer.jhv.app.state.Load;
 import org.helioviewer.jhv.io.PunchClient;
 import org.helioviewer.jhv.time.TimeUtils;
 
@@ -39,7 +40,7 @@ public final class PunchCatalog extends CatalogModel<PunchClient.DataItem> {
                 public void search(Consumer<List<PunchClient.DataItem>> onResult, Consumer<Throwable> onFailure, String level, String product, long start, long end, long cadence) {
                     PunchClient.submitSearchTime(onResult, onFailure, level, product, start, end, cadence);
                 }
-                public void load(List<PunchClient.DataItem> items) { PunchClient.submitLoad(items); }
+                public void load(List<PunchClient.DataItem> items) { Load.image(items.stream().map(PunchClient.DataItem::uri).toList()); }
             });
         return instance;
     }

@@ -7,7 +7,6 @@ import java.util.function.Consumer;
 
 import org.helioviewer.jhv.base.NaturalSort;
 import org.helioviewer.jhv.io.NetClient;
-import org.helioviewer.jhv.opengl.GL;
 import org.helioviewer.jhv.thread.AppThread;
 import org.helioviewer.jhv.thread.UiThread;
 
@@ -194,10 +193,10 @@ public final class AppInfo {
                 "<center>Third-party licenses and notices can be found inside <code>JHelioviewer.jar</code> and in the source tree.</center>";
     }
 
-    public static String aboutBanner(int fontSize) {
+    public static String aboutBanner(int fontSize, String glVersion, String glRenderer) {
         int delta = 3;
-        String graphicsInfo = HtmlEscapers.htmlEscaper().escape(GL.version) + "<br/>"
-                + HtmlEscapers.htmlEscaper().escape(GL.renderer);
+        String graphicsInfo = HtmlEscapers.htmlEscaper().escape(glVersion) + "<br/>"
+                + HtmlEscapers.htmlEscaper().escape(glRenderer);
         return "<center><b><span style='font-size:" + (fontSize + delta) + "pt'>" +
                 "<a href='https://www.jhelioviewer.org'>" + programName + "</a></span><br/>" +
                 "Version " + version + '.' + revision + "</b><br/>" +

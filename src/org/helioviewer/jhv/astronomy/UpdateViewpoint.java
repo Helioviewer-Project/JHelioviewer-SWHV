@@ -1,6 +1,5 @@
 package org.helioviewer.jhv.astronomy;
 
-import org.helioviewer.jhv.layers.Layers;
 import org.helioviewer.jhv.math.Vec3;
 import org.helioviewer.jhv.time.JHVTime;
 
@@ -12,8 +11,6 @@ public interface UpdateViewpoint {
         return Vec3.YAxis;
     }
 
-    UpdateViewpoint observer = time -> Layers.getActiveImageLayer().frames().metaData(time).getViewpoint();
-    UpdateViewpoint observerAt1au = time -> Position.toFixedDistance(observer.update(time), Sun.MeanEarthDistance);
     UpdateViewpoint earthAt1au = time -> new Position(time, Sun.MeanEarthDistance, Sun.getEarth(time).lon, 0);
 
     final class Location implements UpdateViewpoint {

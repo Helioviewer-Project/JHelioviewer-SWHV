@@ -18,6 +18,7 @@ import org.helioviewer.jhv.gui.IconBank;
 import org.helioviewer.jhv.gui.UIGlobals;
 import org.helioviewer.jhv.gui.component.HTMLPane;
 import org.helioviewer.jhv.io.FileUtils;
+import org.helioviewer.jhv.opengl.GL;
 
 import com.jidesoft.dialog.ButtonPanel;
 
@@ -46,7 +47,7 @@ public final class AboutDialog extends BaseDialog implements HyperlinkListener {
     @Override
     public JComponent createBannerPanel() {
         HTMLPane pane = new HTMLPane();
-        pane.setText(AppInfo.aboutBanner(UIGlobals.uiFont.getSize()));
+        pane.setText(AppInfo.aboutBanner(UIGlobals.uiFont.getSize(), GL.version, GL.renderer));
         pane.addHyperlinkListener(this);
         pane.setOpaque(false);
 

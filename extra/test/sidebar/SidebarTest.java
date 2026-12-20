@@ -245,7 +245,7 @@ public final class SidebarTest {
         JComboBox<?> modeBox = find(viewpoint, JComboBox.class);
         check(modeBox.getSelectedItem() == ViewpointLayerOptions.CameraMode.ObserverAt1au, "Restored viewpoint editor is stale");
         modeBox.setSelectedItem(ViewpointLayerOptions.CameraMode.Observer);
-        check(!restored.isEnabled() && DisplayController.getViewpointUpdate() == UpdateViewpoint.observer, "Observer selection did not turn off custom viewpoint");
+        check(!restored.isEnabled() && DisplayController.getViewpointUpdate() == DisplayController.observer, "Observer selection did not turn off custom viewpoint");
         modeBox.setSelectedItem(ViewpointLayerOptions.CameraMode.Location);
         check(restored.isEnabled(), "Location selection");
         ViewpointLayerOptionsExpertPanel locationEditor = visibleViewpointOptions(viewpoint);

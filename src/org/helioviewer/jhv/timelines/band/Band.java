@@ -13,6 +13,7 @@ import java.util.function.LongUnaryOperator;
 
 import javax.annotation.Nullable;
 
+import org.helioviewer.jhv.app.DisplaySettings;
 import org.helioviewer.jhv.app.Log;
 import org.helioviewer.jhv.astronomy.GOESLevel;
 import org.helioviewer.jhv.base.Colors;
@@ -49,7 +50,7 @@ public final class Band extends TimelineLayer {
     private record BarGraph(List<Bar> bars) implements GraphData {}
 
     private static final GraphData EMPTY = new LineGraph(List.of());
-    private static final Colors.Data bandColors = new Colors.Data();
+    private static final Colors.Data bandColors = new Colors.Data(DisplaySettings.getUITheme() == DisplaySettings.UITheme.Dark);
     private static final int GRAPH_THREADS = Math.clamp(Runtime.getRuntime().availableProcessors() - 1, 1, 8);
     private static final ExecutorService graphPool = AppThread.createIdleExecutor("Timeline-Graph", GRAPH_THREADS);
 

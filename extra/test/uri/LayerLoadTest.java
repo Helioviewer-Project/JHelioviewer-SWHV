@@ -13,10 +13,10 @@ import java.util.concurrent.TimeUnit;
 
 import org.helioviewer.jhv.app.AppInit;
 import org.helioviewer.jhv.app.Platform;
+import org.helioviewer.jhv.app.state.Load;
 import org.helioviewer.jhv.gui.AwtUiThread;
 import org.helioviewer.jhv.io.Directories;
 import org.helioviewer.jhv.io.FileUtils;
-import org.helioviewer.jhv.io.Load;
 import org.helioviewer.jhv.thread.UiThread;
 
 // The layer's load-finished future, headless, through the real registry.

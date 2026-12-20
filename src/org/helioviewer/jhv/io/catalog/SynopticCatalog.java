@@ -6,6 +6,7 @@ import java.util.function.Consumer;
 
 import javax.annotation.Nullable;
 
+import org.helioviewer.jhv.app.state.Load;
 import org.helioviewer.jhv.io.SynopticClient;
 
 public final class SynopticCatalog extends CatalogModel<SynopticClient.SynopticMap> {
@@ -34,7 +35,7 @@ public final class SynopticCatalog extends CatalogModel<SynopticClient.SynopticM
                 public void search(Consumer<List<SynopticClient.SynopticMap>> onResult, Consumer<Throwable> onFailure, SynopticClient.Channel channel, String mapType, long start, long end) {
                     SynopticClient.submitSearch(onResult, onFailure, channel, mapType, start, end);
                 }
-                public void load(List<SynopticClient.SynopticMap> items) { SynopticClient.submitLoad(items); }
+                public void load(List<SynopticClient.SynopticMap> items) { Load.image(items.stream().map(SynopticClient.SynopticMap::uri).toList()); }
             });
         return instance;
     }

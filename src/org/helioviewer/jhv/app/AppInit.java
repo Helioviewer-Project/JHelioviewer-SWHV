@@ -17,7 +17,6 @@ import javax.annotation.Nullable;
 
 import org.helioviewer.jhv.astronomy.Spice;
 import org.helioviewer.jhv.io.Directories;
-import org.helioviewer.jhv.io.samp.SampClient;
 import org.helioviewer.jhv.metadata.AIAResponse;
 import org.helioviewer.jhv.metadata.DetectorMask;
 import org.helioviewer.jhv.source.jpip.JPIPCacheManager;
@@ -44,12 +43,6 @@ public final class AppInit {
         Directories.createCacheDirs();
         Log.info("JHelioviewer started with command-line options: " + String.join(" ", arguments));
         AppInfo.loadVersion();
-    }
-
-    public static void init() {
-        SampClient.init();
-        ExitHooks.attach();
-        initDomain();
     }
 
     // Shared image and cache prerequisites. Native hosts own their UI and service lifetime.

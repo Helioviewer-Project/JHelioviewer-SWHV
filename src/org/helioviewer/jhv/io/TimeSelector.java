@@ -100,7 +100,7 @@ public final class TimeSelector {
     // TimeField.commitTime: an unchanged field notifies nobody.
     public void commit(boolean first, String text) {
         long previous = first ? start : end;
-        long time = accept(TimeUtils.optParse(text, previous), previous);
+        long time = accept(TimeParser.optParse(text, previous), previous);
         if (time != previous)
             setTime(first ? time : start, first ? end : time);
     }

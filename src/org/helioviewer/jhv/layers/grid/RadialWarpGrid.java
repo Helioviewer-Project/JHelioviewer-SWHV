@@ -4,7 +4,6 @@ import org.helioviewer.jhv.display.Display;
 import org.helioviewer.jhv.display.MapScale;
 import org.helioviewer.jhv.display.MapView;
 import org.helioviewer.jhv.display.Viewport;
-import org.helioviewer.jhv.layers.GridLayer;
 import org.helioviewer.jhv.math.FastFormat;
 import org.helioviewer.jhv.opengl.BufVertex;
 import org.helioviewer.jhv.opengl.GLSLLine;
@@ -138,7 +137,7 @@ public final class RadialWarpGrid {
     private void drawLabels(MapView mv, Viewport vp, MapScale scale, int ringCount, float[] color, double labelSize, double labelAngle) {
         SdfTextRenderer renderer = GLText.renderer();
         double width = mv.cameraWidth(vp);
-        double worldTextHeight = TEXT_SIZE * labelSize / GridLayer.GRID_LABEL_SIZE_REF * Display.getRenderPixelsPerPoint() * Math.min(width, 1) / vp.height;
+        double worldTextHeight = TEXT_SIZE * labelSize / GridLabel.SIZE_REF * Display.getRenderPixelsPerPoint() * Math.min(width, 1) / vp.height;
         float textScaleFactor = (float) (worldTextHeight / renderer.getFontSize());
         float labelOffset = (float) (0.1 * worldTextHeight);
         double angle = Math.toRadians(labelAngle);

@@ -1,4 +1,4 @@
-package org.helioviewer.jhv.io;
+package org.helioviewer.jhv.app.state;
 
 import java.net.URI;
 import java.net.URISyntaxException;
@@ -51,7 +51,7 @@ public class CommandLine {
     }
 
     // after DataSources is loaded
-    static void loadRequest() {
+    public static void loadRequest() {
         // -request: works only for default server
         for (URI uri : getURIOptionValues("-request")) {
             Load.request(uri);

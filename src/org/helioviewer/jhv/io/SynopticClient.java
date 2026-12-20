@@ -62,10 +62,6 @@ public final class SynopticClient {
         });
     }
 
-    public static void submitLoad(@Nonnull List<SynopticMap> items) {
-        Load.image(items.stream().map(SynopticMap::uri).toList());
-    }
-
     private record SearchSynoptic(String queryPath, JSONObject jo) implements Callable<List<SynopticMap>> {
         @Override
         public List<SynopticMap> call() throws Exception {

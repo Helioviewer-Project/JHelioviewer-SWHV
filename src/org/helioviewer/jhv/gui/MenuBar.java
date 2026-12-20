@@ -9,7 +9,6 @@ import javax.swing.JMenuItem;
 import javax.swing.KeyStroke;
 
 import org.helioviewer.jhv.app.AppInfo;
-import org.helioviewer.jhv.app.Commands;
 import org.helioviewer.jhv.app.Platform;
 import org.helioviewer.jhv.app.Settings;
 import org.helioviewer.jhv.app.state.ViewState;
@@ -148,7 +147,7 @@ final class MenuBar extends JMenuBar {
                 ViewState.isRefresh() ? "Disable Automatic Refresh" : "Enable Automatic Refresh");
         refreshLabel.modeStateChanged();
         ViewState.addModeListener(refreshLabel);
-        refresh.addActionListener(e -> Commands.setRefresh(!ViewState.isRefresh()));
+        refresh.addActionListener(e -> ViewState.setRefreshNow(!ViewState.isRefresh()));
         dataMenu.add(refresh);
         dataMenu.addSeparator();
         dataMenu.add(new Actions.SDOCutOut());

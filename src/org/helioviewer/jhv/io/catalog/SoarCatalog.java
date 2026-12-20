@@ -6,6 +6,7 @@ import java.util.function.Consumer;
 
 import javax.annotation.Nullable;
 
+import org.helioviewer.jhv.app.state.Load;
 import org.helioviewer.jhv.io.SoarClient;
 
 public final class SoarCatalog extends CatalogModel<SoarClient.DataItem> {
@@ -34,7 +35,7 @@ public final class SoarCatalog extends CatalogModel<SoarClient.DataItem> {
                 public void soop(Consumer<List<SoarClient.DataItem>> onResult, Consumer<Throwable> onFailure, List<String> descriptors, String level, String soop) {
                     SoarClient.submitSearchSoop(onResult, onFailure, descriptors, level, soop);
                 }
-                public void load(List<SoarClient.DataItem> items) { SoarClient.submitLoad(items); }
+                public void load(List<SoarClient.DataItem> items) { Load.soar(items); }
             });
         return instance;
     }

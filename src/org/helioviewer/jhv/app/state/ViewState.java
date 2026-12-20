@@ -269,6 +269,20 @@ public final class ViewState {
         notifyModeListeners();
     }
 
+    public static void setViewState(JSONObject input) {
+        boolean wasRefresh = isRefresh();
+        applyMode(readModeJson(input));
+        if (!wasRefresh && isRefresh())
+            ImageLayers.refreshLayersSpan();
+    }
+
+    public static void setRefreshNow(boolean refresh) {
+        boolean wasRefresh = isRefresh();
+        setRefresh(refresh);
+        if (!wasRefresh && refresh)
+            ImageLayers.refreshLayersSpan();
+    }
+
     public static boolean isShowCorona() {
         return Display.getShowCorona();
     }

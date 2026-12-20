@@ -219,7 +219,7 @@ public final class Frames extends TimeMap<Frames.Frame> implements Source.Listen
         LUT lut = first.source == null ? null : first.source.lut();
         if (lut != null)
             return lut;
-        return first.metaData instanceof FitsMetaData fm ? LUT.get(fm) : null;
+        return first.metaData instanceof FitsMetaData fm ? LUT.get(fm.getObservatory(), fm.getInstrument(), fm.getDetector(), fm.getMeasurement()) : null;
     }
 
     // Snapshot: null when unavailable, false when partial, true when complete.

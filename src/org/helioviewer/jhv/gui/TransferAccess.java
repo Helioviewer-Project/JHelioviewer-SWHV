@@ -7,7 +7,7 @@ import java.awt.datatransfer.Transferable;
 import java.util.List;
 
 import org.helioviewer.jhv.app.Log;
-import org.helioviewer.jhv.io.TransferLoad;
+import org.helioviewer.jhv.app.state.TransferLoad;
 import org.helioviewer.jhv.thread.Task;
 
 public final class TransferAccess {

@@ -1,5 +1,6 @@
-package org.helioviewer.jhv.io;
+package org.helioviewer.jhv.app.state;
 
+import org.helioviewer.jhv.io.APIRequest;
 import org.helioviewer.jhv.layers.ImageData;
 import org.helioviewer.jhv.layers.ImageLayer;
 import org.helioviewer.jhv.layers.Layers;

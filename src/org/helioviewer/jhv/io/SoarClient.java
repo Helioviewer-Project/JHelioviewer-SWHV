@@ -1,6 +1,7 @@
 package org.helioviewer.jhv.io;
 
 import java.net.URI;
+import java.net.URISyntaxException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
@@ -44,7 +45,7 @@ public final class SoarClient {
     private static final UriTemplate loadTemplate = new UriTemplate("https://soar.esac.esa.int/soar-sl-tap/data",
             UriTemplate.vars().set("retrieval_type", "LAST_PRODUCT").set("product_type", "SCIENCE"));
 
-    enum SoarFileFormat {CDF, FITS, JP2}
+    public enum SoarFileFormat {CDF, FITS, JP2}
 
     public record DataItem(String id, SoarFileFormat format, long size) {
         @Override
@@ -75,27 +76,12 @@ public final class SoarClient {
                 "An error occurred querying the server");
     }
 
-    public static void submitLoad(@Nonnull List<DataItem> items) {
-        List<URI> imageUris = new ArrayList<>(items.size());
-        List<URI> cdfUris = new ArrayList<>(items.size());
-
-        for (DataItem item : items) {
-            try {
-                URI uri = new URI(loadTemplate.expand(UriTemplate.vars().set("data_item_id", item.id)));
-                switch (item.format) {
-                    case FITS, JP2 -> imageUris.add(uri);
-                    case CDF -> cdfUris.add(uri);
-                }
-            } catch (Exception e) {
-                Log.warn(e);
-            }
-        }
-        Load.cdf(cdfUris);
-        Load.image(imageUris);
+    public static URI itemUri(DataItem item) throws URISyntaxException {
+        return new URI(loadTemplate.expand(UriTemplate.vars().set("data_item_id", item.id)));
     }
 
-    static void submitTable(@Nonnull URI uri) {
-        Task.submitBackground(uri.toString(), () -> SoarTable.get(uri), SoarClient::submitLoad, "An error occurred querying the server");
+    public static void submitTable(@Nonnull URI uri, @Nonnull Consumer<List<DataItem>> onResult) {
+        Task.submitBackground(uri.toString(), () -> SoarTable.get(uri), onResult, "An error occurred querying the server");
     }
 
     private static String adqlSearchTime(List<String> descriptors, String level, long start, long end) {

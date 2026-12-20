@@ -12,6 +12,7 @@ import org.joml.Vector3f;
 
 public class GridLabel {
 
+    public static final double SIZE_REF = 22;
     // height of text in solar radii
     public static final float textScale = (float) (0.06 * Sun.Radius);
 

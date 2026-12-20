@@ -16,6 +16,7 @@ import org.helioviewer.jhv.app.Log;
 import org.helioviewer.jhv.display.DisplayController;
 import org.helioviewer.jhv.io.APIRequest;
 import org.helioviewer.jhv.io.FileUtils;
+import org.helioviewer.jhv.io.TimeParser;
 import org.helioviewer.jhv.layers.ConnectionLayer;
 import org.helioviewer.jhv.layers.FOVLayer;
 import org.helioviewer.jhv.layers.GridLayer;
@@ -255,7 +256,7 @@ public final class State {
         Layers.restore(restoredLayers);
         Annotations.fromJson(data.optJSONObject("annotations"));
 
-        JHVTime time = new JHVTime(TimeUtils.optParse(data.optString("time"), Player.getTime().milli));
+        JHVTime time = new JHVTime(TimeParser.optParse(data.optString("time"), Player.getTime().milli));
         Callback callback = new Callback(completion, newLayers, masterLayer, time, modeData, serial);
         CompletableFuture.allOf(newLayers.keySet().stream().map(ImageLayer::whenLoadFinished).toArray(CompletableFuture[]::new))
                 .thenRun(() -> UiThread.post(callback::onSuccess));

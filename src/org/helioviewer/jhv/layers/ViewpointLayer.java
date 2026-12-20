@@ -9,7 +9,6 @@ import org.helioviewer.jhv.astronomy.Position;
 import org.helioviewer.jhv.astronomy.PositionLoad;
 import org.helioviewer.jhv.astronomy.PositionResponse;
 import org.helioviewer.jhv.astronomy.Sun;
-import org.helioviewer.jhv.astronomy.UpdateViewpoint;
 import org.helioviewer.jhv.base.Colors;
 import org.helioviewer.jhv.display.Display;
 import org.helioviewer.jhv.display.DisplayController;
@@ -167,7 +166,7 @@ public class ViewpointLayer extends AbstractLayer {
             clearUploadedOrbits();
             options.deactivate();
             if (wasEnabled && Layers.getViewpointLayer() == this)
-                DisplayController.setViewpointUpdate(UpdateViewpoint.observer, DisplayController.ViewpointApplyMode.KEEP_TRANSFORM);
+                DisplayController.setViewpointUpdate(DisplayController.observer, DisplayController.ViewpointApplyMode.KEEP_TRANSFORM);
         }
     }
 

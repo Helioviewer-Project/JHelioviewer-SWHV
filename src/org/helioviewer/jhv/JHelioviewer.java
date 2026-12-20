@@ -11,6 +11,7 @@ import org.helioviewer.jhv.app.Log;
 import org.helioviewer.jhv.app.Message;
 import org.helioviewer.jhv.app.Platform;
 import org.helioviewer.jhv.app.Settings;
+import org.helioviewer.jhv.app.state.CommandLine;
 import org.helioviewer.jhv.display.DisplayController;
 import org.helioviewer.jhv.gui.AwtUiThread;
 import org.helioviewer.jhv.gui.LinuxUiScale;
@@ -18,9 +19,10 @@ import org.helioviewer.jhv.gui.MainFrame;
 import org.helioviewer.jhv.gui.MessageHandler;
 import org.helioviewer.jhv.gui.UIGlobals;
 import org.helioviewer.jhv.gui.UITimer;
-import org.helioviewer.jhv.io.CommandLine;
 import org.helioviewer.jhv.io.DataSources;
 import org.helioviewer.jhv.io.ProxySettings;
+import org.helioviewer.jhv.io.samp.SampClient;
+import org.helioviewer.jhv.movie.ExportMovie;
 import org.helioviewer.jhv.opengl.AnglePbuffer;
 import org.helioviewer.jhv.thread.QueueUiThread;
 import org.helioviewer.jhv.thread.Task;
@@ -42,8 +44,8 @@ public class JHelioviewer {
         }
         AppInit.prologue(args);
 
-        DataSources.initSources(); // sources must be initialized before settings
         Settings.load();
+        DataSources.initSources();
         // System.setProperty("jsamp.nosystray", "true");
 
         // Prints the usage message
@@ -107,13 +109,22 @@ public class JHelioviewer {
 
     private static void startInitialization() {
         Task.submitBackground("init", () -> {
-            AppInit.init();
+            SampClient.init();
+            // At the moment this runs, the EventQueue is blocked (by enforcing to run System.exit on it which is blocking)
+            Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+                try {
+                    ExportMovie.shutdown();
+                } catch (Exception e) {
+                    Log.warn("Movie was not shut down properly");
+                }
+            }, "JHV-FinishMovie"));
+            AppInit.initDomain();
             return null;
         }, JHelioviewer::onSuccessInit, "An error occurred during initialization");
     }
 
     private static void onSuccessInit(Void ignoredResult) {
-        DataSources.loadSources(true);
+        DataSources.loadSources(CommandLine::loadRequest);
         CommandLine.load();
     }
 

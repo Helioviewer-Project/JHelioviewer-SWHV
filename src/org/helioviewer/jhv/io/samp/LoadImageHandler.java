@@ -6,7 +6,7 @@ import java.util.concurrent.CompletableFuture;
 import javax.annotation.Nullable;
 
 import org.helioviewer.jhv.app.Commands;
-import org.helioviewer.jhv.io.Load;
+import org.helioviewer.jhv.app.state.Load;
 
 import org.astrogrid.samp.Message;
 import org.astrogrid.samp.client.AbstractMessageHandler;
