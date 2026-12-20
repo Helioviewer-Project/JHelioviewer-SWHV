@@ -1,4 +1,4 @@
-package org.helioviewer.jhv.gui.component;
+package org.helioviewer.jhv.gui;
 
 import java.awt.BorderLayout;
 import java.awt.Color;
@@ -38,9 +38,9 @@ import org.helioviewer.jhv.base.Colors;
 import org.helioviewer.jhv.display.DisplayController;
 import org.helioviewer.jhv.display.MapMode;
 import org.helioviewer.jhv.display.interaction.Interaction;
-import org.helioviewer.jhv.gui.Actions;
-import org.helioviewer.jhv.gui.ComponentUtils;
-import org.helioviewer.jhv.gui.UIGlobals;
+import org.helioviewer.jhv.gui.component.Buttons;
+import org.helioviewer.jhv.gui.component.JHVSlider;
+import org.helioviewer.jhv.gui.component.SliderValueLabel;
 import org.helioviewer.jhv.input.InputController;
 //import org.helioviewer.jhv.timelines.band.HapiReader;
 

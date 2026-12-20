@@ -38,10 +38,10 @@ import org.helioviewer.jhv.app.state.ViewState;
 import org.helioviewer.jhv.astronomy.UpdateViewpoint;
 import org.helioviewer.jhv.display.DisplayController;
 import org.helioviewer.jhv.gui.AwtUiThread;
+import org.helioviewer.jhv.gui.MoviePanel;
 import org.helioviewer.jhv.gui.PlotControls;
 import org.helioviewer.jhv.gui.UIGlobals;
 import org.helioviewer.jhv.gui.component.Buttons;
-import org.helioviewer.jhv.gui.component.MoviePanel;
 import org.helioviewer.jhv.gui.time.TimeSelectorPanel;
 import org.helioviewer.jhv.image.ImageProcessingSettings;
 import org.helioviewer.jhv.io.DataSources;
@@ -690,7 +690,7 @@ public final class SidebarTest {
     private static void checkMovieOptions() {
         Settings.setProperty("video.format", ExportFormat.H265HQ.name());
         ViewState.setRecordingMode(ViewState.RecordingMode.SHOT);
-        MoviePanel movie = MoviePanel.getInstance();
+        MoviePanel movie = new MoviePanel();
         Container options;
         try {
             Field optionsPanel = MoviePanel.class.getDeclaredField("optionsPanel");

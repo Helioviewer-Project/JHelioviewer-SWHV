@@ -10,7 +10,6 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 
 import org.helioviewer.jhv.gui.component.Buttons;
-import org.helioviewer.jhv.gui.component.SamplingPanel;
 import org.helioviewer.jhv.gui.dialog.TextDialog;
 import org.helioviewer.jhv.gui.time.TimeSelectorPanel;
 import org.helioviewer.jhv.io.ImageRequestSettings;

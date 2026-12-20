@@ -1,4 +1,4 @@
-package org.helioviewer.jhv.gui.component;
+package org.helioviewer.jhv.layers.selector;
 
 import java.awt.BorderLayout;
 
@@ -9,6 +9,7 @@ import javax.swing.JPanel;
 import javax.swing.SpinnerNumberModel;
 import javax.swing.text.DefaultFormatter;
 
+import org.helioviewer.jhv.gui.component.JHVSpinner;
 import org.helioviewer.jhv.io.ImageRequestSettings;
 import org.helioviewer.jhv.io.SamplingModel;
 

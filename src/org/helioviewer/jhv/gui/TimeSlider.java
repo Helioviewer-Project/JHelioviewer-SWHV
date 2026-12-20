@@ -1,4 +1,4 @@
-package org.helioviewer.jhv.gui.component;
+package org.helioviewer.jhv.gui;
 
 import java.awt.BasicStroke;
 import java.awt.Color;
@@ -26,9 +26,6 @@ import javax.swing.plaf.basic.BasicGraphicsUtils;
 import javax.swing.plaf.basic.BasicSliderUI;
 
 import org.helioviewer.jhv.app.Platform;
-import org.helioviewer.jhv.gui.Actions;
-import org.helioviewer.jhv.gui.UIGlobals;
-import org.helioviewer.jhv.gui.UITimer;
 import org.helioviewer.jhv.layers.Frames;
 import org.helioviewer.jhv.layers.Layers;
 import org.helioviewer.jhv.movie.Player;

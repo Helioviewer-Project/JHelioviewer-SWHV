@@ -18,13 +18,6 @@ import org.helioviewer.jhv.app.AppInfo;
 import org.helioviewer.jhv.app.Log;
 import org.helioviewer.jhv.app.Platform;
 import org.helioviewer.jhv.display.DisplayController;
-import org.helioviewer.jhv.gui.component.MenuBar;
-import org.helioviewer.jhv.gui.component.MoviePanel;
-import org.helioviewer.jhv.gui.component.StatusPanel;
-import org.helioviewer.jhv.gui.component.ToolBar;
-import org.helioviewer.jhv.gui.status.FramerateStatusPanel;
-import org.helioviewer.jhv.gui.status.PositionStatusPanel;
-import org.helioviewer.jhv.gui.status.ViewpointStatusPanel;
 import org.helioviewer.jhv.input.InputController;
 import org.helioviewer.jhv.layers.selector.LayersPanel;
 import org.helioviewer.jhv.layers.swek.swing.SWEKSwingUI;
@@ -75,7 +68,7 @@ public final class MainFrame {
         JPanel mainContentPanel = new JPanel(new BorderLayout());
         mainContentPanel.setMinimumSize(new Dimension());
         mainContentPanel.add(renderHost, BorderLayout.CENTER);
-        mainContentPanel.add(MoviePanel.getInstance(), BorderLayout.PAGE_END);
+        mainContentPanel.add(new MoviePanel(), BorderLayout.PAGE_END);
 
         JPanel centerPanel = new JPanel(new BorderLayout());
 

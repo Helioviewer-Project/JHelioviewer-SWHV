@@ -5,6 +5,7 @@ import java.awt.event.ActionEvent;
 import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
 import java.io.File;
+import java.io.FilenameFilter;
 import java.net.URI;
 import java.util.ArrayList;
 
@@ -128,6 +129,23 @@ public final class Actions {
         }
     }
 
+    public static File[] chooseFiles(FilenameFilter filter) {
+        FileDialog fileDialog = new FileDialog(MainFrame.get(), "Choose a file", FileDialog.LOAD);
+        // does not work on Windows
+        fileDialog.setFilenameFilter(filter);
+        fileDialog.setMultipleMode(true);
+        fileDialog.setDirectory(Settings.getProperty("path.local"));
+        fileDialog.setVisible(true);
+
+        String directory = fileDialog.getDirectory();
+        File[] files = fileDialog.getFiles();
+        if (files.length > 0 && directory != null) {
+            Settings.setProperty("path.local", directory); // remember the current directory for future
+            return files;
+        }
+        return new File[0];
+    }
+
     public static class OpenLocalFile extends AbstractKeyAction {
         public OpenLocalFile() {
             super("Open Image Layer…", KeyStroke.getKeyStroke(KeyEvent.VK_O, DesktopIntegration.menuShortcutMask));
@@ -135,17 +153,8 @@ public final class Actions {
 
         @Override
         public void actionPerformed(ActionEvent e) {
-            FileDialog fileDialog = new FileDialog(MainFrame.get(), "Choose a file", FileDialog.LOAD);
-            // does not work on Windows
-            fileDialog.setFilenameFilter(ExtensionFileFilter.Image);
-            fileDialog.setMultipleMode(true);
-            fileDialog.setDirectory(Settings.getProperty("path.local"));
-            fileDialog.setVisible(true);
-
-            String directory = fileDialog.getDirectory();
-            File[] fileNames = fileDialog.getFiles();
-            if (fileNames.length > 0 && directory != null) {
-                Settings.setProperty("path.local", directory); // remember the current directory for future
+            File[] fileNames = chooseFiles(ExtensionFileFilter.Image);
+            if (fileNames.length > 0) {
                 ArrayList<URI> uris = new ArrayList<>(fileNames.length);
                 for (File f : fileNames) {
                     if (f.isFile() && f.canRead()) // cannot select directories anyway

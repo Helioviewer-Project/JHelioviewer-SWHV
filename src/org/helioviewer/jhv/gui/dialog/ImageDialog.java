@@ -17,7 +17,6 @@ import org.helioviewer.jhv.app.Settings;
 import org.helioviewer.jhv.gui.ComponentUtils;
 import org.helioviewer.jhv.gui.DesktopIntegration;
 import org.helioviewer.jhv.gui.MainFrame;
-import org.helioviewer.jhv.gui.component.DataSourcesTree;
 import org.helioviewer.jhv.gui.component.HTMLPane;
 import org.helioviewer.jhv.io.APIRequest;
 import org.helioviewer.jhv.io.DataSources;

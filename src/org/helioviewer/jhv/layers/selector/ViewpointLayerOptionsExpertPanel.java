@@ -15,6 +15,7 @@ import javax.swing.JRadioButton;
 import org.helioviewer.jhv.astronomy.Frame;
 import org.helioviewer.jhv.gui.component.JHVSlider;
 import org.helioviewer.jhv.gui.component.SliderValueLabel;
+import org.helioviewer.jhv.layers.filters.FilterDetails;
 import org.helioviewer.jhv.layers.viewpoint.ViewpointLayerOptionsExpert;
 
 @SuppressWarnings("serial")
@@ -114,7 +115,7 @@ final class ViewpointLayerOptionsExpertPanel extends JPanel {
         JPanel spiralPanel = new JPanel(new GridBagLayout());
         GridBagConstraints c = new GridBagConstraints();
         c.gridy = 0;
-        ImageLayerOptions.addFilterRow(spiralPanel, c, spiralCheckBox, spiralSlider, spiralLabel);
+        FilterDetails.addRow(spiralPanel, c, spiralCheckBox, spiralSlider, spiralLabel);
         return spiralPanel;
     }
 

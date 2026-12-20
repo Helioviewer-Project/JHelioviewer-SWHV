@@ -31,6 +31,7 @@ import org.helioviewer.jhv.gui.component.TerminatedFormatterFactory;
 import org.helioviewer.jhv.image.ImageProcessingSettings;
 import org.helioviewer.jhv.image.ImageProcessingSettings.ScalingMode;
 import org.helioviewer.jhv.layers.ImageLayer;
+import org.helioviewer.jhv.layers.filters.FilterDetails;
 import org.helioviewer.jhv.source.FITSSource;
 
 @SuppressWarnings("serial")
@@ -134,7 +135,7 @@ public final class FITSSettings extends JPanel implements ImageProcessingSetting
 
         GridBagConstraints c = new GridBagConstraints();
         c.gridy = 0;
-        ImageLayerOptions.addFilterRow(this, c, hduLabel, hduChoice, planeChoice);
+        FilterDetails.addRow(this, c, hduLabel, hduChoice, planeChoice);
         c.gridx = 0;
         c.weightx = 1;
         c.gridwidth = 1;
@@ -206,9 +207,9 @@ public final class FITSSettings extends JPanel implements ImageProcessingSetting
         scalingLabel.setBorder(clippingLabel.getBorder());
         add(scalingLabel, c);
         c.gridy++;
-        ImageLayerOptions.addFilterRow(this, c, gammaButton, gammaSlider, gammaLabel);
-        ImageLayerOptions.addFilterRow(this, c, betaButton, betaSlider, betaLabel);
-        ImageLayerOptions.addFilterRow(this, c, alphaButton, alphaSlider, alphaLabel);
+        FilterDetails.addRow(this, c, gammaButton, gammaSlider, gammaLabel);
+        FilterDetails.addRow(this, c, betaButton, betaSlider, betaLabel);
+        FilterDetails.addRow(this, c, alphaButton, alphaSlider, alphaLabel);
 
         fitsParametersChanged();
     }

@@ -1,4 +1,4 @@
-package org.helioviewer.jhv.gui.component;
+package org.helioviewer.jhv.gui;
 
 import java.awt.BorderLayout;
 import java.awt.Color;
@@ -26,10 +26,9 @@ import javax.swing.text.DefaultCaret;
 
 import org.helioviewer.jhv.app.Settings;
 import org.helioviewer.jhv.app.state.ViewState;
-import org.helioviewer.jhv.gui.Actions;
-import org.helioviewer.jhv.gui.ComponentUtils;
-import org.helioviewer.jhv.gui.UIGlobals;
-import org.helioviewer.jhv.gui.UITimer;
+import org.helioviewer.jhv.gui.component.Buttons;
+import org.helioviewer.jhv.gui.component.FormPanel;
+import org.helioviewer.jhv.gui.component.JHVSpinner;
 import org.helioviewer.jhv.movie.ExportFormat;
 import org.helioviewer.jhv.movie.ExportMovie;
 import org.helioviewer.jhv.movie.Player;
@@ -42,7 +41,7 @@ import com.jidesoft.swing.JideToggleButton;
 import com.jidesoft.utils.PortingUtils;
 
 @SuppressWarnings("serial")
-public class MoviePanel extends JPanel implements Player.StatusListener, ExportMovie.StatusListener, ViewState.PlaybackConfigListener, ViewState.RecordingConfigListener, UITimer.LazyComponent {
+public final class MoviePanel extends JPanel implements Player.StatusListener, ExportMovie.StatusListener, ViewState.PlaybackConfigListener, ViewState.RecordingConfigListener, UITimer.LazyComponent {
 
     private static final int FRAME_HOLD_REPEAT_MS = 125;
 
@@ -97,13 +96,7 @@ public class MoviePanel extends JPanel implements Player.StatusListener, ExportM
 
     private final FormPanel optionsPanel = new FormPanel();
 
-    private static MoviePanel instance;
-
-    public static MoviePanel getInstance() {
-        return instance == null ? instance = new MoviePanel() : instance;
-    }
-
-    private MoviePanel() {
+    public MoviePanel() {
         setLayout(new BorderLayout(8, 0));
         setBorder(BorderFactory.createEmptyBorder(0, 4, 0, 4));
         programTime.setFont(UIGlobals.uiFontMonoSmall);

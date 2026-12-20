@@ -1,18 +1,16 @@
-package org.helioviewer.jhv.gui.status;
+package org.helioviewer.jhv.gui;
 
 import org.helioviewer.jhv.display.StatusText;
-import org.helioviewer.jhv.gui.TransferAccess;
-import org.helioviewer.jhv.gui.component.StatusPanel;
 import org.helioviewer.jhv.input.InputMouseListener;
 import org.helioviewer.jhv.input.PointerEvent;
 import org.helioviewer.jhv.opengl.GLRenderer;
 
 @SuppressWarnings("serial")
-public final class PositionStatusPanel extends StatusPanel.StatusPlugin implements InputMouseListener {
+final class PositionStatusPanel extends StatusPanel.StatusPlugin implements InputMouseListener {
 
     private final StatusText readout = new StatusText();
 
-    public PositionStatusPanel() {
+    PositionStatusPanel() {
         setText(readout.initialPosition());
     }
 

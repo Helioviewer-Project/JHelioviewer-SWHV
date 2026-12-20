@@ -1,4 +1,4 @@
-package org.helioviewer.jhv.gui.component;
+package org.helioviewer.jhv.gui;
 
 import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
@@ -15,9 +15,6 @@ import org.helioviewer.jhv.app.Settings;
 import org.helioviewer.jhv.app.state.ViewState;
 import org.helioviewer.jhv.display.Display;
 import org.helioviewer.jhv.display.DisplayController;
-import org.helioviewer.jhv.gui.Actions;
-import org.helioviewer.jhv.gui.DesktopIntegration;
-import org.helioviewer.jhv.gui.MainFrame;
 import org.helioviewer.jhv.gui.dialog.AboutDialog;
 import org.helioviewer.jhv.gui.dialog.LogDialog;
 import org.helioviewer.jhv.gui.dialog.SettingsDialog;
@@ -28,9 +25,9 @@ import org.helioviewer.jhv.timelines.gui.TimelineActions;
 
 // Menu bar of the main window
 @SuppressWarnings("serial")
-public final class MenuBar extends JMenuBar {
+final class MenuBar extends JMenuBar {
 
-    public MenuBar(ToolBar toolBar, StatusPanel statusPanel) {
+    MenuBar(ToolBar toolBar, StatusPanel statusPanel) {
         JMenu fileMenu = new JMenu("File");
         fileMenu.setMnemonic(KeyEvent.VK_F);
         fileMenu.add(new Actions.NewLayer());

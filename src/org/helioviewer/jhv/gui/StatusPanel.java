@@ -1,4 +1,4 @@
-package org.helioviewer.jhv.gui.component;
+package org.helioviewer.jhv.gui;
 
 import java.awt.BorderLayout;
 import java.awt.Dimension;
@@ -9,18 +9,17 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 
 import org.helioviewer.jhv.app.Settings;
-import org.helioviewer.jhv.gui.UIGlobals;
 
 // Class used for displaying information and statuses in a panel at the very bottom of JHV.
 // The class manages two different areas in the panel, one at the lower left and one at the
 // lower right corner. New plugins can be placed at one of the two areas.
 // In addition, a status text can be displayed in the lower left corner.
 @SuppressWarnings("serial")
-public final class StatusPanel extends JPanel {
+final class StatusPanel extends JPanel {
 
     @SuppressWarnings("this-escape")
-    public static class StatusPlugin extends JLabel {
-        protected StatusPlugin() {
+    static class StatusPlugin extends JLabel {
+        StatusPlugin() {
             setFont(UIGlobals.uiFontMonoSmall);
         }
     }
@@ -28,11 +27,11 @@ public final class StatusPanel extends JPanel {
     private final JPanel leftPanel = new JPanel(new FlowLayout(FlowLayout.LEADING));
     private final JPanel rightPanel = new JPanel(new FlowLayout(FlowLayout.TRAILING));
 
-    public enum Alignment {
+    enum Alignment {
         LEFT, RIGHT
     }
 
-    public StatusPanel(int leftMargin, int rightMargin) {
+    StatusPanel(int leftMargin, int rightMargin) {
         super(new BorderLayout());
         setBorder(BorderFactory.createMatteBorder(1, 0, 0, 0, getBackground().brighter()));
         setVisible(Boolean.parseBoolean(Settings.getProperty("display.statusbar.visible")));

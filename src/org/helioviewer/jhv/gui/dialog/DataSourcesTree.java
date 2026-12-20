@@ -1,4 +1,4 @@
-package org.helioviewer.jhv.gui.component;
+package org.helioviewer.jhv.gui.dialog;
 
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;

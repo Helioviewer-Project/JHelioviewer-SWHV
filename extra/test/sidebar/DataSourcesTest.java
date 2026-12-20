@@ -15,7 +15,7 @@ import javax.swing.tree.TreePath;
 import org.helioviewer.jhv.app.Platform;
 import org.helioviewer.jhv.app.Settings;
 import org.helioviewer.jhv.gui.AwtUiThread;
-import org.helioviewer.jhv.gui.component.DataSourcesTree;
+import org.helioviewer.jhv.gui.dialog.DataSourcesTree;
 import org.helioviewer.jhv.gui.dialog.ImageDialog;
 import org.helioviewer.jhv.thread.UiThread;
 import org.helioviewer.jhv.time.TimeUtils;

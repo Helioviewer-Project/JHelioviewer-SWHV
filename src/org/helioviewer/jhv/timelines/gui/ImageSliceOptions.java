@@ -13,8 +13,8 @@ import javax.swing.JRadioButton;
 import javax.swing.UIManager;
 
 import org.helioviewer.jhv.gui.ComponentUtils;
+import org.helioviewer.jhv.layers.filters.FilterDetails;
 import org.helioviewer.jhv.layers.filters.SliderFilterPanel;
-import org.helioviewer.jhv.layers.selector.ImageLayerOptions;
 import org.helioviewer.jhv.timelines.image.ImageSlice;
 
 // One mode under the other; the TimeHeight sector and points under TimeHeight, laid out as the image Sector row.
@@ -29,7 +29,7 @@ final class ImageSliceOptions extends JPanel {
         JPanel height = new JPanel(new GridBagLayout());
         GridBagConstraints hc = new GridBagConstraints();
         hc.gridy = 0;
-        ImageLayerOptions.addFilterRow(height, hc, SliderFilterPanel.sector(slice::getPositionAngle, slice::getWidth, slice::setSector));
+        FilterDetails.addRow(height, hc, SliderFilterPanel.sector(slice::getPositionAngle, slice::getWidth, slice::setSector));
         JButton clear = new JButton("Clear points");
         clear.setToolTipText("Hold Shift and click to draw a line of points, release Shift to end it; Alt+click a point to delete it; each segment shows its speed");
         clear.addActionListener(e -> slice.clearMarks());
