@@ -46,8 +46,7 @@ public final class J2KNativeTest {
         ByteBuffer output = ByteBuffer.allocateDirect(size + 16);
         output.position(7).limit(7 + size);
         try (J2KNative.Decode job = source.beginDecode(frame, level)) {
-            String warning = job.run(0, 0, width, height, output);
-            check(warning == null, "decoder warning: " + warning);
+            job.run(0, 0, width, height, output);
         }
         check(output.position() == 7, "output position changed");
         byte[] bytes = new byte[size];
@@ -73,7 +72,7 @@ public final class J2KNativeTest {
                 int stride = w * info.channels();
                 ByteBuffer crop = ByteBuffer.allocateDirect(stride * h);
                 try (J2KNative.Decode job = source.beginDecode(frame, level)) {
-                    check(job.run(x, y, w, h, crop) == null, "crop warning: " + path);
+                    job.run(x, y, w, h, crop);
                 }
                 ByteBuffer expected = ByteBuffer.wrap(full);
                 for (int row = 0; row < h; row++) {

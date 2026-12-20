@@ -28,39 +28,31 @@ public final class StatusText {
     }
 
     public String position(int x, int y) {
-        return position(GLRenderer.getMapView(), Display.getActiveViewport(), x, y,
-                GLRenderer.getDisplayedViewpoint(), DisplayController.getViewpointUpdate().dragAxis(), Annotations.getAnnotationData());
-    }
-
-    private String position(MapView mv, Viewport vp, int x, int y, Position viewpoint, Vec3 dragAxis, String annotation) {
+        MapView mv = GLRenderer.getMapView();
+        Viewport vp = Display.getActiveViewport();
         Vec2 coord = mv.mouseToMap(vp, x, y);
 
-        if (mv.isHpc()) {
+        if (mv.isHpc())
             return formatHpc(coord);
-        } else if (mv.isLatitudinal()) {
+        if (mv.isLatitudinal())
             return formatLati(coord, mv.gridType());
-        } else if (mv.isRadialWarp() || mv.isRectWarp()) {
+        if (mv.isRadialWarp() || mv.isRectWarp())
             return formatAngleRadius(coord);
-        } else {
-            Vec3 v = mv.mouseToSky(vp, x, y);
-            if (v == null) {
-                return formatOrtho(Vec2.NAN, mv.gridType(), 0, 0, 0, 0);
-            } else {
-                String annStr = "";
-                double r = Math.sqrt(v.x * v.x + v.y * v.y);
 
-                String annData = annotation;
-                if (annData != null)
-                    annStr = annData;
+        Vec3 v = mv.mouseToSky(vp, x, y);
+        if (v == null)
+            return formatOrtho(Vec2.NAN, mv.gridType(), 0, 0, 0, 0);
 
-                double zeta = viewpoint.distance - v.z;
-                double px = (180 / Math.PI) * Math.atan2(v.x, zeta);
-                double py = (180 / Math.PI) * Math.atan2(v.y, Math.sqrt(v.x * v.x + zeta * zeta));
-                double pa = MathUtils.mapTo0To360((180 / Math.PI) * Math.atan2(v.y, v.x) - (dragAxis == Vec3.ZAxis ? 0 : 90)); // w.r.t. axis
-                String ortho = formatOrtho(coord, mv.gridType(), r, pa, px, py);
-                return annStr.isEmpty() ? ortho : annStr + " | " + ortho;
-            }
-        }
+        Position viewpoint = GLRenderer.getDisplayedViewpoint();
+        Vec3 dragAxis = DisplayController.getViewpointUpdate().dragAxis();
+        String annotation = Annotations.getAnnotationData();
+        double r = Math.sqrt(v.x * v.x + v.y * v.y);
+        double zeta = viewpoint.distance - v.z;
+        double px = (180 / Math.PI) * Math.atan2(v.x, zeta);
+        double py = (180 / Math.PI) * Math.atan2(v.y, Math.sqrt(v.x * v.x + zeta * zeta));
+        double pa = MathUtils.mapTo0To360((180 / Math.PI) * Math.atan2(v.y, v.x) - (dragAxis == Vec3.ZAxis ? 0 : 90)); // w.r.t. axis
+        String ortho = formatOrtho(coord, mv.gridType(), r, pa, px, py);
+        return annotation == null || annotation.isEmpty() ? ortho : annotation + " | " + ortho;
     }
 
     private static StringBuilder appendXY(StringBuilder sb, double p) {

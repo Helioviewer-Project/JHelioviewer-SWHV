@@ -239,14 +239,6 @@ public final class J2KSource implements Source {
         return isComplete(currentLevel);
     }
 
-    // Gray8 or RGBA rows into a direct buffer; runs on a decode worker.
-    // Leaves the output buffer's position unchanged.
-    static void decode(J2KNative.Decode job, int x, int y, int width, int height, ByteBuffer pixels) throws IOException {
-        String warning = job.run(x, y, width, height, pixels);
-        if (warning != null)
-            Log.warn(warning);
-    }
-
     @Override
     public ImageBuffer decode(int frame, int level, ImageFilter filter,
                               @Nullable ImageProcessingSettings.FITSParameters fits, @Nullable ClipSet.Range clip) throws IOException {
@@ -255,7 +247,7 @@ public final class J2KSource implements Source {
             ImageGrid resolution = set.getLevel(level);
             boolean gray = set.numComps == 1;
             try (ImageBuffer.WriteBuffer outBuffer = ImageBuffer.createWriteBuffer(resolution.width(), resolution.height(), gray ? ImageBuffer.Format.Gray8 : ImageBuffer.Format.RGBA32)) {
-                decode(job, 0, 0, resolution.width(), resolution.height(), outBuffer.byteBuffer());
+                job.run(0, 0, resolution.width(), resolution.height(), outBuffer.byteBuffer());
                 return outBuffer.finish(filter);
             }
         }
@@ -266,7 +258,7 @@ public final class J2KSource implements Source {
         try (J2KNative.Decode job = client.beginDecode(frame, level)) {
             ByteBuffer direct = MemoryUtil.memAlloc(width * height * levels(frame).numComps);
             try {
-                decode(job, x, y, width, height, direct);
+                job.run(x, y, width, height, direct);
                 byte[] pixels = new byte[direct.capacity()];
                 direct.get(pixels);
                 return pixels;

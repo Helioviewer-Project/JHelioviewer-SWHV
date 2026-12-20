@@ -16,8 +16,6 @@ public class Spice {
     private static LeapSeconds leapSeconds;
 
     public static void loadKernels(List<String> files) throws SpiceException {
-        if (files.isEmpty() && leapSeconds != null)
-            return;
         CSPICE.loadKernels(files);
         double[] m = CSPICE.gdpool("DELTET/M", 0, 2);
         double[] table = CSPICE.gdpool("DELTET/DELTA_AT", 0, 1000);

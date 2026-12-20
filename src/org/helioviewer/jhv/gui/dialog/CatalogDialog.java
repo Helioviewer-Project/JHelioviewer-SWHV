@@ -77,7 +77,9 @@ abstract class CatalogDialog<T> extends BaseDialog {
                     combo.setSelectedItem(null);
                 combo.setEnabled(query.enabled());
             }
-            ComponentUtils.setEnabled(timeSelectorPanel, model.timeEnabled());
+            boolean timeEnabled = model.timeEnabled();
+            if (timeSelectorPanel.isEnabled() != timeEnabled)
+                ComponentUtils.setEnabled(timeSelectorPanel, timeEnabled);
             timeSelectorPanel.sync();
             List<T> results = model.results();
             if (results != shownResults) {

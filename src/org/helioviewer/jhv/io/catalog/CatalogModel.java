@@ -44,6 +44,7 @@ public abstract class CatalogModel<T> {
     @Nullable
     private List<T> results; // null until a search answers
     private String status = " ";
+    private boolean canAdd;
     private boolean listening; // the selector listener is added after its initial time
 
     @SuppressWarnings("this-escape")
@@ -126,8 +127,7 @@ public abstract class CatalogModel<T> {
     }
 
     public boolean canAdd() {
-        List<T> items = selectedItems();
-        return !items.isEmpty() && refuse(items) == null;
+        return canAdd;
     }
 
     // Searches once the query has settled.
@@ -137,6 +137,7 @@ public abstract class CatalogModel<T> {
         searchTimer.stop();
         results = null;
         selected.clear();
+        canAdd = false;
         status = "Searching…";
         view.changed();
         view.selectionChanged();
@@ -181,10 +182,13 @@ public abstract class CatalogModel<T> {
 
     // Without results the status belongs to whoever set it last.
     private void updateStatus() {
-        if (results == null)
+        if (results == null) {
+            canAdd = false;
             return;
+        }
         List<T> items = selectedItems();
         String reason = items.isEmpty() ? null : refuse(items);
+        canAdd = !items.isEmpty() && reason == null;
         int found = results.size();
         if (reason != null)
             status = reason;
@@ -195,9 +199,9 @@ public abstract class CatalogModel<T> {
     }
 
     public void add() {
-        List<T> items = selectedItems();
-        if (items.isEmpty() || refuse(items) != null)
+        if (!canAdd)
             return;
+        List<T> items = selectedItems();
         // PunchDialog.load: the question blocks the dialog and a declined load leaves it open.
         Question question = confirm(items);
         if (question == null) {

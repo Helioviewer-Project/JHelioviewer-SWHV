@@ -47,8 +47,7 @@ JHV_J2K_API int jhv_j2k_palette_rgba(jhv_j2k *source, int frame, uint8_t *out, u
 JHV_J2K_API int64_t jhv_j2k_export(jhv_j2k *source, int frame, uint8_t *out, uint64_t capacity, char *error);
 JHV_J2K_API int jhv_j2k_import(jhv_j2k *source, int frame, const uint8_t *entry, uint64_t size, char *error);
 /* Fails unless the level (0 finest) is ready. Decode writes Gray8 or RGBA rows
- * of a region of that level and returns the byte count; on success error holds
- * any decoder warning. Run and end a job on one thread. */
+ * of a region of that level and returns the byte count. Run and end a job on one thread. */
 JHV_J2K_API jhv_j2k_job *jhv_j2k_begin_decode(jhv_j2k *source, int frame, int level, char *error);
 JHV_J2K_API int64_t jhv_j2k_decode(jhv_j2k_job *job, int x, int y, int width, int height,
                                 uint8_t *out, uint64_t capacity, char *error);

@@ -528,6 +528,7 @@ public final class Band extends TimelineLayer {
         if (remap == null)
             return;
         try {
+            remap.run();
             graphData = remap.get();
             graphWorker.invalidate();
             remap = null;

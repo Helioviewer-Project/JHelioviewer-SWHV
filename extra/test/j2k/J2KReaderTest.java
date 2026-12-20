@@ -252,7 +252,7 @@ public final class J2KReaderTest {
                         throw new AssertionError("Fetching level " + level + " completed a finer level");
                     try (J2KNative.Decode job = source.client().beginDecode(frame, level)) {
                         ByteBuffer pixels = ByteBuffer.allocateDirect(size.width() * size.height());
-                        J2KSource.decode(job, 0, 0, size.width(), size.height(), pixels);
+                        job.run(0, 0, size.width(), size.height(), pixels);
                         MessageDigest hash = MessageDigest.getInstance("SHA-256");
                         hash.update(pixels);
                         result[index++] = HexFormat.of().formatHex(hash.digest());
