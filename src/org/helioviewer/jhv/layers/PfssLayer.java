@@ -22,7 +22,12 @@ public class PfssLayer extends AbstractLayer implements TimeListener.Range {
 
     private static final double LINEWIDTH = 2 * GLSLLine.LINEWIDTH_BASIC;
 
-    private static final PfssCache cache = new PfssCache();
+    // The shared cache outlives individual layers, including across state loads.
+    private static final PfssCache cache = new PfssCache(() -> {
+        for (Layer layer : Layers.getLayers())
+            if (layer instanceof PfssLayer)
+                Layers.fireDownloadChanged(layer);
+    });
     private final GLSLLine glslLine = new GLSLLine(true);
 
     private int detail = 0;
@@ -176,6 +181,7 @@ public class PfssLayer extends AbstractLayer implements TimeListener.Range {
 
     public void setDetail(int _detail) {
         detail = _detail;
+        Layers.fireOptionsChanged(this);
         DisplayController.display();
     }
 
@@ -185,6 +191,7 @@ public class PfssLayer extends AbstractLayer implements TimeListener.Range {
 
     public void setFixedColor(boolean _fixedColor) {
         fixedColor = _fixedColor;
+        Layers.fireOptionsChanged(this);
         DisplayController.display();
     }
 
@@ -194,6 +201,7 @@ public class PfssLayer extends AbstractLayer implements TimeListener.Range {
 
     public void setRadius(double _radius) {
         radius = _radius;
+        Layers.fireOptionsChanged(this);
         DisplayController.display();
     }
 }

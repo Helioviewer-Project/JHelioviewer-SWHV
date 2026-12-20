@@ -192,7 +192,7 @@ public final class ImageRenderingTest {
         short[] samples = new short[256 * 128];
         Arrays.fill(samples, Float.floatToFloat16(.5f));
         DecodedImage decoded = new DecodedImage(ImageBuffer.fromShorts(256, 128, samples, ImageFilter.NONE), metadata.getGeometry());
-        ImageDisplaySettings settings = new ImageDisplaySettings();
+        ImageDisplaySettings settings = new ImageDisplaySettings(() -> {});
         if (settings.getSectorWidth() != 360)
             throw new AssertionError("A new layer must show the full 360-degree image");
         settings.fromJson(new JSONObject());

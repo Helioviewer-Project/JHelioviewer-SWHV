@@ -25,6 +25,7 @@ public final class ViewpointLayerOptionsExpert {
     private final boolean exclusive;
     private final SpaceObjectContainer container;
     private final Map<SpaceObjectElement, PositionLoad> loads = new HashMap<>();
+    private final Runnable onOptionsChanged;
     private Runnable changeListener = () -> {};
     private Runnable skyChangeListener = () -> {};
 
@@ -40,9 +41,10 @@ public final class ViewpointLayerOptionsExpert {
 
     private Frame frame;
 
-    ViewpointLayerOptionsExpert(JSONObject jo, Frame _frame, boolean _exclusive) {
+    ViewpointLayerOptionsExpert(JSONObject jo, Frame _frame, boolean _exclusive, Runnable _onOptionsChanged) {
         exclusive = _exclusive;
         frame = _frame;
+        onOptionsChanged = _onOptionsChanged;
 
         JSONArray ja = null;
         if (jo != null) {
@@ -65,7 +67,7 @@ public final class ViewpointLayerOptionsExpert {
         ArrayList<SpaceObjectElement> elements = new ArrayList<>();
         SpaceObject.getTargets(SpaceObject.SUN).forEach(target -> elements.add(new SpaceObjectElement(target)));
 
-        container = new SpaceObjectContainer(elements, exclusive);
+        container = new SpaceObjectContainer(elements, exclusive, onOptionsChanged);
         updateInterval();
         selectTargets(ja);
     }
@@ -128,8 +130,11 @@ public final class ViewpointLayerOptionsExpert {
     }
 
     public void setSyncInterval(boolean _syncInterval) {
+        if (syncInterval == _syncInterval)
+            return;
         syncInterval = _syncInterval;
         updateInterval();
+        onOptionsChanged.run();
     }
 
     public long getStartTime() {
@@ -151,6 +156,7 @@ public final class ViewpointLayerOptionsExpert {
         frame = _frame;
         reloadSelected();
         changeListener.run();
+        onOptionsChanged.run();
     }
 
     public void setRelative(boolean _relative) {
@@ -159,6 +165,7 @@ public final class ViewpointLayerOptionsExpert {
 
         relative = _relative;
         changeListener.run();
+        onOptionsChanged.run();
     }
 
     public int getSpiralSpeedValue() {
@@ -167,6 +174,7 @@ public final class ViewpointLayerOptionsExpert {
 
     public void setSpiralSpeed(int _spiralSpeed) {
         spiralSpeed = _spiralSpeed;
+        onOptionsChanged.run();
         DisplayController.display();
     }
 
@@ -176,6 +184,7 @@ public final class ViewpointLayerOptionsExpert {
 
     public void setSpiral(boolean _spiral) {
         spiral = _spiral;
+        onOptionsChanged.run();
         DisplayController.display();
     }
 
@@ -224,6 +233,7 @@ public final class ViewpointLayerOptionsExpert {
     public void setPlanets(boolean _planets) {
         planets = _planets;
         skyChangeListener.run();
+        onOptionsChanged.run();
         DisplayController.display();
     }
 
@@ -234,6 +244,7 @@ public final class ViewpointLayerOptionsExpert {
     public void setStars(boolean _stars) {
         stars = _stars;
         skyChangeListener.run();
+        onOptionsChanged.run();
         DisplayController.display();
     }
 

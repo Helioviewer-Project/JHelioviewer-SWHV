@@ -243,7 +243,9 @@ public final class FramesTest {
             list.add(new Frames.Frame(new JHVTime(1_800_000_000_000L + i * 60_000L), metadata, Frames.EMPTY_METAXML, source, i));
         Frames frames = new Frames(list);
         CountDownLatch[] shown = {new CountDownLatch(1), new CountDownLatch(1), new CountDownLatch(1)};
+        int[] downloads = {0};
         ImageLayer layer = new ImageLayer(frames) {
+            @Override public void downloadChanged() { downloads[0]++; }
             @Override public void handleData(ImageData data) {
                 shown[data.frame().index()].countDown();
             }
@@ -262,13 +264,27 @@ public final class FramesTest {
             EventQueue.invokeAndWait(() -> {
                 frames.select(frames.timeAt(1));
                 source.ready[1] = true;
-                layer.frameReady(frames, source, 1);
+                for (int i = 0; i < 100; i++)
+                    frames.downloadChanged();
+            });
+            frames.frameUpdated(source, 1);
+            EventQueue.invokeAndWait(() -> {
+                if (downloads[0] != 1)
+                    throw new AssertionError("Reader burst produced " + downloads[0] + " UI callbacks");
+                if (frames.completionRevision() == 0)
+                    throw new AssertionError("Frame arrival did not invalidate completion");
+                long revision = frames.completionRevision();
+                frames.resolutionChanged();
+                if (frames.completionRevision() == revision)
+                    throw new AssertionError("Resolution change did not invalidate completion");
                 if (notifiedSelection[0] != 1)
                     throw new AssertionError("Completion listeners saw the selection before catch-up");
             });
             if (!shown[1].await(5, TimeUnit.SECONDS))
                 throw new AssertionError("Visible layer did not show the requested frame when it arrived");
             EventQueue.invokeAndWait(() -> {
+                if (downloads[0] != 2)
+                    throw new AssertionError("Resolution change did not notify the UI without a reader transition");
                 layer.setVisible(-1);
                 frames.select(frames.timeAt(2));
                 CompletableFuture<Boolean> finished = layer.whenLoadFinished();

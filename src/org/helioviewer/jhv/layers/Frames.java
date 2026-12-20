@@ -4,6 +4,7 @@ import java.lang.ref.Cleaner;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import javax.annotation.Nullable;
@@ -31,6 +32,8 @@ public final class Frames extends TimeMap<Frames.Frame> implements Source.Listen
     public interface Listener {
         // On the EDT, after the source reported its frame ready.
         void frameReady(Frames frames, Source source, int frame);
+
+        default void downloadChanged() {}
     }
 
     public static final String EMPTY_METAXML = "<xml/>";
@@ -45,6 +48,8 @@ public final class Frames extends TimeMap<Frames.Frame> implements Source.Listen
     private final Cleaner.Cleanable closer;
 
     private @Nullable Listener listener;
+    private final AtomicBoolean downloadPending = new AtomicBoolean();
+    private long completionRevision;
     private int current;
     private JHVTime requested;
 
@@ -145,8 +150,33 @@ public final class Frames extends TimeMap<Frames.Frame> implements Source.Listen
     @Override
     public void frameUpdated(Source source, int frame) {
         UiThread.post(() -> {
+            completionRevision++;
             if (listener != null)
                 listener.frameReady(this, source, frame);
+        });
+    }
+
+    @Override
+    public void resolutionChanged() {
+        completionRevision++;
+        // A paused movie needs to resample completion even if the reader is already busy.
+        downloadChanged();
+    }
+
+    public long completionRevision() {
+        return completionRevision;
+    }
+
+    @Override
+    public void downloadChanged() {
+        // Readers may stop and restart before the UI drains. Sample their latest state once.
+        if (downloadPending.getAndSet(true))
+            return;
+        UiThread.post(() -> {
+            downloadPending.set(false);
+            completionRevision++;
+            if (listener != null)
+                listener.downloadChanged();
         });
     }
 

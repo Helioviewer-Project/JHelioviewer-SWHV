@@ -33,7 +33,7 @@ public final class MiniviewLayer extends AbstractLayer {
         if (jo != null)
             scale = Math.clamp(jo.optInt("scale", scale), MIN_SCALE, MAX_SCALE);
         else
-            setEnabled(true);
+            enabled = true;
         reshapeViewport();
     }
 
@@ -79,6 +79,7 @@ public final class MiniviewLayer extends AbstractLayer {
     public void setScale(int _scale) {
         scale = _scale;
         reshapeViewport();
+        Layers.fireOptionsChanged(this);
         DisplayController.display();
     }
 

@@ -30,7 +30,7 @@ import org.helioviewer.jhv.opengl.Transform;
 
 import org.json.JSONObject;
 
-public class ViewpointLayer extends AbstractLayer {
+public final class ViewpointLayer extends AbstractLayer {
 
     private static final double LINEWIDTH_ORBIT = 2 * GLSLLine.LINEWIDTH_BASIC;
     private static final double LINEWIDTH_SPIRAL = 2 * GLSLLine.LINEWIDTH_BASIC;
@@ -59,7 +59,7 @@ public class ViewpointLayer extends AbstractLayer {
     private final ViewpointLayerOptions options;
 
     public ViewpointLayer(JSONObject jo) {
-        options = new ViewpointLayerOptions(jo);
+        options = new ViewpointLayerOptions(jo, () -> Layers.fireOptionsChanged(this));
     }
 
     @Override

@@ -16,6 +16,12 @@ public interface Source {
     interface Listener {
         // Called from the reader thread; frame is the source's own index.
         void frameUpdated(Source source, int frame);
+
+        // A request can start or stop without delivering another frame.
+        void downloadChanged();
+
+        // On the UI thread, a new resolution can invalidate the completion display.
+        void resolutionChanged();
     }
 
     int frames();

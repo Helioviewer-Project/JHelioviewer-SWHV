@@ -31,7 +31,7 @@ public final class ModelLayer extends AbstractLayer {
         name = scene.name();
         time = scene.time();
         model = new GLSLModel(scene);
-        setEnabled(true);
+        enabled = true;
     }
 
     public ModelLayer(JSONObject jo) throws IOException {

@@ -6,7 +6,7 @@ import org.helioviewer.jhv.layers.fov.FOVCatalog;
 
 import org.json.JSONObject;
 
-public class FOVLayer extends AbstractLayer {
+public final class FOVLayer extends AbstractLayer {
 
     private final FOVCatalog catalog;
 
@@ -16,7 +16,7 @@ public class FOVLayer extends AbstractLayer {
     }
 
     public FOVLayer(JSONObject jo) {
-        catalog = new FOVCatalog(jo);
+        catalog = new FOVCatalog(jo, () -> Layers.fireOptionsChanged(this));
     }
 
     @Override

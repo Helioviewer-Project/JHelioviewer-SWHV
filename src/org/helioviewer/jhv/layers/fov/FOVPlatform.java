@@ -49,16 +49,18 @@ public final class FOVPlatform {
     private final byte[] color;
     private final List<FOVInstrument> instruments;
     private final Set<FOVInstrument> enabled = new HashSet<>();
+    private final Runnable onChange;
 
     private double centerX; // arcmin
     private double centerY;
 
-    FOVPlatform(String _name, String _observer, @Nullable String _frame, byte[] _color, List<FOVInstrument> _instruments, JSONObject saved) {
+    FOVPlatform(String _name, String _observer, @Nullable String _frame, byte[] _color, List<FOVInstrument> _instruments, JSONObject saved, Runnable _onChange) {
         name = _name;
         observer = _observer;
         frame = _frame;
         color = _color;
         instruments = _instruments;
+        onChange = _onChange;
 
         JSONObject jo = saved.optJSONObject(name, new JSONObject());
         centerX = Math.clamp(jo.optDouble("centerX", 0), MIN_CENTER_ARCMIN, MAX_CENTER_ARCMIN);
@@ -151,6 +153,7 @@ public final class FOVPlatform {
             enabled.add(instrument);
         else
             enabled.remove(instrument);
+        onChange.run();
         DisplayController.display();
     }
 
@@ -168,11 +171,13 @@ public final class FOVPlatform {
 
     public void setCenterX(double _centerX) {
         centerX = _centerX;
+        onChange.run();
         DisplayController.display();
     }
 
     public void setCenterY(double _centerY) {
         centerY = _centerY;
+        onChange.run();
         DisplayController.display();
     }
 

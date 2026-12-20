@@ -6,6 +6,7 @@ import java.lang.reflect.Method;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 
@@ -44,10 +45,10 @@ public final class SWEKLayerTest {
         AppInit.loadSpice();
         checkHeadlessIcons();
         checkLabels();
-        checkActiveEvents();
         EventQueue.invokeAndWait(() -> {
             try { checkRestoration(); } catch (Exception e) { throw new AssertionError(e); }
         });
+        checkActiveEvents();
         System.out.println("SWEKLayerTest passed");
     }
 
@@ -72,8 +73,16 @@ public final class SWEKLayerTest {
     }
 
     private static void checkRestoration() throws Exception {
+        Field eventsEnabled = EventTimelineLayer.class.getDeclaredField("eventsEnabled");
+        eventsEnabled.setAccessible(true);
+        Field sessionListeners = SWEKSession.class.getDeclaredField("listeners");
+        sessionListeners.setAccessible(true);
+        @SuppressWarnings("unchecked")
+        Set<SWEKSession.Listener> listeners = (Set<SWEKSession.Listener>) sessionListeners.get(SWEKLayer.SESSION);
+
         SWEKLayer original = (SWEKLayer) Layers.getLayers().stream().filter(layer -> layer instanceof SWEKLayer).findFirst().orElseThrow();
-        check(original.isEnabled(), "the default scene layer starts enabled");
+        check(original.isEnabled() && eventsEnabled.getBoolean(EventTimelineLayer.INSTANCE) && listeners.contains(original),
+                "the default scene layer starts enabled with session and timeline subscriptions");
         Method factory = State.class.getDeclaredMethod("readLayer", JSONObject.class);
         factory.setAccessible(true);
         JSONObject state = new JSONObject().put("className", "org.helioviewer.jhv.plugins.swek.SWEKLayer").put("data", new JSONObject().put("icons", false));
@@ -87,9 +96,8 @@ public final class SWEKLayerTest {
         layers.put(restored, true);
         Layers.restore(layers);
         // Enabling the new layer before detaching the old one would leave timeline events off.
-        Field eventsEnabled = EventTimelineLayer.class.getDeclaredField("eventsEnabled");
-        eventsEnabled.setAccessible(true);
-        check(!original.isEnabled() && restored.isEnabled() && eventsEnabled.getBoolean(EventTimelineLayer.INSTANCE),
+        check(!original.isEnabled() && restored.isEnabled() && eventsEnabled.getBoolean(EventTimelineLayer.INSTANCE)
+                        && !listeners.contains(original) && listeners.contains(restored),
                 "restore detaches the old scene layer before enabling the new one");
         Method timelineFactory = State.class.getDeclaredMethod("readTimeline", JSONObject.class);
         timelineFactory.setAccessible(true);
@@ -101,7 +109,9 @@ public final class SWEKLayerTest {
         layers.remove(restored);
         Layers.restore(layers);
         SWEKLayer replacement = (SWEKLayer) Layers.getLayers().stream().filter(layer -> layer instanceof SWEKLayer).findFirst().orElseThrow();
-        check(!restored.isEnabled() && replacement != restored && replacement.isEnabled(), "state omitting SWEK replaces it with an enabled default layer");
+        check(!restored.isEnabled() && replacement != restored && replacement.isEnabled()
+                        && eventsEnabled.getBoolean(EventTimelineLayer.INSTANCE) && !listeners.contains(restored) && listeners.contains(replacement),
+                "state omitting SWEK replaces it with an enabled default layer with active subscriptions");
     }
 
     private static void checkActiveEvents() throws Exception {

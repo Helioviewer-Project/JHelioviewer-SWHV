@@ -175,16 +175,26 @@ public final class J2KSource implements Source {
         listener = _listener == null ? null : new WeakReference<>(_listener);
     }
 
+    @Nullable
+    private Source.Listener listener() {
+        WeakReference<Source.Listener> reference = listener;
+        return reference == null ? null : reference.get();
+    }
+
     // Runs on the reader thread.
     void frameUpdated(int frame) {
-        WeakReference<Source.Listener> reference = listener;
-        Source.Listener current = reference == null ? null : reference.get();
+        Source.Listener current = listener();
         if (current != null)
             current.frameUpdated(this, frame);
     }
 
     void setDownloading(boolean val) {
+        if (downloading == val)
+            return;
         downloading = val;
+        Source.Listener current = listener();
+        if (current != null)
+            current.downloadChanged();
     }
 
     @Override
@@ -200,7 +210,12 @@ public final class J2KSource implements Source {
         boolean missing = levels(frame).getCompleteLevel(level).level() != level;
         if ((missing || currentLevel == NO_LEVEL) && (priority || level < currentLevel)) {
             reader.signal(new J2KReader.Read(frame, level, priority));
-            currentLevel = level;
+            if (level != currentLevel) {
+                currentLevel = level;
+                Source.Listener current = listener();
+                if (current != null)
+                    current.resolutionChanged();
+            }
         }
     }
 

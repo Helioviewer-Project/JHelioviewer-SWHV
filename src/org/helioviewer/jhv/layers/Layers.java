@@ -38,6 +38,11 @@ public final class Layers {
 
         default void layerUpdated(Layer layer) {}
 
+        // A layer's visibility or options changed; visibility also updates its row in the Layers list.
+        default void layerOptionsChanged(Layer layer) {}
+
+        default void downloadChanged(Layer layer) {}
+
         // Image layers were enabled, disabled, reordered, added or removed.
         default void imageLayersArranged() {}
     }
@@ -268,6 +273,14 @@ public final class Layers {
 
     static void fireLayerUpdated(Layer layer) {
         listeners.forEach(listener -> listener.layerUpdated(layer));
+    }
+
+    static void fireOptionsChanged(Layer layer) {
+        listeners.forEach(listener -> listener.layerOptionsChanged(layer));
+    }
+
+    static void fireDownloadChanged(Layer layer) {
+        listeners.forEach(listener -> listener.downloadChanged(layer));
     }
 
     static void fireCompletionUpdated(ImageLayer layer) {

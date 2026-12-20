@@ -143,6 +143,7 @@ public class TimestampLayer extends AbstractLayer {
 
     public void setScale(int _scale) {
         scale = _scale;
+        Layers.fireOptionsChanged(this);
         DisplayController.display();
     }
 
@@ -152,6 +153,7 @@ public class TimestampLayer extends AbstractLayer {
 
     public void setExtra(boolean _extra) {
         extra = _extra;
+        Layers.fireOptionsChanged(this);
         DisplayController.display();
     }
 
@@ -161,6 +163,7 @@ public class TimestampLayer extends AbstractLayer {
 
     public void setTop(boolean _top) {
         top = _top;
+        Layers.fireOptionsChanged(this);
         DisplayController.display();
     }
 

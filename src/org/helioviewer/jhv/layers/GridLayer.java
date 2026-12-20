@@ -126,7 +126,7 @@ public final class GridLayer extends AbstractLayer {
         if (jo != null)
             deserialize(jo);
         else
-            setEnabled(true);
+            enabled = true;
 
         latLabels = GridLabel.makeLatLabels(latStep);
         lonLabels = GridLabel.makeLonLabels(Display.gridType, lonStep);
@@ -292,6 +292,7 @@ public final class GridLayer extends AbstractLayer {
 
     public void setShowAxis(boolean _showAxis) {
         showAxis = _showAxis;
+        Layers.fireOptionsChanged(this);
         DisplayController.display();
     }
 
@@ -301,6 +302,7 @@ public final class GridLayer extends AbstractLayer {
 
     public void setShowRadial(boolean _showRadial) {
         showRadial = _showRadial;
+        Layers.fireOptionsChanged(this);
         DisplayController.display();
     }
 
@@ -316,6 +318,7 @@ public final class GridLayer extends AbstractLayer {
         lonStep = _lonStep;
         lonLabels = GridLabel.makeLonLabels(Display.gridType, lonStep);
         gridNeedsInit = true;
+        Layers.fireOptionsChanged(this);
         DisplayController.display();
     }
 
@@ -327,12 +330,14 @@ public final class GridLayer extends AbstractLayer {
         latStep = _latStep;
         latLabels = GridLabel.makeLatLabels(latStep);
         gridNeedsInit = true;
+        Layers.fireOptionsChanged(this);
         DisplayController.display();
     }
 
     public void setGridType(GridType gridType) {
         Display.setGridType(gridType);
         lonLabels = GridLabel.makeLonLabels(gridType, lonStep);
+        Layers.fireOptionsChanged(this);
         DisplayController.display();
     }
 
@@ -344,6 +349,7 @@ public final class GridLayer extends AbstractLayer {
         gridColor = _gridColor;
         updateGridColorBytes();
         gridNeedsInit = true;
+        Layers.fireOptionsChanged(this);
         DisplayController.display();
     }
 
@@ -355,6 +361,7 @@ public final class GridLayer extends AbstractLayer {
         gridAlpha = Math.clamp(_gridAlpha, 0, 1);
         updateGridColorBytes();
         gridNeedsInit = true;
+        Layers.fireOptionsChanged(this);
         DisplayController.display();
     }
 
@@ -365,6 +372,7 @@ public final class GridLayer extends AbstractLayer {
     public void setLabelAlpha(double _labelAlpha) {
         labelAlpha = Math.clamp(_labelAlpha, 0, 1);
         updateLabelColors();
+        Layers.fireOptionsChanged(this);
         DisplayController.display();
     }
 
@@ -374,6 +382,7 @@ public final class GridLayer extends AbstractLayer {
 
     public void setGridLineScale(double _gridLineScale) {
         gridLineScale = Math.clamp(_gridLineScale, GRID_LINE_SCALE_MIN, GRID_LINE_SCALE_MAX);
+        Layers.fireOptionsChanged(this);
         DisplayController.display();
     }
 
@@ -383,6 +392,7 @@ public final class GridLayer extends AbstractLayer {
 
     public void setGridLabelSize(double _gridLabelSize) {
         gridLabelSize = Math.clamp(_gridLabelSize, GRID_LABEL_SIZE_MIN, GRID_LABEL_SIZE_MAX);
+        Layers.fireOptionsChanged(this);
         DisplayController.display();
     }
 
@@ -392,6 +402,7 @@ public final class GridLayer extends AbstractLayer {
 
     public void setGridLabelAngle(double _gridLabelAngle) {
         gridLabelAngle = Math.clamp(_gridLabelAngle, GRID_LABEL_ANGLE_MIN, GRID_LABEL_ANGLE_MAX);
+        Layers.fireOptionsChanged(this);
         DisplayController.display();
     }
 

@@ -197,23 +197,23 @@ public final class ViewpointBehaviorTest {
         for (boolean planets : new boolean[]{false, true}) {
             for (boolean stars : new boolean[]{false, true}) {
                 JSONObject empty = new JSONObject().put("objects", new JSONArray());
-                ViewpointLayerOptions options = new ViewpointLayerOptions(new JSONObject().put("location", empty).put("equatorial", empty));
+                ViewpointLayerOptions options = new ViewpointLayerOptions(new JSONObject().put("location", empty).put("equatorial", empty), () -> {});
                 options.getLocationOptions().setPlanets(planets);
                 options.getLocationOptions().setStars(stars);
                 JSONObject saved = new JSONObject();
                 options.serialize(saved);
-                ViewpointLayerOptions restored = new ViewpointLayerOptions(saved);
+                ViewpointLayerOptions restored = new ViewpointLayerOptions(saved, () -> {});
                 check(restored.getLocationOptions().isPlanets() == planets && restored.getLocationOptions().isStars() == stars,
                         "Planets/Stars settings did not round-trip");
             }
         }
         JSONObject empty = new JSONObject().put("objects", new JSONArray());
-        ViewpointLayerOptions defaults = new ViewpointLayerOptions(new JSONObject().put("location", empty).put("equatorial", empty));
+        ViewpointLayerOptions defaults = new ViewpointLayerOptions(new JSONObject().put("location", empty).put("equatorial", empty), () -> {});
         check(defaults.getLocationOptions().isPlanets() && defaults.getLocationOptions().isStars(), "Missing sky settings changed defaults");
         check(!defaults.getEquatorialOptions().isSpiral() && defaults.getEquatorialOptions().getSpiralSpeedValue() == 500, "Missing Spiral settings changed defaults");
         for (int speed : new int[]{-1, 100000}) {
             JSONObject equatorial = new JSONObject().put("objects", new JSONArray()).put("spiralSpeed", speed);
-            ViewpointLayerOptions bounded = new ViewpointLayerOptions(new JSONObject().put("location", empty).put("equatorial", equatorial));
+            ViewpointLayerOptions bounded = new ViewpointLayerOptions(new JSONObject().put("location", empty).put("equatorial", equatorial), () -> {});
             check(bounded.getEquatorialOptions().getSpiralSpeedValue() == Math.clamp(speed, ViewpointLayerOptionsExpert.MIN_SPEED_SPIRAL, ViewpointLayerOptionsExpert.MAX_SPEED_SPIRAL),
                     "Restored Spiral speed outside slider range");
         }

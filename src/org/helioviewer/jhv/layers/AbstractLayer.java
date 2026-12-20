@@ -6,7 +6,10 @@ public abstract class AbstractLayer implements Layer {
 
     @Override
     public void setEnabled(boolean _enabled) {
+        if (enabled == _enabled)
+            return;
         enabled = _enabled;
+        Layers.fireOptionsChanged(this);
     }
 
     @Override

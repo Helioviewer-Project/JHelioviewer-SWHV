@@ -33,7 +33,7 @@ import org.json.JSONObject;
 public class ImageLayer extends AbstractLayer implements FrameDecoder.Target, Frames.Listener {
 
     private int visibleViewport = -1;
-    private final ImageDisplaySettings displaySettings = new ImageDisplaySettings();
+    private final ImageDisplaySettings displaySettings = new ImageDisplaySettings(() -> Layers.fireOptionsChanged(this));
     private final ImageProcessingSettings processingSettings = new ImageProcessingSettings(this::refreshImage);
     private final GLSLImage glImage = new GLSLImage(displaySettings);
     private final FrameDecoder decoder = new FrameDecoder(processingSettings, this);
@@ -108,6 +108,7 @@ public class ImageLayer extends AbstractLayer implements FrameDecoder.Target, Fr
             return;
         frames.clearCache();
         clearImageData();
+        Layers.fireOptionsChanged(this);
         DisplayController.render();
     }
 
@@ -369,6 +370,12 @@ public class ImageLayer extends AbstractLayer implements FrameDecoder.Target, Fr
                 decoder.redecode(frames, false);
         }
         settleLoad();
+    }
+
+    @Override
+    public void downloadChanged() {
+        Layers.fireDownloadChanged(this);
+        Layers.fireCompletionUpdated(this);
     }
 
     @Override

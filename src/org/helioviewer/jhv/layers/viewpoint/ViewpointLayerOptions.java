@@ -41,19 +41,21 @@ public final class ViewpointLayerOptions implements TimeListener.Range, ImageReq
 
     private final ViewpointLayerOptionsExpert locationOptions;
     private final ViewpointLayerOptionsExpert equatorialOptions;
+    private final Runnable onOptionsChanged;
 
     private CameraMode cameraMode;
     private boolean active;
 
-    public ViewpointLayerOptions(JSONObject jo) {
+    public ViewpointLayerOptions(JSONObject jo, Runnable _onOptionsChanged) {
+        onOptionsChanged = _onOptionsChanged;
         JSONObject joLocation = null;
         JSONObject joEquatorial = null;
         if (jo != null) {
             joLocation = jo.optJSONObject("location");
             joEquatorial = jo.optJSONObject("equatorial");
         }
-        locationOptions = new ViewpointLayerOptionsExpert(joLocation, Frame.SOLO_IAU_SUN_2009, true);
-        equatorialOptions = new ViewpointLayerOptionsExpert(joEquatorial, Frame.SOLO_HEEQ, false);
+        locationOptions = new ViewpointLayerOptionsExpert(joLocation, Frame.SOLO_IAU_SUN_2009, true, onOptionsChanged);
+        equatorialOptions = new ViewpointLayerOptionsExpert(joEquatorial, Frame.SOLO_HEEQ, false, onOptionsChanged);
         sky = new ViewpointSky(locationOptions);
         locationOptions.setSkyChangeListener(sky::reload);
         locationOptions.setChangeListener(() -> optionStateChanged(CameraMode.Location));
@@ -90,6 +92,7 @@ public final class ViewpointLayerOptions implements TimeListener.Range, ImageReq
         updateSky();
         if (active)
             applyCurrentViewpoint(mode);
+        onOptionsChanged.run();
     }
 
     public ViewpointLayerOptionsExpert getLocationOptions() {

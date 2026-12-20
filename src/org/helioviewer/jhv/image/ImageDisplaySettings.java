@@ -51,27 +51,43 @@ public final class ImageDisplaySettings {
 
     private LUT lut = LUT.gray();
     private boolean invertLUT;
+    private final Runnable onChange;
+    private boolean loading;
+
+    public ImageDisplaySettings(Runnable _onChange) {
+        onChange = _onChange;
+    }
+
+    private void notifyChanged() {
+        if (!loading)
+            onChange.run();
+    }
 
     public void setDeltaCROTA(double delta) {
         deltaCROTA = Math.clamp(delta, MIN_DCROTA, MAX_DCROTA);
+        notifyChanged();
     }
 
     public void setDeltaCRVAL1(double delta) {
         deltaCRVAL1 = Math.clamp(delta, MIN_DCRVAL, MAX_DCRVAL);
+        notifyChanged();
     }
 
     public void setDeltaCRVAL2(double delta) {
         deltaCRVAL2 = Math.clamp(delta, MIN_DCRVAL, MAX_DCRVAL);
+        notifyChanged();
     }
 
     public void setMask(double inner, double outer) {
         innerMask = Math.clamp(inner, 0, MAX_MASK);
         outerMask = Double.isFinite(outer) ? Math.clamp(outer, innerMask, MAX_MASK) : Double.POSITIVE_INFINITY;
+        notifyChanged();
     }
 
     public void setSlit(double left, double right) {
         slitLeft = Math.clamp(left, 0, 1);
         slitRight = Math.clamp(right, slitLeft, 1);
+        notifyChanged();
     }
 
     // CME convention: position angle from solar north counterclockwise, full angular width
@@ -84,11 +100,13 @@ public final class ImageDisplaySettings {
             maskAngle -= 360;
         sectorMaskCenter = (float) Math.toRadians(maskAngle);
         sectorMaskHalfWidth = (float) Math.toRadians((360 - sectorWidth) / 2);
+        notifyChanged();
     }
 
     public void setBrightness(double offset, double scale) {
         brightOffset = Math.clamp(offset, -1, 2);
         brightScale = Math.clamp(scale, 0, 2 - brightOffset);
+        notifyChanged();
     }
 
     public double getDeltaCROTA() {
@@ -147,32 +165,39 @@ public final class ImageDisplaySettings {
         red = _red;
         green = _green;
         blue = _blue;
+        notifyChanged();
     }
 
     public void setOpacity(double _opacity) {
         opacity = Math.clamp(_opacity, 0, 1);
+        notifyChanged();
     }
 
     public void setBlend(double _blend) {
         blend = Math.clamp(_blend, 0, 1);
+        notifyChanged();
     }
 
     public void setSharpen(double _sharpen) {
         sharpen = Math.clamp(_sharpen, -1, 1);
+        notifyChanged();
     }
 
     public void setLUT(@Nullable LUT newLUT, boolean invert) {
         lut = newLUT == null ? LUT.gray() : newLUT;
         invertLUT = invert;
+        notifyChanged();
     }
 
     public void setEnhanced(double _enhanced) {
         enhanced = Math.clamp(_enhanced, 0, 3);
+        notifyChanged();
     }
 
     public void setUpsilon(double low, double high) {
         upsilonLow = Math.clamp(low, 0.05, 1);
         upsilonHigh = Math.clamp(high, 0.05, 1);
+        notifyChanged();
     }
 
     public double getUpsilonLow() {
@@ -185,6 +210,7 @@ public final class ImageDisplaySettings {
 
     public void setDifferenceMode(DifferenceMode _mode) {
         differenceMode = _mode;
+        notifyChanged();
     }
 
     public DifferenceMode getDifferenceMode() {
@@ -240,26 +266,32 @@ public final class ImageDisplaySettings {
     }
 
     public void fromJson(JSONObject jo) {
-        setSharpen(jo.optDouble("sharpen", sharpen));
-        setOpacity(jo.optDouble("opacity", opacity));
-        setBlend(jo.optDouble("blend", blend));
-        setSlit(jo.optDouble("slitLeft", slitLeft), jo.optDouble("slitRight", slitRight));
-        setSector(jo.optDouble("sectorPositionAngle", 0), jo.optDouble("sectorWidth", 360));
-        setMask(jo.optDouble("innerMask", innerMask), jo.optDouble("outerMask", Double.POSITIVE_INFINITY));
-        setBrightness(jo.optDouble("brightOffset", brightOffset), jo.optDouble("brightScale", brightScale));
-        setEnhanced(jo.optDouble("enhanced", enhanced));
-        setUpsilon(jo.optDouble("upsilonLow", upsilonLow), jo.optDouble("upsilonHigh", upsilonHigh));
-        String mode = jo.optString("differenceMode", differenceMode.toString());
+        loading = true;
         try {
-            differenceMode = DifferenceMode.valueOf(mode);
-        } catch (Exception ignore) {}
-        JSONObject colorObject = jo.optJSONObject("color");
-        if (colorObject != null) {
-            red = colorObject.optBoolean("red", getRed()) ? 1 : 0;
-            green = colorObject.optBoolean("green", getGreen()) ? 1 : 0;
-            blue = colorObject.optBoolean("blue", getBlue()) ? 1 : 0;
+            setSharpen(jo.optDouble("sharpen", sharpen));
+            setOpacity(jo.optDouble("opacity", opacity));
+            setBlend(jo.optDouble("blend", blend));
+            setSlit(jo.optDouble("slitLeft", slitLeft), jo.optDouble("slitRight", slitRight));
+            setSector(jo.optDouble("sectorPositionAngle", 0), jo.optDouble("sectorWidth", 360));
+            setMask(jo.optDouble("innerMask", innerMask), jo.optDouble("outerMask", Double.POSITIVE_INFINITY));
+            setBrightness(jo.optDouble("brightOffset", brightOffset), jo.optDouble("brightScale", brightScale));
+            setEnhanced(jo.optDouble("enhanced", enhanced));
+            setUpsilon(jo.optDouble("upsilonLow", upsilonLow), jo.optDouble("upsilonHigh", upsilonHigh));
+            String mode = jo.optString("differenceMode", differenceMode.toString());
+            try {
+                differenceMode = DifferenceMode.valueOf(mode);
+            } catch (Exception ignore) {}
+            JSONObject colorObject = jo.optJSONObject("color");
+            if (colorObject != null) {
+                red = colorObject.optBoolean("red", getRed()) ? 1 : 0;
+                green = colorObject.optBoolean("green", getGreen()) ? 1 : 0;
+                blue = colorObject.optBoolean("blue", getBlue()) ? 1 : 0;
+            }
+            invertLUT = jo.optBoolean("invert", invertLUT);
+        } finally {
+            loading = false;
         }
-        invertLUT = jo.optBoolean("invert", invertLUT);
+        onChange.run();
     }
 
     public JSONObject toJson() {

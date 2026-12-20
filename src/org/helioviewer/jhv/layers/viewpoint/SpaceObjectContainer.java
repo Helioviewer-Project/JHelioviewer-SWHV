@@ -11,13 +11,15 @@ public final class SpaceObjectContainer {
 
     private final boolean exclusive;
     private final List<SpaceObjectElement> elements;
+    private final Runnable onOptionsChanged;
     private Runnable changeListener = () -> {};
 
     private SpaceObjectElement highlighted;
 
-    public SpaceObjectContainer(List<SpaceObjectElement> _elements, boolean _exclusive) {
+    public SpaceObjectContainer(List<SpaceObjectElement> _elements, boolean _exclusive, Runnable _onOptionsChanged) {
         exclusive = _exclusive;
         elements = _elements;
+        onOptionsChanged = _onOptionsChanged;
     }
 
     public boolean isExclusive() {
@@ -29,7 +31,10 @@ public final class SpaceObjectContainer {
     }
 
     public void setHighlightedElement(SpaceObjectElement element) {
+        if (highlighted == element)
+            return;
         highlighted = element;
+        onOptionsChanged.run();
     }
 
     @Nullable
@@ -76,6 +81,7 @@ public final class SpaceObjectContainer {
 
     private void fireChanged() {
         changeListener.run();
+        onOptionsChanged.run();
     }
 
 }
