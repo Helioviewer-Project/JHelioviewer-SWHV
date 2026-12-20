@@ -8,7 +8,6 @@ import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
-import java.util.TimeZone;
 
 import org.helioviewer.jhv.astronomy.Spice;
 
@@ -24,7 +23,8 @@ public final class TimeUtils {
     private static final DateTimeFormatter logFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss.SSS").withZone(localZone); //! local time
 
     private static final class PrettyHolder {
-        static final PrettyTimeParser PARSER = new PrettyTimeParser(TimeZone.getTimeZone(ZoneOffset.UTC));
+        // Use the no-arg constructor: PrettyTimeParser(TimeZone) skips word-number translations, and AppInit sets UTC default.
+        static final PrettyTimeParser PARSER = new PrettyTimeParser();
     }
 
     private TimeUtils() {}

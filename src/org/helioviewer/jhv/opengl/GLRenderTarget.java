@@ -23,14 +23,22 @@ final class GLRenderTarget {
         try {
             bind();
             attach(color, GL.COLOR_ATTACHMENT0, GL.RGBA8, samples);
+            int status = 0;
             if (withDepth) {
                 for (int format : DEPTH_FORMATS) {
                     attach(depth, GL.DEPTH_ATTACHMENT, format, samples);
-                    if (GL.glCheckFramebufferStatus(GL.FRAMEBUFFER) == GL.FRAMEBUFFER_COMPLETE)
-                        return;
+                    status = GL.glCheckFramebufferStatus(GL.FRAMEBUFFER);
+                    if (status == GL.FRAMEBUFFER_COMPLETE)
+                        break;
+                    for (int i = 0; i < 8; i++) {
+                        int err = GL.glGetError();
+                        if (err == GL.NO_ERROR || err == GL.CONTEXT_LOST)
+                            break;
+                    }
                 }
+            } else {
+                status = GL.glCheckFramebufferStatus(GL.FRAMEBUFFER);
             }
-            int status = GL.glCheckFramebufferStatus(GL.FRAMEBUFFER);
             if (status != GL.FRAMEBUFFER_COMPLETE)
                 throw new GLException("Incomplete framebuffer " + w + "x" + h + ": 0x" + Integer.toHexString(status));
         } catch (RuntimeException | Error failure) {

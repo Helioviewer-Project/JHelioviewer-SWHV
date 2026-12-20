@@ -118,6 +118,7 @@ public final class AngleRenderer {
         long newSurface = EGL15.EGL_NO_SURFACE;
         boolean glesInitialized = false;
         try (MemoryStack stack = MemoryStack.stackPush()) {
+            IntBuffer contextAttrs = stack.ints(EGL15.EGL_CONTEXT_CLIENT_VERSION, 3, EGL15.EGL_NONE);
             long config;
             RuntimeException primaryFailure = null;
             while (true) {
@@ -126,6 +127,9 @@ public final class AngleRenderer {
                     config = chooseConfig(stack, newDisplay, surfaceKind.eglBit);
                     if (config == 0L)
                         throw eglError("eglChooseConfig", selected);
+                    newContext = EGL15.eglCreateContext(newDisplay, config, EGL15.EGL_NO_CONTEXT, contextAttrs);
+                    if (newContext == EGL15.EGL_NO_CONTEXT)
+                        throw eglError("eglCreateContext", selected);
                     break;
                 } catch (RuntimeException e) {
                     if (newDisplay != EGL15.EGL_NO_DISPLAY) {
@@ -148,11 +152,6 @@ public final class AngleRenderer {
             backend = selected;
             display = newDisplay;
             logChosenConfig(stack, config);
-
-            IntBuffer contextAttrs = stack.ints(EGL15.EGL_CONTEXT_CLIENT_VERSION, 3, EGL15.EGL_NONE);
-            newContext = EGL15.eglCreateContext(newDisplay, config, EGL15.EGL_NO_CONTEXT, contextAttrs);
-            if (newContext == EGL15.EGL_NO_CONTEXT)
-                throw eglError("eglCreateContext");
 
             if (surfaceKind == SurfaceKind.WINDOW) {
                 newSurface = EGL15.eglCreateWindowSurface(newDisplay, config, nativeWindowHandle, stack.ints(EGL15.EGL_NONE));

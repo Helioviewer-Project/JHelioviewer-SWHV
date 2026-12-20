@@ -150,7 +150,7 @@ public final class PlotControls implements AccessibleAction {
         g.begin(chart.theme(), 0, 0, px(width), py(height), Display.pixelScale[0], Display.pixelScale[1], 0, 0);
         try {
             g.setColor(chart.theme().panel());
-            g.fillRect(0, stripTop, expanded ? DrawConstants.GRAPH_LEFT_SPACE : width, IntervalStrip.HEIGHT);
+            g.fillRect(0, stripTop, graphHeight > 0 ? DrawConstants.GRAPH_LEFT_SPACE : width, IntervalStrip.HEIGHT);
             g.fillRect(graphWidth, graphTop, width - graphWidth, height - graphTop);
             g.setColor(hover == Part.DIVIDER || focus == Part.DIVIDER ? chart.theme().label() : chart.theme().ticks());
             g.fillRect(0, scene, width, graphTop - scene);
@@ -365,10 +365,9 @@ public final class PlotControls implements AccessibleAction {
             moveDivider(scene + delta);
         else if (focus == Part.SCROLL && delta != 0)
             scrollBy(delta);
-        else if (e.getKeyCode() == KeyEvent.VK_ENTER || e.getKeyCode() == KeyEvent.VK_SPACE) {
-            if (focus == Part.COLLAPSE || focus == Part.MAXIMIZE)
-                doAccessibleAction(focus == Part.COLLAPSE ? 0 : 1);
-        } else
+        else if ((focus == Part.COLLAPSE || focus == Part.MAXIMIZE) && (e.getKeyCode() == KeyEvent.VK_ENTER || e.getKeyCode() == KeyEvent.VK_SPACE))
+            doAccessibleAction(focus == Part.COLLAPSE ? 0 : 1);
+        else
             return false;
         return true;
     }

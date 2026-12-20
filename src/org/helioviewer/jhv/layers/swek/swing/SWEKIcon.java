@@ -41,7 +41,8 @@ final class SWEKIcon implements Icon {
                 sizes.add(deviceSize(TEXT, scale));
                 sizes.add(deviceSize(DESCRIPTION, scale));
             }
-            load(sizes);
+            if (!sizes.isEmpty())
+                load(sizes);
         }
     }
 
