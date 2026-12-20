@@ -7,8 +7,8 @@ import java.util.List;
 import org.helioviewer.jhv.app.Log;
 import org.helioviewer.jhv.thread.Task;
 import org.helioviewer.jhv.thread.UiThread;
+import org.helioviewer.jhv.timelines.DrawController;
 import org.helioviewer.jhv.timelines.TimelineLayers;
-import org.helioviewer.jhv.timelines.draw.DrawController;
 
 import org.json.JSONArray;
 import org.json.JSONObject;

@@ -6,7 +6,6 @@ import org.helioviewer.jhv.app.Settings;
 import org.helioviewer.jhv.movie.Player;
 import org.helioviewer.jhv.time.TimeListener;
 import org.helioviewer.jhv.timelines.band.BandReaderHapi;
-import org.helioviewer.jhv.timelines.draw.DrawController;
 import org.helioviewer.jhv.timelines.image.ImageSlice;
 import org.helioviewer.jhv.timelines.radio.RadioData;
 

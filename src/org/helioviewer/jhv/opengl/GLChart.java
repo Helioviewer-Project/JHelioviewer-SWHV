@@ -10,8 +10,8 @@ import javax.annotation.Nullable;
 import org.helioviewer.jhv.base.Colors;
 import org.helioviewer.jhv.image.lut.LUT;
 import org.helioviewer.jhv.layers.swek.SWEKIconImages;
-import org.helioviewer.jhv.timelines.draw.ChartGraphics;
-import org.helioviewer.jhv.timelines.draw.Rect;
+import org.helioviewer.jhv.timelines.ChartGraphics;
+import org.helioviewer.jhv.timelines.Rect;
 
 import org.lwjgl.system.MemoryUtil;
 

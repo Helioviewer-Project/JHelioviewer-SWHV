@@ -17,11 +17,11 @@ import org.helioviewer.jhv.gui.component.Buttons;
 import org.helioviewer.jhv.movie.ExportMovie;
 import org.helioviewer.jhv.opengl.GLChart;
 import org.helioviewer.jhv.opengl.GLTimeline;
+import org.helioviewer.jhv.timelines.ChartGraphics;
+import org.helioviewer.jhv.timelines.DrawConstants;
+import org.helioviewer.jhv.timelines.DrawController;
 import org.helioviewer.jhv.timelines.chart.IntervalStrip;
 import org.helioviewer.jhv.timelines.chart.TimelineChart;
-import org.helioviewer.jhv.timelines.draw.ChartGraphics;
-import org.helioviewer.jhv.timelines.draw.DrawConstants;
-import org.helioviewer.jhv.timelines.draw.DrawController;
 
 // Swing's logical layout and input routing for the lower portion of the shared canvas.
 public final class PlotControls implements AccessibleAction {

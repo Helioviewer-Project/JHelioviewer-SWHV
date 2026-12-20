@@ -1,4 +1,4 @@
-package org.helioviewer.jhv.timelines.draw;
+package org.helioviewer.jhv.timelines;
 
 import java.util.ArrayList;
 
@@ -8,9 +8,6 @@ import org.helioviewer.jhv.movie.Player;
 import org.helioviewer.jhv.thread.UiTimer;
 import org.helioviewer.jhv.time.JHVTime;
 import org.helioviewer.jhv.time.TimeUtils;
-import org.helioviewer.jhv.timelines.TimelineLayer;
-import org.helioviewer.jhv.timelines.TimelineLayers;
-import org.helioviewer.jhv.timelines.Timelines;
 
 import org.json.JSONObject;
 

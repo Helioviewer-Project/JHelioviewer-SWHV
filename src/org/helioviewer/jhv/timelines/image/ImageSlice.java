@@ -20,13 +20,13 @@ import org.helioviewer.jhv.layers.Layers;
 import org.helioviewer.jhv.opengl.BufVertex;
 import org.helioviewer.jhv.opengl.GLSLLine;
 import org.helioviewer.jhv.opengl.Transform;
+import org.helioviewer.jhv.timelines.ChartGraphics;
+import org.helioviewer.jhv.timelines.DrawController;
+import org.helioviewer.jhv.timelines.Rect;
+import org.helioviewer.jhv.timelines.TimeAxis;
 import org.helioviewer.jhv.timelines.TimelineLayer;
 import org.helioviewer.jhv.timelines.Timelines;
-import org.helioviewer.jhv.timelines.draw.ChartGraphics;
-import org.helioviewer.jhv.timelines.draw.DrawController;
-import org.helioviewer.jhv.timelines.draw.Rect;
-import org.helioviewer.jhv.timelines.draw.TimeAxis;
-import org.helioviewer.jhv.timelines.draw.YAxis;
+import org.helioviewer.jhv.timelines.YAxis;
 
 import org.json.JSONObject;
 

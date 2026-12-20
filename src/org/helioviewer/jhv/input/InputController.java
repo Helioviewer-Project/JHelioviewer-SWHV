@@ -4,7 +4,6 @@ import java.util.HashSet;
 
 import org.helioviewer.jhv.display.Display;
 import org.helioviewer.jhv.display.Viewport;
-import org.helioviewer.jhv.display.interaction.Interaction;
 
 public final class InputController {
 

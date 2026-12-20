@@ -31,7 +31,7 @@ import org.helioviewer.jhv.io.UriTemplate;
 import org.helioviewer.jhv.thread.AppThread;
 import org.helioviewer.jhv.thread.LatestWorker;
 import org.helioviewer.jhv.time.TimeUtils;
-import org.helioviewer.jhv.timelines.draw.YAxis;
+import org.helioviewer.jhv.timelines.YAxis;
 
 import org.json.JSONArray;
 import org.json.JSONObject;

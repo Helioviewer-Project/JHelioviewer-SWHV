@@ -1,4 +1,4 @@
-package org.helioviewer.jhv.timelines.draw;
+package org.helioviewer.jhv.timelines;
 
 public record Rect(int x, int y, int width, int height) {
 

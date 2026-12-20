@@ -1,7 +1,7 @@
 package org.helioviewer.jhv.timelines.band;
 
 import org.helioviewer.jhv.time.TimeUtils;
-import org.helioviewer.jhv.timelines.draw.YAxis;
+import org.helioviewer.jhv.timelines.YAxis;
 
 record DatesValues(long[] dates, float[][] values) {
 

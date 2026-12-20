@@ -11,8 +11,6 @@ import javax.annotation.Nullable;
 
 import org.helioviewer.jhv.timelines.band.Band;
 import org.helioviewer.jhv.timelines.band.BandType;
-import org.helioviewer.jhv.timelines.draw.DrawController;
-import org.helioviewer.jhv.timelines.draw.TimeAxis;
 import org.helioviewer.jhv.timelines.radio.RadioData;
 
 public final class TimelineLayers {

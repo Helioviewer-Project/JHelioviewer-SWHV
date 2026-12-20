@@ -1,10 +1,9 @@
-package org.helioviewer.jhv.display.interaction;
+package org.helioviewer.jhv.input;
 
 import org.helioviewer.jhv.display.Camera;
 import org.helioviewer.jhv.display.DisplayController;
 import org.helioviewer.jhv.display.Viewport;
 import org.helioviewer.jhv.display.ViewportMath;
-import org.helioviewer.jhv.input.PointerEvent;
 
 final class InteractionPan extends Interaction.Type {
 

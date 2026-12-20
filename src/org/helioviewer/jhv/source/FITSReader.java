@@ -18,10 +18,9 @@ import org.helioviewer.jhv.thread.ParallelRange;
 
 // Java owns input storage. CFITSIO owns only handles scoped to each native call.
 @SuppressWarnings("restricted")
-public final class FITSReader {
+final class FITSReader {
 
     private static final MethodHandle read;
-    private static final MethodHandle readMask;
 
     static {
         SymbolLookup library = Platform.loadLibrary("jhvfits");
@@ -38,10 +37,6 @@ public final class FITSReader {
                         ValueLayout.JAVA_INT, ValueLayout.JAVA_INT, ValueLayout.JAVA_INT, ValueLayout.JAVA_INT,
                         ValueLayout.JAVA_INT, ValueLayout.JAVA_INT, ValueLayout.JAVA_INT, ValueLayout.JAVA_INT,
                         ValueLayout.JAVA_INT, ValueLayout.ADDRESS, ValueLayout.JAVA_LONG, ValueLayout.ADDRESS));
-        readMask = Linker.nativeLinker().downcallHandle(library.find("jhv_fits_read_mask").orElseThrow(),
-                FunctionDescriptor.of(ValueLayout.JAVA_INT, ValueLayout.ADDRESS, ValueLayout.JAVA_LONG,
-                        ValueLayout.JAVA_INT, ValueLayout.JAVA_INT, ValueLayout.ADDRESS,
-                        ValueLayout.JAVA_LONG, ValueLayout.ADDRESS));
     }
 
     // The caller's shared arena owns the pixels. The file mapping ends with this read.
@@ -84,24 +79,6 @@ public final class FITSReader {
             if (Thread.currentThread().isInterrupted())
                 throw new InterruptedException();
             return output;
-        }
-    }
-
-    // Packaged resources have no filesystem path and use the same native pixel reader.
-    public static byte[] readMask(byte[] bytes, int width, int height) {
-        try (Arena arena = Arena.ofConfined()) {
-            MemorySegment input = arena.allocateFrom(ValueLayout.JAVA_BYTE, bytes);
-            MemorySegment output = arena.allocate(Math.multiplyExact(width, height));
-            MemorySegment error = arena.allocate(128);
-            int status = (int) readMask.invokeExact(input, input.byteSize(), width, height,
-                    output, output.byteSize(), error);
-            if (status != 0)
-                throw new IllegalArgumentException("CFITSIO " + status + ": " + error.getString(0));
-            return output.toArray(ValueLayout.JAVA_BYTE);
-        } catch (RuntimeException | Error e) {
-            throw e;
-        } catch (Throwable e) {
-            throw new IllegalStateException(e);
         }
     }
 

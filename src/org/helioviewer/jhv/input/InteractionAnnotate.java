@@ -1,12 +1,10 @@
-package org.helioviewer.jhv.display.interaction;
+package org.helioviewer.jhv.input;
 
 import org.helioviewer.jhv.annotation.Annotateable;
 import org.helioviewer.jhv.annotation.Annotations;
 import org.helioviewer.jhv.app.state.ViewState;
 import org.helioviewer.jhv.display.DisplayController;
 import org.helioviewer.jhv.display.Viewport;
-import org.helioviewer.jhv.input.KeyInputEvent;
-import org.helioviewer.jhv.input.PointerEvent;
 
 final class InteractionAnnotate extends Interaction.Type {
 

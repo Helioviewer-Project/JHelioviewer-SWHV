@@ -5,7 +5,7 @@ import java.io.InputStream;
 import java.nio.ByteBuffer;
 
 import org.helioviewer.jhv.io.FileUtils;
-import org.helioviewer.jhv.timelines.draw.ChartGraphics;
+import org.helioviewer.jhv.timelines.ChartGraphics;
 
 import org.lwjgl.PointerBuffer;
 import org.lwjgl.system.Configuration;

@@ -28,9 +28,9 @@ import org.helioviewer.jhv.source.J2KSource;
 import org.helioviewer.jhv.thread.UiThread;
 import org.helioviewer.jhv.time.TimeUtils;
 import org.helioviewer.jhv.timelines.ReferenceChart;
+import org.helioviewer.jhv.timelines.TimeAxis;
 import org.helioviewer.jhv.timelines.Timelines;
-import org.helioviewer.jhv.timelines.draw.TimeAxis;
-import org.helioviewer.jhv.timelines.draw.YAxis;
+import org.helioviewer.jhv.timelines.YAxis;
 import org.helioviewer.jhv.wcs.ImageGrid;
 
 // Arguments: Callisto JP2 file, optionally --crops-only.

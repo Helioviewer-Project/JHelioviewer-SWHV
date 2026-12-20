@@ -11,7 +11,7 @@ import org.helioviewer.jhv.app.Log;
 import org.helioviewer.jhv.display.DisplayController;
 import org.helioviewer.jhv.event.SWEKGroup;
 import org.helioviewer.jhv.thread.Task;
-import org.helioviewer.jhv.timelines.draw.DrawController;
+import org.helioviewer.jhv.timelines.DrawController;
 
 // UI thread only
 public final class SWEKIconImages {

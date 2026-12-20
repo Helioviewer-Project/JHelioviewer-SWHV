@@ -12,8 +12,8 @@ import javax.swing.JList;
 import javax.swing.JPanel;
 
 import org.helioviewer.jhv.gui.component.FormPanel;
-import org.helioviewer.jhv.timelines.draw.DrawController;
-import org.helioviewer.jhv.timelines.draw.TimelineZoom;
+import org.helioviewer.jhv.timelines.DrawController;
+import org.helioviewer.jhv.timelines.TimelineZoom;
 
 @SuppressWarnings("serial")
 final class DrawControllerOptions extends FormPanel implements DrawController.Listener {

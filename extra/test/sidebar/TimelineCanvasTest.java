@@ -24,7 +24,7 @@ import org.helioviewer.jhv.input.InputMouseListener;
 import org.helioviewer.jhv.input.PointerEvent;
 import org.helioviewer.jhv.io.Directories;
 import org.helioviewer.jhv.thread.UiThread;
-import org.helioviewer.jhv.timelines.draw.DrawController;
+import org.helioviewer.jhv.timelines.DrawController;
 
 public final class TimelineCanvasTest {
     private static JFrame frame;

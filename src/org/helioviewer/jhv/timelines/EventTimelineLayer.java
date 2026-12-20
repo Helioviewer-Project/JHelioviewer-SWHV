@@ -11,11 +11,6 @@ import org.helioviewer.jhv.event.SolarEvent;
 import org.helioviewer.jhv.layers.SWEKLayer;
 import org.helioviewer.jhv.layers.swek.SWEKIconImages;
 import org.helioviewer.jhv.time.Interval;
-import org.helioviewer.jhv.timelines.draw.ChartGraphics;
-import org.helioviewer.jhv.timelines.draw.ClickableDrawable;
-import org.helioviewer.jhv.timelines.draw.DrawController;
-import org.helioviewer.jhv.timelines.draw.Rect;
-import org.helioviewer.jhv.timelines.draw.TimeAxis;
 
 import org.json.JSONObject;
 

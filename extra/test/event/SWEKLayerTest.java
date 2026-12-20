@@ -26,11 +26,11 @@ import org.helioviewer.jhv.gui.AwtUiThread;
 import org.helioviewer.jhv.io.Directories;
 import org.helioviewer.jhv.layers.swek.SWEKIconImages;
 import org.helioviewer.jhv.thread.UiThread;
+import org.helioviewer.jhv.timelines.DrawController;
 import org.helioviewer.jhv.timelines.EventTimelineLayer;
+import org.helioviewer.jhv.timelines.Rect;
+import org.helioviewer.jhv.timelines.TimeAxis;
 import org.helioviewer.jhv.timelines.TimelineLayers;
-import org.helioviewer.jhv.timelines.draw.DrawController;
-import org.helioviewer.jhv.timelines.draw.Rect;
-import org.helioviewer.jhv.timelines.draw.TimeAxis;
 
 import org.json.JSONObject;
 

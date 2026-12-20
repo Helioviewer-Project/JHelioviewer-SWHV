@@ -12,8 +12,6 @@ import java.nio.ByteBuffer;
 import javax.annotation.Nullable;
 
 import org.helioviewer.jhv.image.lut.LUT;
-import org.helioviewer.jhv.timelines.draw.ChartGraphics;
-import org.helioviewer.jhv.timelines.draw.Rect;
 
 // Offline geometry tests can inspect chart operations independently of the GL implementation.
 public final class ReferenceChart implements ChartGraphics {

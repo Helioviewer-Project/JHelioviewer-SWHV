@@ -4,7 +4,7 @@ import java.util.List;
 
 import javax.annotation.Nonnull;
 
-import org.helioviewer.jhv.timelines.draw.YAxis;
+import org.helioviewer.jhv.timelines.YAxis;
 
 import org.json.JSONArray;
 import org.json.JSONObject;

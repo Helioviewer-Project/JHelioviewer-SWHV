@@ -2,9 +2,9 @@ package org.helioviewer.jhv.opengl;
 
 import java.util.ArrayList;
 
+import org.helioviewer.jhv.timelines.DrawConstants;
 import org.helioviewer.jhv.timelines.chart.IntervalStrip;
 import org.helioviewer.jhv.timelines.chart.TimelineChart;
-import org.helioviewer.jhv.timelines.draw.DrawConstants;
 
 // The display cache belongs to the current renderer. Movie frames use only the painter.
 public final class GLTimeline {

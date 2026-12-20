@@ -1,4 +1,4 @@
-package org.helioviewer.jhv.timelines.draw;
+package org.helioviewer.jhv.timelines;
 
 import org.helioviewer.jhv.astronomy.Carrington;
 import org.helioviewer.jhv.time.TimeUtils;

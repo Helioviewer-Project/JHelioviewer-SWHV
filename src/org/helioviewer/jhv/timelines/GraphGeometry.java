@@ -1,11 +1,10 @@
-package org.helioviewer.jhv.timelines.draw;
+package org.helioviewer.jhv.timelines;
 
 import java.util.ArrayList;
 import java.util.List;
 
 import javax.annotation.Nullable;
 
-import org.helioviewer.jhv.timelines.TimelineLayer;
 import org.helioviewer.jhv.timelines.band.Band;
 
 public final class GraphGeometry {

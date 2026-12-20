@@ -1,4 +1,4 @@
-package org.helioviewer.jhv.timelines.draw;
+package org.helioviewer.jhv.timelines;
 
 import java.text.DecimalFormat;
 

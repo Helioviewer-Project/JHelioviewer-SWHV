@@ -1,4 +1,4 @@
-package org.helioviewer.jhv.display.interaction;
+package org.helioviewer.jhv.input;
 
 import org.helioviewer.jhv.display.Display;
 import org.helioviewer.jhv.display.DisplayController;

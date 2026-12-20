@@ -2,12 +2,6 @@ package org.helioviewer.jhv.timelines;
 
 import javax.annotation.Nullable;
 
-import org.helioviewer.jhv.timelines.draw.ChartGraphics;
-import org.helioviewer.jhv.timelines.draw.ClickableDrawable;
-import org.helioviewer.jhv.timelines.draw.Rect;
-import org.helioviewer.jhv.timelines.draw.TimeAxis;
-import org.helioviewer.jhv.timelines.draw.YAxis;
-
 import org.json.JSONObject;
 
 public abstract class TimelineLayer {

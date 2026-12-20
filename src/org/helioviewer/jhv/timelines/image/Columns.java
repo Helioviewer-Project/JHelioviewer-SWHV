@@ -21,9 +21,9 @@ import org.helioviewer.jhv.metadata.MetaData;
 import org.helioviewer.jhv.thread.AppThread;
 import org.helioviewer.jhv.thread.LatestWorker;
 import org.helioviewer.jhv.time.JHVTime;
-import org.helioviewer.jhv.timelines.draw.ChartGraphics;
-import org.helioviewer.jhv.timelines.draw.DrawController;
-import org.helioviewer.jhv.timelines.draw.TimeAxis;
+import org.helioviewer.jhv.timelines.ChartGraphics;
+import org.helioviewer.jhv.timelines.DrawController;
+import org.helioviewer.jhv.timelines.TimeAxis;
 import org.helioviewer.jhv.wcs.ImageGeometry;
 
 // One image layer's samples for one origin: a column per frame time on a fixed grid of bins.

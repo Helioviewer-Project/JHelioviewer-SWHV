@@ -35,11 +35,11 @@ import org.helioviewer.jhv.math.Vec2;
 import org.helioviewer.jhv.metadata.BasicMetaData;
 import org.helioviewer.jhv.thread.UiThread;
 import org.helioviewer.jhv.time.JHVTime;
+import org.helioviewer.jhv.timelines.Rect;
 import org.helioviewer.jhv.timelines.ReferenceChart;
+import org.helioviewer.jhv.timelines.TimeAxis;
 import org.helioviewer.jhv.timelines.Timelines;
-import org.helioviewer.jhv.timelines.draw.Rect;
-import org.helioviewer.jhv.timelines.draw.TimeAxis;
-import org.helioviewer.jhv.timelines.draw.YAxis;
+import org.helioviewer.jhv.timelines.YAxis;
 import org.helioviewer.jhv.wcs.ImageGeometry;
 
 // The Height slice on synthetic coronagraph images: grid, sampling, shading, drawing, marks; the Latitude slice on synthetic disks.

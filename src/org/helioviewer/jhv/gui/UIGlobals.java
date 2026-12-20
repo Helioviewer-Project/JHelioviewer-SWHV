@@ -21,7 +21,7 @@ import org.helioviewer.jhv.app.DisplaySettings;
 import org.helioviewer.jhv.app.Log;
 import org.helioviewer.jhv.app.Platform;
 import org.helioviewer.jhv.io.FileUtils;
-import org.helioviewer.jhv.timelines.draw.ChartGraphics;
+import org.helioviewer.jhv.timelines.ChartGraphics;
 
 public final class UIGlobals {
 

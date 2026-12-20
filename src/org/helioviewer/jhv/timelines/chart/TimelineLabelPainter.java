@@ -5,15 +5,15 @@ import java.util.List;
 import javax.annotation.Nullable;
 
 import org.helioviewer.jhv.time.TimeUtils;
+import org.helioviewer.jhv.timelines.ChartGraphics;
+import org.helioviewer.jhv.timelines.DrawConstants;
+import org.helioviewer.jhv.timelines.GraphGeometry;
+import org.helioviewer.jhv.timelines.Rect;
+import org.helioviewer.jhv.timelines.TimeAxis;
+import org.helioviewer.jhv.timelines.TimeTicks;
 import org.helioviewer.jhv.timelines.TimelineLayer;
+import org.helioviewer.jhv.timelines.YAxis;
 import org.helioviewer.jhv.timelines.band.Band;
-import org.helioviewer.jhv.timelines.draw.ChartGraphics;
-import org.helioviewer.jhv.timelines.draw.DrawConstants;
-import org.helioviewer.jhv.timelines.draw.GraphGeometry;
-import org.helioviewer.jhv.timelines.draw.Rect;
-import org.helioviewer.jhv.timelines.draw.TimeAxis;
-import org.helioviewer.jhv.timelines.draw.TimeTicks;
-import org.helioviewer.jhv.timelines.draw.YAxis;
 
 final class TimelineLabelPainter {
 

@@ -6,7 +6,7 @@ import java.util.HashMap;
 import java.util.List;
 
 import org.helioviewer.jhv.time.TimeUtils;
-import org.helioviewer.jhv.timelines.draw.YAxis;
+import org.helioviewer.jhv.timelines.YAxis;
 
 import org.json.JSONArray;
 import org.json.JSONObject;

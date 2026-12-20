@@ -37,11 +37,11 @@ import org.helioviewer.jhv.app.state.ViewState;
 import org.helioviewer.jhv.base.Colors;
 import org.helioviewer.jhv.display.DisplayController;
 import org.helioviewer.jhv.display.MapMode;
-import org.helioviewer.jhv.display.interaction.Interaction;
 import org.helioviewer.jhv.gui.component.Buttons;
 import org.helioviewer.jhv.gui.component.JHVSlider;
 import org.helioviewer.jhv.gui.component.SliderValueLabel;
 import org.helioviewer.jhv.input.InputController;
+import org.helioviewer.jhv.input.Interaction;
 //import org.helioviewer.jhv.timelines.band.HapiReader;
 
 import com.jidesoft.swing.JideButton;
