@@ -20,6 +20,8 @@ class FilterMGN implements ImageFilter.Algorithm {
                 {0.0976f, 0.3376f, 0.6700f, 0.9649f, 0},
                 {0.0739f, 0.2534f, 0.5031f, 0.7596f, 0.9738f}};
 
+        private static final int BLOCK = 32; // columns filtered together
+
         // Box weights
         private final float[] weights = new float[SII_MAX_K];
         // Box radii
@@ -51,35 +53,57 @@ class FilterMGN implements ImageFilter.Algorithm {
             return n;
         }
 
-        private void gaussianConv3(float[] dst, float[] src, int N, int stride, int offset, double[] scratch) {
+        private void convolveRow(float[] dst, float[] src, int N, int offset, double[] scratch, double[] sum) {
             int pad = radii[0] + 1;
             double accum = 0;
 
             // Use double precision to preserve small differences between cumulative sums.
             // Compute cumulative sum of src over n = -pad,..., N + pad - 1
             for (int n = -pad; n < 0; ++n) {
-                accum += src[offset + stride * extension(N, n)];
+                accum += src[offset + extension(N, n)];
                 scratch[pad + n] = accum;
             }
-            int srcPos = offset;
             for (int n = 0; n < N; ++n) {
-                accum += src[srcPos];
+                accum += src[offset + n];
                 scratch[pad + n] = accum;
-                srcPos += stride;
             }
             for (int n = N; n < N + pad; ++n) {
-                accum += src[offset + stride * extension(N, n)];
+                accum += src[offset + extension(N, n)];
                 scratch[pad + n] = accum;
             }
 
-            // Compute stacked box filters
-            int dstPos = offset;
-            for (int n = 0; n < N; ++n) {
-                int center = pad + n;
-                dst[dstPos] = (float) (weights[0] * (scratch[center + radii[0]] - scratch[center - radii[0] - 1]) +
-                        weights[1] * (scratch[center + radii[1]] - scratch[center - radii[1] - 1]) +
-                        weights[2] * (scratch[center + radii[2]] - scratch[center - radii[2] - 1]));
-                dstPos += stride;
+            // Compute stacked box filters, one box per loop so that the JIT compiler vectorizes them
+            int r0 = radii[0], r1 = radii[1], r2 = radii[2];
+            double w0 = weights[0], w1 = weights[1], w2 = weights[2];
+            for (int n = 0; n < N; ++n)
+                sum[n] = w0 * (scratch[pad + r0 + n] - scratch[pad - r0 - 1 + n]);
+            for (int n = 0; n < N; ++n)
+                sum[n] += w1 * (scratch[pad + r1 + n] - scratch[pad - r1 - 1 + n]);
+            for (int n = 0; n < N; ++n)
+                dst[offset + n] = (float) (sum[n] + w2 * (scratch[pad + r2 + n] - scratch[pad - r2 - 1 + n]));
+        }
+
+        // The same sums for a block of adjacent columns, in place. Advancing row by row keeps the memory access sequential.
+        // The first row of sums stays zero.
+        private void convolveColumns(float[] data, int width, int height, int x, int count, double[][] sums) {
+            int r0 = radii[0], r1 = radii[1], r2 = radii[2];
+            double w0 = weights[0], w1 = weights[1], w2 = weights[2];
+            int pad = r0 + 1;
+            for (int n = -pad; n < height + pad; ++n) {
+                int row = extension(height, n) * width + x;
+                double[] prev = sums[pad + n], next = sums[pad + n + 1];
+                for (int i = 0; i < count; ++i)
+                    next[i] = prev[i] + data[row + i];
+            }
+
+            for (int n = 0; n < height; ++n) {
+                int row = n * width + x;
+                int center = 1 + pad + n;
+                double[] hi0 = sums[center + r0], lo0 = sums[center - r0 - 1];
+                double[] hi1 = sums[center + r1], lo1 = sums[center - r1 - 1];
+                double[] hi2 = sums[center + r2], lo2 = sums[center - r2 - 1];
+                for (int i = 0; i < count; ++i)
+                    data[row + i] = (float) (w0 * (hi0[i] - lo0[i]) + w1 * (hi1[i] - lo1[i]) + w2 * (hi2[i] - lo2[i]));
             }
         }
 
@@ -87,13 +111,14 @@ class FilterMGN implements ImageFilter.Algorithm {
             int pad = radii[0] + 1;
             ParallelRange.run(height, (from, to) -> {
                 double[] scratch = new double[width + 2 * pad];
+                double[] sum = new double[width];
                 for (int y = from; y < to; y++)
-                    gaussianConv3(dst, src, width, 1, width * y, scratch);
+                    convolveRow(dst, src, width, width * y, scratch, sum);
             });
-            ParallelRange.run(width, (from, to) -> {
-                double[] scratch = new double[height + 2 * pad];
-                for (int x = from; x < to; x++)
-                    gaussianConv3(dst, dst, height, width, x, scratch);
+            ParallelRange.run(Math.ceilDiv(width, BLOCK), (from, to) -> {
+                double[][] sums = new double[1 + height + 2 * pad][Math.min(BLOCK, width)];
+                for (int x = from * BLOCK; x < Math.min(to * BLOCK, width); x += BLOCK)
+                    convolveColumns(dst, width, height, x, Math.min(BLOCK, width - x), sums);
             });
         }
 
