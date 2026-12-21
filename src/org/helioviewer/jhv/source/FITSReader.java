@@ -2,8 +2,6 @@ package org.helioviewer.jhv.source;
 
 import java.io.IOException;
 import java.lang.foreign.Arena;
-import java.lang.foreign.FunctionDescriptor;
-import java.lang.foreign.Linker;
 import java.lang.foreign.MemorySegment;
 import java.lang.foreign.SymbolLookup;
 import java.lang.foreign.ValueLayout;
@@ -17,26 +15,24 @@ import org.helioviewer.jhv.app.Platform;
 import org.helioviewer.jhv.thread.ParallelRange;
 
 // Java owns input storage. CFITSIO owns only handles scoped to each native call.
-@SuppressWarnings("restricted")
 final class FITSReader {
 
     private static final MethodHandle read;
 
     static {
         SymbolLookup library = Platform.loadLibrary("jhvfits");
+        MethodHandle initialize = Platform.downcall(library, "jhv_fits_init", ValueLayout.JAVA_INT);
         try {
-            MethodHandle initialize = Linker.nativeLinker().downcallHandle(library.find("jhv_fits_init").orElseThrow(),
-                    FunctionDescriptor.of(ValueLayout.JAVA_INT));
             if ((int) initialize.invokeExact() != 0)
                 throw new IllegalStateException("CFITSIO initialization failed or non-reentrant build");
         } catch (Throwable e) {
             throw new ExceptionInInitializerError(e);
         }
-        read = Linker.nativeLinker().downcallHandle(library.find("jhv_fits_read_float").orElseThrow(),
-                FunctionDescriptor.of(ValueLayout.JAVA_INT, ValueLayout.ADDRESS, ValueLayout.JAVA_LONG,
-                        ValueLayout.JAVA_INT, ValueLayout.JAVA_INT, ValueLayout.JAVA_INT, ValueLayout.JAVA_INT,
-                        ValueLayout.JAVA_INT, ValueLayout.JAVA_INT, ValueLayout.JAVA_INT, ValueLayout.JAVA_INT,
-                        ValueLayout.JAVA_INT, ValueLayout.ADDRESS, ValueLayout.JAVA_LONG, ValueLayout.ADDRESS));
+        read = Platform.downcall(library, "jhv_fits_read_float", ValueLayout.JAVA_INT,
+                ValueLayout.ADDRESS, ValueLayout.JAVA_LONG, ValueLayout.JAVA_INT, ValueLayout.JAVA_INT,
+                ValueLayout.JAVA_INT, ValueLayout.JAVA_INT, ValueLayout.JAVA_INT, ValueLayout.JAVA_INT,
+                ValueLayout.JAVA_INT, ValueLayout.JAVA_INT, ValueLayout.JAVA_INT, ValueLayout.ADDRESS,
+                ValueLayout.JAVA_LONG, ValueLayout.ADDRESS);
     }
 
     // The caller's shared arena owns the pixels. The file mapping ends with this read.

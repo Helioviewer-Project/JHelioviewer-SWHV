@@ -1,8 +1,6 @@
 package org.helioviewer.jhv.opengl.angle;
 
 import java.awt.Canvas;
-import java.lang.foreign.FunctionDescriptor;
-import java.lang.foreign.Linker;
 import java.lang.foreign.MemorySegment;
 import java.lang.foreign.SymbolLookup;
 import java.lang.foreign.ValueLayout;
@@ -10,22 +8,20 @@ import java.lang.invoke.MethodHandle;
 
 import org.helioviewer.jhv.app.Platform;
 
-@SuppressWarnings("restricted")
 public final class MacAngleBridge {
     public record Host(long handle, long layer) {}
 
-    private static final Linker LINKER = Linker.nativeLinker();
     private static final SymbolLookup LOOKUP = Platform.loadLibrary("jhvmetalhost");
 
-    private static final MethodHandle CREATE = downcall("jhv_metal_host_create",
-            FunctionDescriptor.of(ValueLayout.ADDRESS, ValueLayout.ADDRESS,
-                    ValueLayout.JAVA_DOUBLE, ValueLayout.JAVA_DOUBLE, ValueLayout.JAVA_DOUBLE, ValueLayout.JAVA_DOUBLE));
-    private static final MethodHandle GET_LAYER = downcall("jhv_metal_host_get_layer",
-            FunctionDescriptor.of(ValueLayout.ADDRESS, ValueLayout.ADDRESS));
-    private static final MethodHandle SET_SCALE = downcall("jhv_metal_host_set_scale",
-            FunctionDescriptor.ofVoid(ValueLayout.ADDRESS, ValueLayout.JAVA_DOUBLE));
-    private static final MethodHandle DESTROY = downcall("jhv_metal_host_destroy",
-            FunctionDescriptor.ofVoid(ValueLayout.ADDRESS));
+    private static final MethodHandle CREATE = Platform.downcall(LOOKUP, "jhv_metal_host_create",
+            ValueLayout.ADDRESS, ValueLayout.ADDRESS,
+            ValueLayout.JAVA_DOUBLE, ValueLayout.JAVA_DOUBLE, ValueLayout.JAVA_DOUBLE, ValueLayout.JAVA_DOUBLE);
+    private static final MethodHandle GET_LAYER = Platform.downcall(LOOKUP, "jhv_metal_host_get_layer",
+            ValueLayout.ADDRESS, ValueLayout.ADDRESS);
+    private static final MethodHandle SET_SCALE = Platform.downcall(LOOKUP, "jhv_metal_host_set_scale",
+            null, ValueLayout.ADDRESS, ValueLayout.JAVA_DOUBLE);
+    private static final MethodHandle DESTROY = Platform.downcall(LOOKUP, "jhv_metal_host_destroy",
+            null, ValueLayout.ADDRESS);
 
     public static void prewarm() {
         // Force class initialization and native symbol resolution before the first canvas attach.
@@ -48,10 +44,14 @@ public final class MacAngleBridge {
                 if (layer == 0L)
                     throw new IllegalStateException("Metal host did not expose a CAMetalLayer");
                 return new Host(handle, layer);
+            } catch (RuntimeException | Error e) {
+                if (handle != 0L)
+                    destroy(handle);
+                throw e;
             } catch (Throwable t) {
                 if (handle != 0L)
                     destroy(handle);
-                throw new RuntimeException("Failed to create Metal host layer", t);
+                throw new IllegalStateException("Failed to create Metal host layer", t);
             }
         });
     }
@@ -60,8 +60,10 @@ public final class MacAngleBridge {
         try {
             MemorySegment metalHost = MemorySegment.ofAddress(handle);
             SET_SCALE.invokeExact(metalHost, scale);
+        } catch (RuntimeException | Error e) {
+            throw e;
         } catch (Throwable t) {
-            throw new RuntimeException("Failed to scale Metal host layer", t);
+            throw new IllegalStateException("Failed to scale Metal host layer", t);
         }
     }
 
@@ -72,14 +74,11 @@ public final class MacAngleBridge {
         try {
             MemorySegment metalHost = MemorySegment.ofAddress(handle);
             DESTROY.invokeExact(metalHost);
+        } catch (RuntimeException | Error e) {
+            throw e;
         } catch (Throwable t) {
-            throw new RuntimeException("Failed to destroy Metal host layer", t);
+            throw new IllegalStateException("Failed to destroy Metal host layer", t);
         }
-    }
-
-    private static MethodHandle downcall(String symbol, FunctionDescriptor descriptor) {
-        MemorySegment function = LOOKUP.find(symbol).orElseThrow(() -> new UnsatisfiedLinkError(symbol));
-        return LINKER.downcallHandle(function, descriptor);
     }
 
     private MacAngleBridge() {}

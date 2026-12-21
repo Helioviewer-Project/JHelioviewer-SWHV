@@ -2,8 +2,6 @@ package org.helioviewer.jhv.source;
 
 import java.io.IOException;
 import java.lang.foreign.Arena;
-import java.lang.foreign.FunctionDescriptor;
-import java.lang.foreign.Linker;
 import java.lang.foreign.MemoryLayout;
 import java.lang.foreign.MemorySegment;
 import java.lang.foreign.SymbolLookup;
@@ -67,15 +65,25 @@ final class J2KNative implements AutoCloseable {
         try (Arena arena = Arena.ofConfined()) {
             MemorySegment error = arena.allocate(256);
             MemorySegment encoded = path == null ? MemorySegment.NULL : arena.allocateFrom(path.toString());
-            handle = (MemorySegment) call(OPEN, encoded, error);
+            handle = (MemorySegment) OPEN.invokeExact(encoded, error);
             if (handle.equals(MemorySegment.NULL))
                 throw new IOException(error.getString(0));
+        } catch (IOException | RuntimeException | Error e) {
+            throw e;
+        } catch (Throwable e) {
+            throw new AssertionError("Invalid JPEG 2000 native binding", e);
         }
     }
 
     synchronized void newChannel() {
         requireOpen();
-        call(NEW_CHANNEL, handle);
+        try {
+            NEW_CHANNEL.invokeExact(handle);
+        } catch (RuntimeException | Error e) {
+            throw e;
+        } catch (Throwable e) {
+            throw new AssertionError("Invalid JPEG 2000 native binding", e);
+        }
     }
 
     // One response for a frame, or metadata (-1). Each window tracks its own continuation.
@@ -84,10 +92,14 @@ final class J2KNative implements AutoCloseable {
         try (Arena arena = Arena.ofConfined()) {
             MemorySegment error = arena.allocate(256);
             MemorySegment progress = arena.allocate(I);
-            int reason = (int) call(RESPONSE, handle, MemorySegment.ofBuffer(body), (long) body.remaining(), window, progress, error);
+            int reason = (int) RESPONSE.invokeExact(handle, MemorySegment.ofBuffer(body), (long) body.remaining(), window, progress, error);
             if (reason < 0)
                 throw new Refused(error.getString(0));
             return new Response(reason, progress.get(I, 0) != 0);
+        } catch (Refused | RuntimeException | Error e) {
+            throw e;
+        } catch (Throwable e) {
+            throw new AssertionError("Invalid JPEG 2000 native binding", e);
         }
     }
 
@@ -95,7 +107,11 @@ final class J2KNative implements AutoCloseable {
         requireOpen();
         try (Arena arena = Arena.ofConfined()) {
             MemorySegment error = arena.allocate(256);
-            return (int) checked(call(FRAMES, handle, error), error);
+            return (int) checked((int) FRAMES.invokeExact(handle, error), error);
+        } catch (IOException | RuntimeException | Error e) {
+            throw e;
+        } catch (Throwable e) {
+            throw new AssertionError("Invalid JPEG 2000 native binding", e);
         }
     }
 
@@ -105,7 +121,7 @@ final class J2KNative implements AutoCloseable {
         try (Arena arena = Arena.ofConfined()) {
             MemorySegment error = arena.allocate(256);
             MemorySegment info = arena.allocate(FRAME_SIZE, 8);
-            checked(call(FRAME, handle, frame, info, error), error);
+            checked((int) FRAME.invokeExact(handle, frame, info, error), error);
             int levels = info.get(I, 12);
             if (levels < 0 || levels > MAX_LEVELS)
                 throw new IOException("Invalid JPEG 2000 level count");
@@ -118,6 +134,10 @@ final class J2KNative implements AutoCloseable {
                 resolutions[l] = new ImageGrid(l, info.get(I, FRAME_WIDTH + 4L * l), info.get(I, FRAME_HEIGHT + 4L * l), firstX, firstY);
             }
             return new Frame(info.get(L, 0), info.get(I, 8), info.get(I, 16), resolutions);
+        } catch (IOException | RuntimeException | Error e) {
+            throw e;
+        } catch (Throwable e) {
+            throw new AssertionError("Invalid JPEG 2000 native binding", e);
         }
     }
 
@@ -126,12 +146,16 @@ final class J2KNative implements AutoCloseable {
         requireOpen();
         try (Arena arena = Arena.ofConfined()) {
             MemorySegment error = arena.allocate(256);
-            long size = checked(call(XML, handle, frame, MemorySegment.NULL, 0L, error), error);
+            long size = checked((long) XML.invokeExact(handle, frame, MemorySegment.NULL, 0L, error), error);
             if (size == 0)
                 return null;
             MemorySegment text = arena.allocate(size);
-            checked(call(XML, handle, frame, text, size, error), error);
+            checked((long) XML.invokeExact(handle, frame, text, size, error), error);
             return new String(text.toArray(ValueLayout.JAVA_BYTE), StandardCharsets.UTF_8);
+        } catch (IOException | RuntimeException | Error e) {
+            throw e;
+        } catch (Throwable e) {
+            throw new AssertionError("Invalid JPEG 2000 native binding", e);
         }
     }
 
@@ -140,12 +164,16 @@ final class J2KNative implements AutoCloseable {
         requireOpen();
         try (Arena arena = Arena.ofConfined()) {
             MemorySegment error = arena.allocate(256);
-            int size = (int) checked(call(PALETTE, handle, frame, MemorySegment.NULL, 0L, error), error);
+            int size = (int) checked((int) PALETTE.invokeExact(handle, frame, MemorySegment.NULL, 0L, error), error);
             if (size == 0)
                 return null;
             ByteBuffer table = ByteBuffer.allocateDirect(size);
-            checked(call(PALETTE, handle, frame, MemorySegment.ofBuffer(table), (long) size, error), error);
+            checked((int) PALETTE.invokeExact(handle, frame, MemorySegment.ofBuffer(table), (long) size, error), error);
             return table;
+        } catch (IOException | RuntimeException | Error e) {
+            throw e;
+        } catch (Throwable e) {
+            throw new AssertionError("Invalid JPEG 2000 native binding", e);
         }
     }
 
@@ -154,10 +182,14 @@ final class J2KNative implements AutoCloseable {
         requireOpen();
         try (Arena arena = Arena.ofConfined()) {
             MemorySegment error = arena.allocate(256);
-            long size = checked(call(EXPORT, handle, frame, MemorySegment.NULL, 0L, error), error);
+            long size = checked((long) EXPORT.invokeExact(handle, frame, MemorySegment.NULL, 0L, error), error);
             MemorySegment entry = arena.allocate(size);
-            checked(call(EXPORT, handle, frame, entry, size, error), error);
+            checked((long) EXPORT.invokeExact(handle, frame, entry, size, error), error);
             return entry.toArray(ValueLayout.JAVA_BYTE);
+        } catch (IOException | RuntimeException | Error e) {
+            throw e;
+        } catch (Throwable e) {
+            throw new AssertionError("Invalid JPEG 2000 native binding", e);
         }
     }
 
@@ -167,7 +199,11 @@ final class J2KNative implements AutoCloseable {
         requireOpen();
         try (Arena arena = Arena.ofConfined()) {
             MemorySegment error = arena.allocate(256);
-            checked(call(IMPORT, handle, frame, arena.allocateFrom(ValueLayout.JAVA_BYTE, entry), (long) entry.length, error), error);
+            checked((int) IMPORT.invokeExact(handle, frame, arena.allocateFrom(ValueLayout.JAVA_BYTE, entry), (long) entry.length, error), error);
+        } catch (IOException | RuntimeException | Error e) {
+            throw e;
+        } catch (Throwable e) {
+            throw new AssertionError("Invalid JPEG 2000 native binding", e);
         }
     }
 
@@ -176,10 +212,14 @@ final class J2KNative implements AutoCloseable {
         requireOpen();
         try (Arena arena = Arena.ofConfined()) {
             MemorySegment error = arena.allocate(256);
-            MemorySegment job = (MemorySegment) call(BEGIN, handle, frame, level, error);
+            MemorySegment job = (MemorySegment) BEGIN.invokeExact(handle, frame, level, error);
             if (job.equals(MemorySegment.NULL))
                 throw new IOException(error.getString(0));
             return new Decode(job);
+        } catch (IOException | RuntimeException | Error e) {
+            throw e;
+        } catch (Throwable e) {
+            throw new AssertionError("Invalid JPEG 2000 native binding", e);
         }
     }
 
@@ -195,17 +235,29 @@ final class J2KNative implements AutoCloseable {
         // Fills a direct buffer with Gray8 or RGBA rows of a region of the level
         // without changing its position.
         void run(int x, int y, int width, int height, ByteBuffer output) throws IOException {
+            if (job.equals(MemorySegment.NULL))
+                throw new CancellationException("JPEG 2000 decode job is closed");
             try (Arena arena = Arena.ofConfined()) {
                 MemorySegment error = arena.allocate(256);
-                checked(call(DECODE, job, x, y, width, height,
+                checked((long) DECODE.invokeExact(job, x, y, width, height,
                         MemorySegment.ofBuffer(output), (long) output.remaining(), error), error);
+            } catch (IOException | RuntimeException | Error e) {
+                throw e;
+            } catch (Throwable e) {
+                throw new AssertionError("Invalid JPEG 2000 native binding", e);
             }
         }
 
         @Override
         public void close() {
             if (!job.equals(MemorySegment.NULL)) {
-                call(END, job);
+                try {
+                    END.invokeExact(job);
+                } catch (RuntimeException | Error e) {
+                    throw e;
+                } catch (Throwable e) {
+                    throw new AssertionError("Invalid JPEG 2000 native binding", e);
+                }
                 job = MemorySegment.NULL;
             }
         }
@@ -215,7 +267,13 @@ final class J2KNative implements AutoCloseable {
     @Override
     public synchronized void close() {
         if (!handle.equals(MemorySegment.NULL)) {
-            call(CLOSE, handle);
+            try {
+                CLOSE.invokeExact(handle);
+            } catch (RuntimeException | Error e) {
+                throw e;
+            } catch (Throwable e) {
+                throw new AssertionError("Invalid JPEG 2000 native binding", e);
+            }
             handle = MemorySegment.NULL;
         }
     }
@@ -225,25 +283,11 @@ final class J2KNative implements AutoCloseable {
             throw new CancellationException("JPEG 2000 source is closed");
     }
 
-    @SuppressWarnings("restricted")
     private static MethodHandle bind(String name, @Nullable MemoryLayout result, MemoryLayout... arguments) {
-        FunctionDescriptor descriptor = result == null ? FunctionDescriptor.ofVoid(arguments) : FunctionDescriptor.of(result, arguments);
-        return Linker.nativeLinker().downcallHandle(LIBRARY.find("jhv_j2k_" + name)
-                .orElseThrow(() -> new UnsatisfiedLinkError("Missing jhv_j2k_" + name)), descriptor);
+        return Platform.downcall(LIBRARY, "jhv_j2k_" + name, result, arguments);
     }
 
-    private static Object call(MethodHandle method, Object... arguments) {
-        try {
-            return method.invokeWithArguments(arguments);
-        } catch (RuntimeException | Error e) {
-            throw e;
-        } catch (Throwable e) {
-            throw new AssertionError("Invalid JPEG 2000 native binding", e);
-        }
-    }
-
-    private static long checked(Object result, MemorySegment error) throws IOException {
-        long value = ((Number) result).longValue();
+    private static long checked(long value, MemorySegment error) throws IOException {
         if (value < 0)
             throw new IOException(error.getString(0));
         return value;

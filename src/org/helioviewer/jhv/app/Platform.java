@@ -2,14 +2,20 @@ package org.helioviewer.jhv.app;
 
 import java.io.IOException;
 import java.lang.foreign.Arena;
+import java.lang.foreign.FunctionDescriptor;
+import java.lang.foreign.Linker;
+import java.lang.foreign.MemoryLayout;
 import java.lang.foreign.MemorySegment;
 import java.lang.foreign.SymbolLookup;
+import java.lang.invoke.MethodHandle;
 import java.net.URISyntaxException;
 import java.net.URL;
 import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.Optional;
+
+import javax.annotation.Nullable;
 
 import org.lwjgl.system.SharedLibrary;
 import org.lwjgl.system.linux.LinuxLibrary;
@@ -129,6 +135,20 @@ public final class Platform {
             };
         }
         return SymbolLookup.libraryLookup(path, Arena.global());
+    }
+
+    @SuppressWarnings("restricted")
+    public static SymbolLookup loadSystemLibrary(String name) {
+        return SymbolLookup.libraryLookup(name, Arena.global());
+    }
+
+    @SuppressWarnings("restricted")
+    public static MethodHandle downcall(SymbolLookup library, String name, @Nullable MemoryLayout returnLayout, MemoryLayout... argLayouts) {
+        MemorySegment function = library.find(name).orElseThrow(() -> new UnsatisfiedLinkError("Missing native symbol: " + name));
+        FunctionDescriptor descriptor = returnLayout == null
+                ? FunctionDescriptor.ofVoid(argLayouts)
+                : FunctionDescriptor.of(returnLayout, argLayouts);
+        return Linker.nativeLinker().downcallHandle(function, descriptor);
     }
 
 }

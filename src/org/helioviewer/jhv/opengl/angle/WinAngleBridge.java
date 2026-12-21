@@ -5,16 +5,15 @@ import java.awt.Component;
 import java.awt.Window;
 import java.awt.geom.AffineTransform;
 import java.lang.foreign.Arena;
-import java.lang.foreign.FunctionDescriptor;
-import java.lang.foreign.Linker;
 import java.lang.foreign.MemorySegment;
 import java.lang.foreign.SymbolLookup;
 import java.lang.foreign.ValueLayout;
 import java.lang.invoke.MethodHandle;
 
+import org.helioviewer.jhv.app.Platform;
+
 import org.lwjgl.system.jawt.JAWTWin32DrawingSurfaceInfo;
 
-@SuppressWarnings("restricted")
 public final class WinAngleBridge {
 
     private static final int GWL_HWNDPARENT = -8;
@@ -23,22 +22,17 @@ public final class WinAngleBridge {
     private static final int SWP_NOACTIVATE = 0x0010;
 
     private static final class User32 {
-        private static final Linker LINKER = Linker.nativeLinker();
-        private static final SymbolLookup LIB = SymbolLookup.libraryLookup("user32.dll", Arena.global());
+        private static final SymbolLookup LIB = Platform.loadSystemLibrary("user32.dll");
 
-        private static final MethodHandle getWindowLongPtr = downcall("GetWindowLongPtrW",
-                FunctionDescriptor.of(ValueLayout.ADDRESS, ValueLayout.ADDRESS, ValueLayout.JAVA_INT));
-        private static final MethodHandle getWindowRect = downcall("GetWindowRect",
-                FunctionDescriptor.of(ValueLayout.JAVA_INT, ValueLayout.ADDRESS, ValueLayout.ADDRESS));
-        private static final MethodHandle clientToScreen = downcall("ClientToScreen",
-                FunctionDescriptor.of(ValueLayout.JAVA_INT, ValueLayout.ADDRESS, ValueLayout.ADDRESS));
-        private static final MethodHandle setWindowPos = downcall("SetWindowPos",
-                FunctionDescriptor.of(ValueLayout.JAVA_INT, ValueLayout.ADDRESS, ValueLayout.ADDRESS,
-                        ValueLayout.JAVA_INT, ValueLayout.JAVA_INT, ValueLayout.JAVA_INT, ValueLayout.JAVA_INT, ValueLayout.JAVA_INT));
-
-        private static MethodHandle downcall(String name, FunctionDescriptor descriptor) {
-            return LINKER.downcallHandle(LIB.find(name).orElseThrow(), descriptor);
-        }
+        private static final MethodHandle getWindowLongPtr = Platform.downcall(LIB, "GetWindowLongPtrW",
+                ValueLayout.ADDRESS, ValueLayout.ADDRESS, ValueLayout.JAVA_INT);
+        private static final MethodHandle getWindowRect = Platform.downcall(LIB, "GetWindowRect",
+                ValueLayout.JAVA_INT, ValueLayout.ADDRESS, ValueLayout.ADDRESS);
+        private static final MethodHandle clientToScreen = Platform.downcall(LIB, "ClientToScreen",
+                ValueLayout.JAVA_INT, ValueLayout.ADDRESS, ValueLayout.ADDRESS);
+        private static final MethodHandle setWindowPos = Platform.downcall(LIB, "SetWindowPos",
+                ValueLayout.JAVA_INT, ValueLayout.ADDRESS, ValueLayout.ADDRESS,
+                ValueLayout.JAVA_INT, ValueLayout.JAVA_INT, ValueLayout.JAVA_INT, ValueLayout.JAVA_INT, ValueLayout.JAVA_INT);
     }
 
     public static long hwnd(Canvas canvas) {
@@ -52,6 +46,9 @@ public final class WinAngleBridge {
 
     // AWT's Windows DPI update omits lightweight ancestors when repositioning the peer.
     public static void syncPosition(Canvas canvas) {
+        long handle = hwnd(canvas);
+        if (handle == 0L)
+            return;
         int x = canvas.getX();
         int y = canvas.getY();
         Component parent = canvas.getParent();
@@ -64,9 +61,6 @@ public final class WinAngleBridge {
         // Match AWT's native ClipRound, which rounds exact halves down.
         x = (int) Math.ceil(x * transform.getScaleX() - .5);
         y = (int) Math.ceil(y * transform.getScaleY() - .5);
-        long handle = hwnd(canvas);
-        if (handle == 0L)
-            return;
         MemorySegment hwnd = MemorySegment.ofAddress(handle);
         try {
             if (parent instanceof Window) {

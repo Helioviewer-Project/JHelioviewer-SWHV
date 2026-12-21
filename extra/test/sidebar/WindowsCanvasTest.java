@@ -5,8 +5,6 @@ import java.awt.Canvas;
 import java.awt.Dimension;
 import java.awt.Rectangle;
 import java.lang.foreign.Arena;
-import java.lang.foreign.FunctionDescriptor;
-import java.lang.foreign.Linker;
 import java.lang.foreign.MemorySegment;
 import java.lang.foreign.SymbolLookup;
 import java.lang.foreign.ValueLayout;
@@ -22,7 +20,6 @@ import org.helioviewer.jhv.io.Directories;
 import org.helioviewer.jhv.opengl.angle.WinAngleBridge;
 import org.helioviewer.jhv.thread.UiThread;
 
-@SuppressWarnings("restricted")
 public final class WindowsCanvasTest {
 
     private static final int SWP_NOSIZE = 0x0001;
@@ -30,16 +27,13 @@ public final class WindowsCanvasTest {
     private static final int SWP_NOACTIVATE = 0x0010;
 
     private static final class User32 {
-        private static final Linker LINKER = Linker.nativeLinker();
-        private static final SymbolLookup LIB = SymbolLookup.libraryLookup("user32.dll", Arena.global());
+        private static final SymbolLookup LIB = Platform.loadSystemLibrary("user32.dll");
 
-        private static final MethodHandle getWindowRect = LINKER.downcallHandle(
-                LIB.find("GetWindowRect").orElseThrow(),
-                FunctionDescriptor.of(ValueLayout.JAVA_INT, ValueLayout.ADDRESS, ValueLayout.ADDRESS));
-        private static final MethodHandle setWindowPos = LINKER.downcallHandle(
-                LIB.find("SetWindowPos").orElseThrow(),
-                FunctionDescriptor.of(ValueLayout.JAVA_INT, ValueLayout.ADDRESS, ValueLayout.ADDRESS,
-                        ValueLayout.JAVA_INT, ValueLayout.JAVA_INT, ValueLayout.JAVA_INT, ValueLayout.JAVA_INT, ValueLayout.JAVA_INT));
+        private static final MethodHandle getWindowRect = Platform.downcall(LIB, "GetWindowRect",
+                ValueLayout.JAVA_INT, ValueLayout.ADDRESS, ValueLayout.ADDRESS);
+        private static final MethodHandle setWindowPos = Platform.downcall(LIB, "SetWindowPos",
+                ValueLayout.JAVA_INT, ValueLayout.ADDRESS, ValueLayout.ADDRESS,
+                ValueLayout.JAVA_INT, ValueLayout.JAVA_INT, ValueLayout.JAVA_INT, ValueLayout.JAVA_INT, ValueLayout.JAVA_INT);
     }
 
     public static void main(String[] args) throws Exception {

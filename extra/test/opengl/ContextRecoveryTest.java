@@ -1,5 +1,6 @@
 package org.helioviewer.jhv.opengl;
 
+import java.lang.foreign.Arena;
 import java.lang.foreign.FunctionDescriptor;
 import java.lang.foreign.Linker;
 import java.lang.foreign.MemorySegment;
@@ -28,8 +29,6 @@ import org.helioviewer.jhv.thread.UiThread;
 import org.json.JSONObject;
 import org.lwjgl.egl.EGL15;
 import org.lwjgl.opengles.GLES;
-import org.lwjgl.system.MemoryStack;
-import org.lwjgl.system.MemoryUtil;
 
 public final class ContextRecoveryTest {
     public static void main(String[] args) throws Throwable {
@@ -80,8 +79,8 @@ public final class ContextRecoveryTest {
                 FunctionDescriptor.ofVoid(ValueLayout.ADDRESS));
         MethodHandle loseFn = linker.downcallHandle(MemorySegment.ofAddress(lose),
                 FunctionDescriptor.ofVoid(ValueLayout.JAVA_INT, ValueLayout.JAVA_INT));
-        try (MemoryStack stack = MemoryStack.stackPush()) {
-            requestFn.invokeExact(MemorySegment.ofAddress(MemoryUtil.memAddress(stack.ASCII("GL_CHROMIUM_lose_context"))));
+        try (Arena arena = Arena.ofConfined()) {
+            requestFn.invokeExact(arena.allocateFrom("GL_CHROMIUM_lose_context"));
         }
         check(!GLException.checkErrors("Enable context-loss injection"), "Cannot enable context-loss injection");
         loseFn.invokeExact(0x8253, 0x8254); // GL_GUILTY_CONTEXT_RESET, GL_INNOCENT_CONTEXT_RESET

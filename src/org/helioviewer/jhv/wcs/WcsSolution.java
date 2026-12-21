@@ -1,8 +1,6 @@
 package org.helioviewer.jhv.wcs;
 
 import java.lang.foreign.Arena;
-import java.lang.foreign.FunctionDescriptor;
-import java.lang.foreign.Linker;
 import java.lang.foreign.MemorySegment;
 import java.lang.foreign.SymbolLookup;
 import java.lang.foreign.ValueLayout;
@@ -20,7 +18,6 @@ import nom.tam.util.Cursor;
 
 // Prepared WCSLIB solution. Original and decoded geometries share its native owner.
 // PV coefficients are read-only by convention.
-@SuppressWarnings("restricted")
 public final class WcsSolution {
     public enum Projection {
         TAN, ARC, AZP, ZPN, CAR, CEA;
@@ -56,19 +53,15 @@ public final class WcsSolution {
 
     static {
         SymbolLookup library = Platform.loadLibrary("jhvwcs");
-        create = bind(library, "create", FunctionDescriptor.of(ValueLayout.ADDRESS,
+        create = Platform.downcall(library, "jhv_wcs_create", ValueLayout.ADDRESS,
                 ValueLayout.ADDRESS, ValueLayout.JAVA_INT, ValueLayout.ADDRESS, ValueLayout.JAVA_LONG,
-                ValueLayout.ADDRESS, ValueLayout.JAVA_LONG));
-        adjust = bind(library, "adjust", FunctionDescriptor.of(ValueLayout.ADDRESS,
+                ValueLayout.ADDRESS, ValueLayout.JAVA_LONG);
+        adjust = Platform.downcall(library, "jhv_wcs_adjust", ValueLayout.ADDRESS,
                 ValueLayout.ADDRESS, ValueLayout.JAVA_DOUBLE, ValueLayout.JAVA_DOUBLE,
-                ValueLayout.ADDRESS, ValueLayout.JAVA_LONG, ValueLayout.ADDRESS, ValueLayout.JAVA_LONG));
-        destroy = bind(library, "destroy", FunctionDescriptor.ofVoid(ValueLayout.ADDRESS));
-        transform = bind(library, "transform", FunctionDescriptor.of(ValueLayout.JAVA_INT,
-                ValueLayout.ADDRESS, ValueLayout.JAVA_INT, ValueLayout.JAVA_INT, ValueLayout.ADDRESS));
-    }
-
-    private static MethodHandle bind(SymbolLookup library, String name, FunctionDescriptor descriptor) {
-        return Linker.nativeLinker().downcallHandle(library.find("jhv_wcs_" + name).orElseThrow(), descriptor);
+                ValueLayout.ADDRESS, ValueLayout.JAVA_LONG, ValueLayout.ADDRESS, ValueLayout.JAVA_LONG);
+        destroy = Platform.downcall(library, "jhv_wcs_destroy", null, ValueLayout.ADDRESS);
+        transform = Platform.downcall(library, "jhv_wcs_transform", ValueLayout.JAVA_INT,
+                ValueLayout.ADDRESS, ValueLayout.JAVA_INT, ValueLayout.JAVA_INT, ValueLayout.ADDRESS);
     }
 
     public final Projection projection;
@@ -97,6 +90,7 @@ public final class WcsSolution {
         this(centeredHeader(_projection, _pv2), _unitsPerRad);
     }
 
+    @SuppressWarnings("restricted")
     private WcsSolution(Header header, WcsSolution source, double longitude, double latitude, double _unitsPerRad) {
         unitsPerRad = _unitsPerRad;
         try (Arena arena = Arena.ofConfined()) {

@@ -1,8 +1,6 @@
 package org.helioviewer.jhv.astronomy;
 
 import java.lang.foreign.Arena;
-import java.lang.foreign.FunctionDescriptor;
-import java.lang.foreign.Linker;
 import java.lang.foreign.MemoryLayout;
 import java.lang.foreign.MemorySegment;
 import java.lang.foreign.SymbolLookup;
@@ -16,7 +14,6 @@ import org.helioviewer.jhv.app.Platform;
 // FFM binding of libspicectx (explicit-context NAIF CSPICE N0067, zero TLS).
 // Guards one shared SpiceContext with a fair lock and bounded chunked batch calls
 // so background range loads yield to foreground callers and honor cancellation.
-@SuppressWarnings("restricted")
 public final class CSPICE {
 
     private static final ValueLayout.OfInt I = ValueLayout.JAVA_INT;
@@ -47,23 +44,23 @@ public final class CSPICE {
 
     static {
         SymbolLookup library = Platform.loadLibrary("spicectx");
-        MethodHandle ctxNew = bind(library, "spice_ctx_new", P);
-        MethodHandle trcoff = bind(library, "spice_trcoff", null, P);
-        failed = bind(library, "spice_failed", I, P);
-        getmsg = bind(library, "spice_getmsg", null, P, P, I, P);
-        reset = bind(library, "spice_reset", null, P);
-        furnsh = bind(library, "spice_furnsh", null, P, P);
-        gdpool = bind(library, "spice_gdpool", null, P, P, I, I, P, P, P);
-        bods2c = bind(library, "spice_bods2c", null, P, P, P, P);
-        str2et = bind(library, "spice_str2et", null, P, P, P);
-        et2utc = bind(library, "spice_et2utc", null, P, D, P, I, I, P);
-        deltet = bind(library, "spice_deltet", null, P, D, P, P);
-        spkpos = bind(library, "spice_spkpos", null, P, P, D, P, P, P, P, P);
-        spkezr = bind(library, "spice_spkezr", null, P, P, D, P, P, P, P, P);
-        pxform = bind(library, "spice_pxform", null, P, P, P, D, P);
-        m2eul = bind(library, "spice_m2eul", null, P, P, I, I, I, P, P, P);
-        spkezpBatch = bind(library, "spice_spkezp_batch", I, P, I, I, P, P, P, I, P, P);
-        spkezBatch = bind(library, "spice_spkez_batch", I, P, I, I, P, P, P, I, P, P);
+        MethodHandle ctxNew = Platform.downcall(library, "spice_ctx_new", P);
+        MethodHandle trcoff = Platform.downcall(library, "spice_trcoff", null, P);
+        failed = Platform.downcall(library, "spice_failed", I, P);
+        getmsg = Platform.downcall(library, "spice_getmsg", null, P, P, I, P);
+        reset = Platform.downcall(library, "spice_reset", null, P);
+        furnsh = Platform.downcall(library, "spice_furnsh", null, P, P);
+        gdpool = Platform.downcall(library, "spice_gdpool", null, P, P, I, I, P, P, P);
+        bods2c = Platform.downcall(library, "spice_bods2c", null, P, P, P, P);
+        str2et = Platform.downcall(library, "spice_str2et", null, P, P, P);
+        et2utc = Platform.downcall(library, "spice_et2utc", null, P, D, P, I, I, P);
+        deltet = Platform.downcall(library, "spice_deltet", null, P, D, P, P);
+        spkpos = Platform.downcall(library, "spice_spkpos", null, P, P, D, P, P, P, P, P);
+        spkezr = Platform.downcall(library, "spice_spkezr", null, P, P, D, P, P, P, P, P);
+        pxform = Platform.downcall(library, "spice_pxform", null, P, P, P, D, P);
+        m2eul = Platform.downcall(library, "spice_m2eul", null, P, P, I, I, I, P, P, P);
+        spkezpBatch = Platform.downcall(library, "spice_spkezp_batch", I, P, I, I, P, P, P, I, P, P);
+        spkezBatch = Platform.downcall(library, "spice_spkez_batch", I, P, I, I, P, P, P, I, P, P);
 
         try {
             MemorySegment handle = (MemorySegment) ctxNew.invokeExact();
@@ -74,13 +71,6 @@ public final class CSPICE {
         } catch (Throwable e) {
             throw new ExceptionInInitializerError(e);
         }
-    }
-
-    private static MethodHandle bind(SymbolLookup library, String name, MemoryLayout returnLayout, MemoryLayout... argLayouts) {
-        FunctionDescriptor descriptor = returnLayout == null
-                ? FunctionDescriptor.ofVoid(argLayouts)
-                : FunctionDescriptor.of(returnLayout, argLayouts);
-        return Linker.nativeLinker().downcallHandle(library.find(name).orElseThrow(), descriptor);
     }
 
     private static void checkError(Arena arena) throws SpiceException {
