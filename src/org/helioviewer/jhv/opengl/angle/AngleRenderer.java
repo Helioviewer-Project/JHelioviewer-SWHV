@@ -13,9 +13,7 @@ import org.lwjgl.egl.EGL;
 import org.lwjgl.egl.EGL15;
 import org.lwjgl.egl.EXTPlatformX11;
 import org.lwjgl.opengles.GLES;
-import org.lwjgl.system.JNI;
 import org.lwjgl.system.MemoryStack;
-import org.lwjgl.system.MemoryUtil;
 
 public final class AngleRenderer {
     @SuppressWarnings("serial")
@@ -249,9 +247,7 @@ public final class AngleRenderer {
                         EGL_PLATFORM_ANGLE_NATIVE_PLATFORM_TYPE_ANGLE, EXTPlatformX11.EGL_PLATFORM_X11_EXT,
                         EGL15.EGL_NONE)
                 : stack.pointers(EGL_PLATFORM_ANGLE_TYPE_ANGLE, targetBackend.eglType, EGL15.EGL_NONE);
-        // LWJGL's checked wrappers reject native_display == 0 here, so call the function pointer directly.
-        // display = org.lwjgl.egl.EGL15.eglGetPlatformDisplay(EGL_PLATFORM_ANGLE_ANGLE, 0L, displayAttrs);
-        long dpy = JNI.callPPP(EGL_PLATFORM_ANGLE_ANGLE, 0L, MemoryUtil.memAddressSafe(displayAttrs), EGL.getCapabilities().eglGetPlatformDisplay);
+        long dpy = EGL15.eglGetPlatformDisplay(EGL_PLATFORM_ANGLE_ANGLE, 0L, displayAttrs);
         if (dpy == EGL15.EGL_NO_DISPLAY)
             throw eglError("eglGetPlatformDisplay", targetBackend);
         try {

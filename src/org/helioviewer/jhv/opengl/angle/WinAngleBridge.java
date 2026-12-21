@@ -4,14 +4,43 @@ import java.awt.Canvas;
 import java.awt.Component;
 import java.awt.Window;
 import java.awt.geom.AffineTransform;
+import java.lang.foreign.Arena;
+import java.lang.foreign.FunctionDescriptor;
+import java.lang.foreign.Linker;
+import java.lang.foreign.MemorySegment;
+import java.lang.foreign.SymbolLookup;
+import java.lang.foreign.ValueLayout;
+import java.lang.invoke.MethodHandle;
 
-import org.lwjgl.system.MemoryStack;
 import org.lwjgl.system.jawt.JAWTWin32DrawingSurfaceInfo;
-import org.lwjgl.system.windows.POINT;
-import org.lwjgl.system.windows.RECT;
-import org.lwjgl.system.windows.User32;
 
+@SuppressWarnings("restricted")
 public final class WinAngleBridge {
+
+    private static final int GWL_HWNDPARENT = -8;
+    private static final int SWP_NOSIZE = 0x0001;
+    private static final int SWP_NOZORDER = 0x0004;
+    private static final int SWP_NOACTIVATE = 0x0010;
+
+    private static final class User32 {
+        private static final Linker LINKER = Linker.nativeLinker();
+        private static final SymbolLookup LIB = SymbolLookup.libraryLookup("user32.dll", Arena.global());
+
+        private static final MethodHandle getWindowLongPtr = downcall("GetWindowLongPtrW",
+                FunctionDescriptor.of(ValueLayout.ADDRESS, ValueLayout.ADDRESS, ValueLayout.JAVA_INT));
+        private static final MethodHandle getWindowRect = downcall("GetWindowRect",
+                FunctionDescriptor.of(ValueLayout.JAVA_INT, ValueLayout.ADDRESS, ValueLayout.ADDRESS));
+        private static final MethodHandle clientToScreen = downcall("ClientToScreen",
+                FunctionDescriptor.of(ValueLayout.JAVA_INT, ValueLayout.ADDRESS, ValueLayout.ADDRESS));
+        private static final MethodHandle setWindowPos = downcall("SetWindowPos",
+                FunctionDescriptor.of(ValueLayout.JAVA_INT, ValueLayout.ADDRESS, ValueLayout.ADDRESS,
+                        ValueLayout.JAVA_INT, ValueLayout.JAVA_INT, ValueLayout.JAVA_INT, ValueLayout.JAVA_INT, ValueLayout.JAVA_INT));
+
+        private static MethodHandle downcall(String name, FunctionDescriptor descriptor) {
+            return LINKER.downcallHandle(LIB.find(name).orElseThrow(), descriptor);
+        }
+    }
+
     public static long hwnd(Canvas canvas) {
         Long hwnd = AngleJAWT.withPlatformInfo(canvas, platformInfo -> {
             if (platformInfo == 0L)
@@ -38,21 +67,30 @@ public final class WinAngleBridge {
         long handle = hwnd(canvas);
         if (handle == 0L)
             return;
-        if (parent instanceof Window) {
-            // Java's logical insets lose precision at fractional display scales.
-            try (MemoryStack stack = MemoryStack.stackPush()) {
-                long window = User32.GetWindowLongPtr(handle, User32.GWL_HWNDPARENT);
-                RECT bounds = RECT.malloc(stack);
-                POINT client = POINT.calloc(stack);
-                if (!User32.GetWindowRect(null, window, bounds) || !User32.ClientToScreen(window, client))
-                    throw new IllegalStateException("Cannot read Windows canvas parent bounds");
-                x -= client.x() - bounds.left();
-                y -= client.y() - bounds.top();
+        MemorySegment hwnd = MemorySegment.ofAddress(handle);
+        try {
+            if (parent instanceof Window) {
+                // Java's logical insets lose precision at fractional display scales.
+                try (Arena arena = Arena.ofConfined()) {
+                    MemorySegment window = (MemorySegment) User32.getWindowLongPtr.invokeExact(hwnd, GWL_HWNDPARENT);
+                    // Win32 RECT: left, top, right, bottom (4 x int32); POINT: x, y (2 x int32, zero-initialized).
+                    MemorySegment bounds = arena.allocate(ValueLayout.JAVA_INT, 4);
+                    MemorySegment client = arena.allocate(ValueLayout.JAVA_INT, 2);
+                    if ((int) User32.getWindowRect.invokeExact(window, bounds) == 0
+                            || (int) User32.clientToScreen.invokeExact(window, client) == 0)
+                        throw new IllegalStateException("Cannot read Windows canvas parent bounds");
+                    x -= client.getAtIndex(ValueLayout.JAVA_INT, 0) - bounds.getAtIndex(ValueLayout.JAVA_INT, 0);
+                    y -= client.getAtIndex(ValueLayout.JAVA_INT, 1) - bounds.getAtIndex(ValueLayout.JAVA_INT, 1);
+                }
             }
+            if ((int) User32.setWindowPos.invokeExact(hwnd, MemorySegment.NULL, x, y, 0, 0,
+                    SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE) == 0)
+                throw new IllegalStateException("Cannot synchronize Windows canvas position");
+        } catch (RuntimeException | Error e) {
+            throw e;
+        } catch (Throwable t) {
+            throw new IllegalStateException("Failed to call Win32 user32.dll", t);
         }
-        if (!User32.SetWindowPos(null, handle, 0L, x, y, 0, 0,
-                User32.SWP_NOSIZE | User32.SWP_NOZORDER | User32.SWP_NOACTIVATE))
-            throw new IllegalStateException("Cannot synchronize Windows canvas position");
     }
 
     private WinAngleBridge() {}

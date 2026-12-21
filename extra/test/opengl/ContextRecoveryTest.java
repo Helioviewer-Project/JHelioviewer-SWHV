@@ -1,5 +1,10 @@
 package org.helioviewer.jhv.opengl;
 
+import java.lang.foreign.FunctionDescriptor;
+import java.lang.foreign.Linker;
+import java.lang.foreign.MemorySegment;
+import java.lang.foreign.ValueLayout;
+import java.lang.invoke.MethodHandle;
 import java.nio.ByteBuffer;
 import java.util.Locale;
 import java.util.TimeZone;
@@ -23,12 +28,11 @@ import org.helioviewer.jhv.thread.UiThread;
 import org.json.JSONObject;
 import org.lwjgl.egl.EGL15;
 import org.lwjgl.opengles.GLES;
-import org.lwjgl.system.JNI;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.system.MemoryUtil;
 
 public final class ContextRecoveryTest {
-    public static void main(String[] args) throws Exception {
+    public static void main(String[] args) throws Throwable {
         UiThread.install(new AwtUiThread());
         TimeZone.setDefault(TimeZone.getTimeZone("UTC"));
         Locale.setDefault(Locale.US);
@@ -66,15 +70,21 @@ public final class ContextRecoveryTest {
         System.out.println("ContextRecoveryTest passed");
     }
 
-    private static void loseContext() {
+    @SuppressWarnings("restricted")
+    private static void loseContext() throws Throwable {
         long request = GLES.getFunctionProvider().getFunctionAddress("glRequestExtensionANGLE");
         long lose = GLES.getFunctionProvider().getFunctionAddress("glLoseContextCHROMIUM");
         check(request != 0L && lose != 0L, "ANGLE context-loss injection is unavailable");
+        Linker linker = Linker.nativeLinker();
+        MethodHandle requestFn = linker.downcallHandle(MemorySegment.ofAddress(request),
+                FunctionDescriptor.ofVoid(ValueLayout.ADDRESS));
+        MethodHandle loseFn = linker.downcallHandle(MemorySegment.ofAddress(lose),
+                FunctionDescriptor.ofVoid(ValueLayout.JAVA_INT, ValueLayout.JAVA_INT));
         try (MemoryStack stack = MemoryStack.stackPush()) {
-            JNI.callPV(MemoryUtil.memAddress(stack.ASCII("GL_CHROMIUM_lose_context")), request);
+            requestFn.invokeExact(MemorySegment.ofAddress(MemoryUtil.memAddress(stack.ASCII("GL_CHROMIUM_lose_context"))));
         }
         check(!GLException.checkErrors("Enable context-loss injection"), "Cannot enable context-loss injection");
-        JNI.callV(0x8253, 0x8254, lose); // GL_GUILTY_CONTEXT_RESET, GL_INNOCENT_CONTEXT_RESET
+        loseFn.invokeExact(0x8253, 0x8254); // GL_GUILTY_CONTEXT_RESET, GL_INNOCENT_CONTEXT_RESET
         GL.glClear(GL.COLOR_BUFFER_BIT);
         check(GL.glGetError() == 0x0507, "Context-loss injection failed");
     }

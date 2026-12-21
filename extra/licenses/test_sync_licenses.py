@@ -42,7 +42,7 @@ class LicenseSyncTest(unittest.TestCase):
         ):
             (self.output / name).write_text("Do not alter " + name)
         self.protected = self.snapshot()
-        self.missing, self.additional, self.native = {}, {}, {}
+        self.missing, self.additional, self.native, self.external = {}, {}, {}, {}
         self.stdout = patch("sys.stdout", new_callable=io.StringIO).start()
         self.addCleanup(patch.stopall)
 
@@ -66,7 +66,7 @@ class LicenseSyncTest(unittest.TestCase):
             syncer, "MISSING_NOTICES", self.missing
         ), patch.object(syncer, "ADDITIONAL_NOTICES", self.additional), patch.object(
             syncer, "NATIVE_NOTICES", self.native
-        ):
+        ), patch.object(syncer, "EXTERNAL_BINARIES", self.external):
             syncer.sync(self.root, check)
 
     def assert_protected(self):
@@ -268,6 +268,7 @@ class LicenseSyncTest(unittest.TestCase):
 
     def test_unknown_loose_native_prevents_changes(self):
         self.native["EGL"] = ("ANGLE.txt",)
+        self.external["ffmpeg"] = "FFmpeg-Notices.txt"
         (self.sources / "ANGLE.txt").write_text("Copyright ANGLE")
         directory = self.root / "lib/jhv/linux-amd64"
         directory.mkdir(parents=True)
@@ -434,14 +435,65 @@ class LicenseSyncTest(unittest.TestCase):
             self.run_sync()
         self.assertEqual(self.snapshot(), self.protected)
 
+    def test_check_rejects_unused_mappings_and_orphan_sources(self):
+        self.missing["foo-*.jar"] = "Foo.txt"
+        (self.sources / "Foo.txt").write_text("Copyright Foo")
+        self.jar("foo-1.jar", {"Foo.class": b"code"})
+        self.run_sync()
+        self.run_sync(check=True)
+        (self.sources / "Orphan.txt").write_text("Copyright Orphan")
+        with self.assertRaisesRegex(ValueError, "Unused supplemental notice: extra/licenses/Orphan.txt"):
+            self.run_sync(check=True)
+        (self.sources / "Orphan.txt").unlink()
+        self.native["stale"] = ("Foo.txt",)
+        with self.assertRaisesRegex(ValueError, "Unused NATIVE_NOTICES entry: stale"):
+            self.run_sync(check=True)
+        del self.native["stale"]
+        self.run_sync(check=True)
+
+    def test_sync_flags_supplemental_notices_on_artifact_change(self):
+        self.missing["foo-*.jar"] = "Foo.txt"
+        (self.sources / "Foo.txt").write_text("Copyright Foo")
+        self.jar("foo-1.jar", {"Foo.class": b"v1"})
+        self.run_sync()
+        self.assertNotIn("Review supplemental notices", self.stdout.getvalue())
+        self.stdout.truncate(0)
+        self.stdout.seek(0)
+        self.jar("foo-1.jar", {"Foo.class": b"v2"})
+        self.run_sync()
+        self.assertIn(
+            "Review supplemental notices for changed artifacts: extra/licenses/Foo.txt",
+            self.stdout.getvalue(),
+        )
+
+    def test_check_accepts_crlf_line_endings_and_sync_recovers_invalid_utf8_report(self):
+        self.jar("foo.jar", {"LICENSE": self.apache})
+        self.run_sync()
+        for path in (
+            self.output / "ThirdParty-Notices.txt",
+            self.output / "Apache-2.0.txt",
+            self.report_path,
+        ):
+            path.write_bytes(path.read_bytes().replace(b"\n", b"\r\n"))
+        self.run_sync(check=True)
+        self.report_path.write_bytes(b"\xff\xfeinvalid")
+        with self.assertRaisesRegex(ValueError, "out of sync"):
+            self.run_sync(check=True)
+        self.run_sync()
+        self.run_sync(check=True)
+
+    def test_real_repo_is_in_sync(self):
+        syncer.sync(syncer.ROOT, check=True)
+
     def test_real_inventory_and_removals_in_isolated_tree(self):
         shutil.copytree(
             syncer.ROOT / "extra/licenses", self.sources, dirs_exist_ok=True
         )
         self.shared = syncer.SHARED
-        self.missing = syncer.MISSING_NOTICES
-        self.additional = syncer.ADDITIONAL_NOTICES
-        self.native = syncer.NATIVE_NOTICES
+        self.missing = dict(syncer.MISSING_NOTICES)
+        self.additional = dict(syncer.ADDITIONAL_NOTICES)
+        self.native = dict(syncer.NATIVE_NOTICES)
+        self.external = dict(syncer.EXTERNAL_BINARIES)
         all_files = list((syncer.ROOT / "lib").rglob("*.jar"))
         all_files.extend(
             path for path in (syncer.ROOT / "lib/jhv").rglob("*")
@@ -494,6 +546,12 @@ class LicenseSyncTest(unittest.TestCase):
         self.assertFalse((self.output / "Assimp.txt").exists())
         self.assertFalse((self.output / "Draco.txt").exists())
         self.assertTrue((self.output / "Apache-2.0.txt").exists())
+        with self.assertRaisesRegex(ValueError, "Unused NATIVE_NOTICES entry: assimp"):
+            self.run_sync(check=True)
+        del self.native["assimp"]
+        del self.native["draco"]
+        (self.sources / "Assimp.txt").unlink()
+        (self.sources / "Draco.txt").unlink()
         self.run_sync(check=True)
         self.assert_protected()
 

@@ -4,6 +4,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
 import java.nio.ByteBuffer;
+import java.nio.IntBuffer;
 import java.nio.ShortBuffer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -22,6 +23,7 @@ import org.helioviewer.jhv.image.lut.LUT;
 import org.helioviewer.jhv.wcs.ImageGrid;
 
 import org.lwjgl.stb.STBImage;
+import org.lwjgl.system.MemoryStack;
 import org.lwjgl.system.MemoryUtil;
 
 // One raster image (PNG or JPEG); the file is read again for each decode.
@@ -104,16 +106,20 @@ public final class RasterSource implements Source {
 
         ByteBuffer encoded = toDirectBuffer(data);
         try {
-            int[] w = new int[1];
-            int[] h = new int[1];
-            int[] comp = new int[1];
-            if (!STBImage.stbi_info_from_memory(encoded, w, h, comp))
-                throw new IOException("Failed to inspect image: " + STBImage.stbi_failure_reason());
-            if (comp[0] == 1)
+            int comp;
+            try (MemoryStack stack = MemoryStack.stackPush()) {
+                IntBuffer w = stack.mallocInt(1);
+                IntBuffer h = stack.mallocInt(1);
+                IntBuffer c = stack.mallocInt(1);
+                if (!STBImage.stbi_info_from_memory(encoded, w, h, c))
+                    throw new IOException("Failed to inspect image: " + STBImage.stbi_failure_reason());
+                comp = c.get(0);
+            }
+            if (comp == 1)
                 return STBImage.stbi_is_16_bit_from_memory(encoded)
                         ? decodeStbGray16(encoded, filter)
                         : decodeStbGray8(encoded, filter);
-            return decodeStbRgba(encoded, comp[0] == 3);
+            return decodeStbRgba(encoded, comp == 3);
         } finally {
             MemoryUtil.memFree(encoded);
         }
@@ -138,14 +144,20 @@ public final class RasterSource implements Source {
 
         ByteBuffer encoded = toDirectBuffer(data);
         try {
-            int[] w = new int[1];
-            int[] h = new int[1];
-            int[] comp = new int[1];
-            if (!STBImage.stbi_info_from_memory(encoded, w, h, comp) || w[0] <= 0 || h[0] <= 0)
-                throw new IOException("Unsupported image: " + STBImage.stbi_failure_reason());
-            Math.multiplyExact(w[0], h[0]);
+            int width;
+            int height;
+            try (MemoryStack stack = MemoryStack.stackPush()) {
+                IntBuffer w = stack.mallocInt(1);
+                IntBuffer h = stack.mallocInt(1);
+                IntBuffer comp = stack.mallocInt(1);
+                if (!STBImage.stbi_info_from_memory(encoded, w, h, comp) || w.get(0) <= 0 || h.get(0) <= 0)
+                    throw new IOException("Unsupported image: " + STBImage.stbi_failure_reason());
+                width = w.get(0);
+                height = h.get(0);
+            }
+            Math.multiplyExact(width, height);
             String comment = isJpeg(data) ? readJpegComment(data) : null;
-            return new Info(comment, w[0], h[0], null);
+            return new Info(comment, width, height, null);
         } finally {
             MemoryUtil.memFree(encoded);
         }
@@ -158,14 +170,21 @@ public final class RasterSource implements Source {
     }
 
     private static ImageBuffer decodeStbGray8(ByteBuffer encoded, ImageFilter filter) throws IOException {
-        int[] w = new int[1];
-        int[] h = new int[1];
-        int[] comp = new int[1];
-        ByteBuffer decoded = STBImage.stbi_load_from_memory(encoded, w, h, comp, 1);
-        if (decoded == null)
-            throw new IOException("Failed to decode image: " + STBImage.stbi_failure_reason());
+        int width;
+        int height;
+        ByteBuffer decoded;
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            IntBuffer w = stack.mallocInt(1);
+            IntBuffer h = stack.mallocInt(1);
+            IntBuffer comp = stack.mallocInt(1);
+            decoded = STBImage.stbi_load_from_memory(encoded, w, h, comp, 1);
+            if (decoded == null)
+                throw new IOException("Failed to decode image: " + STBImage.stbi_failure_reason());
+            width = w.get(0);
+            height = h.get(0);
+        }
         try {
-            try (ImageBuffer.WriteBuffer output = ImageBuffer.createWriteBuffer(w[0], h[0], ImageBuffer.Format.Gray8)) {
+            try (ImageBuffer.WriteBuffer output = ImageBuffer.createWriteBuffer(width, height, ImageBuffer.Format.Gray8)) {
                 ByteBuffer out = output.byteBuffer();
                 MemoryUtil.memCopy(MemoryUtil.memAddress(decoded), MemoryUtil.memAddress(out), out.capacity());
                 return output.finish(filter);
@@ -176,14 +195,21 @@ public final class RasterSource implements Source {
     }
 
     private static ImageBuffer decodeStbGray16(ByteBuffer encoded, ImageFilter filter) throws IOException {
-        int[] w = new int[1];
-        int[] h = new int[1];
-        int[] comp = new int[1];
-        ShortBuffer decoded = STBImage.stbi_load_16_from_memory(encoded, w, h, comp, 1);
-        if (decoded == null)
-            throw new IOException("Failed to decode 16-bit image: " + STBImage.stbi_failure_reason());
+        int width;
+        int height;
+        ShortBuffer decoded;
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            IntBuffer w = stack.mallocInt(1);
+            IntBuffer h = stack.mallocInt(1);
+            IntBuffer comp = stack.mallocInt(1);
+            decoded = STBImage.stbi_load_16_from_memory(encoded, w, h, comp, 1);
+            if (decoded == null)
+                throw new IOException("Failed to decode 16-bit image: " + STBImage.stbi_failure_reason());
+            width = w.get(0);
+            height = h.get(0);
+        }
         try {
-            try (ImageBuffer.WriteBuffer output = ImageBuffer.createWriteBuffer(w[0], h[0], ImageBuffer.Format.Gray16F)) {
+            try (ImageBuffer.WriteBuffer output = ImageBuffer.createWriteBuffer(width, height, ImageBuffer.Format.Gray16F)) {
                 ShortBuffer out = output.shortBuffer();
                 int count = out.capacity();
                 for (int i = 0; i < count; i++)
@@ -196,14 +222,21 @@ public final class RasterSource implements Source {
     }
 
     private static ImageBuffer decodeStbRgba(ByteBuffer encoded, boolean opaque) throws IOException {
-        int[] w = new int[1];
-        int[] h = new int[1];
-        int[] comp = new int[1];
-        ByteBuffer decoded = STBImage.stbi_load_from_memory(encoded, w, h, comp, 4);
-        if (decoded == null)
-            throw new IOException("Failed to decode image: " + STBImage.stbi_failure_reason());
+        int width;
+        int height;
+        ByteBuffer decoded;
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            IntBuffer w = stack.mallocInt(1);
+            IntBuffer h = stack.mallocInt(1);
+            IntBuffer comp = stack.mallocInt(1);
+            decoded = STBImage.stbi_load_from_memory(encoded, w, h, comp, 4);
+            if (decoded == null)
+                throw new IOException("Failed to decode image: " + STBImage.stbi_failure_reason());
+            width = w.get(0);
+            height = h.get(0);
+        }
         try {
-            try (ImageBuffer.WriteBuffer output = ImageBuffer.createWriteBuffer(w[0], h[0], ImageBuffer.Format.RGBA32)) {
+            try (ImageBuffer.WriteBuffer output = ImageBuffer.createWriteBuffer(width, height, ImageBuffer.Format.RGBA32)) {
                 ByteBuffer out = output.byteBuffer();
                 int bytes = out.capacity();
                 if (opaque) {

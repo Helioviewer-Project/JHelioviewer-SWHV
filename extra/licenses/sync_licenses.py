@@ -69,7 +69,7 @@ NATIVE_NOTICES = {
     "EGL": ("ANGLE.txt",),
     "GLESv2": ("ANGLE.txt",),
     "spicectx": ("SPICE.txt",),
-    "lwjgl": ("LWJGL.txt", "libffi.txt"),
+    "lwjgl": ("LWJGL.txt",),
     "lwjgl_opengles": ("LWJGL.txt",),
     "lwjgl_stb": ("LWJGL.txt", "stb.txt"),
     "freetype": ("LWJGL.txt", "FreeType-Notices.txt"),
@@ -213,6 +213,8 @@ def prepare(root):
             text = text[text.index("Permission is hereby granted,") :]
         patterns[name] = license_pattern(text)
     used, supplements = set(), set()
+    matched_missing, matched_additional = set(), set()
+    matched_native, matched_external = set(), set()
     desired = {}
     sections, inventory, errors = [], [], []
 
@@ -235,29 +237,30 @@ def prepare(root):
         else:
             texts, declarations, binaries = [], [], [location]
 
-        additional = {
-            name
-            for pattern, name in ADDITIONAL_NOTICES.items()
-            if fnmatchcase(relative, pattern)
-        }
+        additional = set()
+        for pattern, name in ADDITIONAL_NOTICES.items():
+            if fnmatchcase(relative, pattern):
+                additional.add(name)
+                matched_additional.add(pattern)
         external = set()
         own_texts = any(source.count("!") == 1 for source, _ in texts)
         own_declarations = [d for d in declarations if d["source"].count("!") == 1]
         resolved = {declared_terms(d["url"]) for d in own_declarations}
         declared = bool(own_declarations) and None not in resolved
-        if not own_texts and not declared and not additional and not external:
-            additional.update(
-                name
-                for pattern, name in MISSING_NOTICES.items()
-                if fnmatchcase(relative, pattern)
-            )
+        if not own_texts and not declared and not additional:
+            for pattern, name in MISSING_NOTICES.items():
+                if fnmatchcase(relative, pattern):
+                    additional.add(name)
+                    matched_missing.add(pattern)
 
         for source in binaries:
             name = Path(source.rsplit("!", 1)[-1]).name.split(".")[0].removeprefix("lib")
             if name in EXTERNAL_BINARIES:
                 external.add(EXTERNAL_BINARIES[name])
+                matched_external.add(name)
             elif name in NATIVE_NOTICES:
                 additional.update(NATIVE_NOTICES[name])
+                matched_native.add(name)
             elif not own_texts:
                 errors.append(f"No native notice found for {source}")
 
@@ -324,6 +327,21 @@ def prepare(root):
 
     if errors:
         raise ValueError("\n".join(errors))
+    warnings = []
+    for pattern in sorted(set(MISSING_NOTICES) - matched_missing):
+        warnings.append(f"Unused MISSING_NOTICES pattern: {pattern}")
+    for pattern in sorted(set(ADDITIONAL_NOTICES) - matched_additional):
+        warnings.append(f"Unused ADDITIONAL_NOTICES pattern: {pattern}")
+    for name in sorted(set(NATIVE_NOTICES) - matched_native):
+        warnings.append(f"Unused NATIVE_NOTICES entry: {name}")
+    for name in sorted(set(EXTERNAL_BINARIES) - matched_external):
+        warnings.append(f"Unused EXTERNAL_BINARIES entry: {name}")
+    known_sources = {name.casefold() for name in shared} | {
+        name.casefold() for name in supplements
+    }
+    for path in sorted(source_dir.glob("*.txt")):
+        if path.name.casefold() not in known_sources:
+            warnings.append(f"Unused supplemental notice: extra/licenses/{path.name}")
     for name in sorted(supplements):
         text = clean((source_dir / name).read_text(encoding="utf-8"))
         if not text:
@@ -344,7 +362,37 @@ def prepare(root):
         "shared_licenses": ["lib/jhv/licenses/" + name for name in sorted(used)],
         "artifacts": inventory,
     }
-    return desired, json.dumps(report, indent=2, ensure_ascii=False) + "\n"
+    return desired, inventory, json.dumps(report, indent=2, ensure_ascii=False) + "\n", warnings
+
+
+def changed_supplements(report_path, inventory):
+    if not report_path.is_file():
+        return []
+    try:
+        previous = json.loads(report_path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError):
+        return []
+    if not isinstance(previous, dict) or not isinstance(previous.get("artifacts"), list):
+        return []
+    checksums = {
+        entry["path"]: entry.get("sha256")
+        for entry in previous["artifacts"]
+        if isinstance(entry, dict) and isinstance(entry.get("path"), str)
+    }
+    review = set()
+    for entry in inventory:
+        if entry["supplemental_notices"] and checksums.get(entry["path"]) != entry["sha256"]:
+            review.update(entry["supplemental_notices"])
+    return sorted(review)
+
+
+def matches(path, expected):
+    if not path.exists():
+        return False
+    try:
+        return path.read_text(encoding="utf-8", newline="").replace("\r\n", "\n") == expected
+    except (OSError, UnicodeError):
+        return False
 
 
 def changes(root, desired):
@@ -367,21 +415,25 @@ def changes(root, desired):
             removals.append(path)
     for name, text in desired.items():
         path = output_dir / name
-        if not path.exists() or path.read_bytes() != text.encode("utf-8"):
+        if not matches(path, text):
             updates[path] = text
     return updates, removals
 
 
 def sync(root, check=False):
     root = root.resolve()
-    desired, report = prepare(root)
+    desired, inventory, report, warnings = prepare(root)
     updates, removals = changes(root, desired)
     report_path = root / "extra/licenses/licenses.json"
     if report_path.is_symlink():
         raise ValueError(f"Refusing symlink: {report_path}")
-    if not report_path.exists() or report_path.read_bytes() != report.encode("utf-8"):
+    if not matches(report_path, report):
         updates[report_path] = report
+    for warning in warnings:
+        print(f"Warning: {warning}")
     if not updates and not removals:
+        if check and warnings:
+            raise ValueError("\n".join(warnings))
         print("License files are in sync.")
         return
     for path in updates:
@@ -390,6 +442,7 @@ def sync(root, check=False):
         print(f"Remove {path.relative_to(root)}")
     if check:
         raise ValueError("License files are out of sync. Run extra/licenses/sync_licenses.py.")
+    review = changed_supplements(report_path, inventory)
     output_dir = root / "lib/jhv/licenses"
     output_dir.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(prefix=".license-sync-", dir=output_dir) as temporary:
@@ -402,6 +455,8 @@ def sync(root, check=False):
         for path in removals:
             path.unlink()
     print("License files synchronized.")
+    if review:
+        print("Review supplemental notices for changed artifacts: " + ", ".join(review))
 
 
 def main():

@@ -942,92 +942,86 @@
       "native_members": []
     },
     {
-      "path": "lib/lwjgl/lwjgl-3.4.3-natives-linux-arm64.jar",
-      "sha256": "80a500dfb39fdea719a6bb2458235756e9b1e488fcbd7345aee9fd2cdaced6ff",
+      "path": "lib/lwjgl/lwjgl-3.5.0-SNAPSHOT-natives-linux-arm64.jar",
+      "sha256": "d37ee874e247ee8aa7eecd3b6dbfa4d9e8cb7c5ca15b1d93d1ba55a948e78224",
       "embedded_notices": [],
       "declarations": [],
       "supplemental_notices": [
-        "extra/licenses/LWJGL.txt",
-        "extra/licenses/libffi.txt"
+        "extra/licenses/LWJGL.txt"
       ],
       "external_notices": [],
       "native_members": [
-        "lib/lwjgl/lwjgl-3.4.3-natives-linux-arm64.jar!linux/arm64/org/lwjgl/liblwjgl.so"
+        "lib/lwjgl/lwjgl-3.5.0-SNAPSHOT-natives-linux-arm64.jar!linux/arm64/org/lwjgl/liblwjgl.so"
       ]
     },
     {
-      "path": "lib/lwjgl/lwjgl-3.4.3-natives-linux.jar",
-      "sha256": "d719e545a6db4ea87eb64d55630ba628755572bb5b56d51a1548347b5354cadb",
+      "path": "lib/lwjgl/lwjgl-3.5.0-SNAPSHOT-natives-linux.jar",
+      "sha256": "c9466eb4e9e0e16e48eef299a1b0fb604fd478ce8ad9052e82a26c46f580ef79",
       "embedded_notices": [],
       "declarations": [],
       "supplemental_notices": [
-        "extra/licenses/LWJGL.txt",
-        "extra/licenses/libffi.txt"
+        "extra/licenses/LWJGL.txt"
       ],
       "external_notices": [],
       "native_members": [
-        "lib/lwjgl/lwjgl-3.4.3-natives-linux.jar!linux/x64/org/lwjgl/liblwjgl.so"
+        "lib/lwjgl/lwjgl-3.5.0-SNAPSHOT-natives-linux.jar!linux/x64/org/lwjgl/liblwjgl.so"
       ]
     },
     {
-      "path": "lib/lwjgl/lwjgl-3.4.3-natives-macos-arm64.jar",
-      "sha256": "0cf1eac3c360395846320ec47a5e0da313fbb5ee92414ce09ba7e7cc11274509",
+      "path": "lib/lwjgl/lwjgl-3.5.0-SNAPSHOT-natives-macos-arm64.jar",
+      "sha256": "5960208673634354520d7281188f4b0528725b2bc72874621d570eee91aed540",
       "embedded_notices": [],
       "declarations": [],
       "supplemental_notices": [
-        "extra/licenses/LWJGL.txt",
-        "extra/licenses/libffi.txt"
+        "extra/licenses/LWJGL.txt"
       ],
       "external_notices": [],
       "native_members": [
-        "lib/lwjgl/lwjgl-3.4.3-natives-macos-arm64.jar!macos/arm64/org/lwjgl/liblwjgl.dylib"
+        "lib/lwjgl/lwjgl-3.5.0-SNAPSHOT-natives-macos-arm64.jar!macos/arm64/org/lwjgl/liblwjgl.dylib"
       ]
     },
     {
-      "path": "lib/lwjgl/lwjgl-3.4.3-natives-macos.jar",
-      "sha256": "77422addd5bedbbe9679b5b37b18d942233f2c22c5b34dac9143d8f3d4bc11f2",
+      "path": "lib/lwjgl/lwjgl-3.5.0-SNAPSHOT-natives-macos.jar",
+      "sha256": "bae11b2c5834f7aa0783797522e3f6c2c4c220ed8b225144f2e55cb8ef0b05a6",
       "embedded_notices": [],
       "declarations": [],
       "supplemental_notices": [
-        "extra/licenses/LWJGL.txt",
-        "extra/licenses/libffi.txt"
+        "extra/licenses/LWJGL.txt"
       ],
       "external_notices": [],
       "native_members": [
-        "lib/lwjgl/lwjgl-3.4.3-natives-macos.jar!macos/x64/org/lwjgl/liblwjgl.dylib"
+        "lib/lwjgl/lwjgl-3.5.0-SNAPSHOT-natives-macos.jar!macos/x64/org/lwjgl/liblwjgl.dylib"
       ]
     },
     {
-      "path": "lib/lwjgl/lwjgl-3.4.3-natives-windows-arm64.jar",
-      "sha256": "f04a803b8516b97e61eac1a66bb74bba483a684713d5462ee5f107dd63443d4f",
+      "path": "lib/lwjgl/lwjgl-3.5.0-SNAPSHOT-natives-windows-arm64.jar",
+      "sha256": "300cc73695d5aba7a88c65d0448b72cd499851c812a7dc44265c88a32f44bb6b",
       "embedded_notices": [],
       "declarations": [],
       "supplemental_notices": [
-        "extra/licenses/LWJGL.txt",
-        "extra/licenses/libffi.txt"
+        "extra/licenses/LWJGL.txt"
       ],
       "external_notices": [],
       "native_members": [
-        "lib/lwjgl/lwjgl-3.4.3-natives-windows-arm64.jar!windows/arm64/org/lwjgl/lwjgl.dll"
+        "lib/lwjgl/lwjgl-3.5.0-SNAPSHOT-natives-windows-arm64.jar!windows/arm64/org/lwjgl/lwjgl.dll"
       ]
     },
     {
-      "path": "lib/lwjgl/lwjgl-3.4.3-natives-windows.jar",
-      "sha256": "19949bca7b780f55e5d2db12ac061a7657a4c1b7c860c30607f5406e7017aa2b",
+      "path": "lib/lwjgl/lwjgl-3.5.0-SNAPSHOT-natives-windows.jar",
+      "sha256": "3cf7f3fedfee23e8b2deb97439131b8c305c81ba72368eb14835ecf50c5f815c",
       "embedded_notices": [],
       "declarations": [],
       "supplemental_notices": [
-        "extra/licenses/LWJGL.txt",
-        "extra/licenses/libffi.txt"
+        "extra/licenses/LWJGL.txt"
       ],
       "external_notices": [],
       "native_members": [
-        "lib/lwjgl/lwjgl-3.4.3-natives-windows.jar!windows/x64/org/lwjgl/lwjgl.dll"
+        "lib/lwjgl/lwjgl-3.5.0-SNAPSHOT-natives-windows.jar!windows/x64/org/lwjgl/lwjgl.dll"
       ]
     },
     {
-      "path": "lib/lwjgl/lwjgl-3.4.3.jar",
-      "sha256": "46eeca5471833c3cf5da3c1da015b41e3bb3eb16dd3da03f366886da10096751",
+      "path": "lib/lwjgl/lwjgl-3.5.0-SNAPSHOT.jar",
+      "sha256": "73ee3fc8b3b5748d33649725cc52127eac8ff769dda6376f1b3a032d67a6d906",
       "embedded_notices": [],
       "declarations": [],
       "supplemental_notices": [
@@ -1037,8 +1031,8 @@
       "native_members": []
     },
     {
-      "path": "lib/lwjgl/lwjgl-assimp-3.4.3-natives-linux-arm64.jar",
-      "sha256": "61abb8b377923b60a32c8a1102c1ee94828df6f478c0167c2602c572714b7dfa",
+      "path": "lib/lwjgl/lwjgl-assimp-3.5.0-SNAPSHOT-natives-linux-arm64.jar",
+      "sha256": "fd718cba365a077da7310e3e41e1a07d6a60194c60f8c32478d02b2aa440e274",
       "embedded_notices": [],
       "declarations": [],
       "supplemental_notices": [
@@ -1048,13 +1042,13 @@
       ],
       "external_notices": [],
       "native_members": [
-        "lib/lwjgl/lwjgl-assimp-3.4.3-natives-linux-arm64.jar!linux/arm64/org/lwjgl/assimp/libassimp.so",
-        "lib/lwjgl/lwjgl-assimp-3.4.3-natives-linux-arm64.jar!linux/arm64/org/lwjgl/assimp/libdraco.so"
+        "lib/lwjgl/lwjgl-assimp-3.5.0-SNAPSHOT-natives-linux-arm64.jar!linux/arm64/org/lwjgl/assimp/libassimp.so",
+        "lib/lwjgl/lwjgl-assimp-3.5.0-SNAPSHOT-natives-linux-arm64.jar!linux/arm64/org/lwjgl/assimp/libdraco.so"
       ]
     },
     {
-      "path": "lib/lwjgl/lwjgl-assimp-3.4.3-natives-linux.jar",
-      "sha256": "ff98e95ad6b881278a716bc26db90876f7abe941fe442d36d40bf7391698582f",
+      "path": "lib/lwjgl/lwjgl-assimp-3.5.0-SNAPSHOT-natives-linux.jar",
+      "sha256": "5b6cde8427400e025a5db1c6d25bfcc5d1eb2d91f05bbcfe3cbd74a08bd7db03",
       "embedded_notices": [],
       "declarations": [],
       "supplemental_notices": [
@@ -1064,13 +1058,13 @@
       ],
       "external_notices": [],
       "native_members": [
-        "lib/lwjgl/lwjgl-assimp-3.4.3-natives-linux.jar!linux/x64/org/lwjgl/assimp/libassimp.so",
-        "lib/lwjgl/lwjgl-assimp-3.4.3-natives-linux.jar!linux/x64/org/lwjgl/assimp/libdraco.so"
+        "lib/lwjgl/lwjgl-assimp-3.5.0-SNAPSHOT-natives-linux.jar!linux/x64/org/lwjgl/assimp/libassimp.so",
+        "lib/lwjgl/lwjgl-assimp-3.5.0-SNAPSHOT-natives-linux.jar!linux/x64/org/lwjgl/assimp/libdraco.so"
       ]
     },
     {
-      "path": "lib/lwjgl/lwjgl-assimp-3.4.3-natives-macos-arm64.jar",
-      "sha256": "80e8c9d3ebaac3b5584075ea328a138ea5bea95fa655a527e9532e7c4d4f2d84",
+      "path": "lib/lwjgl/lwjgl-assimp-3.5.0-SNAPSHOT-natives-macos-arm64.jar",
+      "sha256": "17cd9d7813a29c16792b21abccc34e87c4786eb03b7f790fa5537573e991624b",
       "embedded_notices": [],
       "declarations": [],
       "supplemental_notices": [
@@ -1080,13 +1074,13 @@
       ],
       "external_notices": [],
       "native_members": [
-        "lib/lwjgl/lwjgl-assimp-3.4.3-natives-macos-arm64.jar!macos/arm64/org/lwjgl/assimp/libassimp.dylib",
-        "lib/lwjgl/lwjgl-assimp-3.4.3-natives-macos-arm64.jar!macos/arm64/org/lwjgl/assimp/libdraco.dylib"
+        "lib/lwjgl/lwjgl-assimp-3.5.0-SNAPSHOT-natives-macos-arm64.jar!macos/arm64/org/lwjgl/assimp/libassimp.dylib",
+        "lib/lwjgl/lwjgl-assimp-3.5.0-SNAPSHOT-natives-macos-arm64.jar!macos/arm64/org/lwjgl/assimp/libdraco.dylib"
       ]
     },
     {
-      "path": "lib/lwjgl/lwjgl-assimp-3.4.3-natives-macos.jar",
-      "sha256": "36dd22a9ac67bd6839fc141a56ab24575d11bf62e063a8340a404da1a28662f6",
+      "path": "lib/lwjgl/lwjgl-assimp-3.5.0-SNAPSHOT-natives-macos.jar",
+      "sha256": "1cdafe44a7dd30d492ae330d272a90cf6db308c24f41b733a906a932926da470",
       "embedded_notices": [],
       "declarations": [],
       "supplemental_notices": [
@@ -1096,13 +1090,13 @@
       ],
       "external_notices": [],
       "native_members": [
-        "lib/lwjgl/lwjgl-assimp-3.4.3-natives-macos.jar!macos/x64/org/lwjgl/assimp/libassimp.dylib",
-        "lib/lwjgl/lwjgl-assimp-3.4.3-natives-macos.jar!macos/x64/org/lwjgl/assimp/libdraco.dylib"
+        "lib/lwjgl/lwjgl-assimp-3.5.0-SNAPSHOT-natives-macos.jar!macos/x64/org/lwjgl/assimp/libassimp.dylib",
+        "lib/lwjgl/lwjgl-assimp-3.5.0-SNAPSHOT-natives-macos.jar!macos/x64/org/lwjgl/assimp/libdraco.dylib"
       ]
     },
     {
-      "path": "lib/lwjgl/lwjgl-assimp-3.4.3-natives-windows-arm64.jar",
-      "sha256": "d606aac11bc50d98c19650ed1c53becdd4f8b5f4621b914666f307f93324fe4d",
+      "path": "lib/lwjgl/lwjgl-assimp-3.5.0-SNAPSHOT-natives-windows-arm64.jar",
+      "sha256": "b414c6959b2a990d3416f64d78e30fed916c371eddc11c5a13422190e227a898",
       "embedded_notices": [],
       "declarations": [],
       "supplemental_notices": [
@@ -1112,13 +1106,13 @@
       ],
       "external_notices": [],
       "native_members": [
-        "lib/lwjgl/lwjgl-assimp-3.4.3-natives-windows-arm64.jar!windows/arm64/org/lwjgl/assimp/assimp.dll",
-        "lib/lwjgl/lwjgl-assimp-3.4.3-natives-windows-arm64.jar!windows/arm64/org/lwjgl/assimp/draco.dll"
+        "lib/lwjgl/lwjgl-assimp-3.5.0-SNAPSHOT-natives-windows-arm64.jar!windows/arm64/org/lwjgl/assimp/assimp.dll",
+        "lib/lwjgl/lwjgl-assimp-3.5.0-SNAPSHOT-natives-windows-arm64.jar!windows/arm64/org/lwjgl/assimp/draco.dll"
       ]
     },
     {
-      "path": "lib/lwjgl/lwjgl-assimp-3.4.3-natives-windows.jar",
-      "sha256": "459c624bb6947469e7081acdec6089580b9c8f42c357adeb1ae83bc76267a0e4",
+      "path": "lib/lwjgl/lwjgl-assimp-3.5.0-SNAPSHOT-natives-windows.jar",
+      "sha256": "79ae1bba59a0dff1fe1ed4e7a88e026cdc86dab857d831d2889311c0f8002821",
       "embedded_notices": [],
       "declarations": [],
       "supplemental_notices": [
@@ -1128,13 +1122,13 @@
       ],
       "external_notices": [],
       "native_members": [
-        "lib/lwjgl/lwjgl-assimp-3.4.3-natives-windows.jar!windows/x64/org/lwjgl/assimp/assimp.dll",
-        "lib/lwjgl/lwjgl-assimp-3.4.3-natives-windows.jar!windows/x64/org/lwjgl/assimp/draco.dll"
+        "lib/lwjgl/lwjgl-assimp-3.5.0-SNAPSHOT-natives-windows.jar!windows/x64/org/lwjgl/assimp/assimp.dll",
+        "lib/lwjgl/lwjgl-assimp-3.5.0-SNAPSHOT-natives-windows.jar!windows/x64/org/lwjgl/assimp/draco.dll"
       ]
     },
     {
-      "path": "lib/lwjgl/lwjgl-assimp-3.4.3.jar",
-      "sha256": "6e42be582e5215a0d94a7fe098076426a988cc1c039287ba4eed8a73c4a78a5c",
+      "path": "lib/lwjgl/lwjgl-assimp-3.5.0-SNAPSHOT.jar",
+      "sha256": "a86ad37b57d59b07e7509023ea230bd69b7defcf54627e1672b9675bdf104136",
       "embedded_notices": [],
       "declarations": [],
       "supplemental_notices": [
@@ -1144,8 +1138,8 @@
       "native_members": []
     },
     {
-      "path": "lib/lwjgl/lwjgl-egl-3.4.3.jar",
-      "sha256": "a5736907eaae84cca2a20881bc81c32463538dbb1ba5a0d0161a24f3d8399213",
+      "path": "lib/lwjgl/lwjgl-egl-3.5.0-SNAPSHOT.jar",
+      "sha256": "0787f6c79a971acaeb97b1560f304ed753286cf5973ed5b9702fdaf209f64159",
       "embedded_notices": [],
       "declarations": [],
       "supplemental_notices": [
@@ -1155,8 +1149,8 @@
       "native_members": []
     },
     {
-      "path": "lib/lwjgl/lwjgl-freetype-3.4.3-natives-linux-arm64.jar",
-      "sha256": "b18cb621c7a91164328a79f0e79d6140302f137004189aff0aa26ea2c9f94f9d",
+      "path": "lib/lwjgl/lwjgl-freetype-3.5.0-SNAPSHOT-natives-linux-arm64.jar",
+      "sha256": "56882bd674b2ab36993a57696a3b935d323c24910dcf9dce952e485b3c6dc17b",
       "embedded_notices": [],
       "declarations": [],
       "supplemental_notices": [
@@ -1165,12 +1159,12 @@
       ],
       "external_notices": [],
       "native_members": [
-        "lib/lwjgl/lwjgl-freetype-3.4.3-natives-linux-arm64.jar!linux/arm64/org/lwjgl/freetype/libfreetype.so"
+        "lib/lwjgl/lwjgl-freetype-3.5.0-SNAPSHOT-natives-linux-arm64.jar!linux/arm64/org/lwjgl/freetype/libfreetype.so"
       ]
     },
     {
-      "path": "lib/lwjgl/lwjgl-freetype-3.4.3-natives-linux.jar",
-      "sha256": "cbc702aa1d9c8fece6fe46a4e606c7c164eb7f0f7ca79f668dd95544db53fb2c",
+      "path": "lib/lwjgl/lwjgl-freetype-3.5.0-SNAPSHOT-natives-linux.jar",
+      "sha256": "beb57d537c5c7d6ba71a6be13154621beda3821548365c42879919232f7d163f",
       "embedded_notices": [],
       "declarations": [],
       "supplemental_notices": [
@@ -1179,12 +1173,12 @@
       ],
       "external_notices": [],
       "native_members": [
-        "lib/lwjgl/lwjgl-freetype-3.4.3-natives-linux.jar!linux/x64/org/lwjgl/freetype/libfreetype.so"
+        "lib/lwjgl/lwjgl-freetype-3.5.0-SNAPSHOT-natives-linux.jar!linux/x64/org/lwjgl/freetype/libfreetype.so"
       ]
     },
     {
-      "path": "lib/lwjgl/lwjgl-freetype-3.4.3-natives-macos-arm64.jar",
-      "sha256": "be5bffa9e704a8a93babd65efadd20bfa5a731c7379524517fcbd35b18d8ee59",
+      "path": "lib/lwjgl/lwjgl-freetype-3.5.0-SNAPSHOT-natives-macos-arm64.jar",
+      "sha256": "d18e6d3f59d00e35273a19b514c1e37bffde4f56920c77095c507767a7278047",
       "embedded_notices": [],
       "declarations": [],
       "supplemental_notices": [
@@ -1193,12 +1187,12 @@
       ],
       "external_notices": [],
       "native_members": [
-        "lib/lwjgl/lwjgl-freetype-3.4.3-natives-macos-arm64.jar!macos/arm64/org/lwjgl/freetype/libfreetype.dylib"
+        "lib/lwjgl/lwjgl-freetype-3.5.0-SNAPSHOT-natives-macos-arm64.jar!macos/arm64/org/lwjgl/freetype/libfreetype.dylib"
       ]
     },
     {
-      "path": "lib/lwjgl/lwjgl-freetype-3.4.3-natives-macos.jar",
-      "sha256": "64615c458d479ac7eb767debd7c839fca28d930c65387bf33f703f145f0fc964",
+      "path": "lib/lwjgl/lwjgl-freetype-3.5.0-SNAPSHOT-natives-macos.jar",
+      "sha256": "96608ba11602235d4d89aaafbf0e3ac7d3c25dc3161e5378059e018987174bda",
       "embedded_notices": [],
       "declarations": [],
       "supplemental_notices": [
@@ -1207,12 +1201,12 @@
       ],
       "external_notices": [],
       "native_members": [
-        "lib/lwjgl/lwjgl-freetype-3.4.3-natives-macos.jar!macos/x64/org/lwjgl/freetype/libfreetype.dylib"
+        "lib/lwjgl/lwjgl-freetype-3.5.0-SNAPSHOT-natives-macos.jar!macos/x64/org/lwjgl/freetype/libfreetype.dylib"
       ]
     },
     {
-      "path": "lib/lwjgl/lwjgl-freetype-3.4.3-natives-windows-arm64.jar",
-      "sha256": "42dbd9db7b6878cd3df0cbe23d5751694bf3d2869760d16fef4cf8ea4f60ab59",
+      "path": "lib/lwjgl/lwjgl-freetype-3.5.0-SNAPSHOT-natives-windows-arm64.jar",
+      "sha256": "8b00b1f31c1446d49f57509f597c0f65561d2faf78142ba0f62cff6fa0f34e22",
       "embedded_notices": [],
       "declarations": [],
       "supplemental_notices": [
@@ -1221,12 +1215,12 @@
       ],
       "external_notices": [],
       "native_members": [
-        "lib/lwjgl/lwjgl-freetype-3.4.3-natives-windows-arm64.jar!windows/arm64/org/lwjgl/freetype/freetype.dll"
+        "lib/lwjgl/lwjgl-freetype-3.5.0-SNAPSHOT-natives-windows-arm64.jar!windows/arm64/org/lwjgl/freetype/freetype.dll"
       ]
     },
     {
-      "path": "lib/lwjgl/lwjgl-freetype-3.4.3-natives-windows.jar",
-      "sha256": "48d4dc7d932d0d6f975b8538fdd21961c6de19190c8060fb997211c400d14676",
+      "path": "lib/lwjgl/lwjgl-freetype-3.5.0-SNAPSHOT-natives-windows.jar",
+      "sha256": "c3b4da387676eec40c905ac7d51443d556d9f5f8f84f6fa553fc06def180c50e",
       "embedded_notices": [],
       "declarations": [],
       "supplemental_notices": [
@@ -1235,12 +1229,12 @@
       ],
       "external_notices": [],
       "native_members": [
-        "lib/lwjgl/lwjgl-freetype-3.4.3-natives-windows.jar!windows/x64/org/lwjgl/freetype/freetype.dll"
+        "lib/lwjgl/lwjgl-freetype-3.5.0-SNAPSHOT-natives-windows.jar!windows/x64/org/lwjgl/freetype/freetype.dll"
       ]
     },
     {
-      "path": "lib/lwjgl/lwjgl-freetype-3.4.3.jar",
-      "sha256": "b331b9d2a29c1b330c3887d33c14dab9d7eed3f763bb8f5ca559eec02d73f075",
+      "path": "lib/lwjgl/lwjgl-freetype-3.5.0-SNAPSHOT.jar",
+      "sha256": "fe8f269af38242f768dde540f7641208e5e96294446be4fac7849ca6dd27c269",
       "embedded_notices": [],
       "declarations": [],
       "supplemental_notices": [
@@ -1250,8 +1244,8 @@
       "native_members": []
     },
     {
-      "path": "lib/lwjgl/lwjgl-harfbuzz-3.4.3.jar",
-      "sha256": "83c564a20ebc7646cd4b5490e11e6a8aec5b1d67d2246440b3cf36d6894b8e20",
+      "path": "lib/lwjgl/lwjgl-harfbuzz-3.5.0-SNAPSHOT.jar",
+      "sha256": "e39d829903ff119069c80d28f6efafb401d558269442ed287b03a0a2e671f070",
       "embedded_notices": [],
       "declarations": [],
       "supplemental_notices": [
@@ -1261,8 +1255,8 @@
       "native_members": []
     },
     {
-      "path": "lib/lwjgl/lwjgl-jawt-3.4.3.jar",
-      "sha256": "b8f2d00ecb2793881240cd911cf3253814ebe3488d8c159813202bdbd73cd264",
+      "path": "lib/lwjgl/lwjgl-jawt-3.5.0-SNAPSHOT.jar",
+      "sha256": "70073ff08bdee8b2228a3545c7b1e11db39e0f871b760b53dc3dc9feaa0ee549",
       "embedded_notices": [],
       "declarations": [],
       "supplemental_notices": [
@@ -1272,8 +1266,8 @@
       "native_members": []
     },
     {
-      "path": "lib/lwjgl/lwjgl-opengles-3.4.3-natives-linux-arm64.jar",
-      "sha256": "bbed79d6578e8eeb6decc5aa1bd50777a4a4f86f4c5702b6939cb4449506bf19",
+      "path": "lib/lwjgl/lwjgl-opengles-3.5.0-SNAPSHOT-natives-linux-arm64.jar",
+      "sha256": "d043977749a525bd0375f9ec1c08b666a7d0099c705c9451abbb535782f664d6",
       "embedded_notices": [],
       "declarations": [],
       "supplemental_notices": [
@@ -1281,12 +1275,12 @@
       ],
       "external_notices": [],
       "native_members": [
-        "lib/lwjgl/lwjgl-opengles-3.4.3-natives-linux-arm64.jar!linux/arm64/org/lwjgl/opengles/liblwjgl_opengles.so"
+        "lib/lwjgl/lwjgl-opengles-3.5.0-SNAPSHOT-natives-linux-arm64.jar!linux/arm64/org/lwjgl/opengles/liblwjgl_opengles.so"
       ]
     },
     {
-      "path": "lib/lwjgl/lwjgl-opengles-3.4.3-natives-linux.jar",
-      "sha256": "90430b8e22535f24744bad907c9dbaa86ac1122daa43d642c7bcb32e18ea8255",
+      "path": "lib/lwjgl/lwjgl-opengles-3.5.0-SNAPSHOT-natives-linux.jar",
+      "sha256": "36332a73979ebe1985b57a71124d1cb9c2619da644f703b08e99dc6ee2c7084a",
       "embedded_notices": [],
       "declarations": [],
       "supplemental_notices": [
@@ -1294,12 +1288,12 @@
       ],
       "external_notices": [],
       "native_members": [
-        "lib/lwjgl/lwjgl-opengles-3.4.3-natives-linux.jar!linux/x64/org/lwjgl/opengles/liblwjgl_opengles.so"
+        "lib/lwjgl/lwjgl-opengles-3.5.0-SNAPSHOT-natives-linux.jar!linux/x64/org/lwjgl/opengles/liblwjgl_opengles.so"
       ]
     },
     {
-      "path": "lib/lwjgl/lwjgl-opengles-3.4.3-natives-macos-arm64.jar",
-      "sha256": "f576554e82bf123ae94ba6b1a43f8d2504e801880c1f96f2aaf909d0d62ada2e",
+      "path": "lib/lwjgl/lwjgl-opengles-3.5.0-SNAPSHOT-natives-macos-arm64.jar",
+      "sha256": "ade6f0787584ef6437515c71d22d48475c5b7feed03f0268abbde608033e040c",
       "embedded_notices": [],
       "declarations": [],
       "supplemental_notices": [
@@ -1307,12 +1301,12 @@
       ],
       "external_notices": [],
       "native_members": [
-        "lib/lwjgl/lwjgl-opengles-3.4.3-natives-macos-arm64.jar!macos/arm64/org/lwjgl/opengles/liblwjgl_opengles.dylib"
+        "lib/lwjgl/lwjgl-opengles-3.5.0-SNAPSHOT-natives-macos-arm64.jar!macos/arm64/org/lwjgl/opengles/liblwjgl_opengles.dylib"
       ]
     },
     {
-      "path": "lib/lwjgl/lwjgl-opengles-3.4.3-natives-macos.jar",
-      "sha256": "dfe5b4007519e5b607f22cd911801f60a50d63263d50a0ca2b246841d408cc8a",
+      "path": "lib/lwjgl/lwjgl-opengles-3.5.0-SNAPSHOT-natives-macos.jar",
+      "sha256": "0e726ce96372e71dd2f3b27f7976c360b4b474231b15b6ecb776ccc15b121e2b",
       "embedded_notices": [],
       "declarations": [],
       "supplemental_notices": [
@@ -1320,12 +1314,12 @@
       ],
       "external_notices": [],
       "native_members": [
-        "lib/lwjgl/lwjgl-opengles-3.4.3-natives-macos.jar!macos/x64/org/lwjgl/opengles/liblwjgl_opengles.dylib"
+        "lib/lwjgl/lwjgl-opengles-3.5.0-SNAPSHOT-natives-macos.jar!macos/x64/org/lwjgl/opengles/liblwjgl_opengles.dylib"
       ]
     },
     {
-      "path": "lib/lwjgl/lwjgl-opengles-3.4.3-natives-windows-arm64.jar",
-      "sha256": "1580c91845165cffc038b9a6d6757f46f3165afb3c18a148ade4d11c33034a8c",
+      "path": "lib/lwjgl/lwjgl-opengles-3.5.0-SNAPSHOT-natives-windows-arm64.jar",
+      "sha256": "dfb4c443d32f564264628dffb65ae85d5a681b7459a824f13f5a46cdab3e938c",
       "embedded_notices": [],
       "declarations": [],
       "supplemental_notices": [
@@ -1333,12 +1327,12 @@
       ],
       "external_notices": [],
       "native_members": [
-        "lib/lwjgl/lwjgl-opengles-3.4.3-natives-windows-arm64.jar!windows/arm64/org/lwjgl/opengles/lwjgl_opengles.dll"
+        "lib/lwjgl/lwjgl-opengles-3.5.0-SNAPSHOT-natives-windows-arm64.jar!windows/arm64/org/lwjgl/opengles/lwjgl_opengles.dll"
       ]
     },
     {
-      "path": "lib/lwjgl/lwjgl-opengles-3.4.3-natives-windows.jar",
-      "sha256": "84fa0ea73084f8b06db39632019f0a382dec36926caec1aaf0dfc467799445bb",
+      "path": "lib/lwjgl/lwjgl-opengles-3.5.0-SNAPSHOT-natives-windows.jar",
+      "sha256": "433b85404fac188f002d233e95d6c5a54a5e1da5390e699b27938ac7925582ca",
       "embedded_notices": [],
       "declarations": [],
       "supplemental_notices": [
@@ -1346,12 +1340,12 @@
       ],
       "external_notices": [],
       "native_members": [
-        "lib/lwjgl/lwjgl-opengles-3.4.3-natives-windows.jar!windows/x64/org/lwjgl/opengles/lwjgl_opengles.dll"
+        "lib/lwjgl/lwjgl-opengles-3.5.0-SNAPSHOT-natives-windows.jar!windows/x64/org/lwjgl/opengles/lwjgl_opengles.dll"
       ]
     },
     {
-      "path": "lib/lwjgl/lwjgl-opengles-3.4.3.jar",
-      "sha256": "b04d19ca16c17f9a9083294a398aef904e69ca9fc41ffaa1087f5d1b2c5e4318",
+      "path": "lib/lwjgl/lwjgl-opengles-3.5.0-SNAPSHOT.jar",
+      "sha256": "1fdefb3e33d5bd99fe978139c98c3edcaad4ed256ac26c01dd89b0867679476a",
       "embedded_notices": [],
       "declarations": [],
       "supplemental_notices": [
@@ -1361,8 +1355,8 @@
       "native_members": []
     },
     {
-      "path": "lib/lwjgl/lwjgl-stb-3.4.3-natives-linux-arm64.jar",
-      "sha256": "1b8ac3ca18850a967cad194587c5b6c51016f9ff2f8a4c442c2b9c38ccc22345",
+      "path": "lib/lwjgl/lwjgl-stb-3.5.0-SNAPSHOT-natives-linux-arm64.jar",
+      "sha256": "899fdc4ea62216ff0044ca53b1b3c39f2923b8de3f3f178d6fd99fa1be57e128",
       "embedded_notices": [],
       "declarations": [],
       "supplemental_notices": [
@@ -1371,12 +1365,12 @@
       ],
       "external_notices": [],
       "native_members": [
-        "lib/lwjgl/lwjgl-stb-3.4.3-natives-linux-arm64.jar!linux/arm64/org/lwjgl/stb/liblwjgl_stb.so"
+        "lib/lwjgl/lwjgl-stb-3.5.0-SNAPSHOT-natives-linux-arm64.jar!linux/arm64/org/lwjgl/stb/liblwjgl_stb.so"
       ]
     },
     {
-      "path": "lib/lwjgl/lwjgl-stb-3.4.3-natives-linux.jar",
-      "sha256": "5c66a2f11b18062b62ef9c6433f753720f7bdad44b18ab4078a0a6404a64a720",
+      "path": "lib/lwjgl/lwjgl-stb-3.5.0-SNAPSHOT-natives-linux.jar",
+      "sha256": "bb59b413fde8bc832ff27bf4354747d7cdc2a36c86a4ae519048f9c58692e6d0",
       "embedded_notices": [],
       "declarations": [],
       "supplemental_notices": [
@@ -1385,12 +1379,12 @@
       ],
       "external_notices": [],
       "native_members": [
-        "lib/lwjgl/lwjgl-stb-3.4.3-natives-linux.jar!linux/x64/org/lwjgl/stb/liblwjgl_stb.so"
+        "lib/lwjgl/lwjgl-stb-3.5.0-SNAPSHOT-natives-linux.jar!linux/x64/org/lwjgl/stb/liblwjgl_stb.so"
       ]
     },
     {
-      "path": "lib/lwjgl/lwjgl-stb-3.4.3-natives-macos-arm64.jar",
-      "sha256": "c038b8f586214fe762eb0876890103ffc77869c96c94572f13b1428b384df034",
+      "path": "lib/lwjgl/lwjgl-stb-3.5.0-SNAPSHOT-natives-macos-arm64.jar",
+      "sha256": "26ac21359079d9fea4b379af81ace2a27ae58658c810e03b5d3ef9feaf57ca5b",
       "embedded_notices": [],
       "declarations": [],
       "supplemental_notices": [
@@ -1399,12 +1393,12 @@
       ],
       "external_notices": [],
       "native_members": [
-        "lib/lwjgl/lwjgl-stb-3.4.3-natives-macos-arm64.jar!macos/arm64/org/lwjgl/stb/liblwjgl_stb.dylib"
+        "lib/lwjgl/lwjgl-stb-3.5.0-SNAPSHOT-natives-macos-arm64.jar!macos/arm64/org/lwjgl/stb/liblwjgl_stb.dylib"
       ]
     },
     {
-      "path": "lib/lwjgl/lwjgl-stb-3.4.3-natives-macos.jar",
-      "sha256": "d9df3af9177a9bd2123975b559048f190ef86fe4972bf0942f4cd8c06c74e0f4",
+      "path": "lib/lwjgl/lwjgl-stb-3.5.0-SNAPSHOT-natives-macos.jar",
+      "sha256": "6b9120ea4997230731235d5829d6584f971b24a30c9b16be0432a9f03c06969a",
       "embedded_notices": [],
       "declarations": [],
       "supplemental_notices": [
@@ -1413,12 +1407,12 @@
       ],
       "external_notices": [],
       "native_members": [
-        "lib/lwjgl/lwjgl-stb-3.4.3-natives-macos.jar!macos/x64/org/lwjgl/stb/liblwjgl_stb.dylib"
+        "lib/lwjgl/lwjgl-stb-3.5.0-SNAPSHOT-natives-macos.jar!macos/x64/org/lwjgl/stb/liblwjgl_stb.dylib"
       ]
     },
     {
-      "path": "lib/lwjgl/lwjgl-stb-3.4.3-natives-windows-arm64.jar",
-      "sha256": "6e95a7e96b4d6d338f716a69c485bf107c1ce4cf3db0cb3b26bbc5ebc10298c7",
+      "path": "lib/lwjgl/lwjgl-stb-3.5.0-SNAPSHOT-natives-windows-arm64.jar",
+      "sha256": "99e8e7a0e59451d7d0c14d971317a9711263ddc5579634617eec76a553d930ec",
       "embedded_notices": [],
       "declarations": [],
       "supplemental_notices": [
@@ -1427,12 +1421,12 @@
       ],
       "external_notices": [],
       "native_members": [
-        "lib/lwjgl/lwjgl-stb-3.4.3-natives-windows-arm64.jar!windows/arm64/org/lwjgl/stb/lwjgl_stb.dll"
+        "lib/lwjgl/lwjgl-stb-3.5.0-SNAPSHOT-natives-windows-arm64.jar!windows/arm64/org/lwjgl/stb/lwjgl_stb.dll"
       ]
     },
     {
-      "path": "lib/lwjgl/lwjgl-stb-3.4.3-natives-windows.jar",
-      "sha256": "28dc585f78f577c9773078bd7545d3e97700dfaa2f440c2e31f286321e26063d",
+      "path": "lib/lwjgl/lwjgl-stb-3.5.0-SNAPSHOT-natives-windows.jar",
+      "sha256": "438bdc6730b8b4eeefc8bd7c2e6c04cb268c687b8f95c2e05ded775d6f24098e",
       "embedded_notices": [],
       "declarations": [],
       "supplemental_notices": [
@@ -1441,12 +1435,12 @@
       ],
       "external_notices": [],
       "native_members": [
-        "lib/lwjgl/lwjgl-stb-3.4.3-natives-windows.jar!windows/x64/org/lwjgl/stb/lwjgl_stb.dll"
+        "lib/lwjgl/lwjgl-stb-3.5.0-SNAPSHOT-natives-windows.jar!windows/x64/org/lwjgl/stb/lwjgl_stb.dll"
       ]
     },
     {
-      "path": "lib/lwjgl/lwjgl-stb-3.4.3.jar",
-      "sha256": "544753f5e49c53580949b9f1fc341f0e434991303c93d5a428fbaafaacc2cd69",
+      "path": "lib/lwjgl/lwjgl-stb-3.5.0-SNAPSHOT.jar",
+      "sha256": "904a8afb66548354242a96b6853d98544a40c92c029c37ccb945937fbbef9c04",
       "embedded_notices": [],
       "declarations": [],
       "supplemental_notices": [

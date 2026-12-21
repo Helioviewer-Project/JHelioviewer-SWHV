@@ -38,6 +38,7 @@ import org.lwjgl.assimp.AIUVTransform;
 import org.lwjgl.assimp.AIVector3D;
 import org.lwjgl.assimp.Assimp;
 import org.lwjgl.stb.STBImage;
+import org.lwjgl.system.MemoryStack;
 
 public final class AssimpModelLoader {
 
@@ -160,23 +161,32 @@ public final class AssimpModelLoader {
             throw new IOException("Material " + materialIndex + " has more than one base-color texture");
 
         AIString path = AIString.create();
-        int[] mapping = {Assimp.aiTextureMapping_UV};
-        int[] uvIndex = {0};
-        float[] blend = {1};
-        int[] operation = {Assimp.aiTextureOp_Multiply};
-        int[] mapModes = {Assimp.aiTextureMapMode_Wrap, Assimp.aiTextureMapMode_Wrap, Assimp.aiTextureMapMode_Wrap};
-        int[] flags = {0};
-        if (Assimp.aiGetMaterialTexture(material, textureType, 0, path, mapping, uvIndex, blend, operation, mapModes, flags) !=
-                Assimp.aiReturn_SUCCESS)
-            throw new IOException("Could not read the base-color texture of material " + materialIndex);
-        if (mapping[0] != Assimp.aiTextureMapping_UV || operation[0] != Assimp.aiTextureOp_Multiply || blend[0] != 1 || flags[0] != 0)
-            throw new IOException("Material " + materialIndex + " uses unsupported texture mapping");
+        int uvIndex;
+        int wrapS;
+        int wrapT;
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            IntBuffer mapping = stack.ints(Assimp.aiTextureMapping_UV);
+            IntBuffer uv = stack.ints(0);
+            FloatBuffer blend = stack.floats(1);
+            IntBuffer operation = stack.ints(Assimp.aiTextureOp_Multiply);
+            IntBuffer mapModes = stack.ints(Assimp.aiTextureMapMode_Wrap, Assimp.aiTextureMapMode_Wrap, Assimp.aiTextureMapMode_Wrap);
+            IntBuffer flags = stack.ints(0);
+            if (Assimp.aiGetMaterialTexture(material, textureType, 0, path, mapping, uv, blend, operation, mapModes, flags) !=
+                    Assimp.aiReturn_SUCCESS)
+                throw new IOException("Could not read the base-color texture of material " + materialIndex);
+            if (mapping.get(0) != Assimp.aiTextureMapping_UV || operation.get(0) != Assimp.aiTextureOp_Multiply
+                    || blend.get(0) != 1 || flags.get(0) != 0)
+                throw new IOException("Material " + materialIndex + " uses unsupported texture mapping");
+            uvIndex = uv.get(0);
+            wrapS = mapModes.get(0);
+            wrapT = mapModes.get(1);
+        }
         rejectUVTransform(material, textureType, materialIndex);
 
         ModelSampler sampler = new ModelSampler(
                 minFilter(getInt(material, Assimp._AI_MATKEY_GLTF_MAPPINGFILTER_MIN_BASE, textureType, 0, 9987)),
                 magFilter(getInt(material, Assimp._AI_MATKEY_GLTF_MAPPINGFILTER_MAG_BASE, textureType, 0, 9729)),
-                wrap(mapModes[0]), wrap(mapModes[1]));
+                wrap(wrapS), wrap(wrapT));
         String texturePath = path.dataString();
         TextureKey key = new TextureKey(texturePath, sampler);
         Integer index = textureIndices.get(key);
@@ -185,7 +195,7 @@ public final class AssimpModelLoader {
             textures.add(loadTexture(texturePath, sampler));
             textureIndices.put(key, index);
         }
-        return new TextureInfo(index, uvIndex[0]);
+        return new TextureInfo(index, uvIndex);
     }
 
     private static void rejectUVTransform(AIMaterial material, int textureType, int materialIndex) throws IOException {
@@ -220,18 +230,25 @@ public final class AssimpModelLoader {
     }
 
     private static ModelTexture decodeTexture(String name, ByteBuffer encoded, ModelSampler sampler) throws IOException {
-        int[] width = new int[1];
-        int[] height = new int[1];
-        int[] components = new int[1];
-        ByteBuffer decoded = STBImage.stbi_load_from_memory(encoded, width, height, components, 4);
-        if (decoded == null)
-            throw new IOException("Could not decode texture " + name + ": " + STBImage.stbi_failure_reason());
+        int width;
+        int height;
+        ByteBuffer decoded;
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            IntBuffer w = stack.mallocInt(1);
+            IntBuffer h = stack.mallocInt(1);
+            IntBuffer components = stack.mallocInt(1);
+            decoded = STBImage.stbi_load_from_memory(encoded, w, h, components, 4);
+            if (decoded == null)
+                throw new IOException("Could not decode texture " + name + ": " + STBImage.stbi_failure_reason());
+            width = w.get(0);
+            height = h.get(0);
+        }
         try {
             ByteBuffer rgba = BufferUtils.newByteBuffer(decoded.remaining());
-            int rowSize = width[0] * 4;
-            for (int y = height[0] - 1; y >= 0; y--)
+            int rowSize = width * 4;
+            for (int y = height - 1; y >= 0; y--)
                 BufferUtils.putRange(rgba, decoded, y * rowSize, rowSize);
-            return new ModelTexture(name, width[0], height[0], rgba.flip(), sampler);
+            return new ModelTexture(name, width, height, rgba.flip(), sampler);
         } finally {
             STBImage.stbi_image_free(decoded);
         }
@@ -540,15 +557,19 @@ public final class AssimpModelLoader {
     }
 
     private static float getFloat(AIMaterial material, String key, int type, int index, float fallback) {
-        float[] value = {fallback};
-        int[] count = {1};
-        return Assimp.aiGetMaterialFloatArray(material, key, type, index, value, count) == Assimp.aiReturn_SUCCESS ? value[0] : fallback;
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            FloatBuffer value = stack.floats(fallback);
+            IntBuffer count = stack.ints(1);
+            return Assimp.aiGetMaterialFloatArray(material, key, type, index, value, count) == Assimp.aiReturn_SUCCESS ? value.get(0) : fallback;
+        }
     }
 
     private static int getInt(AIMaterial material, String key, int type, int index, int fallback) {
-        int[] value = {fallback};
-        int[] count = {1};
-        return Assimp.aiGetMaterialIntegerArray(material, key, type, index, value, count) == Assimp.aiReturn_SUCCESS ? value[0] : fallback;
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            IntBuffer value = stack.ints(fallback);
+            IntBuffer count = stack.ints(1);
+            return Assimp.aiGetMaterialIntegerArray(material, key, type, index, value, count) == Assimp.aiReturn_SUCCESS ? value.get(0) : fallback;
+        }
     }
 
     private static ModelSampler.MinFilter minFilter(int filter) throws IOException {

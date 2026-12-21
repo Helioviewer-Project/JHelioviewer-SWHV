@@ -4,6 +4,13 @@ import java.awt.BorderLayout;
 import java.awt.Canvas;
 import java.awt.Dimension;
 import java.awt.Rectangle;
+import java.lang.foreign.Arena;
+import java.lang.foreign.FunctionDescriptor;
+import java.lang.foreign.Linker;
+import java.lang.foreign.MemorySegment;
+import java.lang.foreign.SymbolLookup;
+import java.lang.foreign.ValueLayout;
+import java.lang.invoke.MethodHandle;
 
 import javax.swing.JFrame;
 import javax.swing.JPanel;
@@ -15,11 +22,26 @@ import org.helioviewer.jhv.io.Directories;
 import org.helioviewer.jhv.opengl.angle.WinAngleBridge;
 import org.helioviewer.jhv.thread.UiThread;
 
-import org.lwjgl.system.MemoryStack;
-import org.lwjgl.system.windows.RECT;
-import org.lwjgl.system.windows.User32;
-
+@SuppressWarnings("restricted")
 public final class WindowsCanvasTest {
+
+    private static final int SWP_NOSIZE = 0x0001;
+    private static final int SWP_NOZORDER = 0x0004;
+    private static final int SWP_NOACTIVATE = 0x0010;
+
+    private static final class User32 {
+        private static final Linker LINKER = Linker.nativeLinker();
+        private static final SymbolLookup LIB = SymbolLookup.libraryLookup("user32.dll", Arena.global());
+
+        private static final MethodHandle getWindowRect = LINKER.downcallHandle(
+                LIB.find("GetWindowRect").orElseThrow(),
+                FunctionDescriptor.of(ValueLayout.JAVA_INT, ValueLayout.ADDRESS, ValueLayout.ADDRESS));
+        private static final MethodHandle setWindowPos = LINKER.downcallHandle(
+                LIB.find("SetWindowPos").orElseThrow(),
+                FunctionDescriptor.of(ValueLayout.JAVA_INT, ValueLayout.ADDRESS, ValueLayout.ADDRESS,
+                        ValueLayout.JAVA_INT, ValueLayout.JAVA_INT, ValueLayout.JAVA_INT, ValueLayout.JAVA_INT, ValueLayout.JAVA_INT));
+    }
+
     public static void main(String[] args) throws Exception {
         UiThread.install(new AwtUiThread());
         Platform.init();
@@ -51,9 +73,15 @@ public final class WindowsCanvasTest {
             Rectangle javaBounds = canvas.getBounds();
             Rectangle original = nativeBounds(handle);
             // Reproduce the DPI peer update that loses the lightweight parent offsets.
-            if (!User32.SetWindowPos(null, handle, 0L, 0, 0, 0, 0,
-                    User32.SWP_NOSIZE | User32.SWP_NOZORDER | User32.SWP_NOACTIVATE))
-                throw new AssertionError("Cannot reposition canvas");
+            try {
+                if ((int) User32.setWindowPos.invokeExact(MemorySegment.ofAddress(handle), MemorySegment.NULL,
+                        0, 0, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE) == 0)
+                    throw new AssertionError("Cannot reposition canvas");
+            } catch (RuntimeException | Error e) {
+                throw e;
+            } catch (Throwable t) {
+                throw new AssertionError(t);
+            }
             if (original.equals(nativeBounds(handle)))
                 throw new AssertionError("Canvas was not displaced");
             WinAngleBridge.syncPosition(canvas);
@@ -67,11 +95,19 @@ public final class WindowsCanvasTest {
     }
 
     private static Rectangle nativeBounds(long handle) {
-        try (MemoryStack stack = MemoryStack.stackPush()) {
-            RECT bounds = RECT.malloc(stack);
-            if (!User32.GetWindowRect(null, handle, bounds))
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment bounds = arena.allocate(ValueLayout.JAVA_INT, 4);
+            if ((int) User32.getWindowRect.invokeExact(MemorySegment.ofAddress(handle), bounds) == 0)
                 throw new AssertionError("Cannot read canvas bounds");
-            return new Rectangle(bounds.left(), bounds.top(), bounds.right() - bounds.left(), bounds.bottom() - bounds.top());
+            int left = bounds.getAtIndex(ValueLayout.JAVA_INT, 0);
+            int top = bounds.getAtIndex(ValueLayout.JAVA_INT, 1);
+            int right = bounds.getAtIndex(ValueLayout.JAVA_INT, 2);
+            int bottom = bounds.getAtIndex(ValueLayout.JAVA_INT, 3);
+            return new Rectangle(left, top, right - left, bottom - top);
+        } catch (RuntimeException | Error e) {
+            throw e;
+        } catch (Throwable t) {
+            throw new AssertionError(t);
         }
     }
 }

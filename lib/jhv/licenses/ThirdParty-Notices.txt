@@ -615,193 +615,193 @@ All rights reserved.
 
 License terms are included in MIT.txt.
 
-lib/lwjgl/lwjgl-3.4.3-natives-linux-arm64.jar
----------------------------------------------
+lib/lwjgl/lwjgl-3.5.0-SNAPSHOT-natives-linux-arm64.jar
+------------------------------------------------------
 
-Supplemental notices: LWJGL.txt, libffi.txt.
+Supplemental notices: LWJGL.txt.
 
-lib/lwjgl/lwjgl-3.4.3-natives-linux.jar
----------------------------------------
+lib/lwjgl/lwjgl-3.5.0-SNAPSHOT-natives-linux.jar
+------------------------------------------------
 
-Supplemental notices: LWJGL.txt, libffi.txt.
+Supplemental notices: LWJGL.txt.
 
-lib/lwjgl/lwjgl-3.4.3-natives-macos-arm64.jar
----------------------------------------------
+lib/lwjgl/lwjgl-3.5.0-SNAPSHOT-natives-macos-arm64.jar
+------------------------------------------------------
 
-Supplemental notices: LWJGL.txt, libffi.txt.
+Supplemental notices: LWJGL.txt.
 
-lib/lwjgl/lwjgl-3.4.3-natives-macos.jar
----------------------------------------
+lib/lwjgl/lwjgl-3.5.0-SNAPSHOT-natives-macos.jar
+------------------------------------------------
 
-Supplemental notices: LWJGL.txt, libffi.txt.
+Supplemental notices: LWJGL.txt.
 
-lib/lwjgl/lwjgl-3.4.3-natives-windows-arm64.jar
------------------------------------------------
+lib/lwjgl/lwjgl-3.5.0-SNAPSHOT-natives-windows-arm64.jar
+--------------------------------------------------------
 
-Supplemental notices: LWJGL.txt, libffi.txt.
+Supplemental notices: LWJGL.txt.
 
-lib/lwjgl/lwjgl-3.4.3-natives-windows.jar
+lib/lwjgl/lwjgl-3.5.0-SNAPSHOT-natives-windows.jar
+--------------------------------------------------
+
+Supplemental notices: LWJGL.txt.
+
+lib/lwjgl/lwjgl-3.5.0-SNAPSHOT.jar
+----------------------------------
+
+Supplemental notices: LWJGL.txt.
+
+lib/lwjgl/lwjgl-assimp-3.5.0-SNAPSHOT-natives-linux-arm64.jar
+-------------------------------------------------------------
+
+Supplemental notices: Assimp.txt, Draco.txt, LWJGL.txt.
+
+lib/lwjgl/lwjgl-assimp-3.5.0-SNAPSHOT-natives-linux.jar
+-------------------------------------------------------
+
+Supplemental notices: Assimp.txt, Draco.txt, LWJGL.txt.
+
+lib/lwjgl/lwjgl-assimp-3.5.0-SNAPSHOT-natives-macos-arm64.jar
+-------------------------------------------------------------
+
+Supplemental notices: Assimp.txt, Draco.txt, LWJGL.txt.
+
+lib/lwjgl/lwjgl-assimp-3.5.0-SNAPSHOT-natives-macos.jar
+-------------------------------------------------------
+
+Supplemental notices: Assimp.txt, Draco.txt, LWJGL.txt.
+
+lib/lwjgl/lwjgl-assimp-3.5.0-SNAPSHOT-natives-windows-arm64.jar
+---------------------------------------------------------------
+
+Supplemental notices: Assimp.txt, Draco.txt, LWJGL.txt.
+
+lib/lwjgl/lwjgl-assimp-3.5.0-SNAPSHOT-natives-windows.jar
+---------------------------------------------------------
+
+Supplemental notices: Assimp.txt, Draco.txt, LWJGL.txt.
+
+lib/lwjgl/lwjgl-assimp-3.5.0-SNAPSHOT.jar
 -----------------------------------------
 
-Supplemental notices: LWJGL.txt, libffi.txt.
+Supplemental notices: LWJGL.txt.
 
-lib/lwjgl/lwjgl-3.4.3.jar
--------------------------
+lib/lwjgl/lwjgl-egl-3.5.0-SNAPSHOT.jar
+--------------------------------------
 
 Supplemental notices: LWJGL.txt.
 
-lib/lwjgl/lwjgl-assimp-3.4.3-natives-linux-arm64.jar
-----------------------------------------------------
-
-Supplemental notices: Assimp.txt, Draco.txt, LWJGL.txt.
-
-lib/lwjgl/lwjgl-assimp-3.4.3-natives-linux.jar
-----------------------------------------------
-
-Supplemental notices: Assimp.txt, Draco.txt, LWJGL.txt.
-
-lib/lwjgl/lwjgl-assimp-3.4.3-natives-macos-arm64.jar
-----------------------------------------------------
-
-Supplemental notices: Assimp.txt, Draco.txt, LWJGL.txt.
-
-lib/lwjgl/lwjgl-assimp-3.4.3-natives-macos.jar
-----------------------------------------------
-
-Supplemental notices: Assimp.txt, Draco.txt, LWJGL.txt.
-
-lib/lwjgl/lwjgl-assimp-3.4.3-natives-windows-arm64.jar
-------------------------------------------------------
-
-Supplemental notices: Assimp.txt, Draco.txt, LWJGL.txt.
-
-lib/lwjgl/lwjgl-assimp-3.4.3-natives-windows.jar
-------------------------------------------------
-
-Supplemental notices: Assimp.txt, Draco.txt, LWJGL.txt.
-
-lib/lwjgl/lwjgl-assimp-3.4.3.jar
---------------------------------
-
-Supplemental notices: LWJGL.txt.
-
-lib/lwjgl/lwjgl-egl-3.4.3.jar
------------------------------
-
-Supplemental notices: LWJGL.txt.
-
-lib/lwjgl/lwjgl-freetype-3.4.3-natives-linux-arm64.jar
-------------------------------------------------------
+lib/lwjgl/lwjgl-freetype-3.5.0-SNAPSHOT-natives-linux-arm64.jar
+---------------------------------------------------------------
 
 Supplemental notices: FreeType-Notices.txt, LWJGL.txt.
 
-lib/lwjgl/lwjgl-freetype-3.4.3-natives-linux.jar
-------------------------------------------------
+lib/lwjgl/lwjgl-freetype-3.5.0-SNAPSHOT-natives-linux.jar
+---------------------------------------------------------
 
 Supplemental notices: FreeType-Notices.txt, LWJGL.txt.
 
-lib/lwjgl/lwjgl-freetype-3.4.3-natives-macos-arm64.jar
-------------------------------------------------------
+lib/lwjgl/lwjgl-freetype-3.5.0-SNAPSHOT-natives-macos-arm64.jar
+---------------------------------------------------------------
 
 Supplemental notices: FreeType-Notices.txt, LWJGL.txt.
 
-lib/lwjgl/lwjgl-freetype-3.4.3-natives-macos.jar
-------------------------------------------------
+lib/lwjgl/lwjgl-freetype-3.5.0-SNAPSHOT-natives-macos.jar
+---------------------------------------------------------
 
 Supplemental notices: FreeType-Notices.txt, LWJGL.txt.
 
-lib/lwjgl/lwjgl-freetype-3.4.3-natives-windows-arm64.jar
---------------------------------------------------------
+lib/lwjgl/lwjgl-freetype-3.5.0-SNAPSHOT-natives-windows-arm64.jar
+-----------------------------------------------------------------
 
 Supplemental notices: FreeType-Notices.txt, LWJGL.txt.
 
-lib/lwjgl/lwjgl-freetype-3.4.3-natives-windows.jar
---------------------------------------------------
+lib/lwjgl/lwjgl-freetype-3.5.0-SNAPSHOT-natives-windows.jar
+-----------------------------------------------------------
 
 Supplemental notices: FreeType-Notices.txt, LWJGL.txt.
 
-lib/lwjgl/lwjgl-freetype-3.4.3.jar
-----------------------------------
-
-Supplemental notices: LWJGL.txt.
-
-lib/lwjgl/lwjgl-harfbuzz-3.4.3.jar
-----------------------------------
-
-Supplemental notices: LWJGL.txt.
-
-lib/lwjgl/lwjgl-jawt-3.4.3.jar
-------------------------------
-
-Supplemental notices: LWJGL.txt.
-
-lib/lwjgl/lwjgl-opengles-3.4.3-natives-linux-arm64.jar
-------------------------------------------------------
-
-Supplemental notices: LWJGL.txt.
-
-lib/lwjgl/lwjgl-opengles-3.4.3-natives-linux.jar
-------------------------------------------------
-
-Supplemental notices: LWJGL.txt.
-
-lib/lwjgl/lwjgl-opengles-3.4.3-natives-macos-arm64.jar
-------------------------------------------------------
-
-Supplemental notices: LWJGL.txt.
-
-lib/lwjgl/lwjgl-opengles-3.4.3-natives-macos.jar
-------------------------------------------------
-
-Supplemental notices: LWJGL.txt.
-
-lib/lwjgl/lwjgl-opengles-3.4.3-natives-windows-arm64.jar
---------------------------------------------------------
-
-Supplemental notices: LWJGL.txt.
-
-lib/lwjgl/lwjgl-opengles-3.4.3-natives-windows.jar
---------------------------------------------------
-
-Supplemental notices: LWJGL.txt.
-
-lib/lwjgl/lwjgl-opengles-3.4.3.jar
-----------------------------------
-
-Supplemental notices: LWJGL.txt.
-
-lib/lwjgl/lwjgl-stb-3.4.3-natives-linux-arm64.jar
--------------------------------------------------
-
-Supplemental notices: LWJGL.txt, stb.txt.
-
-lib/lwjgl/lwjgl-stb-3.4.3-natives-linux.jar
+lib/lwjgl/lwjgl-freetype-3.5.0-SNAPSHOT.jar
 -------------------------------------------
 
-Supplemental notices: LWJGL.txt, stb.txt.
+Supplemental notices: LWJGL.txt.
 
-lib/lwjgl/lwjgl-stb-3.4.3-natives-macos-arm64.jar
--------------------------------------------------
-
-Supplemental notices: LWJGL.txt, stb.txt.
-
-lib/lwjgl/lwjgl-stb-3.4.3-natives-macos.jar
+lib/lwjgl/lwjgl-harfbuzz-3.5.0-SNAPSHOT.jar
 -------------------------------------------
 
+Supplemental notices: LWJGL.txt.
+
+lib/lwjgl/lwjgl-jawt-3.5.0-SNAPSHOT.jar
+---------------------------------------
+
+Supplemental notices: LWJGL.txt.
+
+lib/lwjgl/lwjgl-opengles-3.5.0-SNAPSHOT-natives-linux-arm64.jar
+---------------------------------------------------------------
+
+Supplemental notices: LWJGL.txt.
+
+lib/lwjgl/lwjgl-opengles-3.5.0-SNAPSHOT-natives-linux.jar
+---------------------------------------------------------
+
+Supplemental notices: LWJGL.txt.
+
+lib/lwjgl/lwjgl-opengles-3.5.0-SNAPSHOT-natives-macos-arm64.jar
+---------------------------------------------------------------
+
+Supplemental notices: LWJGL.txt.
+
+lib/lwjgl/lwjgl-opengles-3.5.0-SNAPSHOT-natives-macos.jar
+---------------------------------------------------------
+
+Supplemental notices: LWJGL.txt.
+
+lib/lwjgl/lwjgl-opengles-3.5.0-SNAPSHOT-natives-windows-arm64.jar
+-----------------------------------------------------------------
+
+Supplemental notices: LWJGL.txt.
+
+lib/lwjgl/lwjgl-opengles-3.5.0-SNAPSHOT-natives-windows.jar
+-----------------------------------------------------------
+
+Supplemental notices: LWJGL.txt.
+
+lib/lwjgl/lwjgl-opengles-3.5.0-SNAPSHOT.jar
+-------------------------------------------
+
+Supplemental notices: LWJGL.txt.
+
+lib/lwjgl/lwjgl-stb-3.5.0-SNAPSHOT-natives-linux-arm64.jar
+----------------------------------------------------------
+
 Supplemental notices: LWJGL.txt, stb.txt.
 
-lib/lwjgl/lwjgl-stb-3.4.3-natives-windows-arm64.jar
----------------------------------------------------
+lib/lwjgl/lwjgl-stb-3.5.0-SNAPSHOT-natives-linux.jar
+----------------------------------------------------
 
 Supplemental notices: LWJGL.txt, stb.txt.
 
-lib/lwjgl/lwjgl-stb-3.4.3-natives-windows.jar
----------------------------------------------
+lib/lwjgl/lwjgl-stb-3.5.0-SNAPSHOT-natives-macos-arm64.jar
+----------------------------------------------------------
 
 Supplemental notices: LWJGL.txt, stb.txt.
 
-lib/lwjgl/lwjgl-stb-3.4.3.jar
------------------------------
+lib/lwjgl/lwjgl-stb-3.5.0-SNAPSHOT-natives-macos.jar
+----------------------------------------------------
+
+Supplemental notices: LWJGL.txt, stb.txt.
+
+lib/lwjgl/lwjgl-stb-3.5.0-SNAPSHOT-natives-windows-arm64.jar
+------------------------------------------------------------
+
+Supplemental notices: LWJGL.txt, stb.txt.
+
+lib/lwjgl/lwjgl-stb-3.5.0-SNAPSHOT-natives-windows.jar
+------------------------------------------------------
+
+Supplemental notices: LWJGL.txt, stb.txt.
+
+lib/lwjgl/lwjgl-stb-3.5.0-SNAPSHOT.jar
+--------------------------------------
 
 Supplemental notices: LWJGL.txt.
 

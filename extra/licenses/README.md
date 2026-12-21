@@ -16,7 +16,7 @@ notice sources. It is not configuration and does not control extraction.
 Deleting it is harmless, as the next run recreates it from the installed files.
 Commit the inventory and generated notices with dependency changes.
 
-To check without writing or deleting anything:
+To check without writing or deleting anything (including dead mappings and unused supplemental files):
 
 ```sh
 python3 extra/licenses/sync_licenses.py --check

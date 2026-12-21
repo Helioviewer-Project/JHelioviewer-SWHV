@@ -6,6 +6,7 @@ import java.nio.IntBuffer;
 import java.nio.ShortBuffer;
 
 import org.lwjgl.opengles.GLES30;
+import org.lwjgl.system.MemoryStack;
 
 // Application-facing OpenGL ES 3.0 API, keeping LWJGL calls in one place.
 public final class GL {
@@ -429,10 +430,6 @@ public final class GL {
         GLES30.glUniform1f(location, value);
     }
 
-    static void glUniform1fv(int location, float[] values) {
-        GLES30.glUniform1fv(location, values);
-    }
-
     static void glUniform1i(int location, int value) {
         GLES30.glUniform1i(location, value);
     }
@@ -442,7 +439,9 @@ public final class GL {
     }
 
     static void glUniform4fv(int location, float[] values) {
-        GLES30.glUniform4fv(location, values);
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            GLES30.glUniform4fv(location, stack.floats(values));
+        }
     }
 
     static void glUniform4fv(int location, FloatBuffer values) {
