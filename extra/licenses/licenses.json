@@ -45,68 +45,6 @@
       "native_members": []
     },
     {
-      "path": "lib/ehcache-3.12.0.jar",
-      "sha256": "b8313aeff14294dac6cd0f7d18d2797afb23b1cc7fba452fa2e30369bd9791cf",
-      "embedded_notices": [],
-      "declarations": [
-        {
-          "source": "lib/ehcache-3.12.0.jar!META-INF/maven/org.ehcache.modules/ehcache-107/pom.xml",
-          "name": "The Apache Software License, Version 2.0",
-          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt"
-        },
-        {
-          "source": "lib/ehcache-3.12.0.jar!META-INF/maven/org.ehcache.modules/ehcache-api/pom.xml",
-          "name": "The Apache Software License, Version 2.0",
-          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt"
-        },
-        {
-          "source": "lib/ehcache-3.12.0.jar!META-INF/maven/org.ehcache.modules/ehcache-core/pom.xml",
-          "name": "The Apache Software License, Version 2.0",
-          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt"
-        },
-        {
-          "source": "lib/ehcache-3.12.0.jar!META-INF/maven/org.ehcache.modules/ehcache-impl/pom.xml",
-          "name": "The Apache Software License, Version 2.0",
-          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt"
-        },
-        {
-          "source": "lib/ehcache-3.12.0.jar!META-INF/maven/org.ehcache.modules/ehcache-xml-spi/pom.xml",
-          "name": "The Apache Software License, Version 2.0",
-          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt"
-        },
-        {
-          "source": "lib/ehcache-3.12.0.jar!META-INF/maven/org.ehcache.modules/ehcache-xml/pom.xml",
-          "name": "The Apache Software License, Version 2.0",
-          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt"
-        },
-        {
-          "source": "lib/ehcache-3.12.0.jar!META-INF/maven/org.ehcache/sizeof/pom.xml",
-          "name": "The Apache Software License, Version 2.0",
-          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt"
-        },
-        {
-          "source": "lib/ehcache-3.12.0.jar!META-INF/maven/org.terracotta/offheap-store/pom.xml",
-          "name": "The Apache License, Version 2.0",
-          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt"
-        },
-        {
-          "source": "lib/ehcache-3.12.0.jar!META-INF/maven/org.terracotta/statistics/pom.xml",
-          "name": "The Apache License, Version 2.0",
-          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt"
-        },
-        {
-          "source": "lib/ehcache-3.12.0.jar!META-INF/maven/org.terracotta/terracotta-utilities-tools/pom.xml",
-          "name": "The Apache License, Version 2.0",
-          "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
-        }
-      ],
-      "supplemental_notices": [
-        "extra/licenses/Ehcache.txt"
-      ],
-      "external_notices": [],
-      "native_members": []
-    },
-    {
       "path": "lib/error_prone_annotations-2.53.0.jar",
       "sha256": "cd2d6921538eaa749a38b026c7a2bebad8c4d461add3177ddc07187755fac644",
       "embedded_notices": [],

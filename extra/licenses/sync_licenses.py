@@ -58,7 +58,6 @@ MISSING_NOTICES = {
 # enclosing JAR provides its own license or Maven declaration.
 ADDITIONAL_NOTICES = {
     "annotations-*.jar": "Annotations.txt",
-    "ehcache-*.jar": "Ehcache.txt",
     "square/kotlin-stdlib-*.jar": "Kotlin.txt",
     "formats/prettytime-nlp-*.jar": "PrettyTime.txt",
 }

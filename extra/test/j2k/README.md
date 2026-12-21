@@ -39,11 +39,12 @@ a ZIP in its temporary directory. Image-memory checks use the bundled LWJGL nati
   compression framing split across chunks, graceful channel close,
   aborting a stalled response without sending another request, and a stalled handshake
   interrupted on a virtual thread, which must close TCP.
-- Cache serializer: round trip of an entry, direct/read-only buffers, unchanged input
-  positions, and rejection of an entry without its level. The block of an entry is the
-  client's; the client refuses a damaged one on import.
-- Cache: failure to obtain the persistence lock leaves caching disabled without repeated logging.
-  With the lock released: entries by level, replacement only by a finer level, removal.
+- Cache: failure to create the directory or acquire its `.lock` file leaves caching disabled
+  without repeated logging. With the lock released: legacy directory cleanup, entries by level,
+  replacement only by a finer level, empty blocks and Unicode keys, rejection and cleanup of
+  corrupt/truncated/CRC32C header-and-payload bit-flipped files, key-mismatch isolation, 7-day expiry and lazy
+  mtime refresh, sweep and automatic size-cap eviction, orphan temp-file cleanup, interrupted
+  read/store safety, clear/close coordination, reopen persistence, removal and concurrent access.
   The test verifies that its cache stays beneath its temporary directory. On non-Windows hosts,
   it also runs with Windows cache-path selection enabled. The runner isolates both `user.home`
   and `java.io.tmpdir`; Windows requires an ASCII temporary path and fails before testing otherwise.
