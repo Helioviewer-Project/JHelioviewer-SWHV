@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 import re
 import shutil
+import subprocess
 import sys
 from tempfile import TemporaryDirectory
 import unittest
@@ -554,6 +555,33 @@ class LicenseSyncTest(unittest.TestCase):
         (self.sources / "Draco.txt").unlink()
         self.run_sync(check=True)
         self.assert_protected()
+
+    @unittest.skipUnless(sys.platform == "darwin", "macOS otool check")
+    def test_macos_natives_have_no_non_system_dependencies(self):
+        allowed = ("/usr/lib/", "/System/Library/", "@rpath/", "@loader_path/", "@executable_path/")
+        bad = []
+
+        def check_dylib(label, path):
+            out = subprocess.check_output(["otool", "-L", str(path)], text=True)
+            for line in out.splitlines()[2:]:
+                dep = line.strip().split(" ", 1)[0]
+                if dep and not dep.startswith(allowed):
+                    bad.append(f"{label} -> {dep}")
+
+        with TemporaryDirectory() as tmp:
+            tmp_dir = Path(tmp)
+            for jar in sorted((syncer.ROOT / "lib/lwjgl").glob("*macos*.jar")):
+                with zipfile.ZipFile(jar) as zf:
+                    for member in zf.namelist():
+                        if not member.endswith(".dylib"):
+                            continue
+                        extracted = tmp_dir / f"{jar.stem}_{Path(member).name}"
+                        extracted.write_bytes(zf.read(member))
+                        check_dylib(f"{jar.name}!{member}", extracted)
+            for dylib in sorted((syncer.ROOT / "lib/jhv").glob("macos-*/*.dylib")):
+                check_dylib(dylib.relative_to(syncer.ROOT).as_posix(), dylib)
+
+        self.assertEqual(bad, [], "Non-portable macOS dylib dependencies:\n" + "\n".join(bad))
 
 
 if __name__ == "__main__":

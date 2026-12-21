@@ -1158,7 +1158,7 @@
     },
     {
       "path": "lib/lwjgl/lwjgl-freetype-3.5.0-SNAPSHOT-natives-macos-arm64.jar",
-      "sha256": "d18e6d3f59d00e35273a19b514c1e37bffde4f56920c77095c507767a7278047",
+      "sha256": "921d307c3ec70b29dc3f9ccd5c09ac015b59291ca6dfdf3eb01a6e19f80da0f6",
       "embedded_notices": [],
       "declarations": [],
       "supplemental_notices": [
@@ -1172,7 +1172,7 @@
     },
     {
       "path": "lib/lwjgl/lwjgl-freetype-3.5.0-SNAPSHOT-natives-macos.jar",
-      "sha256": "96608ba11602235d4d89aaafbf0e3ac7d3c25dc3161e5378059e018987174bda",
+      "sha256": "8fd176f6385f0054b6d4912cbbbb35f471f91ab84d5592b5983ab146de39a166",
       "embedded_notices": [],
       "declarations": [],
       "supplemental_notices": [
@@ -1214,7 +1214,7 @@
     },
     {
       "path": "lib/lwjgl/lwjgl-freetype-3.5.0-SNAPSHOT.jar",
-      "sha256": "fe8f269af38242f768dde540f7641208e5e96294446be4fac7849ca6dd27c269",
+      "sha256": "18e1e01342486a9bee6d063a656fa6c4838c33c44ac057e0ac83990c71dc73c7",
       "embedded_notices": [],
       "declarations": [],
       "supplemental_notices": [
