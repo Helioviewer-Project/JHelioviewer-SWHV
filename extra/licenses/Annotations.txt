@@ -1,5 +1,5 @@
-FindBugs annotations 3.0.1
-=========================
+FindBugs annotations 3.0.1u2
+============================
 
 This JAR also includes JSR-305 3.0.1 and JCIP annotations 1.0.
 

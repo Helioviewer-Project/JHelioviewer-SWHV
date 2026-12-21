@@ -12,17 +12,17 @@
   ],
   "artifacts": [
     {
-      "path": "lib/annotations-3.0.1.jar",
-      "sha256": "6b47ff0a6de0ce17cbedc3abb0828ca5bce3009d53ea47b3723ff023c4742f79",
+      "path": "lib/annotations-3.0.1u2.jar",
+      "sha256": "acc0d2c06be70e9094d70cd05dffa077735c8f9d1a870eafda130b0592528200",
       "embedded_notices": [],
       "declarations": [
         {
-          "source": "lib/annotations-3.0.1.jar!META-INF/maven/com.google.code.findbugs/annotations/pom.xml",
+          "source": "lib/annotations-3.0.1u2.jar!META-INF/maven/com.google.code.findbugs/annotations/pom.xml",
           "name": "GNU Lesser Public License",
           "url": "http://www.gnu.org/licenses/lgpl.html"
         },
         {
-          "source": "lib/annotations-3.0.1.jar!META-INF/maven/com.google.code.findbugs/jsr305/pom.xml",
+          "source": "lib/annotations-3.0.1u2.jar!META-INF/maven/com.google.code.findbugs/jsr305/pom.xml",
           "name": "The Apache Software License, Version 2.0",
           "url": "http://www.apache.org/licenses/LICENSE-2.0.txt"
         }
@@ -45,12 +45,12 @@
       "native_members": []
     },
     {
-      "path": "lib/error_prone_annotations-2.53.0.jar",
-      "sha256": "cd2d6921538eaa749a38b026c7a2bebad8c4d461add3177ddc07187755fac644",
+      "path": "lib/error_prone_annotations-2.54.0.jar",
+      "sha256": "9f3877ad183ae1bd881f5fa609e3a912652e93b7b60029aa3b416c28adfa2829",
       "embedded_notices": [],
       "declarations": [
         {
-          "source": "lib/error_prone_annotations-2.53.0.jar!META-INF/maven/com.google.errorprone/error_prone_annotations/pom.xml",
+          "source": "lib/error_prone_annotations-2.54.0.jar!META-INF/maven/com.google.errorprone/error_prone_annotations/pom.xml",
           "name": "Apache 2.0",
           "url": "http://www.apache.org/licenses/LICENSE-2.0.txt"
         }
@@ -95,11 +95,11 @@
       "native_members": []
     },
     {
-      "path": "lib/formats/commons-secure-xml-1.1.0.jar",
-      "sha256": "5fc54f0d153bb9c42379a434a05177e79bbfddec7791c383370da1f592789513",
+      "path": "lib/formats/commons-secure-xml-1.1.1.jar",
+      "sha256": "c177a8f6473741729d8964f624664079ff926c3e6266227a1c42208171cee8b3",
       "embedded_notices": [
-        "lib/formats/commons-secure-xml-1.1.0.jar!META-INF/LICENSE.txt",
-        "lib/formats/commons-secure-xml-1.1.0.jar!META-INF/NOTICE.txt"
+        "lib/formats/commons-secure-xml-1.1.1.jar!META-INF/LICENSE.txt",
+        "lib/formats/commons-secure-xml-1.1.1.jar!META-INF/NOTICE.txt"
       ],
       "declarations": [],
       "supplemental_notices": [],
@@ -164,12 +164,12 @@
       "native_members": []
     },
     {
-      "path": "lib/formats/json-20260814.jar",
-      "sha256": "7dd2de1533e766e2b6c07d8194da85145ad313a167a4760050f5c9b6839604fe",
+      "path": "lib/formats/json-20261213.jar",
+      "sha256": "a7c05b8479650a14f0cd84efc117682b942d911306960c078f4c4d2cfec31a5c",
       "embedded_notices": [],
       "declarations": [
         {
-          "source": "lib/formats/json-20260814.jar!META-INF/maven/org.json/json/pom.xml",
+          "source": "lib/formats/json-20261213.jar!META-INF/maven/org.json/json/pom.xml",
           "name": "Public Domain",
           "url": "https://github.com/stleary/JSON-java/blob/master/LICENSE"
         }
@@ -302,11 +302,11 @@
       "native_members": []
     },
     {
-      "path": "lib/formats/tika-core-4.2.0.jar",
-      "sha256": "44f95d98ec7f6b48f3fa3fc816897ee822918dae32a9a944f9179c28dd678c86",
+      "path": "lib/formats/tika-core-4.3.0.jar",
+      "sha256": "25b7c1b2c2207f17ec84d352ddb8df9b2f3ed552fbde62d4dc14bd9739e6ceb7",
       "embedded_notices": [
-        "lib/formats/tika-core-4.2.0.jar!META-INF/LICENSE",
-        "lib/formats/tika-core-4.2.0.jar!META-INF/NOTICE"
+        "lib/formats/tika-core-4.3.0.jar!META-INF/LICENSE",
+        "lib/formats/tika-core-4.3.0.jar!META-INF/NOTICE"
       ],
       "declarations": [],
       "supplemental_notices": [],
@@ -920,24 +920,24 @@
       "native_members": []
     },
     {
-      "path": "lib/log/slf4j-api-1.7.36.jar",
-      "sha256": "d3ef575e3e4979678dc01bf1dcce51021493b4d11fb7f1be8ad982877c16a1c0",
-      "embedded_notices": [],
-      "declarations": [],
-      "supplemental_notices": [
-        "extra/licenses/SLF4J.txt"
+      "path": "lib/log/slf4j-api-2.0.20.jar",
+      "sha256": "7e1446499b359675d8aabe6af2de86b85e72ae8a2a932c0b40d0e5ba57097439",
+      "embedded_notices": [
+        "lib/log/slf4j-api-2.0.20.jar!META-INF/LICENSE.txt"
       ],
+      "declarations": [],
+      "supplemental_notices": [],
       "external_notices": [],
       "native_members": []
     },
     {
-      "path": "lib/log/slf4j-jdk14-1.7.36.jar",
-      "sha256": "5bf64690af4e59876b8902bb0db3dd39c686a40abfed97d3837eeeec7a2922ac",
-      "embedded_notices": [],
-      "declarations": [],
-      "supplemental_notices": [
-        "extra/licenses/SLF4J.txt"
+      "path": "lib/log/slf4j-jdk14-2.0.20.jar",
+      "sha256": "f02f2e6015daea6bac93ab68dfa1af0c6601b33f5a2bd934275626c55a0332c7",
+      "embedded_notices": [
+        "lib/log/slf4j-jdk14-2.0.20.jar!META-INF/LICENSE.txt"
       ],
+      "declarations": [],
+      "supplemental_notices": [],
       "external_notices": [],
       "native_members": []
     },
@@ -1456,12 +1456,12 @@
       "native_members": []
     },
     {
-      "path": "lib/sqlite/sqlite-jdbc-3.54.1.0-natives-linux.jar",
-      "sha256": "3d23251791aab92757b2b9508448405b48c7daf8c0434140492cd2f2e0263ead",
+      "path": "lib/sqlite/sqlite-jdbc-3.55.0.0-natives-linux.jar",
+      "sha256": "f0338e14e234cacb3e6052234bb595b713c4a6ba6265560f9734d6d50acf38b6",
       "embedded_notices": [],
       "declarations": [
         {
-          "source": "lib/sqlite/sqlite-jdbc-3.54.1.0-natives-linux.jar!META-INF/maven/org.xerial/sqlite-jdbc/pom.xml",
+          "source": "lib/sqlite/sqlite-jdbc-3.55.0.0-natives-linux.jar!META-INF/maven/org.xerial/sqlite-jdbc/pom.xml",
           "name": "The Apache Software License, Version 2.0",
           "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
         }
@@ -1471,17 +1471,17 @@
       ],
       "external_notices": [],
       "native_members": [
-        "lib/sqlite/sqlite-jdbc-3.54.1.0-natives-linux.jar!org/sqlite/native/Linux/aarch64/libsqlitejdbc.so",
-        "lib/sqlite/sqlite-jdbc-3.54.1.0-natives-linux.jar!org/sqlite/native/Linux/x86_64/libsqlitejdbc.so"
+        "lib/sqlite/sqlite-jdbc-3.55.0.0-natives-linux.jar!org/sqlite/native/Linux/aarch64/libsqlitejdbc.so",
+        "lib/sqlite/sqlite-jdbc-3.55.0.0-natives-linux.jar!org/sqlite/native/Linux/x86_64/libsqlitejdbc.so"
       ]
     },
     {
-      "path": "lib/sqlite/sqlite-jdbc-3.54.1.0-natives-macos.jar",
-      "sha256": "bad441132e6efaf7874a7cbe38d0ca48492464a4203f87fa546bb473da15bdff",
+      "path": "lib/sqlite/sqlite-jdbc-3.55.0.0-natives-macos.jar",
+      "sha256": "3bc80c75ceb4cfd532b36347b0a4f4efa431b5e7b90b29e4891d9a71c6558e22",
       "embedded_notices": [],
       "declarations": [
         {
-          "source": "lib/sqlite/sqlite-jdbc-3.54.1.0-natives-macos.jar!META-INF/maven/org.xerial/sqlite-jdbc/pom.xml",
+          "source": "lib/sqlite/sqlite-jdbc-3.55.0.0-natives-macos.jar!META-INF/maven/org.xerial/sqlite-jdbc/pom.xml",
           "name": "The Apache Software License, Version 2.0",
           "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
         }
@@ -1491,17 +1491,17 @@
       ],
       "external_notices": [],
       "native_members": [
-        "lib/sqlite/sqlite-jdbc-3.54.1.0-natives-macos.jar!org/sqlite/native/Mac/aarch64/libsqlitejdbc.dylib",
-        "lib/sqlite/sqlite-jdbc-3.54.1.0-natives-macos.jar!org/sqlite/native/Mac/x86_64/libsqlitejdbc.dylib"
+        "lib/sqlite/sqlite-jdbc-3.55.0.0-natives-macos.jar!org/sqlite/native/Mac/aarch64/libsqlitejdbc.dylib",
+        "lib/sqlite/sqlite-jdbc-3.55.0.0-natives-macos.jar!org/sqlite/native/Mac/x86_64/libsqlitejdbc.dylib"
       ]
     },
     {
-      "path": "lib/sqlite/sqlite-jdbc-3.54.1.0-natives-windows.jar",
-      "sha256": "6441813ad93b5191180e60f0cd9ae5b7f31613d4f4b78124418df65d6fd7fc00",
+      "path": "lib/sqlite/sqlite-jdbc-3.55.0.0-natives-windows.jar",
+      "sha256": "cb9d693c9ffe3762a79b56b9b4aa2268d0251e413688328f31ec2e0844007ed6",
       "embedded_notices": [],
       "declarations": [
         {
-          "source": "lib/sqlite/sqlite-jdbc-3.54.1.0-natives-windows.jar!META-INF/maven/org.xerial/sqlite-jdbc/pom.xml",
+          "source": "lib/sqlite/sqlite-jdbc-3.55.0.0-natives-windows.jar!META-INF/maven/org.xerial/sqlite-jdbc/pom.xml",
           "name": "The Apache Software License, Version 2.0",
           "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
         }
@@ -1511,20 +1511,20 @@
       ],
       "external_notices": [],
       "native_members": [
-        "lib/sqlite/sqlite-jdbc-3.54.1.0-natives-windows.jar!org/sqlite/native/Windows/aarch64/sqlitejdbc.dll",
-        "lib/sqlite/sqlite-jdbc-3.54.1.0-natives-windows.jar!org/sqlite/native/Windows/x86_64/sqlitejdbc.dll"
+        "lib/sqlite/sqlite-jdbc-3.55.0.0-natives-windows.jar!org/sqlite/native/Windows/aarch64/sqlitejdbc.dll",
+        "lib/sqlite/sqlite-jdbc-3.55.0.0-natives-windows.jar!org/sqlite/native/Windows/x86_64/sqlitejdbc.dll"
       ]
     },
     {
-      "path": "lib/sqlite/sqlite-jdbc-3.54.1.0-without-natives.jar",
-      "sha256": "40b49da8194ea8ca9329f8cd3aaa50a10eff926366443a5a0077004f2c528da1",
+      "path": "lib/sqlite/sqlite-jdbc-3.55.0.0-without-natives.jar",
+      "sha256": "e73fd9c6274f97cdc57b32cc9258b7ccc138468b038cae6877bfb34afc39f757",
       "embedded_notices": [
-        "lib/sqlite/sqlite-jdbc-3.54.1.0-without-natives.jar!META-INF/maven/org.xerial/sqlite-jdbc/LICENSE",
-        "lib/sqlite/sqlite-jdbc-3.54.1.0-without-natives.jar!META-INF/maven/org.xerial/sqlite-jdbc/LICENSE.zentus"
+        "lib/sqlite/sqlite-jdbc-3.55.0.0-without-natives.jar!META-INF/maven/org.xerial/sqlite-jdbc/LICENSE",
+        "lib/sqlite/sqlite-jdbc-3.55.0.0-without-natives.jar!META-INF/maven/org.xerial/sqlite-jdbc/LICENSE.zentus"
       ],
       "declarations": [
         {
-          "source": "lib/sqlite/sqlite-jdbc-3.54.1.0-without-natives.jar!META-INF/maven/org.xerial/sqlite-jdbc/pom.xml",
+          "source": "lib/sqlite/sqlite-jdbc-3.55.0.0-without-natives.jar!META-INF/maven/org.xerial/sqlite-jdbc/pom.xml",
           "name": "The Apache Software License, Version 2.0",
           "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
         }

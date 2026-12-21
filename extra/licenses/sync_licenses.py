@@ -48,7 +48,6 @@ MISSING_NOTICES = {
     "formats/stil/util.jar": "STIL.txt",
     "formats/stil/votable.jar": "STIL.txt",
     "ui/jide-oss-*.jar": "JIDE.txt",
-    "log/slf4j-*.jar": "SLF4J.txt",
     "lwjgl/lwjgl-*.jar": "LWJGL.txt",
     "square/okhttp-jvm-*.jar": "OkHttp.txt",
     "square/logging-interceptor-*.jar": "OkHttp.txt",
