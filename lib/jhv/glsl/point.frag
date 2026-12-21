@@ -20,7 +20,7 @@ void main(void) {
     if (coverage <= 0.0)
         discard;
 
-    bool opaqueCore = fragColor.a >= 1.0 && coverage >= 1.0;
+    bool opaqueCore = min(fragColor.a, coverage) >= 1.0;
     if (opaqueCore != opaquePass)
         discard;
 
