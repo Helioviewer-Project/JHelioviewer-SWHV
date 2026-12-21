@@ -23,7 +23,7 @@ SCRIPTS = {
 }
 JAVA_TESTS = {
     "uri": ["source.FITSReaderTest", "layers.FITSSeriesTest"],
-    "commands": ["io.samp.CommandStateTest", "layers.ViewpointBehaviorTest", "display.DisplayLayoutTest", "thread.UiTimerTest", "time.CalendarModelTest"],
+    "commands": ["io.samp.CommandStateTest", "io.TimeParserTest", "layers.ViewpointBehaviorTest", "display.DisplayLayoutTest", "thread.UiTimerTest", "time.CalendarModelTest"],
     "sidebar": ["layers.selector.SidebarTest", "layers.swek.swing.SWEKIconTest", "io.DataSourcesTest", "opengl.WindowsCanvasTest", "opengl.TimelineCanvasTest"],
     "astronomy": ["astronomy.PositionResponseTest", "astronomy.PositionLoadTest", "astronomy.SpiceTest", "astronomy.StarsTest", "layers.viewpoint.LocationProjectionTest", "layers.viewpoint.ViewpointOrbitTrailTest"],
     "model": ["io.ModelDataUriTest", "layers.connect.SunJSONTest", "opengl.model.AssimpMetaDataTest", "opengl.model.AssimpModelLoaderTest"],

@@ -58,7 +58,6 @@ MISSING_NOTICES = {
 ADDITIONAL_NOTICES = {
     "annotations-*.jar": "Annotations.txt",
     "square/kotlin-stdlib-*.jar": "Kotlin.txt",
-    "formats/prettytime-nlp-*.jar": "PrettyTime.txt",
 }
 # Native notices follow the actual binaries, including those inside JARs.
 # Keys omit the platform's "lib" prefix and shared-library extension.

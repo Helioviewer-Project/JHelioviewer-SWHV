@@ -205,33 +205,6 @@
       "native_members": []
     },
     {
-      "path": "lib/formats/prettytime-nlp-4.0.6.Final.jar",
-      "sha256": "5ad9587e392725ac98b0da52aba0d4f4ec3490324552783a42d8ece42b88f0fb",
-      "embedded_notices": [
-        "lib/formats/prettytime-nlp-4.0.6.Final.jar!META-INF/LICENSE",
-        "lib/formats/prettytime-nlp-4.0.6.Final.jar!META-INF/LICENSE.txt",
-        "lib/formats/prettytime-nlp-4.0.6.Final.jar!META-INF/NOTICE",
-        "lib/formats/prettytime-nlp-4.0.6.Final.jar!META-INF/NOTICE.txt"
-      ],
-      "declarations": [
-        {
-          "source": "lib/formats/prettytime-nlp-4.0.6.Final.jar!META-INF/maven/com.joestelmach/natty/pom.xml",
-          "name": "MIT License",
-          "url": "LICENSE"
-        },
-        {
-          "source": "lib/formats/prettytime-nlp-4.0.6.Final.jar!META-INF/maven/org.mnode.ical4j/ical4j/pom.xml",
-          "name": "iCal4j - License",
-          "url": "LICENSE"
-        }
-      ],
-      "supplemental_notices": [
-        "extra/licenses/PrettyTime.txt"
-      ],
-      "external_notices": [],
-      "native_members": []
-    },
-    {
       "path": "lib/formats/stil/auth.jar",
       "sha256": "db533ee2fdf7403ec9db6271b98c1da8b8d2b1db6890b6ce8c1fbaf22c6b6bb0",
       "embedded_notices": [],

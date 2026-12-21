@@ -563,59 +563,6 @@ Declared in lib/formats/nom-tam-fits-1.23.1.jar!META-INF/maven/gov.nasa.gsfc.hea
 Public Domain
 file://${project.basedir}/src/license/publicdomain/license.txt
 
-lib/formats/prettytime-nlp-4.0.6.Final.jar
-------------------------------------------
-
-Source: lib/formats/prettytime-nlp-4.0.6.Final.jar!META-INF/LICENSE
-
-License terms are included in Apache-2.0.txt.
-
-Source: lib/formats/prettytime-nlp-4.0.6.Final.jar!META-INF/LICENSE.txt
-
-License terms are included in Apache-2.0.txt.
-
-Source: lib/formats/prettytime-nlp-4.0.6.Final.jar!META-INF/NOTICE
-
-// ------------------------------------------------------------------
-// NOTICE file corresponding to the section 4d of The Apache License,
-// Version 2.0, in this case for Commons Logging
-// ------------------------------------------------------------------
-
-Commons Logging
-Copyright 2001-2007 The Apache Software Foundation
-
-This product includes/uses software(s) developed by 'an unknown organization'
-  - Unnamed - avalon-framework:avalon-framework:jar:4.1.3
-  - Unnamed - log4j:log4j:jar:1.2.12
-  - Unnamed - logkit:logkit:jar:1.0.1
-
-Source: lib/formats/prettytime-nlp-4.0.6.Final.jar!META-INF/NOTICE.txt
-
-Apache Commons Codec
-Copyright 2002-2011 The Apache Software Foundation
-
-This product includes software developed by
-The Apache Software Foundation (http://www.apache.org/).
-
---------------------------------------------------------------------------------
-src/test/org/apache/commons/codec/language/DoubleMetaphoneTest.java contains
-test data from http://aspell.sourceforge.net/test/batch0.tab.
-
-Copyright (C) 2002 Kevin Atkinson (kevina@gnu.org). Verbatim copying
-and distribution of this entire article is permitted in any medium,
-provided this notice is preserved.
---------------------------------------------------------------------------------
-
-Declared in lib/formats/prettytime-nlp-4.0.6.Final.jar!META-INF/maven/com.joestelmach/natty/pom.xml:
-MIT License
-LICENSE
-
-Declared in lib/formats/prettytime-nlp-4.0.6.Final.jar!META-INF/maven/org.mnode.ical4j/ical4j/pom.xml:
-iCal4j - License
-LICENSE
-
-Supplemental notices: PrettyTime.txt.
-
 lib/formats/stil/auth.jar
 -------------------------
 

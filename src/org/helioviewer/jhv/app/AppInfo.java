@@ -182,7 +182,6 @@ public final class AppInfo {
                 "<li><a href=\"https://github.com/square/okio\">Okio</a> and <a href=\"https://github.com/square/okhttp\">OkHttp</a> libraries by Square, Inc.</li>" +
                 "<li><a href=\"https://github.com/google/guava\">Guava</a>, Google core libraries for Java.</li>" +
                 "<li><a href=\"https://github.com/ben-manes/caffeine\">Caffeine</a> caching library.</li>" +
-                "<li><a href=\"https://www.ocpsoft.org/prettytime/nlp\">PrettyTime NLP</a>, a human time parsing library.</li>" +
                 "<li><a href=\"https://github.com/jidesoft/jide-oss\">JIDE Common Layer</a>, © 2002-2017, JIDE Software, Inc.</li>" +
                 "<li><a href=\"https://github.com/JFormDesigner/FlatLaf\">FlatLaf</a>, a modern cross-platform Look and Feel for Java Swing.</li>" +
                 "<li>JSAMP, JCDF and STIL packages by <a href=\"https://www.star.bristol.ac.uk/~mbt/\">Mark Taylor</a>.</li>" +
