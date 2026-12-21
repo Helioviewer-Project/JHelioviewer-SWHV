@@ -1,7 +1,5 @@
 package org.helioviewer.jhv.image;
 
-import java.util.Arrays;
-
 import org.helioviewer.jhv.thread.ParallelRange;
 
 class FilterWOW implements ImageFilter.Algorithm {
@@ -13,6 +11,8 @@ class FilterWOW implements ImageFilter.Algorithm {
     private static final float SIGMA_E1 = 2.0072e-1f;
     private static final float BOOST = 1.5f; // restore some crispness after denoising
     private static final float NOISE_THRESH = 1e-10f; // avoid denoising very low noise or blank images
+
+    private static final int BINS = 1 << 16;
 
     // private static final float[] FILTER = {1f / 16, 4f / 16, 6f / 16, 4f / 16, 1f / 16};
     private static final float FILTER0 = 1f / 16;
@@ -51,7 +51,7 @@ class FilterWOW implements ImageFilter.Algorithm {
             convolveVertical(smooth, variance, width, height, step); // Vertical pass
             // Denoise stage
             if (scale == 0) {
-                noise = (1.4826022f / SIGMA_E0) * median(detail, smooth, width, height);
+                noise = (1.4826022f / SIGMA_E0) * median(detail);
                 if (noise > NOISE_THRESH) { // avoid division by 0
                     float denoiseFactor = 1 / (3 * SIGMA_E0 * noise);
                     denoiseParallel(denoiseFactor, detail, width, height);
@@ -68,19 +68,38 @@ class FilterWOW implements ImageFilter.Algorithm {
         return output;
     }
 
-    private static float median(float[] c, float[] scratch, int width, int height) {
-        int length = width * height;
-        ParallelRange.run(height, (from, to) -> {
-            for (int y = from; y < to; y++) {
-                int rowBase = y * width;
-                int rowEnd = rowBase + width;
-                for (int idx = rowBase; idx < rowEnd; idx++) {
-                    scratch[idx] = Math.abs(c[idx]);
-                }
+    // Median absolute value. The bits of non-negative floats sort like their values, so find the bin of the median
+    // by its upper 16 bits, then its lower 16 bits.
+    static float median(float[] c) {
+        int rank = c.length / 2;
+        int bits = 0;
+        for (int shift = 16; shift >= 0; shift -= 16) {
+            int[] counts = countBits(c, bits, shift);
+            int bin = 0;
+            while (rank >= counts[bin])
+                rank -= counts[bin++];
+            bits += bin << shift;
+        }
+        return Float.intBitsToFloat(bits);
+    }
+
+    private static int[] countBits(float[] c, int base, int shift) {
+        int[] total = new int[BINS];
+        // Split into blocks of BINS values, as merging the counts of a smaller chunk costs more than it saves
+        ParallelRange.run(Math.ceilDiv(c.length, BINS), (from, to) -> {
+            int[] counts = new int[BINS];
+            int end = Math.min(to * BINS, c.length);
+            for (int i = from * BINS; i < end; i++) {
+                int bin = (Float.floatToRawIntBits(Math.abs(c[i])) - base) >> shift;
+                if (bin >= 0 && bin < BINS)
+                    counts[bin]++;
+            }
+            synchronized (total) {
+                for (int i = 0; i < BINS; i++)
+                    total[i] += counts[i];
             }
         });
-        Arrays.parallelSort(scratch); // can be faster than serial quickSelect
-        return scratch[length / 2];
+        return total;
     }
 
     private static void subtractParallel(float[] base, float[] smooth, float[] detail, int width, int height) {

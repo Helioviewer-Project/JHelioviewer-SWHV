@@ -33,7 +33,7 @@ with tempfile.TemporaryDirectory(prefix="jhv-jpip-tests-") as temporary:
     work = Path(temporary)
     if platform.system() == "Windows" and not temporary.isascii():
         parser.error("Set TMPDIR to a writable ASCII path so the Windows test cache stays isolated")
-    sources = ["JPIPCacheManagerTest.java", "HTTPStreamTest.java", "JPIPSocketTest.java", "ImageBufferCacheTest.java", "RasterSourceTest.java", "FilterMGNTest.java", "J2KReaderTest.java", "FramesTest.java", "TimeMapTest.java", "ImageRequestSettingsTest.java", "../uri/FramesLoadTest.java", "../uri/LayerLoadTest.java"]
+    sources = ["JPIPCacheManagerTest.java", "HTTPStreamTest.java", "JPIPSocketTest.java", "ImageBufferCacheTest.java", "RasterSourceTest.java", "FilterMGNTest.java", "FilterWOWTest.java", "J2KReaderTest.java", "FramesTest.java", "TimeMapTest.java", "ImageRequestSettingsTest.java", "../uri/FramesLoadTest.java", "../uri/LayerLoadTest.java"]
     # Compile live tests offline too, so API changes cannot silently break them.
     sources.extend(["J2KFixture.java", "FrameDecoderTest.java", "CallistoTest.java", "../timelines/ReferenceChart.java"])
     subprocess.run(["javac", "-cp", classpath, "-d", temporary,
@@ -52,6 +52,8 @@ with tempfile.TemporaryDirectory(prefix="jhv-jpip-tests-") as temporary:
     print("Running FilterMGNTest", flush=True)
     # Two processors, so that each thread filters several column blocks on any machine
     subprocess.run([*java, "-XX:ActiveProcessorCount=2", "org.helioviewer.jhv.image.FilterMGNTest"], check=True, timeout=60)
+    print("Running FilterWOWTest", flush=True)
+    subprocess.run([*java, "org.helioviewer.jhv.image.FilterWOWTest"], check=True, timeout=60)
     for name in ["JPIPCacheManagerTest", "HTTPStreamTest", "JPIPSocketTest"]:
         print("Running " + name, flush=True)
         subprocess.run([*java, "-Xmx64m", "org.helioviewer.jhv.source.jpip." + name],
