@@ -59,6 +59,7 @@ Each file contains one timestamp and a list of geometry entries:
 {
   "type": "SunJSON",
   "time": "2025-10-09T18:19:52.000",
+  "name": "Coronal field lines",
   "geometry": [
     {
       "type": "line",
@@ -88,7 +89,9 @@ The top-level fields are:
 
 - `type`: required, with the value `SunJSON`;
 - `time`: required timestamp in the form `YYYY-MM-DDTHH:mm:ss`, optionally followed by fractional seconds. JHV
-  assumes UTC and does not accept timezone designators or numeric offsets; and
+  assumes UTC and does not accept timezone designators or numeric offsets;
+- `name`: optional string giving a display label for the product. JHV validates and retains it when present,
+  though it is not yet displayed as a separate layer label; and
 - `geometry`: required array of geometry entries. It may contain points, lines, and ellipses in any order.
 
 ## Geometry and appearance

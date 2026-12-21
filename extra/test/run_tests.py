@@ -26,7 +26,7 @@ JAVA_TESTS = {
     "commands": ["io.samp.CommandStateTest", "layers.ViewpointBehaviorTest", "display.DisplayLayoutTest", "thread.UiTimerTest", "time.CalendarModelTest"],
     "sidebar": ["layers.selector.SidebarTest", "layers.swek.swing.SWEKIconTest", "io.DataSourcesTest", "opengl.WindowsCanvasTest", "opengl.TimelineCanvasTest"],
     "astronomy": ["astronomy.PositionResponseTest", "astronomy.PositionLoadTest", "astronomy.SpiceTest", "astronomy.StarsTest", "layers.viewpoint.LocationProjectionTest", "layers.viewpoint.ViewpointOrbitTrailTest"],
-    "model": ["io.ModelDataUriTest", "opengl.model.AssimpMetaDataTest", "opengl.model.AssimpModelLoaderTest"],
+    "model": ["io.ModelDataUriTest", "layers.connect.SunJSONTest", "opengl.model.AssimpMetaDataTest", "opengl.model.AssimpModelLoaderTest"],
     "opengl": ["opengl.EclipseRenderingTest", "opengl.ViewpointObjectNamesTest", "opengl.ColoredVertexRenderingTest", "opengl.ModelRenderingTest", "opengl.GLGrabRenderingTest", "opengl.TimelineRenderingTest", "movie.MovieCaptureTest", "opengl.GridRenderingTest", "opengl.SdfTextRenderingTest", "opengl.ImageRenderingTest", "opengl.AnnotationRenderingTest", "opengl.ContextRecoveryTest"],
 }
 

@@ -10,11 +10,8 @@ import javax.annotation.Nullable;
 
 import org.helioviewer.jhv.app.Log;
 import org.helioviewer.jhv.app.Message;
-//import org.helioviewer.jhv.io.JSONUtils;
 import org.helioviewer.jhv.io.NetClient;
 import org.helioviewer.jhv.thread.Task;
-
-//import com.google.common.base.Stopwatch;
 
 public class LoadSunJSON {
 
@@ -38,9 +35,8 @@ public class LoadSunJSON {
         @Override
         public List<SunJSONTypes.GeometryCollection> call() {
             return uriList.parallelStream().map(uri -> {
-                // return SunOrgJSON.process(JSONUtils.get(uri));
                 try (NetClient nc = NetClient.of(uri)) {
-                    return SunFastJSON.process(nc.getStream());
+                    return SunJSON.process(nc.getStream());
                 } catch (Exception e) {
                     Log.warn(uri.toString(), e);
                     return null;
@@ -52,10 +48,7 @@ public class LoadSunJSON {
     private record LoadSunJSONString(String json) implements Callable<List<SunJSONTypes.GeometryCollection>> {
         @Override
         public List<SunJSONTypes.GeometryCollection> call() {
-            // Stopwatch sw = Stopwatch.createStarted();
-            // System.out.println(">>> " + sw.elapsed().toNanos() / 1e9);
-            // return List.of(SunOrgJSON.process(new JSONObject(json)));
-            return List.of(SunFastJSON.process(json));
+            return List.of(SunJSON.process(json));
         }
     }
 

@@ -134,21 +134,6 @@
       "native_members": []
     },
     {
-      "path": "lib/formats/fastjson2-2.0.66.jar",
-      "sha256": "2d865acc55cf64c6db551ad6966f00a3029680f78c4db28b21f90da6758af326",
-      "embedded_notices": [],
-      "declarations": [
-        {
-          "source": "lib/formats/fastjson2-2.0.66.jar!META-INF/maven/com.alibaba.fastjson2/fastjson2/pom.xml",
-          "name": "Apache 2",
-          "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
-        }
-      ],
-      "supplemental_notices": [],
-      "external_notices": [],
-      "native_members": []
-    },
-    {
       "path": "lib/formats/handy-uri-templates-2.1.8.jar",
       "sha256": "6b83846f2ff61d0aaa66997b64b883ec7b65cf13b50a4d7f58250996d429be2e",
       "embedded_notices": [],
@@ -157,6 +142,28 @@
           "source": "lib/formats/handy-uri-templates-2.1.8.jar!META-INF/maven/com.damnhandy/handy-uri-templates/pom.xml",
           "name": "The Apache Software License, Version 2.0",
           "url": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+        }
+      ],
+      "supplemental_notices": [],
+      "external_notices": [],
+      "native_members": []
+    },
+    {
+      "path": "lib/formats/jackson-core-3.3.1.jar",
+      "sha256": "8a5fb3771f8ead7123bde52b5cf8d704e2e528547f0a67a1cf12b459971226eb",
+      "embedded_notices": [
+        "lib/formats/jackson-core-3.3.1.jar!META-INF/FastDoubleParser-LICENSE",
+        "lib/formats/jackson-core-3.3.1.jar!META-INF/FastDoubleParser-ThirdParty-LICENSE",
+        "lib/formats/jackson-core-3.3.1.jar!META-INF/LICENSE",
+        "lib/formats/jackson-core-3.3.1.jar!META-INF/NOTICE",
+        "lib/formats/jackson-core-3.3.1.jar!META-INF/jsoniter-scala-LICENSE",
+        "lib/formats/jackson-core-3.3.1.jar!META-INF/xjb-LICENSE"
+      ],
+      "declarations": [
+        {
+          "source": "lib/formats/jackson-core-3.3.1.jar!META-INF/maven/tools.jackson.core/jackson-core/pom.xml",
+          "name": "The Apache Software License, Version 2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
         }
       ],
       "supplemental_notices": [],

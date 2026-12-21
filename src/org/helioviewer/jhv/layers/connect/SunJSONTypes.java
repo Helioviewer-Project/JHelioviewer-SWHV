@@ -4,6 +4,8 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 
+import javax.annotation.Nullable;
+
 import org.helioviewer.jhv.app.Log;
 import org.helioviewer.jhv.base.Colors;
 import org.helioviewer.jhv.display.Viewport;
@@ -23,11 +25,13 @@ public class SunJSONTypes {
     public static class GeometryCollection {
 
         private final JHVTime time;
+        private final @Nullable String name;
         private final HashMap<Double, DirectBufVertex> linesMap = new HashMap<>();
         private final DirectBufVertex pointsBuf;
 
-        GeometryCollection(JHVTime _time, List<GeometryBuffer> bufList) {
+        GeometryCollection(JHVTime _time, @Nullable String _name, List<GeometryBuffer> bufList) {
             time = _time;
+            name = _name;
 
             // accelerate drawing by combining vertices
             List<BufVertex> pointsList = new ArrayList<>();
@@ -45,6 +49,11 @@ public class SunJSONTypes {
 
         public JHVTime time() {
             return time;
+        }
+
+        @Nullable
+        public String name() {
+            return name;
         }
 
         public void render(GLSLLine lines, GLSLShape points, Viewport vp, double factor) {
