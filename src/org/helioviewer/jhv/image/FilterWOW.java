@@ -40,14 +40,14 @@ class FilterWOW implements ImageFilter.Algorithm {
             // A trous transform
             convolveHorizontal(base, detail, width, height, step); // Horizontal pass
             convolveVertical(detail, smooth, width, height, step); // Vertical pass
-            subtractParallel(base, smooth, detail, width, height); // Coefficients
+            subtractAndSquareParallel(base, smooth, detail, width, height); // Coefficients, with their squares left in base
 
             float[] swap = base;
             base = smooth;
             smooth = swap;
 
             // Whiten coefficients
-            convolveHorizontalSquared(detail, smooth, width, height, step); // Squared src horizontal pass
+            convolveHorizontal(smooth, smooth, width, height, step); // Horizontal pass of the squares, in place
             convolveVertical(smooth, variance, width, height, step); // Vertical pass
             // Denoise stage
             if (scale == 0) {
@@ -102,13 +102,15 @@ class FilterWOW implements ImageFilter.Algorithm {
         return total;
     }
 
-    private static void subtractParallel(float[] base, float[] smooth, float[] detail, int width, int height) {
+    private static void subtractAndSquareParallel(float[] base, float[] smooth, float[] detail, int width, int height) {
         ParallelRange.run(height, (from, to) -> {
             for (int y = from; y < to; y++) {
                 int rowBase = y * width;
                 int rowEnd = rowBase + width;
                 for (int idx = rowBase; idx < rowEnd; idx++) {
-                    detail[idx] = base[idx] - smooth[idx];
+                    float v = base[idx] - smooth[idx];
+                    detail[idx] = v;
+                    base[idx] = v * v;
                 }
             }
         });
@@ -154,47 +156,19 @@ class FilterWOW implements ImageFilter.Algorithm {
     }
 
     private static void convolveHorizontal(float[] src, float[] dest, int width, int height, int step) {
+        int pad = 2 * step;
         ParallelRange.run(height, (from, to) -> {
+            float[] line = new float[width + 2 * pad]; // a row with mirrored ends
             for (int y = from; y < to; y++) {
                 int rowBase = y * width;
-                for (int x = 0; x < width; x++) {
-                    float sum = 0;
-                    int idx_m2 = mirroredIdx(x - 2 * step, width);
-                    sum += src[rowBase + idx_m2] * FILTER0;
-                    int idx_m1 = mirroredIdx(x - step, width);
-                    sum += src[rowBase + idx_m1] * FILTER1;
-                    sum += src[rowBase + x] * FILTER2;
-                    int idx_p1 = mirroredIdx(x + step, width);
-                    sum += src[rowBase + idx_p1] * FILTER3;
-                    int idx_p2 = mirroredIdx(x + 2 * step, width);
-                    sum += src[rowBase + idx_p2] * FILTER4;
-                    dest[rowBase + x] = sum;
+                System.arraycopy(src, rowBase, line, pad, width);
+                for (int i = 1; i <= pad; i++) {
+                    line[pad - i] = line[pad + i];
+                    line[pad + width - 1 + i] = line[pad + width - 1 - i];
                 }
-            }
-        });
-    }
-
-    private static void convolveHorizontalSquared(float[] src, float[] dest, int width, int height, int step) {
-        ParallelRange.run(height, (from, to) -> {
-            for (int y = from; y < to; y++) {
-                int rowBase = y * width;
                 for (int x = 0; x < width; x++) {
-                    float sum = 0;
-                    int idx_m2 = mirroredIdx(x - 2 * step, width);
-                    float v_m2 = src[rowBase + idx_m2];
-                    sum += v_m2 * v_m2 * FILTER0;
-                    int idx_m1 = mirroredIdx(x - step, width);
-                    float v_m1 = src[rowBase + idx_m1];
-                    sum += v_m1 * v_m1 * FILTER1;
-                    float v0 = src[rowBase + x];
-                    sum += v0 * v0 * FILTER2;
-                    int idx_p1 = mirroredIdx(x + step, width);
-                    float v_p1 = src[rowBase + idx_p1];
-                    sum += v_p1 * v_p1 * FILTER3;
-                    int idx_p2 = mirroredIdx(x + 2 * step, width);
-                    float v_p2 = src[rowBase + idx_p2];
-                    sum += v_p2 * v_p2 * FILTER4;
-                    dest[rowBase + x] = sum;
+                    dest[rowBase + x] = line[x] * FILTER0 + line[x + step] * FILTER1 + line[x + 2 * step] * FILTER2 +
+                            line[x + 3 * step] * FILTER3 + line[x + 4 * step] * FILTER4;
                 }
             }
         });
