@@ -105,7 +105,7 @@ final class ChartFont {
             return width;
 
         // Labels can come from external data. Keep UTF-16 off the fixed-size LWJGL stack.
-        int bytes = Math.multiplyExact(text.length(), Character.BYTES);
+        int bytes = text.length() * Character.BYTES;
         if (input == null || input.capacity() < bytes)
             input = MemoryUtil.memRealloc(input, Math.max(256, bytes));
         input.clear().limit(bytes);

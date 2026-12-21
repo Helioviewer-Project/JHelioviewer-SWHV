@@ -298,7 +298,7 @@ public final class CSPICE {
         if (ets.length == 0)
             return new double[0];
         int chunk = Math.min(ets.length, BATCH_CHUNK);
-        double[] out = new double[Math.multiplyExact(ets.length, stride)];
+        double[] out = new double[ets.length * stride];
         try (Arena arena = Arena.ofConfined()) {
             MemorySegment refSeg = arena.allocateFrom(ref);
             MemorySegment abcorrSeg = arena.allocateFrom(abcorr);

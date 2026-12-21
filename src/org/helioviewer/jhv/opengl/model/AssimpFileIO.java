@@ -128,13 +128,10 @@ final class AssimpFileIO implements AutoCloseable {
             case Assimp.aiOrigin_END -> openFile.data().limit();
             default -> -1;
         };
-        long position;
-        try {
-            position = Math.addExact(base, offset);
-        } catch (ArithmeticException e) {
+        if (base < 0)
             return Assimp.aiReturn_FAILURE;
-        }
-        if (base < 0 || position < 0 || position > openFile.data().limit())
+        long position = base + offset;
+        if (position < 0 || position > openFile.data().limit())
             return Assimp.aiReturn_FAILURE;
 
         openFile.data().position((int) position);

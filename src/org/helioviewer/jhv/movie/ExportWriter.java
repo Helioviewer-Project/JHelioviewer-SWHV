@@ -44,7 +44,7 @@ final class ExportWriter {
     // Each frame owns a disjoint range of the FFmpeg input. Closing the caller's arena
     // unmaps just that range before the next capture, including on failure.
     ByteBuffer mapFrame(Arena arena) throws IOException {
-        int bytes = Math.multiplyExact(Math.multiplyExact(w, h), 3);
+        long bytes = (long) w * h * 3;
         if (dump == null) {
             dump = Files.createTempFile(Directories.exportCacheDir.toPath(), "dump", null);
         }
