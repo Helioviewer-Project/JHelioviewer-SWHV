@@ -114,7 +114,7 @@ public final class DrawController {
             showMovie(start, end);
     }
 
-    // TimeAxis would replace a shorter span, as of a single image, with the last minute before now.
+    // A shorter span, as of a single image, leaves the timeline where it is.
     private static void showMovie(long start, long end) {
         if (end - start >= TimeUtils.MINUTE_IN_MILLIS)
             setInterval(start, end);

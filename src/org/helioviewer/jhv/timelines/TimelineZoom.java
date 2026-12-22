@@ -39,7 +39,9 @@ public enum TimelineZoom {
     public void apply() {
         if (this == All) {
             TimeAxis availableInterval = DrawController.availableAxis;
-            DrawController.setSelectedInterval(availableInterval.start(), availableInterval.end());
+            // Into the future only as far as already shown
+            long end = Math.clamp(System.currentTimeMillis(), DrawController.selectedAxis.end(), availableInterval.end());
+            DrawController.setSelectedInterval(availableInterval.start(), end);
         } else if (spanMillis > 0) {
             long end = Math.min(DrawController.selectedAxis.end(), System.currentTimeMillis());
             DrawController.setSelectedInterval(end - spanMillis, end);

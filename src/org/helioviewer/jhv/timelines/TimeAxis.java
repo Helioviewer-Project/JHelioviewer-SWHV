@@ -32,17 +32,22 @@ public final class TimeAxis {
         move(diff);
     }
 
+    // Stops at the bounds, keeping the length of the interval
     void move(long diff) {
-        start += diff;
-        end += diff;
-        adaptBounds();
+        long shift = Math.clamp(diff, TimeUtils.MINIMAL_TIME.milli - start, TimeUtils.MAXIMAL_TIME.milli - end);
+        start += shift;
+        end += shift;
     }
 
+    // Stops at one minute, and at the present unless the interval already reaches past it
     void zoom(int x0, int w, int x, double factor) {
-        double multiplier = (end - start) / (double) w * factor;
+        long now = System.currentTimeMillis();
+        long limit = end > now ? TimeUtils.MAXIMAL_TIME.milli : now;
+        long length = end - start;
+        double change = Math.max(length / (double) w * factor, TimeUtils.MINUTE_IN_MILLIS - length);
         double ratio = (x - x0) / (double) w;
-        start -= (long) (multiplier * ratio);
-        end += (long) (multiplier * (1. - ratio));
+        start -= (long) (change * ratio);
+        end = Math.min(end + (long) (change * (1. - ratio)), limit);
         adaptBounds();
     }
 
@@ -53,14 +58,8 @@ public final class TimeAxis {
     }
 
     private void adaptBounds() {
-        long now = System.currentTimeMillis(); // assume now < TimeUtils.MAXIMAL_TIME
-
-        start = Math.clamp(start, TimeUtils.MINIMAL_TIME.milli, now);
-        end = Math.clamp(end, Math.min(start + TimeUtils.MINUTE_IN_MILLIS, now), now);
-        if (end - start < TimeUtils.MINUTE_IN_MILLIS) {
-            start = now - TimeUtils.MINUTE_IN_MILLIS;
-            end = now;
-        }
+        start = Math.clamp(start, TimeUtils.MINIMAL_TIME.milli, TimeUtils.MAXIMAL_TIME.milli - TimeUtils.MINUTE_IN_MILLIS);
+        end = Math.clamp(end, start + TimeUtils.MINUTE_IN_MILLIS, TimeUtils.MAXIMAL_TIME.milli);
     }
 
     public record Mapper(long start, long end, int x0, int width) {

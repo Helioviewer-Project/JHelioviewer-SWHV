@@ -57,6 +57,7 @@ import org.helioviewer.jhv.timelines.TimeAxis;
 import org.helioviewer.jhv.timelines.TimelineChart;
 import org.helioviewer.jhv.timelines.TimelineLayer;
 import org.helioviewer.jhv.timelines.TimelineLayers;
+import org.helioviewer.jhv.timelines.TimelineZoom;
 import org.helioviewer.jhv.timelines.Timelines;
 import org.helioviewer.jhv.timelines.YAxis;
 import org.helioviewer.jhv.timelines.radio.RadioData;
@@ -106,6 +107,7 @@ public final class TimelineDataTest {
         checkSavedState();
         checkExportImport();
         checkMovieFollow();
+        checkFutureIntervals();
         checkHapiTimes();
         checkHapiRequests();
         checkChartPainting();
@@ -743,6 +745,89 @@ public final class TimelineDataTest {
                 DrawController.setSelectedInterval(previousStart, previousEnd);
             }
         });
+    }
+
+    private static void checkFutureIntervals() throws Exception {
+        EventQueue.invokeAndWait(() -> {
+            long previousStart = DrawController.selectedAxis.start();
+            long previousEnd = DrawController.selectedAxis.end();
+            long minute = TimeUtils.MINUTE_IN_MILLIS;
+            long day = TimeUtils.DAY_IN_MILLIS;
+            long first = TimeUtils.MINIMAL_TIME.milli;
+            long last = TimeUtils.MAXIMAL_TIME.milli;
+            long now = System.currentTimeMillis();
+            try {
+                DrawController.setFollowMovie(true);
+                DrawController.movieRangeChanged(now + day, now + 4 * day);
+                checkSelected(now + day, now + 4 * day, "A forecast movie");
+                DrawController.movieRangeChanged(now - day, now + 4 * day);
+                checkSelected(now - day, now + 4 * day, "A movie across the present");
+
+                DrawController.setSelectedInterval(now - 2 * day, now);
+                DrawController.moveSelectedInterval(day);
+                checkSelected(now - day, now + day, "A move into the future");
+                DrawController.moveSelectedInterval(last);
+                checkSelected(last - 2 * day, last, "A move past the last time");
+                DrawController.moveSelectedInterval(-last);
+                checkSelected(first, first + 2 * day, "A move past the first time");
+                DrawController.setSelectedInterval(last + day, last + 2 * day);
+                checkSelected(last - minute, last, "An interval after the last time");
+                DrawController.setSelectedInterval(first - 2 * day, first - day);
+                checkSelected(first, first + minute, "An interval before the first time");
+
+                // Maximum interval reaches the present, or a later end already shown
+                DrawController.setSelectedInterval(START, START + day);
+                checkMaximum(DrawController.availableAxis.end());
+                DrawController.setSelectedInterval(now - 5 * day, now - 2 * day);
+                checkMaximum(now);
+                DrawController.setSelectedInterval(now - day, now + 4 * day);
+                checkMaximum(now + 4 * day);
+
+                DrawController.setGraphSize(600, 300);
+                DrawController.setSelectedInterval(now - 2 * day, now);
+                zoomTime(.1, 1000);
+                check(DrawController.selectedAxis.start() < now - 3 * day, "Zooming out does not extend the interval");
+                checkEnd(now, "Zooming out from the past");
+                DrawController.setSelectedInterval(now + day, now + 2 * day);
+                zoomTime(.5, 1000);
+                check(DrawController.selectedAxis.start() < now + day && DrawController.selectedAxis.end() > now + 2 * day,
+                        "Zooming out of a forecast does not extend both ends");
+                DrawController.setSelectedInterval(now - 2 * day, now - day);
+                zoomTime(.9, -1000);
+                long start = DrawController.selectedAxis.start();
+                check(start >= now - 2 * day && start + minute <= now - day, "Zooming in leaves the interval");
+                for (int i = 0; i < 10; i++)
+                    zoomTime(.9, -1000);
+                // Rounding can leave a millisecond
+                check(Math.abs(DrawController.selectedAxis.start() - start) <= 1 && DrawController.selectedAxis.end() - start <= minute + 1,
+                        "Zooming in at one minute moves the interval");
+            } finally {
+                DrawController.setSelectedInterval(previousStart, previousEnd);
+            }
+        });
+    }
+
+    private static void zoomTime(double position, double distance) {
+        Rect area = DrawController.getGeometry().area();
+        DrawController.zoomXY(area.x() + (int) (position * area.width()), area.y() + area.height() / 2, distance, false, false, false);
+    }
+
+    private static void checkMaximum(long end) {
+        long start = DrawController.availableAxis.start();
+        TimelineZoom.All.apply();
+        check(DrawController.selectedAxis.start() == start, "Maximum interval does not start with the available interval");
+        checkEnd(end, "Maximum interval");
+    }
+
+    // The present advances during the test
+    private static void checkEnd(long end, String message) {
+        long late = DrawController.selectedAxis.end() - end;
+        check(late >= 0 && late < TimeUtils.MINUTE_IN_MILLIS, message + " ends at " + TimeUtils.format(DrawController.selectedAxis.end()));
+    }
+
+    private static void checkSelected(long start, long end, String message) {
+        check(DrawController.selectedAxis.start() == start && DrawController.selectedAxis.end() == end, message + " selects "
+                + TimeUtils.format(DrawController.selectedAxis.start()) + " - " + TimeUtils.format(DrawController.selectedAxis.end()));
     }
 
     private static void checkLayerCreation() throws Exception {
