@@ -256,9 +256,9 @@ public final class ViewpointSky implements InputMouseListener {
         if (mv.isOrthographic())
             Transform.rotateViewInverse(mv.viewRotation()); // points are in screen coordinates
         GL.glDisable(GL.DEPTH_TEST);
-        points.renderPoints(Display.pixelScale[1], 0, starCount);
+        points.renderPoints(Display.getRenderPixelsPerPoint(), 0, starCount);
         for (Body planet : bodies) {
-            points.renderPoints(Display.pixelScale[1], planet.pointIndex(), planet.pointCount());
+            points.renderPoints(Display.getRenderPixelsPerPoint(), planet.pointIndex(), planet.pointCount());
             if (planet.sinRadiusSquared() > 0)
                 GLSLEclipseShader.render(mv, planet.direction(), planet.sinRadiusSquared(), planet.color());
         }

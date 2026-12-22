@@ -381,6 +381,16 @@ public final class EclipseRenderingTest {
             byte[] color = MOON.getTrajectoryColor(false);
             for (int channel = 0; channel < 3; channel++)
                 check((pixels.get(marker + channel) & 255) == (color[channel] & 255), "Star covered a planet marker");
+            // An export scales the markers by its own pixels per point, not by the scale of the screen.
+            int planetWidth = litPixels(pixels);
+            try {
+                Display.setGLSize(0, 0, SIZE, SIZE, 4);
+                check(Math.abs(litPixels(fixture.draw(Quat.ZERO, 8, 0, 0, false)) - 4 * planetWidth) <= 2, "Planet marker ignores the export scale");
+                fixture.apparentPlanets.clear();
+                check(Math.abs(litPixels(fixture.draw(Quat.ZERO, 8, 0, 0, false)) - 4 * litPixels(stars)) <= 4, "Star ignores the export scale");
+            } finally {
+                Display.setGLSize(0, 0, SIZE, SIZE, 1);
+            }
             fixture.apparentPlanets.clear();
             fixture.apparentPlanets.add(load(MOON, fixture.vector(2.15, 0, 1), TIME));
             ByteBuffer eclipse = fixture.draw(Quat.ZERO, 8, 0, 0, false);
@@ -389,6 +399,14 @@ public final class EclipseRenderingTest {
                 check(Math.abs((eclipse.get(marker + channel) & 255) - expected) <= 1, "Star did not draw before the eclipse fill");
             }
         }
+    }
+
+    private static int litPixels(ByteBuffer pixels) {
+        int lit = 0;
+        for (int col = 200; col < 280; col++)
+            if (pixels.getInt(4 * (160 * SIZE + col)) != 0)
+                lit++;
+        return lit;
     }
 
     private static void planetLoads() throws Exception {
