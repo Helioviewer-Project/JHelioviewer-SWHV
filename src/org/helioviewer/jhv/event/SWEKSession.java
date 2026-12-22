@@ -70,7 +70,9 @@ public final class SWEKSession {
         public void run() {
             EventBatch events = null;
             try {
-                if (ensureStored() && !cancelled)
+                if (!database.isStored(start, end, requests.supplier))
+                    fetchAndStoreRemote();
+                if (!cancelled)
                     events = database.loadEvents(start, end, requests.supplier, requests.params);
             } catch (Throwable t) {
                 if (!cancelled && !AppThread.isInterrupted(t))
@@ -98,29 +100,20 @@ public final class SWEKSession {
             });
         }
 
-        private boolean ensureStored() throws Exception {
-            if (database.isStored(start, end, requests.supplier))
-                return true;
-            if (!fetchAndStoreRemote())
-                return false;
-
-            return database.addStoredInterval(start, end, requests.supplier);
-        }
-
-        private boolean fetchAndStoreRemote() throws Exception {
-            int page = 0;
+        private void fetchAndStoreRemote() throws Exception {
+            SWEKSupplier supplier = requests.supplier;
             boolean overmax = true;
-            while (overmax) {
+            for (int page = 0; overmax; page++) {
                 if (cancelled)
-                    return false;
-
-                SWEKHandler.RemotePage remotePage = requests.supplier.source().handler().fetchPage(requests.supplier, start, end, page, catalog.indexedParameters(requests.supplier));
-                if (cancelled || !database.storeRemotePage(remotePage, requests.supplier))
-                    return false;
+                    return;
+                SWEKHandler.RemotePage remotePage = supplier.source().handler().fetchPage(supplier, start, end, page, catalog.indexedParameters(supplier));
+                if (cancelled)
+                    return;
+                database.storeRemotePage(remotePage, supplier);
                 overmax = remotePage.overmax();
-                page++;
             }
-            return !cancelled;
+            if (!cancelled)
+                database.addStoredInterval(start, end, supplier);
         }
 
         @Override

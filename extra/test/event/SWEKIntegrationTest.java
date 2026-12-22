@@ -120,7 +120,7 @@ public final class SWEKIntegrationTest {
                 check(page.events().size() == expected.size(), "supplier filtering: " + supplier.id());
                 check(page.events().stream().map(SWEKHandler.RemoteEvent::uid).collect(Collectors.toSet()).equals(expectedById.keySet()),
                         "parser retains exact archive IDs: " + supplier.id());
-                check(database.storeRemotePage(page, supplier), "store " + supplier.id());
+                database.storeRemotePage(page, supplier);
                 long start = page.events().stream().mapToLong(event -> event.start()).min().orElseThrow();
                 long end = page.events().stream().mapToLong(event -> event.end()).max().orElseThrow();
                 String query = handler.query(supplier, start, end);
@@ -165,7 +165,7 @@ public final class SWEKIntegrationTest {
                     check(database.loadEvents(start, end, supplier, List.of(new SWEK.Param(parameter.name(), threshold, SWEK.Operand.BIGGER_OR_EQUAL))).events().size()
                             == expectedCount, "configured numeric filter: " + parameter.name());
                 }
-                check(database.addStoredInterval(start, end, supplier), "completed interval");
+                database.addStoredInterval(start, end, supplier);
                 check(database.isStored(start, end, supplier), "reuse completed interval");
             }
         }

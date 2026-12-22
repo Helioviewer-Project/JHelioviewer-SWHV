@@ -70,17 +70,11 @@ final class EventDatabase {
 
     private record StoredBatch(long sequence, List<StoredEvent> events, List<SolarEvent.Link> associations) {}
 
-    boolean storeRemotePage(SWEKHandler.RemotePage remotePage, SWEKSupplier supplier) {
-        try {
-            executor.submit(() -> {
-                storePage(remotePage, supplier);
-                return null;
-            }).get();
-            return true;
-        } catch (Exception e) {
-            Log.error("Could not store event page", e);
-            return false;
-        }
+    void storeRemotePage(SWEKHandler.RemotePage remotePage, SWEKSupplier supplier) throws Exception {
+        executor.submit(() -> {
+            storePage(remotePage, supplier);
+            return null;
+        }).get();
     }
 
     private void storePage(SWEKHandler.RemotePage remotePage, SWEKSupplier supplier) throws Exception {
@@ -325,17 +319,11 @@ final class EventDatabase {
         return ret;
     }
 
-    boolean addStoredInterval(long start, long end, SWEKSupplier type) {
-        try {
-            executor.submit(() -> {
-                storeInterval(start, end, type);
-                return null;
-            }).get();
-            return true;
-        } catch (Exception e) {
-            Log.error("Could not store event date range", e);
-            return false;
-        }
+    void addStoredInterval(long start, long end, SWEKSupplier type) throws Exception {
+        executor.submit(() -> {
+            storeInterval(start, end, type);
+            return null;
+        }).get();
     }
 
     private void storeInterval(long start, long end, SWEKSupplier type) throws Exception {
@@ -368,13 +356,8 @@ final class EventDatabase {
         executor.execute(() -> storedIntervals.values().forEach(intervals -> intervals.removeRequestedInterval(start, Long.MAX_VALUE)));
     }
 
-    boolean isStored(long start, long end, SWEKSupplier type) {
-        try {
-            return executor.submit(() -> containsInterval(start, end, type)).get();
-        } catch (Exception e) {
-            Log.error(e);
-            return false;
-        }
+    boolean isStored(long start, long end, SWEKSupplier type) throws Exception {
+        return executor.submit(() -> containsInterval(start, end, type)).get();
     }
 
     private boolean containsInterval(long start, long end, SWEKSupplier type) throws Exception {

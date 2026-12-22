@@ -18,6 +18,7 @@ import java.util.Map;
 import java.util.Properties;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
@@ -176,8 +177,8 @@ public final class EventDatabaseTest {
         }
 
         Files.writeString(timestampFile, Long.toString(recent));
-        check(database.addStoredInterval(historical - 60_000, historical + 60_000, supplier), "store historical empty coverage");
-        check(database.addStoredInterval(recent - 60_000, recent + 60_000, supplier), "store empty coverage");
+        database.addStoredInterval(historical - 60_000, historical + 60_000, supplier);
+        database.addStoredInterval(recent - 60_000, recent + 60_000, supplier);
         check(database.isStored(recent, recent + 1, supplier), "reuse successful empty response within session");
         // Keep this supplier empty for the second JVM's invalidation regression.
         SWEKSupplier dataSupplier = new SWEKSupplier(supplier.group(), "test", "test", supplier.source(),
@@ -191,15 +192,15 @@ public final class EventDatabaseTest {
                 Map.of("jhv_goesflux", 1e-6));
         SWEKHandler.RemotePage page = new SWEKHandler.RemotePage(false, List.of(first, second),
                 List.of(new SolarEvent.LinkRef("first", "second")));
-        check(database.storeRemotePage(page, dataSupplier), "store page transaction");
-        check(database.storeRemotePage(page, dataSupplier), "idempotent repeat");
+        database.storeRemotePage(page, dataSupplier);
+        database.storeRemotePage(page, dataSupplier);
         check(database.loadEvents(250, 250, dataSupplier, List.of()).events().size() == 2, "SQL overlap and UID deduplication");
         check(database.loadEvents(250, 250, dataSupplier,
                 List.of(new SWEK.Param("jhv_goesflux", 1e-5, SWEK.Operand.BIGGER_OR_EQUAL))).events().size() == 1, "SQL flux filter");
         check(database.loadEvents(250, 250, dataSupplier, List.of()).associations().size() == 1, "association deduplication");
         SWEKHandler.RemoteEvent faster = new SWEKHandler.RemoteEvent(json, 100, 300, 100, "faster", Map.of("cme_radiallinvel", 679.9));
         SWEKHandler.RemoteEvent slower = new SWEKHandler.RemoteEvent(json, 100, 300, 100, "slower", Map.of("cme_radiallinvel", 679.1));
-        check(database.storeRemotePage(new SWEKHandler.RemotePage(false, List.of(faster, slower), List.of()), cactus), "store fractional CME speeds");
+        database.storeRemotePage(new SWEKHandler.RemotePage(false, List.of(faster, slower), List.of()), cactus);
         checkFractionalSpeedFilter(cactus);
         JSONObject configuredEvent = new JSONObject().put("kb_archivid", "configured").put("frm_name", configured.supplierName())
                 .put("event_starttime", "2024-05-10T00:00:00").put("event_endtime", "2024-05-10T01:00:00")
@@ -207,10 +208,10 @@ public final class EventDatabaseTest {
         SWEKHandler.RemotePage configuredPage = new TestHandler().read(configuredEvent, configured);
         check(configuredPage.events().getFirst().indexedValues().get("Test_Identifier") instanceof Integer, "configured integer keeps its type");
         check(configuredPage.events().getFirst().indexedValues().get("Test_Measurement") instanceof Double, "configured measurement keeps its type");
-        check(database.storeRemotePage(configuredPage, configured), "store parameters without hardcoded field names");
+        database.storeRemotePage(configuredPage, configured);
         checkConfiguredParameters(configured);
         SWEKHandler.RemoteEvent cleared = new SWEKHandler.RemoteEvent(json, 100, 300, 100, "first", Map.of());
-        check(database.storeRemotePage(new SWEKHandler.RemotePage(false, List.of(cleared), List.of()), dataSupplier), "replace indexed value with absence");
+        database.storeRemotePage(new SWEKHandler.RemotePage(false, List.of(cleared), List.of()), dataSupplier);
         check(database.loadEvents(250, 250, dataSupplier, List.of()).events().size() == 2, "cleared value does not remove the event");
         check(database.loadEvents(250, 250, dataSupplier,
                 List.of(new SWEK.Param("jhv_goesflux", 1e-5, SWEK.Operand.BIGGER_OR_EQUAL))).events().isEmpty(), "old indexed value is not retained");
@@ -218,7 +219,7 @@ public final class EventDatabaseTest {
             database.loadEvents(250, 250, dataSupplier,
                     List.of(new SWEK.Param("missing_column", 1, SWEK.Operand.BIGGER_OR_EQUAL))).events();
             throw new AssertionError("database failure was reported as an empty successful result");
-        } catch (java.util.concurrent.ExecutionException expected) {
+        } catch (ExecutionException expected) {
             // Worker can now receive and report this failure.
         }
         int malformedCount = 0;
@@ -227,7 +228,7 @@ public final class EventDatabaseTest {
                     .put("event_starttime", "2024-05-10T00:00:00").put("event_endtime", "2024-05-10T01:00:00")
                     .put("cme_radiallinvel", value);
             SWEKHandler.RemotePage malformedPage = new TestHandler().read(malformed, cactus);
-            check(database.storeRemotePage(malformedPage, cactus), "nonfinite optional speed must not reject the page: " + value);
+            database.storeRemotePage(malformedPage, cactus);
             check(malformedPage.events().getFirst().indexedValues().isEmpty(), "nonfinite speed is not indexed: " + value);
             check(database.loadEvents(0, Long.MAX_VALUE, cactus, List.of()).events().size() == 2 + ++malformedCount,
                     "event with nonfinite speed survives storage and decoding");
@@ -263,8 +264,8 @@ public final class EventDatabaseTest {
         SWEKSupplier first = supplier(source, "first"), second = supplier(source, "second");
         setRelations(List.of());
         SWEKHandler.RemoteEvent indexedEvent = indexedEvent("a", Map.of("speed", 12.75, "region", 42));
-        check(database.storeRemotePage(new SWEKHandler.RemotePage(false, List.of(indexedEvent, indexedEvent("missing", Map.of())),
-                List.of(new SolarEvent.LinkRef("a", "placeholder"))), first), "storeIndexed initial values and association placeholder");
+        database.storeRemotePage(new SWEKHandler.RemotePage(false, List.of(indexedEvent, indexedEvent("missing", Map.of())),
+                List.of(new SolarEvent.LinkRef("a", "placeholder"))), first);
         check(number("SELECT count(*) FROM event_parameter") == 2, "missing values have no rows");
         check(number("SELECT count(*) FROM event_parameter WHERE typeof(value)='real'") == 1, "decimal storage type survives");
         check(number("SELECT count(*) FROM event_parameter WHERE typeof(value)='integer'") == 1, "integer storage type survives");
@@ -273,22 +274,22 @@ public final class EventDatabaseTest {
         check(database.loadEvents(150, 150, first, filters).events().size() == 1, "simultaneous filters and repeated case-insensitive names");
         check(database.loadEvents(150, 150, first, List.of()).events().size() == 2, "unfiltered events include missing values");
         long placeholder = number("SELECT id FROM events WHERE uid='placeholder'");
-        check(storeIndexed(first, indexedEvent("placeholder", Map.of("speed", 20.0))), "fill placeholder");
+        storeIndexed(first, indexedEvent("placeholder", Map.of("speed", 20.0)));
         check(number("SELECT id FROM events WHERE uid='placeholder'") == placeholder, "placeholder retains identity");
         check(database.loadEvents(150, 150, first, List.of()).associations().size() == 1, "placeholder association survives");
-        check(storeIndexed(first, indexedEvent("a", Map.of("speed", 13.0))), "remove one indexed value");
+        storeIndexed(first, indexedEvent("a", Map.of("speed", 13.0)));
         check(number("SELECT count(*) FROM event_parameter WHERE name='region'") == 0, "removed value is deleted");
         try (Statement statement = connection().createStatement()) {
             statement.executeUpdate("CREATE TRIGGER reject_parameter BEFORE INSERT ON event_parameter WHEN NEW.value=99 BEGIN SELECT RAISE(ABORT,'test rollback'); END");
         }
         connection().commit();
-        check(!storeIndexed(first, indexedEvent("a", Map.of("speed", 99.0))), "parameter failure rolls back replacement");
+        check(fails(() -> storeIndexed(first, indexedEvent("a", Map.of("speed", 99.0)))), "parameter failure rolls back replacement");
         check(number("SELECT value FROM event_parameter JOIN events ON events.id=event_id WHERE uid='a'") == 13, "rollback restores deleted parameter rows");
-        check(!database.storeRemotePage(new SWEKHandler.RemotePage(false,
-                List.of(indexedEvent("partial", Map.of("speed", 1.0)), indexedEvent("reject", Map.of("speed", 99.0))), List.of()), second), "failed first supplier page");
+        check(fails(() -> database.storeRemotePage(new SWEKHandler.RemotePage(false,
+                List.of(indexedEvent("partial", Map.of("speed", 1.0)), indexedEvent("reject", Map.of("speed", 99.0))), List.of()), second)), "failed first supplier page");
         check(number("SELECT count(*) FROM events WHERE uid IN ('partial','reject')") == 0, "rollback removes partial events");
         check(number("SELECT count(*) FROM event_type") == 1, "supplier creation participates in rollback");
-        check(storeIndexed(second, indexedEvent("a", Map.of("speed", 14.0))), "retry and change event supplier");
+        storeIndexed(second, indexedEvent("a", Map.of("speed", 14.0)));
         check(number("SELECT count(*) FROM event_parameter p JOIN events e ON e.id=p.event_id WHERE p.type_id!=e.type_id") == 0, "parameter supplier stays consistent");
         check(database.loadEvents(150, 150, second, List.of()).events().size() == 1, "moved event belongs to new supplier");
     }
@@ -305,8 +306,22 @@ public final class EventDatabaseTest {
         return event(uid, 100, 200, values);
     }
 
-    private static boolean storeIndexed(SWEKSupplier supplier, SWEKHandler.RemoteEvent indexedEvent) {
-        return database.storeRemotePage(new SWEKHandler.RemotePage(false, List.of(indexedEvent), List.of()), supplier);
+    private interface DatabaseWrite {
+        void run() throws Exception;
+    }
+
+    private static boolean fails(DatabaseWrite write) throws Exception {
+        try {
+            write.run();
+            return false;
+        } catch (ExecutionException e) {
+            check(e.getCause() instanceof SQLException && e.getCause().getMessage().contains("test rollback"), "original failure reaches caller");
+            return true;
+        }
+    }
+
+    private static void storeIndexed(SWEKSupplier supplier, SWEKHandler.RemoteEvent indexedEvent) throws Exception {
+        database.storeRemotePage(new SWEKHandler.RemotePage(false, List.of(indexedEvent), List.of()), supplier);
     }
 
     private static long number(String sql) throws Exception {
@@ -343,7 +358,7 @@ public final class EventDatabaseTest {
         check(database.loadEvents(100, 200, first, List.of()).associations().isEmpty(), "clearing region removes inferred association");
         store(first, event("a1", 42));
         check(database.loadEvents(100, 200, first, List.of()).associations().equals(links), "restoring value restores association");
-        check(database.storeRemotePage(new SWEKHandler.RemotePage(false, List.of(), List.of(new SolarEvent.LinkRef("a1", "a2"))), first), "store explicit association");
+        database.storeRemotePage(new SWEKHandler.RemotePage(false, List.of(), List.of(new SolarEvent.LinkRef("a1", "a2"))), first);
         check(database.loadEvents(100, 200, first, List.of()).associations().equals(links), "explicit and inferred links are deduplicated");
         store(first, event("a1", null));
         check(database.loadEvents(100, 200, first, List.of()).associations().equals(links), "explicit association survives cleared parameter");
@@ -362,7 +377,7 @@ public final class EventDatabaseTest {
         connection().commit();
         SWEKSupplier failed = supplier(ce, source, "failed");
         setRelations(catalog.getRelations());
-        check(!database.storeRemotePage(new SWEKHandler.RemotePage(false, List.of(event("rollback", null), event("reject", null)), List.of()), failed), "storage failure reaches caller");
+        check(fails(() -> database.storeRemotePage(new SWEKHandler.RemotePage(false, List.of(event("rollback", null), event("reject", null)), List.of()), failed)), "storage failure reaches caller");
         check(database.loadEvents(100, 200, failed, List.of()).events().isEmpty(), "failed page leaves no partial events");
         store(failed, event("rollback", null));
         check(database.loadEvents(100, 200, failed, List.of()).events().size() == 1, "retry after rollback");
@@ -420,8 +435,8 @@ public final class EventDatabaseTest {
         check(related(id(right, "detail_unmatched")).isEmpty(), "unmatched asymmetric detail value stays unrelated");
     }
 
-    private static void store(SWEKSupplier supplier, SWEKHandler.RemoteEvent... events) {
-        check(database.storeRemotePage(new SWEKHandler.RemotePage(false, List.of(events), List.of()), supplier), "store events");
+    private static void store(SWEKSupplier supplier, SWEKHandler.RemoteEvent... events) throws Exception {
+        database.storeRemotePage(new SWEKHandler.RemotePage(false, List.of(events), List.of()), supplier);
     }
 
     private static int id(SWEKSupplier supplier, String title) throws Exception {
@@ -446,8 +461,8 @@ public final class EventDatabaseTest {
                 new SWEK.Source("test", List.of(), handler, Map.of()), "test", List.of(), false);
         suppliers.add(supplier);
         setRelations(List.of());
-        check(database.storeRemotePage(new SWEKHandler.RemotePage(false,
-                List.of(decodingEvent("pause", 10), decodingEvent("malformed", 20), decodingEvent("last", 30)), List.of()), supplier), "store initial snapshot");
+        database.storeRemotePage(new SWEKHandler.RemotePage(false,
+                List.of(decodingEvent("pause", 10), decodingEvent("malformed", 20), decodingEvent("last", 30)), List.of()), supplier);
         ExecutorService callers = Executors.newFixedThreadPool(2);
         try {
             Future<EventBatch> decoded = callers.submit(() -> {
@@ -455,9 +470,12 @@ public final class EventDatabaseTest {
                 return database.loadEvents(0, 100, supplier, List.of());
             });
             check(handler.entered.await(5, TimeUnit.SECONDS), "decoder started");
-            Future<Boolean> write = callers.submit(() -> database.storeRemotePage(
-                    new SWEKHandler.RemotePage(false, List.of(decodingEvent("new", 40)), List.of(new SolarEvent.LinkRef("pause", "new"))), supplier));
-            check(write.get(5, TimeUnit.SECONDS), "database remains available while decoding is paused");
+            // The database remains available while decoding is paused.
+            Future<?> write = callers.submit(() -> {
+                database.storeRemotePage(new SWEKHandler.RemotePage(false, List.of(decodingEvent("new", 40)), List.of(new SolarEvent.LinkRef("pause", "new"))), supplier);
+                return null;
+            });
+            write.get(5, TimeUnit.SECONDS);
             handler.release.countDown();
             EventBatch batch = decoded.get(5, TimeUnit.SECONDS);
             List<SolarEvent> events = batch.events();

@@ -36,9 +36,10 @@ public final class EventFilterRequestsTest {
         session = new SWEKSession(new SWEKCatalog(0, List.of(supplier), List.of()));
         database = EventDatabaseTest.database(session);
         long start = System.currentTimeMillis() + TimeUnit.HOURS.toMillis(3), end = start + 1;
-        check(database.storeRemotePage(new SWEKHandler.RemotePage(false,
-                List.of(event("low", 1, start, end), event("high", 2, start, end)), List.of()), supplier), "store observations");
-        check(database.addStoredInterval(start - TimeUnit.DAYS.toMillis(2), end + TimeUnit.DAYS.toMillis(2), supplier), "cover requests without network access");
+        database.storeRemotePage(new SWEKHandler.RemotePage(false,
+                List.of(event("low", 1, start, end), event("high", 2, start, end)), List.of()), supplier);
+        // Cover the requests without network access.
+        database.addStoredInterval(start - TimeUnit.DAYS.toMillis(2), end + TimeUnit.DAYS.toMillis(2), supplier);
         EventQueue.invokeAndWait(() -> {
             setFilter(supplier, 2);
             session.setSupplierActive(supplier, true);
