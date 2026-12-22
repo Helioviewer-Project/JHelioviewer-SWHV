@@ -151,6 +151,8 @@ glTF has two file forms:
   Base64 data;
 - `.glb` can package the JSON and binary resources in one file.
 
+JHV requires a `.glb` to contain all its resources, and does not accept gzip-compressed separate buffers or images.
+
 GLB is convenient for distribution and avoids Base64 expansion. Its binary payload is about 25% smaller than the
 same payload embedded as Base64, but packaging external binary resources into GLB does not itself reduce their size.
 

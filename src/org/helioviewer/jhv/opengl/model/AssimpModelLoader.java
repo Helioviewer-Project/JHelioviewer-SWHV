@@ -1,18 +1,25 @@
 package org.helioviewer.jhv.opengl.model;
 
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.io.InputStream;
+import java.net.URI;
 import java.nio.ByteBuffer;
 import java.nio.FloatBuffer;
 import java.nio.IntBuffer;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.zip.GZIPInputStream;
 
 import javax.annotation.Nullable;
 
 import org.helioviewer.jhv.base.BufferUtils;
 import org.helioviewer.jhv.io.DataUri;
+import org.helioviewer.jhv.io.NetFileCache;
 import org.helioviewer.jhv.math.Quat;
 import org.helioviewer.jhv.math.Vec3;
 import org.helioviewer.jhv.metadata.HeliocentricCartesianMetaData;
@@ -23,6 +30,8 @@ import org.helioviewer.jhv.time.TimeUtils;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
+import org.json.JSONArray;
+import org.json.JSONObject;
 import org.lwjgl.PointerBuffer;
 import org.lwjgl.assimp.AIColor4D;
 import org.lwjgl.assimp.AIFace;
@@ -39,6 +48,7 @@ import org.lwjgl.assimp.AIVector3D;
 import org.lwjgl.assimp.Assimp;
 import org.lwjgl.stb.STBImage;
 import org.lwjgl.system.MemoryStack;
+import org.lwjgl.system.MemoryUtil;
 
 public final class AssimpModelLoader {
 
@@ -53,14 +63,53 @@ public final class AssimpModelLoader {
         if (data.format() != DataUri.Format.GLTF)
             throw new IOException("Not a glTF model: " + data.sourceUri());
 
-        AIScene scene;
-        try (AssimpFileIO fileIO = new AssimpFileIO(data)) {
-            scene = fileIO.importScene(IMPORT_FLAGS);
-        }
+        AIScene scene = importScene(data);
         try {
             return new AssimpModelLoader(scene).convert(data);
         } finally {
             Assimp.aiReleaseImport(scene);
+        }
+    }
+
+    // From memory: Assimp file callbacks would need JIT memory, which a signed native image does not have.
+    private static AIScene importScene(DataUri data) throws IOException {
+        byte[] bytes = Files.readAllBytes(data.file().toPath());
+        if (bytes.length > 1 && bytes[0] == 0x1f && bytes[1] == (byte) 0x8b) {
+            try (InputStream input = new GZIPInputStream(new ByteArrayInputStream(bytes))) {
+                bytes = input.readAllBytes();
+            }
+        }
+        boolean binary = bytes.length > 3 && bytes[0] == 'g' && bytes[1] == 'l' && bytes[2] == 'T' && bytes[3] == 'F';
+        if (!binary)
+            bytes = localizeReferences(data.sourceUri(), bytes);
+
+        ByteBuffer buffer = MemoryUtil.memAlloc(bytes.length);
+        try {
+            AIScene scene = Assimp.aiImportFileFromMemory(buffer.put(bytes).flip(), IMPORT_FLAGS, binary ? "glb" : "gltf");
+            if (scene == null)
+                throw new IOException("Assimp could not load " + data.sourceUri() + ": " + Assimp.aiGetErrorString());
+            return scene;
+        } finally {
+            MemoryUtil.memFree(buffer);
+        }
+    }
+
+    // Points the references to separate files at local copies, which Assimp opens itself.
+    private static byte[] localizeReferences(URI source, byte[] document) throws IOException {
+        try {
+            JSONObject json = new JSONObject(new String(document, StandardCharsets.UTF_8));
+            for (String key : new String[]{"buffers", "images"}) {
+                JSONArray items = json.optJSONArray(key);
+                for (int i = 0; items != null && i < items.length(); i++) {
+                    JSONObject item = items.getJSONObject(i);
+                    String uri = item.optString("uri").replace('\\', '/');
+                    if (!uri.isEmpty() && !uri.startsWith("data:"))
+                        item.put("uri", NetFileCache.get(source.resolve(uri)).file().getPath());
+                }
+            }
+            return json.toString().getBytes(StandardCharsets.UTF_8);
+        } catch (RuntimeException e) {
+            throw new IOException("Invalid glTF model: " + source, e);
         }
     }
 

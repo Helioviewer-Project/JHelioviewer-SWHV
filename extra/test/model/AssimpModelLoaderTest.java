@@ -10,6 +10,7 @@ import java.nio.IntBuffer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Base64;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
@@ -46,7 +47,7 @@ public final class AssimpModelLoaderTest {
 
             Path compressed = directory.resolve("model.gltf.gz");
             try (OutputStream output = new GZIPOutputStream(Files.newOutputStream(compressed))) {
-                output.write(json);
+                output.write(document.replace("geometry.bin", ".\\\\geometry.bin").getBytes(StandardCharsets.UTF_8));
             }
             checkScene(AssimpModelLoader.load(NetFileCache.get(compressed.toUri())));
         } finally {
@@ -136,7 +137,8 @@ public final class AssimpModelLoaderTest {
             checkPositionedScene(AssimpModelLoader.load(NetFileCache.get(positioned.toUri())));
             check(new ModelLayer(positioned.toUri()).getTimeString().equals("2025-10-09T18:19:52.000"), "layer observation time");
 
-            writeGlb(glb, positionedDocument, Files.readAllBytes(directory.resolve("geometry.bin")));
+            String texture = "data:image/png;base64," + Base64.getEncoder().encodeToString(Files.readAllBytes(directory.resolve("texture.png")));
+            writeGlb(glb, positionedDocument.replace("texture.png", texture), Files.readAllBytes(directory.resolve("geometry.bin")));
             checkPositionedScene(AssimpModelLoader.load(NetFileCache.get(glb.toUri())));
 
             String datedScene = "\"scenes\": [{\"name\": \"URI loader test\", \"nodes\": [0], \"extras\": {" +
