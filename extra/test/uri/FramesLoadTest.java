@@ -118,10 +118,9 @@ public final class FramesLoadTest {
             for (int i = 0; i < frames.size(); i++) {
                 Frames.Frame frame = frames.valueAt(i);
                 ImageGrid size = frame.source().levels(frame.index()).getLevel(0);
-                double scale = size.height() / frame.metaData().getGeometry().bounds.height;
                 EventQueue.invokeAndWait(() -> {
                     frames.select(frame.time());
-                    decoder.decode(frames, frame.metaData().getViewpoint(), scale, true);
+                    decoder.decode(frames, frame.metaData().getViewpoint(), 1, true);
                 });
                 ImageData image = images.poll(60, TimeUnit.SECONDS);
                 if (image == null)

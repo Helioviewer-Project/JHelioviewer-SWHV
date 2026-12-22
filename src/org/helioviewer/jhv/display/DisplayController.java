@@ -9,15 +9,13 @@ import org.helioviewer.jhv.astronomy.Position;
 import org.helioviewer.jhv.astronomy.Sun;
 import org.helioviewer.jhv.astronomy.UpdateViewpoint;
 import org.helioviewer.jhv.layers.ImageData;
-import org.helioviewer.jhv.layers.ImageLayer;
 import org.helioviewer.jhv.layers.ImageLayers;
 import org.helioviewer.jhv.layers.Layers;
 import org.helioviewer.jhv.math.Quat;
-import org.helioviewer.jhv.math.Region;
+import org.helioviewer.jhv.metadata.MetaData;
 import org.helioviewer.jhv.movie.Player;
 import org.helioviewer.jhv.opengl.GLRenderer;
 import org.helioviewer.jhv.time.JHVTime;
-import org.helioviewer.jhv.wcs.ImageBounds;
 import org.helioviewer.jhv.wcs.ImageGeometry;
 
 import org.json.JSONObject;
@@ -49,8 +47,9 @@ public final class DisplayController {
             display(viewpoint);
     }
 
-    public static double getImagePixelFactor(Viewport vp) {
-        return ViewportMath.getImagePixelFactor(Display.getCamera(), vp);
+    // Viewport pixels per image pixel.
+    public static double getMagnification(MetaData metaData, Viewport vp, Position viewpoint) {
+        return ViewportMath.getImagePixelFactor(Display.getCamera(), vp) * imagePixelSize(metaData, vp, viewpoint);
     }
 
     public static void display() {
@@ -176,32 +175,23 @@ public final class DisplayController {
     }
 
     public static void zoomOneToOne() {
-        ImageLayer layer = Layers.getActiveImageLayer();
-        Camera camera = Display.getCamera();
-        Position viewpoint = GLRenderer.getDisplayedViewpoint();
-        double cameraWidth = oneToOneCameraWidth(layer, Display.getActiveViewport(), Display.mode, viewpoint);
-        if (cameraWidth > 0) {
+        ImageData imageData = Layers.getActiveImageLayer().getImageData();
+        if (imageData != null) {
+            Viewport vp = Display.getActiveViewport();
+            Position viewpoint = GLRenderer.getDisplayedViewpoint();
+            double cameraWidth = vp.height * imagePixelSize(imageData.metaData(), vp, viewpoint);
             Display.resetViewportZoom();
-            double fov = 2. * Math.atan2(0.5 * cameraWidth, viewpoint.distance);
-            camera.setFOV(fov, viewpoint);
+            Display.getCamera().setFOV(2 * Math.atan2(0.5 * cameraWidth, viewpoint.distance), viewpoint);
         }
         render();
     }
 
-    private static double oneToOneCameraWidth(ImageLayer layer, Viewport vp, MapMode mode, Position viewpoint) {
-        ImageData imageData = layer.getImageData();
-        if (imageData == null)
-            return 0;
-
-        ImageGeometry geometry = imageData.metaData().getGeometry();
-        if (mode != MapMode.HPC) // one viewport pixel per image pixel
-            return vp.height * geometry.pixelSizeY;
-
-        Region scale = ImageLayers.computeHpcScaleBounds(viewpoint);
-        double viewportHeight = Math.max(scale.height, scale.width / vp.aspect);
-        double distance = geometry.tracingViewpoint(viewpoint, imageData.metaData().getViewpoint()).distance;
-        return viewportHeight > 0 ? vp.height * ImageBounds.hpc(geometry, distance).height
-                / (geometry.grid.height() * viewportHeight) : 0;
+    // In solar radii, or in HPC as a fraction of the map height.
+    private static double imagePixelSize(MetaData metaData, Viewport vp, Position viewpoint) {
+        ImageGeometry geometry = metaData.getGeometry();
+        if (Display.mode != MapMode.HPC)
+            return geometry.pixelSizeY;
+        return ImageLayers.getHpcBounds(metaData, viewpoint).height / (geometry.grid.height() * ImageLayers.getHpcHeight(viewpoint, vp.aspect));
     }
 
     public static void resetView() {

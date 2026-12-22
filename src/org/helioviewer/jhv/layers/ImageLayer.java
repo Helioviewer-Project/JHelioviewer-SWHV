@@ -95,8 +95,8 @@ public class ImageLayer extends AbstractLayer implements FrameDecoder.Target, Fr
         processingSettings.setFilter(type);
     }
 
-    void decode(Position viewpoint, double pixFactor, boolean priority) {
-        decoder.decode(frames, viewpoint, pixFactor, priority);
+    void decode(Position viewpoint, double magnification, boolean priority) {
+        decoder.decode(frames, viewpoint, magnification, priority);
     }
 
     public ImageProcessingSettings getProcessingSettings() {

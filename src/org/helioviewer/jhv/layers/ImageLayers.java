@@ -25,8 +25,9 @@ public final class ImageLayers {
         for (ImageLayer layer : Layers.getImageLayers()) {
             int idx = layer.isVisibleIdx();
             if (idx != -1) {
-                double pixFactor = recording ? Double.POSITIVE_INFINITY : DisplayController.getImagePixelFactor(Display.getViewport(idx));
-                layer.decode(viewpoint, pixFactor, priority);
+                MetaData metaData = layer.frames().valueAt(layer.frames().current()).metaData();
+                double magnification = recording ? Double.POSITIVE_INFINITY : DisplayController.getMagnification(metaData, Display.getViewport(idx), viewpoint);
+                layer.decode(viewpoint, magnification, priority);
                 decoded = true;
             }
         }
@@ -58,38 +59,23 @@ public final class ImageLayers {
         return size;
     }
 
-    public static Region computeHpcScaleBounds(Position viewpoint) {
-        Region bounds = getHpcImageBounds(viewpoint);
-        double halfWidth = Math.max(Math.abs(bounds.llx), Math.abs(bounds.urx));
-        double halfHeight = Math.max(Math.abs(bounds.lly), Math.abs(bounds.ury));
-        if (halfWidth <= 0)
-            halfWidth = 5;
-        if (halfHeight <= 0)
-            halfHeight = 5;
-        return new Region(-halfWidth, -halfHeight, 2 * halfWidth, 2 * halfHeight);
-    }
-
-    private static Region getHpcImageBounds(Position viewpoint) {
-        double minX = Double.POSITIVE_INFINITY;
-        double maxX = Double.NEGATIVE_INFINITY;
-        double minY = Double.POSITIVE_INFINITY;
-        double maxY = Double.NEGATIVE_INFINITY;
+    // Height in degrees of the HPC map, centered on the Sun and holding every image.
+    public static double getHpcHeight(Position viewpoint, double aspect) {
+        double halfHeight = 0;
         for (ImageLayer layer : Layers.getImageLayers()) {
             if (!layer.isEnabled())
                 continue;
-
-            MetaData metaData = layer.getMetaData();
-            ImageGeometry geometry = metaData.getGeometry();
-            double distance = geometry.tracingViewpoint(viewpoint, metaData.getViewpoint()).distance;
-            Region bounds = ImageBounds.hpc(geometry, distance);
-            minX = Math.min(minX, bounds.llx);
-            maxX = Math.max(maxX, bounds.urx);
-            minY = Math.min(minY, bounds.lly);
-            maxY = Math.max(maxY, bounds.ury);
+            Region bounds = getHpcBounds(layer.getMetaData(), viewpoint);
+            double x = Math.max(Math.abs(bounds.llx), Math.abs(bounds.urx));
+            double y = Math.max(Math.abs(bounds.lly), Math.abs(bounds.ury));
+            halfHeight = Math.max(halfHeight, Math.max(y, x / aspect));
         }
-        if (!Double.isFinite(minX) || !Double.isFinite(maxX) || !Double.isFinite(minY) || !Double.isFinite(maxY))
-            return new Region(-5, -5, 10, 10);
-        return new Region(minX, minY, Math.max(Math.nextUp(0.0), maxX - minX), Math.max(Math.nextUp(0.0), maxY - minY));
+        return halfHeight > 0 ? 2 * halfHeight : 10 * Math.max(1, 1 / aspect);
+    }
+
+    public static Region getHpcBounds(MetaData metaData, Position viewpoint) {
+        ImageGeometry geometry = metaData.getGeometry();
+        return ImageBounds.hpc(geometry, geometry.tracingViewpoint(viewpoint, metaData.getViewpoint()).distance);
     }
 
     static void displaySynced(Position viewpoint) { // coalesce layers

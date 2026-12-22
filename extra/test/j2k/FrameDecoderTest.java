@@ -32,7 +32,6 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicReferenceArray;
 import java.util.logging.Handler;
 import java.util.logging.LogRecord;
 import java.util.logging.Logger;
@@ -50,9 +49,6 @@ import org.helioviewer.jhv.image.ImageFilter;
 import org.helioviewer.jhv.image.ImageProcessingSettings;
 import org.helioviewer.jhv.io.APIRequest;
 import org.helioviewer.jhv.io.Directories;
-import org.helioviewer.jhv.math.Mat2;
-import org.helioviewer.jhv.math.Vec2;
-import org.helioviewer.jhv.metadata.BasicMetaData;
 import org.helioviewer.jhv.metadata.FitsMetaData;
 import org.helioviewer.jhv.metadata.MetaData;
 import org.helioviewer.jhv.source.J2KFixture;
@@ -62,7 +58,6 @@ import org.helioviewer.jhv.source.jpip.JPIPCacheManager;
 import org.helioviewer.jhv.source.jpip.JPIPSocket;
 import org.helioviewer.jhv.thread.UiThread;
 import org.helioviewer.jhv.time.JHVTime;
-import org.helioviewer.jhv.wcs.ImageGeometry;
 import org.helioviewer.jhv.wcs.ImageGrid;
 
 // The real timeline, decoder and reader thread on a JPIP movie, headless.
@@ -106,7 +101,7 @@ public final class FrameDecoderTest {
         // Paused, first shown at its coarsest level, which opening already made complete: the movie still downloads.
         Opened opened = open(uri);
         try {
-            checkResolutionSelection(opened);
+            checkResolutionSelection();
             int frames = opened.frames.size();
             if (frames < 4)
                 throw new AssertionError("Expected a movie with at least four frames");
@@ -187,36 +182,18 @@ public final class FrameDecoderTest {
         System.out.println("PASS: abandoned timeline's Cleaner retires cached pixels and closes its native source");
     }
 
-    @SuppressWarnings("unchecked")
-    private static void checkResolutionSelection(Opened opened) throws Exception {
-        // Before signalling the reader, exercise the selector with square, tall, wide and unequal-scale geometry.
-        AtomicReferenceArray<ResolutionSet> sets = (AtomicReferenceArray<ResolutionSet>) field(J2KSource.class, opened.source, "sets");
-        ResolutionSet originalSet = sets.get(0);
+    private static void checkResolutionSelection() throws Exception {
         Constructor<ResolutionSet> constructor = ResolutionSet.class.getDeclaredConstructor(ImageGrid[].class, int.class);
         constructor.setAccessible(true);
-        try {
-            for (int[] dimensions : new int[][]{{4096, 4096, 4096, 4096, 4}, {2048, 4096, 2048, 4096, 4},
-                    {4096, 2048, 4096, 2048, 4}, {4096, 4096, 8192, 4096, 3}}) {
-                ImageGrid[] levels = new ImageGrid[6];
-                for (int i = 0; i < levels.length; i++)
-                    levels[i] = new ImageGrid(i, dimensions[0] >> i, dimensions[1] >> i);
-                sets.set(0, constructor.newInstance(levels, 1));
-                MetaData metadata = new BasicMetaData(dimensions[0], dimensions[1], "Selection test") {
-                    @Override
-                    public ImageGeometry getGeometry() {
-                        return new ImageGeometry(dimensions[0], dimensions[1], super.getGeometry().wcs,
-                                new Mat2((double) dimensions[2] / dimensions[0], 0, 0, -(double) dimensions[3] / dimensions[1]), Vec2.ZERO);
-                    }
-                };
-                Frames.Frame frame = new Frames.Frame(opened.frames.timeAt(0), metadata, Frames.EMPTY_METAXML, opened.source, 0);
-                int selected = FrameDecoder.level(frame, 1.0 / 16);
-                if (selected != dimensions[4])
-                    throw new AssertionError("Wrong resolution for " + Arrays.toString(dimensions) + ": " + selected);
-            }
-        } finally {
-            sets.set(0, originalSet);
+        for (int[] dimensions : new int[][]{{4096, 4096}, {2048, 4096}, {4096, 2048}}) {
+            ImageGrid[] levels = new ImageGrid[6];
+            for (int i = 0; i < levels.length; i++)
+                levels[i] = new ImageGrid(i, dimensions[0] >> i, dimensions[1] >> i);
+            int selected = FrameDecoder.level(constructor.newInstance(levels, 1), 1.0 / 16);
+            if (selected != 4)
+                throw new AssertionError("Wrong resolution for " + Arrays.toString(dimensions) + ": " + selected);
         }
-        System.out.println("PASS: square, tall, wide and unequal-scale resolution selection");
+        System.out.println("PASS: square, tall and wide resolution selection");
     }
 
     private static void checkRefresh(Opened opened) throws Exception {
@@ -225,7 +202,7 @@ public final class FrameDecoderTest {
         ImageGrid size = opened.source.level(0, Integer.MAX_VALUE);
         MetaData metadata = frames.valueAt(0).metaData();
         Position latest = Position.toFixedDistance(metadata.getViewpoint(), metadata.getViewpoint().distance);
-        double scale = size.height() / metadata.getGeometry().bounds.height;
+        double scale = (double) size.height() / opened.source.level(0, 0).height();
         clearImages();
         EventQueue.invokeAndWait(() -> decoder.decode(frames, latest, scale, true));
         ImageData image = images.poll(60, TimeUnit.SECONDS);
@@ -346,7 +323,7 @@ public final class FrameDecoderTest {
     private static void show(Opened opened, int frame, int level, boolean priority) throws Exception {
         Frames frames = opened.frames;
         MetaData metadata = frames.valueAt(frame).metaData();
-        double scale = opened.source.level(frame, level).height() / metadata.getGeometry().bounds.height;
+        double scale = (double) opened.source.level(frame, level).height() / opened.source.level(frame, 0).height();
         clearImages();
         EventQueue.invokeAndWait(() -> {
             frames.select(frames.timeAt(frame));

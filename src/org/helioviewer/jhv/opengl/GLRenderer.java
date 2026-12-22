@@ -15,7 +15,6 @@ import org.helioviewer.jhv.display.Viewport;
 import org.helioviewer.jhv.layers.ImageLayers;
 import org.helioviewer.jhv.layers.Layers;
 import org.helioviewer.jhv.layers.MiniviewLayer;
-import org.helioviewer.jhv.math.Region;
 import org.helioviewer.jhv.movie.ExportMovie;
 import org.helioviewer.jhv.timelines.image.ImageSlice;
 
@@ -39,11 +38,9 @@ public final class GLRenderer {
     }
 
     private static MapScale[] createHpcScales(Viewport[] viewports, Position viewpoint) {
-        Region bounds = ImageLayers.computeHpcScaleBounds(viewpoint);
         MapScale[] scales = new MapScale[viewports.length];
-        double halfWidth = 0.5 * bounds.width;
         for (Viewport vp : viewports) {
-            double halfHeight = Math.max(0.5 * bounds.height, halfWidth / vp.aspect);
+            double halfHeight = 0.5 * ImageLayers.getHpcHeight(viewpoint, vp.aspect);
             scales[vp.idx] = MapScale.hpc(halfHeight * vp.aspect, halfHeight);
         }
         return scales;

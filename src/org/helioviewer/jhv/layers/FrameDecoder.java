@@ -9,7 +9,6 @@ import org.helioviewer.jhv.image.DecodedImage;
 import org.helioviewer.jhv.image.ImageBufferCache;
 import org.helioviewer.jhv.image.ImageFilter;
 import org.helioviewer.jhv.image.ImageProcessingSettings;
-import org.helioviewer.jhv.metadata.MetaData;
 import org.helioviewer.jhv.source.ResolutionSet;
 import org.helioviewer.jhv.source.Source;
 import org.helioviewer.jhv.thread.LatestWorker;
@@ -40,7 +39,7 @@ final class FrameDecoder {
 
     private int installation = -1;
     private Position viewpoint;
-    private double pixFactor;
+    private double magnification;
     private boolean priority;
 
     FrameDecoder(ImageProcessingSettings _settings, Target _target) {
@@ -60,10 +59,10 @@ final class FrameDecoder {
         executor.dispose();
     }
 
-    // An infinite pixFactor asks for the finest level; priority puts a remote request ahead of the movie download.
-    void decode(Frames frames, Position _viewpoint, double _pixFactor, boolean _priority) {
+    // An infinite magnification asks for the finest level; priority puts a remote request ahead of the movie download.
+    void decode(Frames frames, Position _viewpoint, double _magnification, boolean _priority) {
         viewpoint = _viewpoint;
-        pixFactor = _pixFactor;
+        magnification = _magnification;
         priority = _priority;
         redecode(frames, true);
     }
@@ -79,9 +78,10 @@ final class FrameDecoder {
         if (source == null)
             return;
 
-        int wanted = level(frame, pixFactor);
+        ResolutionSet levels = source.levels(frame.index());
+        int wanted = level(levels, magnification);
         // The whole finest complete level while a remote frame lacks the wanted one, read before requesting.
-        int available = source.levels(frame.index()).getCompleteLevel(wanted).level();
+        int available = levels.getCompleteLevel(wanted).level();
         if (request)
             source.request(frame.index(), wanted, priority);
 
@@ -119,11 +119,9 @@ final class FrameDecoder {
     }
 
     // The coarsest level not smaller than the display needs.
-    static int level(Frames.Frame frame, double pixFactor) {
-        MetaData m = frame.metaData();
-        int reqWidth = (int) (m.getGeometry().bounds.width * pixFactor + .5);
-        int reqHeight = (int) (m.getGeometry().bounds.height * pixFactor + .5);
-        return frame.source().levels(frame.index()).getNextLevel(reqWidth, reqHeight).level();
+    static int level(ResolutionSet levels, double magnification) {
+        ImageGrid full = levels.getLevel(0);
+        return levels.getNextLevel((int) (full.width() * magnification + .5), (int) (full.height() * magnification + .5)).level();
     }
 
     // Settings unchanged since the request, for the same timeline.
