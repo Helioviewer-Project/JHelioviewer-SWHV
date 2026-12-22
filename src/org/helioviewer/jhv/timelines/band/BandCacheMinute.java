@@ -45,6 +45,25 @@ class BandCacheMinute implements BandCache {
         }
     }
 
+    // Coarser samples also hold neighboring minutes, so rebuild each chunk from what remains.
+    @Override
+    public void clear(YAxis yAxis, long start, long end) {
+        boolean max = yAxis.preferMax();
+        long first = start / MILLIS_PER_TICK;
+        long last = end / MILLIS_PER_TICK;
+        for (long key = date2key(start); key <= date2key(end); key++) {
+            DataChunk old = cacheMap.remove(key);
+            if (old == null)
+                continue;
+            float[] minutes = old.getValues(0);
+            for (int i = 0; i < minutes.length; i++) {
+                long minute = key * CHUNKED_SIZE + i;
+                if ((minute < first || minute > last) && minutes[i] != YAxis.BLANK)
+                    cacheMap.computeIfAbsent(key, DataChunk::new).setValue(max, i, minutes[i]);
+            }
+        }
+    }
+
     @Override
     public float[] getBounds(long start, long end) {
         float min = Float.POSITIVE_INFINITY;

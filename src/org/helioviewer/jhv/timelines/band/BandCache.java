@@ -15,6 +15,9 @@ interface BandCache {
 
     void addToCache(YAxis yAxis, float[] values, long[] dates);
 
+    // Both ends inclusive
+    void clear(YAxis yAxis, long start, long end);
+
     float[] getBounds(long start, long end);
 
     // Include the neighbors needed to draw segments crossing the viewport edges.

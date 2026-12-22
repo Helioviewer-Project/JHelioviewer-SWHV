@@ -55,6 +55,8 @@ public final class Band extends TimelineLayer {
     private static final ExecutorService graphPool = AppThread.createIdleExecutor("Timeline-Graph", GRAPH_THREADS);
 
     private static final int MAX_REQUEST_DAYS = 21;
+    private static final long REFRESH_INTERVAL = 15 * TimeUtils.MINUTE_IN_MILLIS;
+    private static final long MAX_DATA_DELAY = 3 * TimeUtils.DAY_IN_MILLIS;
 
     private final BandType bandType;
     private final boolean fullResolution;
@@ -63,6 +65,7 @@ public final class Band extends TimelineLayer {
     private final LatestWorker<GraphData> graphWorker = new LatestWorker<>(graphPool);
 
     private RequestCache requestCache;
+    private long lastRefresh = System.currentTimeMillis();
     private BandCache bandCache;
     private GraphData graphData = EMPTY;
     private @Nullable Rect plotArea;
@@ -466,9 +469,19 @@ public final class Band extends TimelineLayer {
         if (!Timelines.isShown() || !BandDownloads.hasCatalog(this))
             return;
 
+        expireRecentRequests(System.currentTimeMillis());
         List<Interval> intervals = reserveDownloadIntervals(getObservationTime(axis.start()), getObservationTime(axis.end()));
         if (!intervals.isEmpty())
             BandDownloads.start(this, intervals);
+    }
+
+    // Data requested since the last refresh may have been incomplete, and forecasts can change.
+    // Wait for running downloads, which could otherwise finish late and overwrite newer data.
+    void expireRecentRequests(long now) {
+        if (now - lastRefresh < REFRESH_INTERVAL || isDownloading())
+            return;
+        requestCache.removeRequestedInterval(TimeUtils.floorDay(lastRefresh - MAX_DATA_DELAY), Long.MAX_VALUE);
+        lastRefresh = now;
     }
 
     List<Interval> reserveDownloadIntervals(long start, long end) {
@@ -491,8 +504,16 @@ public final class Band extends TimelineLayer {
     }
 
     void downloadSucceeded(@Nullable BandData data) {
-        if (data != null)
+        if (data != null) {
+            // Only the period of the reply, as imported data can extend beyond it.
+            long start = Long.MAX_VALUE, end = Long.MIN_VALUE;
+            for (long date : data.dates()) {
+                start = Math.min(start, date);
+                end = Math.max(end, date);
+            }
+            bandCache.clear(yAxis, start, end);
             addToCache(data.values(), data.dates());
+        }
         notifyStateChanged();
     }
 

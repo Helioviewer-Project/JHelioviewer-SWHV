@@ -100,6 +100,7 @@ public final class TimelineDataTest {
         checkUnsortedAndEqualTimestamps();
         checkGraphSnapshot();
         checkMinuteCache();
+        checkReplacing();
         checkMinuteGraphClearing();
         checkRemap();
         checkFullSampleCount();
@@ -1028,6 +1029,11 @@ public final class TimelineDataTest {
                     Map<?, ?> pending = (Map<?, ?>) field(BandDownloads.class, null, "pendingDownloads");
                     List<?> active = (List<?>) field(BandDownloads.class, null, "activeDownloads");
                     check(pending.isEmpty() && active.size() == 1, "Matching resolution does not reuse the active request");
+                    Field lastRefresh = Band.class.getDeclaredField("lastRefresh");
+                    lastRefresh.setAccessible(true);
+                    lastRefresh.setLong(bands[3], 0);
+                    bands[3].expireRecentRequests(System.currentTimeMillis());
+                    check(lastRefresh.getLong(bands[3]) == 0, "Refreshing does not wait for an active download");
                     bands[3].remove();
                     bands[3] = new Band(types.get(0), true);
                     BandDownloads.start(bands[3], intervals);
@@ -1074,6 +1080,7 @@ public final class TimelineDataTest {
                 check(standardRequests.getAllRequestIntervals().equals(fullRequests.getAllRequestIntervals()),
                         "Display resolution changes download coverage");
                 checkDownloadIntervals(type);
+                checkRefresh(type);
             } catch (Exception e) {
                 throw new AssertionError(e);
             } finally {
@@ -1121,6 +1128,110 @@ public final class TimelineDataTest {
             } finally {
                 large.remove();
             }
+        }
+    }
+
+    private static void checkRefresh(BandType type) throws Exception {
+        long minute = TimeUtils.MINUTE_IN_MILLIS;
+        long day = TimeUtils.DAY_IN_MILLIS;
+        Field lastRefresh = Band.class.getDeclaredField("lastRefresh");
+        lastRefresh.setAccessible(true);
+        Band band = new Band(type);
+        try {
+            long now = lastRefresh.getLong(band);
+            long today = TimeUtils.floorDay(now);
+            band.reserveDownloadIntervals(today - 10 * day, today + 5 * day);
+            band.expireRecentRequests(now + 15 * minute - 1);
+            check(band.reserveDownloadIntervals(today - 10 * day, today + 5 * day).isEmpty(), "Recent data requested again too early");
+
+            band.expireRecentRequests(now + 15 * minute);
+            check(band.reserveDownloadIntervals(today - 10 * day, today - 3 * day).isEmpty(), "Old data requested again");
+            check(band.reserveDownloadIntervals(today - 10 * day, today + day).equals(List.of(new Interval(today - 3 * day, today + day))),
+                    "Recent data not requested again");
+            check(band.reserveDownloadIntervals(today, today + 5 * day).equals(List.of(new Interval(today + day, today + 5 * day))),
+                    "Future data not requested again");
+            band.expireRecentRequests(now + 20 * minute);
+            check(band.reserveDownloadIntervals(today - 10 * day, today + 5 * day).isEmpty(), "Refreshed data requested again");
+
+            // After a pause, everything possibly incomplete at the last refresh
+            band.expireRecentRequests(now + 30 * day);
+            long refreshed = TimeUtils.floorDay(now + 15 * minute) - 3 * day;
+            check(band.reserveDownloadIntervals(today - 10 * day, today + 5 * day).equals(List.of(new Interval(refreshed, today + 5 * day))),
+                    "A pause loses incomplete data");
+
+            TimeAxis axis = new TimeAxis(today - day, today + day);
+            lastRefresh.setLong(band, System.currentTimeMillis());
+            band.fetchData(axis);
+            check(!band.isDownloading(), "Fetching repeats a request");
+            lastRefresh.setLong(band, System.currentTimeMillis() - 16 * minute);
+            band.fetchData(axis);
+            check(band.isDownloading(), "Fetching does not refresh recent data");
+            lastRefresh.setLong(band, System.currentTimeMillis() - 16 * minute);
+            band.fetchData(new TimeAxis(today, today + day));
+            check(band.reserveDownloadIntervals(today - day, today + day).isEmpty(), "Refreshing overlaps a running download");
+            BandDownloads.stop(band);
+            band.fetchData(axis);
+            check(band.isDownloading(), "Refreshing is lost after a running download");
+        } finally {
+            band.remove();
+        }
+    }
+
+    private static void checkReplacing() throws Exception {
+        long minute = TimeUtils.MINUTE_IN_MILLIS;
+        long day = TimeUtils.DAY_IN_MILLIS;
+        // Two days on either side of a cache chunk boundary, between samples only imported
+        long middle = START / (8 * day) * 8 * day;
+        long[] dates = {middle - 9 * day, middle - day - minute, middle - day, middle - minute, middle, middle + day - minute, middle + day};
+        EventQueue.invokeAndWait(() -> {
+            try {
+                for (String scale : new String[]{"logarithmic", "positivelinear"}) {
+                    BandType type = new BandType(new JSONObject().put("name", "Forecast").put("scale", scale).put("range", new JSONArray().put(1).put(1000)));
+                    for (boolean fullResolution : new boolean[]{false, true}) {
+                        Band band = new Band(type, fullResolution);
+                        Band expected = new Band(type, fullResolution);
+                        try {
+                            BandCache cache = (BandCache) field(Band.class, band, "bandCache");
+                            band.addToCache(new float[]{40, 90, 500, 600, 700, 800, 30}, dates);
+                            band.downloadSucceeded(null);
+                            check(cache.getValue(middle) == 700, "Empty reply erases data");
+
+                            // Lower values, and fewer of them
+                            band.downloadSucceeded(new BandData(type, new long[]{middle - day, middle, middle + day - minute}, new float[]{150, 170, 160}));
+                            // Not in time order
+                            band.downloadSucceeded(new BandData(type, new long[]{middle, middle + day - minute, middle - day}, new float[]{70, 60, 50}));
+                            expected.addToCache(new float[]{40, 90, 50, 70, 60, 30},
+                                    new long[]{dates[0], dates[1], dates[2], middle, dates[5], dates[6]});
+                            BandCache fresh = (BandCache) field(Band.class, expected, "bandCache");
+                            for (int width = 1 << 15; width > 0; width /= 2)
+                                checkSameValues(cache.getValues(width, dates[0], dates[6]), fresh.getValues(width, dates[0], dates[6]));
+
+                            band.downloadSucceeded(new BandData(type, new long[]{dates[0], dates[6]}, new float[]{YAxis.BLANK, YAxis.BLANK}));
+                            check(cache.getValues(4000, dates[0], dates[6]).isEmpty(), "Withdrawn data remains");
+                            check(fullResolution || !cache.hasData(), "Emptied cache reports data");
+                        } finally {
+                            band.remove();
+                            expected.remove();
+                        }
+                    }
+                }
+            } catch (Exception e) {
+                throw new AssertionError(e);
+            }
+        });
+    }
+
+    private static void checkSameValues(List<List<BandCache.DateValue>> actual, List<List<BandCache.DateValue>> expected) {
+        check(actual.size() == expected.size(), "Replacing changes the gaps");
+        for (int i = 0; i < expected.size(); i++) {
+            List<BandCache.DateValue> run = expected.get(i);
+            long[] dates = new long[run.size()];
+            float[] values = new float[run.size()];
+            for (int j = 0; j < dates.length; j++) {
+                dates[j] = run.get(j).milli;
+                values[j] = run.get(j).value;
+            }
+            checkSamples(actual.get(i), dates, values);
         }
     }
 

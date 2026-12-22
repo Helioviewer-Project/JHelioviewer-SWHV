@@ -38,6 +38,11 @@ class BandCacheFull implements BandCache {
     }
 
     @Override
+    public void clear(YAxis yAxis, long start, long end) {
+        dateVals.subList(firstIndexAtOrAfter(start), firstIndexAtOrAfter(end + 1)).clear();
+    }
+
+    @Override
     public float[] getBounds(long start, long end) {
         float min = Float.POSITIVE_INFINITY;
         float max = Float.NEGATIVE_INFINITY;
