@@ -363,6 +363,11 @@ final class EventDatabase {
         }
     }
 
+    // In memory only: after a restart, getStoredIntervals drops at least the last two weeks anyway.
+    void forgetStoredIntervals(long start) {
+        executor.execute(() -> storedIntervals.values().forEach(intervals -> intervals.removeRequestedInterval(start, Long.MAX_VALUE)));
+    }
+
     boolean isStored(long start, long end, SWEKSupplier type) {
         try {
             return executor.submit(() -> containsInterval(start, end, type)).get();

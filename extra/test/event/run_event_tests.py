@@ -15,6 +15,7 @@ tests = {
     "EventDatabaseTest": "event",
     "EventCacheTest": "event",
     "EventFilterRequestsTest": "event",
+    "EventRefreshTest": "event",
     "SWEKIntegrationTest": "event",
     "SWEKLayerTest": "layers",
 }

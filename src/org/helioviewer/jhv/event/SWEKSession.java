@@ -32,8 +32,11 @@ public final class SWEKSession {
     }
 
     private static final double FACTOR = 0.2;
-    private static final long REQUEST_REFRESH_INTERVAL = 60 * 60 * 1000L;
-    private static final long FUTURE_REQUEST_MARGIN = 6 * REQUEST_REFRESH_INTERVAL;
+    private static final long REFRESH_INTERVAL = 60 * TimeUtils.MINUTE_IN_MILLIS;
+    private static final long FULL_REFRESH_INTERVAL = TimeUtils.DAY_IN_MILLIS;
+    // Most flares are reported within two days, but some sources often take a week or more.
+    private static final long USUAL_REPORT_DELAY = 2 * TimeUtils.DAY_IN_MILLIS;
+    static final long MAX_REPORT_DELAY = 14 * TimeUtils.DAY_IN_MILLIS;
 
     private static final int NUMBER_THREADS = 8;
     private static final ThreadPoolExecutor downloadPool = AppThread.createIdleExecutor(
@@ -44,7 +47,6 @@ public final class SWEKSession {
         private final List<SWEK.Param> params;
         private final RequestCache intervals = new RequestCache();
         private final List<Worker> workers = new ArrayList<>();
-        private volatile boolean cancelled;
 
         SupplierRequests(SWEKSupplier _supplier, List<SWEK.Param> _params) {
             supplier = _supplier;
@@ -56,6 +58,7 @@ public final class SWEKSession {
         private final SupplierRequests requests;
         private final long start;
         private final long end;
+        private volatile boolean cancelled;
 
         Worker(SupplierRequests _requests, long _start, long _end) {
             requests = _requests;
@@ -67,21 +70,21 @@ public final class SWEKSession {
         public void run() {
             EventBatch events = null;
             try {
-                if (ensureStored() && !requests.cancelled)
+                if (ensureStored() && !cancelled)
                     events = database.loadEvents(start, end, requests.supplier, requests.params);
             } catch (Throwable t) {
-                if (!requests.cancelled && !AppThread.isInterrupted(t))
+                if (!cancelled && !AppThread.isInterrupted(t))
                     Log.error("Error loading SWEK", t);
             }
             finish(events);
         }
 
         private void finish(@Nullable EventBatch events) {
-            if (requests.cancelled)
+            if (cancelled)
                 return;
 
             UiThread.post(() -> {
-                if (requests.cancelled)
+                if (cancelled)
                     return;
                 try {
                     if (events == null)
@@ -108,16 +111,16 @@ public final class SWEKSession {
             int page = 0;
             boolean overmax = true;
             while (overmax) {
-                if (requests.cancelled)
+                if (cancelled)
                     return false;
 
                 SWEKHandler.RemotePage remotePage = requests.supplier.source().handler().fetchPage(requests.supplier, start, end, page, catalog.indexedParameters(requests.supplier));
-                if (requests.cancelled || !database.storeRemotePage(remotePage, requests.supplier))
+                if (cancelled || !database.storeRemotePage(remotePage, requests.supplier))
                     return false;
                 overmax = remotePage.overmax();
                 page++;
             }
-            return !requests.cancelled;
+            return !cancelled;
         }
 
         @Override
@@ -134,6 +137,8 @@ public final class SWEKSession {
     private Consumer<SWEKGroup> groupChanged = _ -> {};
     private final Set<Listener> listeners = new HashSet<>();
     private final EventCollection eventCollection = new EventCollection();
+    private long lastRefresh = System.currentTimeMillis();
+    private long lastFullRefresh = lastRefresh;
 
     @Nullable
     private RelatedEvents lastHighlighted;
@@ -172,8 +177,9 @@ public final class SWEKSession {
     }
 
     public void requestForInterval(long start, long end) {
-        long now = System.currentTimeMillis();
-        long requestHorizon = now / REQUEST_REFRESH_INTERVAL * REQUEST_REFRESH_INTERVAL + FUTURE_REQUEST_MARGIN;
+        expireRecentRequests(System.currentTimeMillis());
+        // Fixed until the next refresh, so that a view into the future does not ask again as time passes.
+        long requestHorizon = lastRefresh + TimeUtils.DAY_IN_MILLIS;
         long visibleEnd = Math.min(end, requestHorizon);
         if (start >= visibleEnd)
             return;
@@ -185,6 +191,35 @@ public final class SWEKSession {
             if (!requests.intervals.getMissingIntervals(start, visibleEnd).isEmpty())
                 startDownloadSupplier(requests, requests.intervals.adaptRequestCache(requestStart, requestEnd));
         }
+    }
+
+    // Events are reported after they occur, so ask again for the periods requested too early to have them all.
+    void expireRecentRequests(long now) {
+        if (now - lastRefresh < REFRESH_INTERVAL)
+            return;
+        boolean full = now - lastFullRefresh >= FULL_REFRESH_INTERVAL;
+        long start = full ? lastFullRefresh - MAX_REPORT_DELAY : lastRefresh - USUAL_REPORT_DELAY;
+        // Start running downloads again, because their older replies must not pass for refreshed ones.
+        for (SupplierRequests requests : activeSuppliers.values()) {
+            for (Worker worker : requests.workers) {
+                if (worker.end > start)
+                    cancel(worker);
+            }
+        }
+        database.forgetStoredIntervals(start);
+        for (SupplierRequests requests : activeSuppliers.values()) {
+            requests.intervals.removeRequestedInterval(start, Long.MAX_VALUE);
+            for (Worker worker : List.copyOf(requests.workers)) {
+                if (!worker.cancelled)
+                    continue;
+                requests.workers.remove(worker);
+                requests.intervals.adaptRequestCache(worker.start, worker.end);
+                startDownloadSupplier(requests, List.of(new Interval(worker.start, worker.end)));
+            }
+        }
+        lastRefresh = now;
+        if (full)
+            lastFullRefresh = now;
     }
 
     public boolean isGroupBusy(SWEKGroup group) {
@@ -254,16 +289,15 @@ public final class SWEKSession {
         UiThread.post(() -> groupChanged.accept(group));
     }
 
-    private static void cancel(SupplierRequests requests) {
-        requests.cancelled = true;
-        requests.workers.forEach(downloadPool::remove);
-        requests.workers.clear();
+    private static void cancel(Worker worker) {
+        worker.cancelled = true;
+        downloadPool.remove(worker);
     }
 
     private void stopDownloadSupplier(SWEKSupplier supplier, boolean keepActive) {
         SupplierRequests requests = activeSuppliers.get(supplier);
         if (requests != null)
-            cancel(requests);
+            requests.workers.forEach(SWEKSession::cancel);
         if (keepActive)
             activeSuppliers.put(supplier, new SupplierRequests(supplier, getFilters(supplier)));
         else

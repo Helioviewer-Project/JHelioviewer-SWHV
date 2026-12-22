@@ -43,7 +43,7 @@ public class JSONUtils {
         }
     }
 
-    static JSONObject getUncached(URI uri) throws IOException, JSONException {
+    public static JSONObject getUncached(URI uri) throws IOException, JSONException {
         try (NetClient nc = NetClient.of(uri, false, NetClient.NetCache.NETWORK)) {
             return get(nc.getReader());
         }

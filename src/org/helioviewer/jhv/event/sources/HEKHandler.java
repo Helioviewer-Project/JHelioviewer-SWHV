@@ -32,7 +32,7 @@ public class HEKHandler extends SWEKHandler {
 
     @Override
     protected RemotePage fetchPage(SWEKSupplier supplier, long start, long end, int page, Map<String, SWEK.NumericType> indexedParameters) throws Exception {
-        return parseRemotePage(JSONUtils.get(createURI(supplier, start, end, page)), supplier, indexedParameters);
+        return parseRemotePage(JSONUtils.getUncached(createURI(supplier, start, end, page)), supplier, indexedParameters);
     }
 
     protected RemotePage parseRemotePage(JSONObject eventJSON, SWEKSupplier supplier, Map<String, SWEK.NumericType> indexedParameters) throws Exception {
