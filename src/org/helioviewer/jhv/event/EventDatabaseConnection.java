@@ -15,7 +15,7 @@ import org.helioviewer.jhv.io.Directories;
 
 final class EventDatabaseConnection {
 
-    private static final int CURRENT_VERSION_SCHEMA = 12;
+    private static final int CURRENT_VERSION_SCHEMA = 13;
     private Connection connection;
     private final int configHash;
 

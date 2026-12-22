@@ -180,6 +180,17 @@ public final class EventDatabaseTest {
         database.addStoredInterval(historical - 60_000, historical + 60_000, supplier);
         database.addStoredInterval(recent - 60_000, recent + 60_000, supplier);
         check(database.isStored(recent, recent + 1, supplier), "reuse successful empty response within session");
+        // A restart after more than two weeks would take saved recent coverage for complete.
+        check(number("SELECT count(*) FROM date_range") == 1, "recent coverage is not saved");
+        // Coverage loaded too early is not saved later either, when it has become two weeks old.
+        long early = System.currentTimeMillis() - TimeUnit.DAYS.toMillis(14);
+        database.addStoredInterval(early, early + 1, supplier);
+        Thread.sleep(20);
+        database.addStoredInterval(recent, recent + 1, supplier);
+        check(number("SELECT count(*) FROM date_range") == 1, "coverage loaded too early is not saved later");
+        database.addStoredInterval(historical - 60_000, recent, supplier);
+        long savedEnd = number("SELECT max(end) FROM date_range");
+        check(savedEnd > historical + 60_000 && savedEnd <= early, "only the settled part of a period is saved");
         // Keep this supplier empty for the second JVM's invalidation regression.
         SWEKSupplier dataSupplier = new SWEKSupplier(supplier.group(), "test", "test", supplier.source(),
                 "test_data", supplier.getParameterList(), false);

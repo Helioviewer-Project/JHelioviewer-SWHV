@@ -26,7 +26,8 @@ final class EventDatabase {
     private static final ExecutorService executor = Executors.newSingleThreadExecutor(new AppThread.NamedThreadFactory("EventDatabase"));
     private static long batchSequence;
 
-    private static final long ONEWEEK = 1000 * 60 * 60 * 24 * 7;
+    // Fixed, because periods loaded too early to be complete do not become complete while the program runs.
+    private final long settled = System.currentTimeMillis() - SWEKSession.MAX_REPORT_DELAY;
     private final SWEKCatalog catalog;
     private final EventDatabaseConnection connection;
 
@@ -338,9 +339,11 @@ final class EventDatabase {
 
             PreparedStatement pstatement = getPreparedStatement(INSERT_DATERANGE);
             for (Interval interval : typedCache.getAllRequestIntervals()) {
+                if (interval.start() >= settled)
+                    break;
                 pstatement.setInt(1, typeId);
                 pstatement.setLong(2, interval.start());
-                pstatement.setLong(3, interval.end());
+                pstatement.setLong(3, Math.min(interval.end(), settled));
                 pstatement.executeUpdate();
             }
             database.commit();
@@ -351,7 +354,7 @@ final class EventDatabase {
         }
     }
 
-    // In memory only: after a restart, getStoredIntervals drops at least the last two weeks anyway.
+    // In memory only: the database holds no recent intervals.
     void forgetStoredIntervals(long start) {
         executor.execute(() -> storedIntervals.values().forEach(intervals -> intervals.removeRequestedInterval(start, Long.MAX_VALUE)));
     }
@@ -382,10 +385,8 @@ final class EventDatabase {
             return typedCache;
         }
 
-        long last_timestamp = getLastEvent(typeId);
-        long now = System.currentTimeMillis();
-        long lastEvent = last_timestamp == Long.MIN_VALUE ? now : Math.min(now, last_timestamp);
-        long invalidationDate = lastEvent - ONEWEEK * 2;
+        // A source can be silent for longer, so ask again from before its last event.
+        long invalidationDate = getLastEvent(typeId) - SWEKSession.MAX_REPORT_DELAY;
 
         PreparedStatement pstatement = getPreparedStatement(SELECT_DATERANGE);
         pstatement.setInt(1, typeId);
@@ -402,7 +403,7 @@ final class EventDatabase {
     }
 
     private long getLastEvent(int typeId) throws Exception {
-        long last_timestamp = Long.MIN_VALUE;
+        long last_timestamp = Long.MAX_VALUE;
         PreparedStatement pstatement = getPreparedStatement(SELECT_LAST_EVENT);
         pstatement.setInt(1, typeId);
         try (ResultSet rs = pstatement.executeQuery()) {
