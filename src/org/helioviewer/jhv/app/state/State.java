@@ -1,6 +1,7 @@
 package org.helioviewer.jhv.app.state;
 
 import java.io.IOException;
+import java.net.URI;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -146,7 +147,10 @@ public final class State {
                 case "fov", "org.helioviewer.jhv.layers.FOVLayer" -> new FOVLayer(data);
                 case "timestamp", "org.helioviewer.jhv.layers.TimestampLayer" -> new TimestampLayer(data);
                 case "miniview", "org.helioviewer.jhv.layers.MiniviewLayer" -> new MiniviewLayer(data);
-                case "model", "org.helioviewer.jhv.layers.ModelLayer" -> new ModelLayer(data);
+                case "model", "org.helioviewer.jhv.layers.ModelLayer" -> {
+                    Load.model(URI.create(data.getString("uri")), json.optBoolean("enabled", false)); // added once loaded
+                    yield null;
+                }
                 case "events", "org.helioviewer.jhv.plugins.swek.SWEKLayer" -> new SWEKLayer(data);
                 case "pfss", "org.helioviewer.jhv.plugins.pfss.PfssLayer" -> new PfssLayer(data);
                 default -> {

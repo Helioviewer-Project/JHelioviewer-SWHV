@@ -114,7 +114,14 @@ public final class Load {
     }
 
     public static void model(@Nonnull URI uri) {
-        Task.submitBackground(uri.toString(), () -> new ModelLayer(uri), Layers::add, "Error loading model");
+        model(uri, true);
+    }
+
+    static void model(@Nonnull URI uri, boolean enabled) {
+        Task.submitBackground(uri.toString(), () -> new ModelLayer(uri), layer -> {
+            Layers.add(layer);
+            layer.setEnabled(enabled);
+        }, "Error loading model");
     }
 
     private Load() {}

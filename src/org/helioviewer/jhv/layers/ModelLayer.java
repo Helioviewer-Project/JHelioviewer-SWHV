@@ -34,10 +34,6 @@ public final class ModelLayer extends AbstractLayer {
         enabled = true;
     }
 
-    public ModelLayer(JSONObject jo) throws IOException {
-        this(URI.create(jo.getString("uri")));
-    }
-
     @Override
     public void serialize(JSONObject jo) {
         jo.put("uri", source.toString());

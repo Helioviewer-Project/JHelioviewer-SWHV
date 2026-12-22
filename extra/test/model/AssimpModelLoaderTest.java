@@ -242,9 +242,6 @@ public final class AssimpModelLoaderTest {
         JSONObject state = new JSONObject();
         layer.serialize(state);
         check(state.getString("uri").equals(model.toUri().toString()), "layer URI state");
-
-        ModelLayer restored = new ModelLayer(state);
-        check(restored.getName().equals(layer.getName()), "restored layer");
     }
 
     private static void checkScene(ModelScene scene) {

@@ -1,5 +1,8 @@
 package org.helioviewer.jhv.io.samp;
 
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.logging.Handler;
@@ -11,18 +14,25 @@ import org.helioviewer.jhv.app.AppInit;
 import org.helioviewer.jhv.app.Completion;
 import org.helioviewer.jhv.app.Platform;
 import org.helioviewer.jhv.app.Settings;
+import org.helioviewer.jhv.app.state.State;
 import org.helioviewer.jhv.app.state.ViewState;
 import org.helioviewer.jhv.display.DisplayController;
 import org.helioviewer.jhv.display.MapMode;
 import org.helioviewer.jhv.gui.AwtUiThread;
 import org.helioviewer.jhv.io.Directories;
+import org.helioviewer.jhv.layers.Layers;
+import org.helioviewer.jhv.layers.ModelLayer;
 import org.helioviewer.jhv.movie.ExportFormat;
 import org.helioviewer.jhv.movie.ExportMovie;
 import org.helioviewer.jhv.movie.Player;
 import org.helioviewer.jhv.thread.UiThread;
 
 import org.astrogrid.samp.Message;
+import org.json.JSONArray;
 import org.json.JSONObject;
+
+import com.sun.net.httpserver.HttpServer;
+import com.sun.net.httpserver.SimpleFileServer;
 
 public final class CommandStateTest {
 
@@ -57,6 +67,7 @@ public final class CommandStateTest {
                 checkRecording(warnings);
                 checkExportFormats();
             });
+            checkRemoteModel();
         } finally {
             UiThread.postAndWait(() -> {
                 ExportMovie.shutdown();
@@ -66,6 +77,31 @@ public final class CommandStateTest {
             Logger.getLogger("").removeHandler(handler);
         }
         System.out.println("CommandStateTest passed");
+    }
+
+    private static void checkRemoteModel() throws Exception {
+        HttpServer server = SimpleFileServer.createFileServer(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0),
+                Path.of("extra/test/data").toAbsolutePath(), SimpleFileServer.OutputLevel.NONE);
+        server.start();
+        try {
+            String uri = "http://127.0.0.1:" + server.getAddress().getPort() + "/coconut-corona-scene.glb.gz";
+            for (boolean enabled : new boolean[]{true, false}) {
+                JSONObject model = new JSONObject().put("type", "model").put("enabled", enabled).put("data", new JSONObject().put("uri", uri));
+                UiThread.postAndWait(() -> State.load(Completion.NONE, new JSONObject().put("layers", new JSONArray().put(model))));
+
+                List<ModelLayer> restored = new ArrayList<>();
+                for (int i = 0; i < 1000 && restored.isEmpty(); i++) {
+                    Thread.sleep(10);
+                    UiThread.postAndWait(() -> Layers.getLayers().forEach(layer -> {
+                        if (layer instanceof ModelLayer modelLayer)
+                            restored.add(modelLayer);
+                    }));
+                }
+                check(restored.size() == 1 && restored.getFirst().isEnabled() == enabled, "Remote model was not restored with enabled " + enabled);
+            }
+        } finally {
+            server.stop(0);
+        }
     }
 
     private static void checkExportFormats() {
