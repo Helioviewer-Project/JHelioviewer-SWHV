@@ -3,6 +3,7 @@ package org.helioviewer.jhv.timelines.band;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 
 import org.helioviewer.jhv.time.TimeUtils;
@@ -35,32 +36,36 @@ class BandCacheMinute implements BandCache {
     public void addToCache(YAxis yAxis, float[] values, long[] dates) {
         int len = values.length;
         boolean max = yAxis.preferMax();
+        HashSet<DataChunk> changed = new HashSet<>();
+        DataChunk chunk = null;
         for (int i = 0; i < len; i++) {
             float value = yAxis.clip(values[i]);
-            if (value == YAxis.BLANK) // chunks start blank; writing it would erase valid samples at coarser levels
+            if (value == YAxis.BLANK) // chunks start blank; writing it would erase valid samples
                 continue;
             long key = date2key(dates[i]);
-            DataChunk cache = cacheMap.computeIfAbsent(key, DataChunk::new);
-            cache.setValue(max, (int) ((dates[i] % MILLIS_PER_CHUNK) / MILLIS_PER_TICK), value);
+            if (chunk == null || chunk.startDate != key * MILLIS_PER_CHUNK) {
+                chunk = cacheMap.computeIfAbsent(key, DataChunk::new);
+                changed.add(chunk);
+            }
+            float[] minutes = chunk.getValues(0);
+            int minute = (int) ((dates[i] % MILLIS_PER_CHUNK) / MILLIS_PER_TICK);
+            minutes[minute] = max ? Math.max(minutes[minute], value) : value;
         }
+        changed.forEach(c -> c.updateLevels(max));
     }
 
-    // Coarser samples also hold neighboring minutes, so rebuild each chunk from what remains.
     @Override
     public void clear(YAxis yAxis, long start, long end) {
-        boolean max = yAxis.preferMax();
-        long first = start / MILLIS_PER_TICK;
-        long last = end / MILLIS_PER_TICK;
         for (long key = date2key(start); key <= date2key(end); key++) {
-            DataChunk old = cacheMap.remove(key);
-            if (old == null)
+            DataChunk chunk = cacheMap.get(key);
+            if (chunk == null)
                 continue;
-            float[] minutes = old.getValues(0);
-            for (int i = 0; i < minutes.length; i++) {
-                long minute = key * CHUNKED_SIZE + i;
-                if ((minute < first || minute > last) && minutes[i] != YAxis.BLANK)
-                    cacheMap.computeIfAbsent(key, DataChunk::new).setValue(max, i, minutes[i]);
-            }
+            long first = Math.max(start - chunk.startDate, 0) / MILLIS_PER_TICK;
+            long last = Math.min(end - chunk.startDate, MILLIS_PER_CHUNK - 1) / MILLIS_PER_TICK;
+            Arrays.fill(chunk.getValues(0), (int) first, (int) last + 1, YAxis.BLANK);
+            chunk.updateLevels(yAxis.preferMax());
+            if (chunk.isEmpty())
+                cacheMap.remove(key);
         }
     }
 
@@ -171,19 +176,27 @@ class BandCacheMinute implements BandCache {
             }
         }
 
-        void setValue(boolean max, int minuteOfDay, float value) {
-            int factor = 1;
-            for (int i = 0; i < values.length; i++) {
-                //if (values[i].length == 0) -- if ever MILLIS_PER_TICK > 5min
-                //    continue;
-                int idx = minuteOfDay / factor;
-                if (idx >= values[i].length) {
-                    idx = values[i].length - 1;
+        // Each coarser sample is the maximum or the last of the samples it covers.
+        void updateLevels(boolean max) {
+            for (int level = 1; level < MAX_LEVEL; level++) {
+                float[] fine = values[level - 1];
+                float[] coarse = values[level];
+                Arrays.fill(coarse, YAxis.BLANK);
+                for (int i = 0; i < fine.length; i++) {
+                    if (fine[i] == YAxis.BLANK)
+                        continue;
+                    int idx = Math.min(i / FACTOR_STEP, coarse.length - 1);
+                    coarse[idx] = max ? Math.max(coarse[idx], fine[i]) : fine[i];
                 }
-                values[i][idx] = max ? Math.max(values[i][idx], value) : value;
-                factor *= FACTOR_STEP;
             }
+        }
 
+        boolean isEmpty() {
+            for (float value : values[MAX_LEVEL - 1]) {
+                if (value != YAxis.BLANK)
+                    return false;
+            }
+            return true;
         }
 
         float[] getValues(int level) {

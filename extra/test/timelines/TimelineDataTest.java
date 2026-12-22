@@ -1185,7 +1185,7 @@ public final class TimelineDataTest {
         long[] dates = {middle - 9 * day, middle - day - minute, middle - day, middle - minute, middle, middle + day - minute, middle + day};
         EventQueue.invokeAndWait(() -> {
             try {
-                for (String scale : new String[]{"logarithmic", "positivelinear"}) {
+                for (String scale : new String[]{"logarithmic", "positivelinear", "linear"}) {
                     BandType type = new BandType(new JSONObject().put("name", "Forecast").put("scale", scale).put("range", new JSONArray().put(1).put(1000)));
                     for (boolean fullResolution : new boolean[]{false, true}) {
                         Band band = new Band(type, fullResolution);
@@ -1352,6 +1352,17 @@ public final class TimelineDataTest {
         runs = coarse.getValues(1, start, start + 8 * minute);
         check(runs.size() == 1, "Blank minute sample erased a coarse value or added an empty run");
         checkSamples(runs.getFirst(), new long[]{start}, new float[]{50});
+
+        // The last sample of the three coarsest levels also covers the rest of the chunk.
+        BandCacheMinute uneven = new BandCacheMinute();
+        long end = start + chunk - minute;
+        uneven.addToCache(AXIS, new float[]{20, 15, 10}, new long[]{end, start + 10751 * minute, start});
+        checkSamples(uneven.getValues(23, start, end).stream().flatMap(List::stream).toList(),
+                new long[]{start, start + 20 * 512 * minute, start + 21 * 512 * minute}, new float[]{10, 15, 20});
+        checkSamples(uneven.getValues(12, start, end).stream().flatMap(List::stream).toList(),
+                new long[]{start, start + 10 * 1024 * minute}, new float[]{10, 20});
+        checkSamples(uneven.getValues(6, start, end).stream().flatMap(List::stream).toList(),
+                new long[]{start, start + 4 * 2048 * minute}, new float[]{10, 20});
     }
 
     private static void checkRemap() throws Exception {
