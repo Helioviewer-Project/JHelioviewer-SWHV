@@ -70,6 +70,7 @@ public final class DrawController {
             setSelectedInterval(start, end);
         }
         setLocked(jo.optBoolean("locked", false));
+        stopLockedSync(); // the restored layers have their own requests
         setStacked(jo.optBoolean("stacked", false));
     }
 
