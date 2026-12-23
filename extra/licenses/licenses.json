@@ -385,7 +385,7 @@
     },
     {
       "path": "lib/jhv/linux-amd64/libspicectx.so",
-      "sha256": "e280675442f6a919628b0c15ad2dbf9470a3cf25cce0a400788047dc2cacf961",
+      "sha256": "21db44e4966a2d2f218337ac17c08b78f80ddb7ca5c46addb5d9847dfa8e7a58",
       "embedded_notices": [],
       "declarations": [],
       "supplemental_notices": [
@@ -477,7 +477,7 @@
     },
     {
       "path": "lib/jhv/linux-arm64/libspicectx.so",
-      "sha256": "c83100ecc8101c254c13f8abdc3588761124e9bd93ef68b9936d01bf2a36f270",
+      "sha256": "837abdef34b0a9a47f8df30fe1991cf2deaa988e3c7fb726116a3a485724d467",
       "embedded_notices": [],
       "declarations": [],
       "supplemental_notices": [
@@ -569,7 +569,7 @@
     },
     {
       "path": "lib/jhv/macos-amd64/libspicectx.dylib",
-      "sha256": "ebc33cc621765a7b4cc1df66fa5063412a436e7b62caf35d46555cc75dd21280",
+      "sha256": "c421a6b1d5a573de6f87db33de41fe89bd8585436488f8da109401d746ce030a",
       "embedded_notices": [],
       "declarations": [],
       "supplemental_notices": [
@@ -661,7 +661,7 @@
     },
     {
       "path": "lib/jhv/macos-arm64/libspicectx.dylib",
-      "sha256": "5ab3ffabc55b59405f0e69b36f1bde1fa170b90456fc6f46cb5e7910e0ca295f",
+      "sha256": "6394e964116d7ccfedd546f73a8307f85fe9fa39ed58affb206c0d94cceab4c5",
       "embedded_notices": [],
       "declarations": [],
       "supplemental_notices": [
@@ -753,7 +753,7 @@
     },
     {
       "path": "lib/jhv/windows-amd64/spicectx.dll",
-      "sha256": "eb1c51017ac26d56c292b8a611d7b7aae23bdc4f2017b447bffd4a099e84a9c0",
+      "sha256": "636182dffa304faaf3a4a1a6db0bb0b839be451718f9163d734b86e83e84e54d",
       "embedded_notices": [],
       "declarations": [],
       "supplemental_notices": [
@@ -845,7 +845,7 @@
     },
     {
       "path": "lib/jhv/windows-arm64/spicectx.dll",
-      "sha256": "8d4c79930bf8a11bb1d5be7e12a6009ae78ec844dc033b8ffdbefb5640e12981",
+      "sha256": "ffc8c42de1fcc15582f6a32e6195ac45d6d7cc449f3c365d3e1ab98ce70fedaa",
       "embedded_notices": [],
       "declarations": [],
       "supplemental_notices": [

@@ -7,13 +7,15 @@ import java.lang.foreign.SymbolLookup;
 import java.lang.foreign.ValueLayout;
 import java.lang.invoke.MethodHandle;
 import java.util.List;
+import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.locks.ReentrantLock;
 
 import org.helioviewer.jhv.app.Platform;
 
 // FFM binding of libspicectx (explicit-context NAIF CSPICE N0067, zero TLS).
-// Guards one shared SpiceContext with a fair lock and bounded chunked batch calls
-// so background range loads yield to foreground callers and honor cancellation.
+// Scalar calls share one locked SpiceContext. Background range loads borrow one of
+// BATCH_CONTEXTS clones, so they run in parallel and without the lock; their calls
+// are chunked to honor cancellation.
 public final class CSPICE {
 
     private static final ValueLayout.OfInt I = ValueLayout.JAVA_INT;
@@ -22,7 +24,9 @@ public final class CSPICE {
     private static final int SHORT_LEN = 64;
     private static final int LONG_LEN = 1841;
     static final int BATCH_CHUNK = 2048;
+    static final int BATCH_CONTEXTS = 4;
 
+    private static final MethodHandle ctxClone;
     private static final MethodHandle failed;
     private static final MethodHandle getmsg;
     private static final MethodHandle reset;
@@ -40,12 +44,14 @@ public final class CSPICE {
     private static final MethodHandle spkezBatch;
 
     private static final MemorySegment ctx;
-    private static final ReentrantLock lock = new ReentrantLock(true);
+    private static final ReentrantLock lock = new ReentrantLock();
+    static volatile ArrayBlockingQueue<MemorySegment> batchContexts; // null until the kernels are loaded
 
     static {
         SymbolLookup library = Platform.loadLibrary("spicectx");
         MethodHandle ctxNew = Platform.downcall(library, "spice_ctx_new", P);
         MethodHandle trcoff = Platform.downcall(library, "spice_trcoff", null, P);
+        ctxClone = Platform.downcall(library, "spice_ctx_clone", P, P);
         failed = Platform.downcall(library, "spice_failed", I, P);
         getmsg = Platform.downcall(library, "spice_getmsg", null, P, P, I, P);
         reset = Platform.downcall(library, "spice_reset", null, P);
@@ -76,7 +82,7 @@ public final class CSPICE {
     private static void checkError(Arena arena) throws SpiceException {
         try {
             if ((int) failed.invokeExact(ctx) != 0)
-                throw readAndResetError(arena);
+                throw readAndResetError(arena, ctx);
         } catch (SpiceException e) {
             throw e;
         } catch (Throwable e) {
@@ -84,43 +90,54 @@ public final class CSPICE {
         }
     }
 
-    private static SpiceException errorOrDefault(Arena arena, String fallback) throws Throwable {
-        if ((int) failed.invokeExact(ctx) != 0)
-            return readAndResetError(arena);
+    private static SpiceException errorOrDefault(Arena arena, MemorySegment context, String fallback) throws Throwable {
+        if ((int) failed.invokeExact(context) != 0)
+            return readAndResetError(arena, context);
         return new SpiceException(fallback);
     }
 
-    private static SpiceException readAndResetError(Arena arena) throws Throwable {
+    private static SpiceException readAndResetError(Arena arena, MemorySegment context) throws Throwable {
         try {
             MemorySegment shortBuf = arena.allocate(SHORT_LEN);
             MemorySegment longBuf = arena.allocate(LONG_LEN);
-            getmsg.invokeExact(ctx, arena.allocateFrom("SHORT"), SHORT_LEN, shortBuf);
-            getmsg.invokeExact(ctx, arena.allocateFrom("LONG"), LONG_LEN, longBuf);
+            getmsg.invokeExact(context, arena.allocateFrom("SHORT"), SHORT_LEN, shortBuf);
+            getmsg.invokeExact(context, arena.allocateFrom("LONG"), LONG_LEN, longBuf);
             String shortMsg = shortBuf.getString(0);
             String longMsg = longBuf.getString(0);
             return new SpiceException(longMsg.isEmpty() ? shortMsg : shortMsg + ": " + longMsg);
         } finally {
-            reset.invokeExact(ctx);
+            reset.invokeExact(context);
         }
     }
 
+    // Only once, at startup: the batch contexts are clones and would not see kernels loaded later.
     static void loadKernels(List<String> files) throws SpiceException {
         if (files.isEmpty())
             return;
         try (Arena arena = Arena.ofConfined()) {
             lock.lock();
             try {
+                if (batchContexts != null)
+                    throw new IllegalStateException("SPICE kernels already loaded");
                 for (String file : files) {
                     furnsh.invokeExact(ctx, arena.allocateFrom(file));
                     checkError(arena);
                 }
+                ArrayBlockingQueue<MemorySegment> clones = new ArrayBlockingQueue<>(BATCH_CONTEXTS);
+                for (int i = 0; i < BATCH_CONTEXTS; i++) {
+                    MemorySegment clone = (MemorySegment) ctxClone.invokeExact(ctx);
+                    if (clone.equals(MemorySegment.NULL))
+                        throw new IllegalStateException("spice_ctx_clone returned NULL");
+                    clones.add(clone);
+                }
+                batchContexts = clones;
             } finally {
                 lock.unlock();
             }
         } catch (SpiceException e) {
             throw e;
         } catch (Throwable e) {
-            throw new IllegalStateException("spice_furnsh failed", e);
+            throw new IllegalStateException("Loading SPICE kernels failed", e);
         }
     }
 
@@ -297,6 +314,9 @@ public final class CSPICE {
             throw new InterruptedException();
         if (ets.length == 0)
             return new double[0];
+        ArrayBlockingQueue<MemorySegment> contexts = batchContexts;
+        if (contexts == null)
+            throw new SpiceException("SPICE kernels not loaded");
         int chunk = Math.min(ets.length, BATCH_CHUNK);
         double[] out = new double[ets.length * stride];
         try (Arena arena = Arena.ofConfined()) {
@@ -304,19 +324,19 @@ public final class CSPICE {
             MemorySegment abcorrSeg = arena.allocateFrom(abcorr);
             MemorySegment etsSeg = arena.allocate(D, chunk);
             MemorySegment outSeg = arena.allocate(D, (long) chunk * stride);
-            for (int offset = 0; offset < ets.length; offset += chunk) {
-                if (Thread.interrupted())
-                    throw new InterruptedException();
-                int count = Math.min(chunk, ets.length - offset);
-                MemorySegment.copy(ets, offset, etsSeg, D, 0, count);
-                lock.lockInterruptibly();
-                try {
-                    if ((int) fn.invokeExact(ctx, targ, count, etsSeg, refSeg, abcorrSeg, obs, outSeg, MemorySegment.NULL) != 0)
-                        throw errorOrDefault(arena, op + " failed");
-                } finally {
-                    lock.unlock();
+            MemorySegment context = contexts.take();
+            try {
+                for (int offset = 0; offset < ets.length; offset += chunk) {
+                    if (Thread.interrupted())
+                        throw new InterruptedException();
+                    int count = Math.min(chunk, ets.length - offset);
+                    MemorySegment.copy(ets, offset, etsSeg, D, 0, count);
+                    if ((int) fn.invokeExact(context, targ, count, etsSeg, refSeg, abcorrSeg, obs, outSeg, MemorySegment.NULL) != 0)
+                        throw errorOrDefault(arena, context, op + " failed");
+                    MemorySegment.copy(outSeg, D, 0, out, offset * stride, count * stride);
                 }
-                MemorySegment.copy(outSeg, D, 0, out, offset * stride, count * stride);
+            } finally {
+                contexts.add(context);
             }
             return out;
         } catch (SpiceException | InterruptedException e) {

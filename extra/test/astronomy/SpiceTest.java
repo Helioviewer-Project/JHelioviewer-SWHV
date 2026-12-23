@@ -1,12 +1,17 @@
 package org.helioviewer.jhv.astronomy;
 
+import java.lang.foreign.MemorySegment;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.TimeZone;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.FutureTask;
 
 import org.helioviewer.jhv.app.AppInit;
 import org.helioviewer.jhv.app.Platform;
@@ -21,10 +26,12 @@ public class SpiceTest {
         TimeZone.setDefault(TimeZone.getTimeZone("UTC"));
         Platform.init();
         Directories.createPersistentDirs();
+        beforeLoad();
         AppInit.loadSpice();
         ranges();
         apparentVelocity();
         errorRecovery();
+        batchContexts();
         concurrent();
 
         double worst = 0;
@@ -159,11 +166,13 @@ public class SpiceTest {
                 if (expected.getMessage() == null || expected.getMessage().isEmpty())
                     throw new AssertionError("Empty batch SpiceException message");
             }
-            double[] ok = state
-                    ? CSPICE.spkezBatch(moon, new double[]{et}, "J2000", "LT+S", earth)
-                    : CSPICE.spkezpBatch(moon, new double[]{et}, "J2000", "LT+S", earth);
-            if (ok.length != (state ? 6 : 3))
-                throw new AssertionError("SPICE context did not recover after batch error");
+            for (int i = 0; i < CSPICE.BATCH_CONTEXTS; i++) { // contexts rotate, reach the one that failed
+                double[] ok = state
+                        ? CSPICE.spkezBatch(moon, new double[]{et}, "J2000", "LT+S", earth)
+                        : CSPICE.spkezpBatch(moon, new double[]{et}, "J2000", "LT+S", earth);
+                if (ok.length != (state ? 6 : 3))
+                    throw new AssertionError("SPICE context did not recover after batch error");
+            }
         }
 
         // Cancellation propagates InterruptedException instead of falling back or corrupting state
@@ -178,7 +187,93 @@ public class SpiceTest {
                 throw new AssertionError("Interrupt status should have been cleared");
         }
         if (Spice.getRange("EARTH", "MOON", "J2000", "LT+S", true, start, start + 60_000L, 60) == null)
-            throw new AssertionError("SPICE context did not recover after cancellation");
+            throw new AssertionError("SPICE range failed after cancellation");
+    }
+
+    private static void beforeLoad() throws Exception {
+        try {
+            CSPICE.spkezBatch(301, new double[]{0}, "J2000", "NONE", 399);
+            throw new AssertionError("Expected SpiceException for a batch before the kernels are loaded");
+        } catch (SpiceException expected) {
+        }
+    }
+
+    private static void batchContexts() throws Exception {
+        int moon = CSPICE.bods2c("MOON");
+        int earth = CSPICE.bods2c("EARTH");
+        double et = CSPICE.str2et("2026-08-12T12:00:00");
+        Set<MemorySegment> contexts = new HashSet<>(CSPICE.batchContexts);
+        if (contexts.size() != CSPICE.BATCH_CONTEXTS)
+            throw new AssertionError("Expected " + CSPICE.BATCH_CONTEXTS + " idle batch contexts, got " + contexts.size());
+
+        try {
+            CSPICE.loadKernels(List.of("unused"));
+            throw new AssertionError("Expected IllegalStateException for a second kernel load");
+        } catch (IllegalStateException expected) {
+        }
+
+        // An error leaves the context in the pool
+        for (int i = 0; i < CSPICE.BATCH_CONTEXTS; i++) {
+            try {
+                CSPICE.spkezBatch(moon, new double[]{Double.NaN}, "J2000", "LT+S", earth);
+                throw new AssertionError("Expected SpiceException for NaN epoch");
+            } catch (SpiceException expected) {
+            }
+        }
+        checkContexts(contexts, moon, earth, et);
+
+        // Cancel while holding a context
+        double[] ets = new double[500_000];
+        for (int i = 0; i < ets.length; i++)
+            ets[i] = et + i;
+        FutureTask<double[]> holding = new FutureTask<>(() -> CSPICE.spkezBatch(moon, ets, "J2000", "LT+S", earth));
+        Thread holder = Thread.ofPlatform().start(holding);
+        while (holder.isAlive() && CSPICE.batchContexts.size() == CSPICE.BATCH_CONTEXTS)
+            Thread.onSpinWait();
+        holder.interrupt();
+        checkInterrupted(holding);
+        checkContexts(contexts, moon, earth, et);
+
+        // Cancel while waiting for a context
+        List<MemorySegment> borrowed = new ArrayList<>();
+        CSPICE.batchContexts.drainTo(borrowed);
+        FutureTask<double[]> waiting = new FutureTask<>(() -> CSPICE.spkezBatch(moon, new double[]{et}, "J2000", "LT+S", earth));
+        Thread waiter = Thread.ofPlatform().start(waiting);
+        while (waiter.isAlive() && waiter.getState() != Thread.State.WAITING)
+            Thread.onSpinWait();
+        waiter.interrupt();
+        checkInterrupted(waiting);
+        CSPICE.batchContexts.addAll(borrowed);
+        checkContexts(contexts, moon, earth, et);
+    }
+
+    private static void checkInterrupted(Future<double[]> future) throws Exception {
+        try {
+            future.get();
+            throw new AssertionError("Expected InterruptedException for cancelled batch");
+        } catch (ExecutionException e) {
+            if (!(e.getCause() instanceof InterruptedException))
+                throw e;
+        }
+    }
+
+    // All contexts are back, and each gives exactly the results of the scalar context
+    private static void checkContexts(Set<MemorySegment> contexts, int target, int observer, double et) throws Exception {
+        if (CSPICE.batchContexts.size() != CSPICE.BATCH_CONTEXTS || !contexts.equals(new HashSet<>(CSPICE.batchContexts)))
+            throw new AssertionError("Batch contexts were not all returned");
+        double[] ets = {et, et + 60, et + 86400};
+        double[] state = new double[6], lt = new double[1];
+        for (int i = 0; i < CSPICE.BATCH_CONTEXTS; i++) { // contexts rotate
+            for (String frame : new String[]{"J2000", "SOLO_IAU_SUN_2009", "SOLO_HEEQ"}) {
+                double[] batch = CSPICE.spkezBatch(target, ets, frame, "LT+S", observer);
+                for (int j = 0; j < ets.length; j++) {
+                    CSPICE.spkezr("MOON", ets[j], frame, "LT+S", "EARTH", state, lt);
+                    for (int k = 0; k < 6; k++)
+                        if (Double.doubleToRawLongBits(batch[j * 6 + k]) != Double.doubleToRawLongBits(state[k]))
+                            throw new AssertionError("Batch context differs from the scalar context in " + frame);
+                }
+            }
+        }
     }
 
     private static void apparentVelocity() throws Exception {
