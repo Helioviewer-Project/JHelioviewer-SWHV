@@ -194,22 +194,6 @@ public final class GL {
         GLES30.glBufferData(target, buffer, usage);
     }
 
-    static void glBufferSubData(int target, long offset, ByteBuffer buffer) {
-        GLES30.glBufferSubData(target, offset, buffer);
-    }
-
-    static void glBufferSubData(int target, long offset, FloatBuffer buffer) {
-        GLES30.glBufferSubData(target, offset, buffer);
-    }
-
-    static void glBufferSubData(int target, long offset, IntBuffer buffer) {
-        GLES30.glBufferSubData(target, offset, buffer);
-    }
-
-    static void glBufferSubData(int target, long offset, ShortBuffer buffer) {
-        GLES30.glBufferSubData(target, offset, buffer);
-    }
-
     static int glCheckFramebufferStatus(int target) {
         return GLES30.glCheckFramebufferStatus(target);
     }

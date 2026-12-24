@@ -35,46 +35,26 @@ class BufferObject {
     }
 
     void setBufferData(ByteBuffer buffer) {
-        ByteBuffer data = stage(buffer);
-        setBufferData(data.remaining(), data);
+        bind();
+        GL.glBufferData(target, stage(buffer), usage);
     }
 
     void setBufferData(FloatBuffer buffer) {
         requireDirect(buffer);
-        setBufferData(buffer.remaining() * Float.BYTES, buffer);
+        bind();
+        GL.glBufferData(target, buffer, usage);
     }
 
     void setBufferData(IntBuffer buffer) {
         requireDirect(buffer);
-        setBufferData(buffer.remaining() * Integer.BYTES, buffer);
+        bind();
+        GL.glBufferData(target, buffer, usage);
     }
 
     void setBufferData(ShortBuffer buffer) {
         requireDirect(buffer);
-        setBufferData(buffer.remaining() * Short.BYTES, buffer);
-    }
-
-    private void setBufferData(int size, Buffer buffer) {
-        GL.glBindBuffer(target, bufferID);
-        if (usage == GL.STATIC_DRAW) {
-            switch (buffer) {
-                case ByteBuffer data -> GL.glBufferData(target, data, usage);
-                case FloatBuffer data -> GL.glBufferData(target, data, usage);
-                case IntBuffer data -> GL.glBufferData(target, data, usage);
-                case ShortBuffer data -> GL.glBufferData(target, data, usage);
-                default -> throw new AssertionError();
-            }
-            return;
-        }
-
-        GL.glBufferData(target, size, usage); // orphan, https://www.khronos.org/opengl/wiki/Buffer_Object_Streaming#Buffer_re-specification
-        switch (buffer) {
-            case ByteBuffer data -> GL.glBufferSubData(target, 0, data);
-            case FloatBuffer data -> GL.glBufferSubData(target, 0, data);
-            case IntBuffer data -> GL.glBufferSubData(target, 0, data);
-            case ShortBuffer data -> GL.glBufferSubData(target, 0, data);
-            default -> throw new AssertionError();
-        }
+        bind();
+        GL.glBufferData(target, buffer, usage);
     }
 
     private static void requireDirect(Buffer buffer) {

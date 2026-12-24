@@ -20,7 +20,7 @@ layout(std140) uniform LineBlock {
 
 uniform bool opaquePass;
 
-const float aaPixels = 1.5;
+const float aaPixels = 1.5; // Kept in sync with OPAQUE_CORE_MIN_HALF_WIDTH in GLSLLineShader.java.
 const int FLAG_HAS_PREV = 1;
 const int FLAG_HAS_FOLLOW = 2;
 const int FLAG_SHALLOW_JOIN = 4;

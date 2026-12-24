@@ -7,6 +7,8 @@ import org.helioviewer.jhv.display.Viewport;
 class GLSLLineShader extends GLSLShader {
 
     static final GLSLLineShader line = new GLSLLineShader("/glsl/line.vert", "/glsl/line.frag");
+    // Matches aaPixels = 1.5 in line.frag with float32 smoothstep rounding margin.
+    private static final float OPAQUE_CORE_MIN_HALF_WIDTH = 0.749f;
 
     private static final UniformBufferObject screenBuffer = new UniformBufferObject(UniformBlockLayout.LINE, GL.STREAM_DRAW);
 
@@ -38,12 +40,14 @@ class GLSLLineShader extends GLSLShader {
         opaquePassRef = requiredUniform(id, "opaquePass");
     }
 
-    void bindParams(Viewport vp, double _thickness, FloatBuffer mvp) {
+    boolean bindParams(Viewport vp, double _thickness, FloatBuffer mvp) {
+        float halfWidthPixels = (float) (0.25 * _thickness * vp.height);
         FloatBuffer values = screenBuffer.begin(mvp);
         values.put(vp.glslArray);
         values.put(2f / vp.width).put(2f / vp.height);
-        values.put((float) (0.25 * _thickness * vp.height)).put(0);
+        values.put(halfWidthPixels).put(0);
         screenBuffer.uploadIfChanged();
+        return halfWidthPixels >= OPAQUE_CORE_MIN_HALF_WIDTH;
     }
 
     void bindOpaquePass(boolean opaque) {

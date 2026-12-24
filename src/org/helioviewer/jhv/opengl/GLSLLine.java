@@ -75,14 +75,13 @@ public class GLSLLine extends VertexArrayObject implements GLSLVertexReceiver {
             return;
 
         GLSLLineShader.line.use();
-        GLSLLineShader.line.bindParams(vp, thickness, mvp);
+        boolean hasOpaqueCore = GLSLLineShader.line.bindParams(vp, thickness, mvp);
 
         bind();
 
         // Let fully opaque line cores occlude later geometry (skipped when the batch
-        // has no opaque vertices). The second pass adds translucent colors and
-        // antialiasing without writing their depth.
-        if (hasOpaque) {
+        // has no opaque vertices or is too thin for coverage to reach 1.0).
+        if (hasOpaque && hasOpaqueCore) {
             GLSLLineShader.line.bindOpaquePass(true);
             GL.glDrawArraysInstanced(GL.TRIANGLE_STRIP, 0, 4, count);
         }
