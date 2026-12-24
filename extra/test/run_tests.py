@@ -220,7 +220,7 @@ def main():
         parser.error(f"{args.native_resources / 'jhv'} is not a directory")
     suites = list(dict.fromkeys(args.suites))
     if not args.no_build and not args.candidate_only and not set(suites) <= {"maintenance", "shaders"}:
-        subprocess.run(["ant", "compile"], cwd=ROOT, check=True)
+        subprocess.run(["ant", "compile", "version"], cwd=ROOT, check=True)
 
     start = time.monotonic()
     with tempfile.TemporaryDirectory(prefix="jhv-tests-") as temporary:
