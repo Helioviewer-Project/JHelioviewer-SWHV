@@ -119,7 +119,10 @@ public final class TimelineRenderingTest {
             ramp[i] = (byte) i;
         byte[] crop = {0, 64, (byte) 128, (byte) 255};
         LUT palette = LUT.fromOpaqueRgb("ramp", ramp, ramp, ramp);
+        byte[] offscreen = {1, 2, 3, 4};
+        g.radio(offscreen, 2, 2, palette, -40, 50, -10, 30);
         g.radio(crop, 2, 2, palette, 130, 50, 150, 30);
+        check(g.cropCount() == 1, "Offscreen radio crop should be culled");
         g.setColor(Colors.White.argb());
         g.drawString("μ T°", 160, 45);
         g.verticalLabel("MHz", 220, 80);
@@ -172,6 +175,41 @@ public final class TimelineRenderingTest {
                 vertical |= pixel(image, x, y) == 0xffffff;
         }
         check(label && vertical, "Missing text");
+        checkRadioCropCulling(g, palette);
+    }
+
+    private static void checkRadioCropCulling(GLChart g, LUT palette) {
+        g.releaseCrops();
+        int savedLimit = GL.maxTextureSize;
+        try {
+            GL.maxTextureSize = 2;
+            byte[] grid = new byte[16];
+            for (int i = 0; i < grid.length; i++)
+                grid[i] = (byte) (i * 16);
+
+            g.begin(THEME, 0, 0, WIDTH, HEIGHT, 1, 1, 0, 0);
+            g.setClip(new Rect(100, 20, 40, 40));
+            // Ends at the clip's left edge: completely scissored out.
+            g.radio(new byte[4], 2, 2, palette, 80, 60, 100, 20);
+            // 4x4 split into four 2x2 sub-crops; only the right half intersects [100, 140) x [20, 60).
+            g.radio(grid, 4, 4, palette, 80, 60, 120, 20);
+            g.end();
+            g.releaseUnusedCrops();
+            check(g.cropCount() == 2, "Expected 2 visible sub-crops, got " + g.cropCount());
+
+            // Pan so only the bottom-right sub-crop remains visible; unused sub-crops of the same array are evicted.
+            g.begin(THEME, 0, 0, WIDTH, HEIGHT, 1, 1, 0, 0);
+            g.setClip(new Rect(100, 20, 40, 40));
+            g.radio(grid, 4, 4, palette, 80, 40, 120, 0);
+            g.end();
+            g.releaseUnusedCrops();
+            check(g.cropCount() == 1, "Expected 1 retained sub-crop after pan, got " + g.cropCount());
+
+            GLTimeline.releaseTiles();
+            check(g.cropCount() == 0, "releaseTiles must free cached radio crops");
+        } finally {
+            GL.maxTextureSize = savedLimit;
+        }
     }
 
     private static void checkLabels(double scale) {

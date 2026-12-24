@@ -23,7 +23,7 @@ public final class GLTimeline {
     }
 
     private static void allocate(int w, int h) {
-        releaseTiles();
+        clearTiles();
         try {
             int limit = GL.maxRenderbufferSize;
             for (int y = 0; y < h; y += limit) {
@@ -35,18 +35,24 @@ public final class GLTimeline {
             width = w;
             height = h;
         } catch (RuntimeException | Error failure) {
-            releaseTiles();
+            clearTiles();
             throw failure;
         }
     }
 
-    public static void releaseTiles() {
+    private static void clearTiles() {
         for (Tile tile : tiles)
             tile.target.dispose();
         tiles.clear();
         owner = null;
         width = height = 0;
         revision = -1;
+    }
+
+    public static void releaseTiles() {
+        clearTiles();
+        if (painter != null)
+            painter.releaseCrops();
     }
 
     public static void dispose() {

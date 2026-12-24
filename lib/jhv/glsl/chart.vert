@@ -4,14 +4,15 @@
 layout(location = 0) in vec4 bounds;
 layout(location = 1) in vec4 data;
 layout(location = 2) in vec4 tint;
+layout(location = 3) in float instanceKind;
 
 uniform vec2 extent;
-uniform int kind;
 out vec2 uv;
 out vec2 pixel;
 flat out vec4 geometry;
 flat out vec4 params;
 flat out vec4 color;
+flat out int kind;
 
 void main() {
     vec2 corner = vec2(gl_VertexID & 1, gl_VertexID >> 1);
@@ -22,6 +23,7 @@ void main() {
     params = data;
     color = vec4(tint.rgb * tint.a, tint.a);
     uv = mix(data.xy, data.zw, corner);
+    kind = int(instanceKind);
     if (kind == 1) {
         // Enclose the major-axis lattice samples, including both endpoints.
         bool steep = abs(b.y - a.y) > abs(b.x - a.x);

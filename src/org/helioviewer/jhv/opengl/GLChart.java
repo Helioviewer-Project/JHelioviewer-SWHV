@@ -3,6 +3,7 @@ package org.helioviewer.jhv.opengl;
 import java.nio.ByteBuffer;
 import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.IdentityHashMap;
 
 import javax.annotation.Nullable;
@@ -18,11 +19,12 @@ import org.lwjgl.system.MemoryUtil;
 // One instance per context. Each pass has a physical GL viewport and a top-down logical drawing space.
 public final class GLChart extends GLSLShader implements ChartGraphics {
     private static final int SOLID = 0, TRACE = 1, LINE = 2, CIRCLE = 3, ICON = 4, RADIO = 5, SLICE = 6, GLYPH = 7;
-    private static final int STRIDE = 8 * Float.BYTES + 4;
+    private static final int STRIDE = 9 * Float.BYTES + 4;
 
     private final EnumMap<TextStyle, ChartFont> fonts = new EnumMap<>(TextStyle.class);
     private ChartFont font;
     private final HashMap<Crop, Integer> crops = new HashMap<>();
+    private final HashSet<Crop> used = new HashSet<>();
     private record Crop(byte[] samples, int x, int y) {}
 
     private final ChartAtlas atlas = new ChartAtlas(this);
@@ -33,9 +35,7 @@ public final class GLChart extends GLSLShader implements ChartGraphics {
     private int lookup;
     private int shades;
     private LUT lastLut;
-    private int kindRef;
     private int extentRef;
-    private int kind;
     private int source;
     private Theme theme;
     private int color;
@@ -43,6 +43,7 @@ public final class GLChart extends GLSLShader implements ChartGraphics {
     private double sx, sy;
     private int dx, dy;
     private int originX, originY, width, height;
+    private int clipLeft, clipTop, clipRight, clipBottom;
     private @Nullable Rect traceClip;
 
     public GLChart() {
@@ -59,6 +60,9 @@ public final class GLChart extends GLSLShader implements ChartGraphics {
                 GL.glVertexAttribPointer(i, 4, i == 2 ? GL.UNSIGNED_BYTE : GL.FLOAT, i == 2, STRIDE, 16L * i);
                 GL.glVertexAttribDivisor(i, 1);
             }
+            GL.glEnableVertexAttribArray(3);
+            GL.glVertexAttribPointer(3, 1, GL.FLOAT, false, STRIDE, 36L);
+            GL.glVertexAttribDivisor(3, 1);
             GL.glBindVertexArray(0);
             GL.glBindBuffer(GL.ARRAY_BUFFER, 0);
             GL.glBindBuffer(GL.PIXEL_UNPACK_BUFFER, 0);
@@ -72,7 +76,6 @@ public final class GLChart extends GLSLShader implements ChartGraphics {
 
     @Override
     protected void initUniforms(int id) {
-        kindRef = requiredUniform(id, "kind");
         extentRef = requiredUniform(id, "extent");
         setTextureUnit(id, "source", GLTexture.Unit.ZERO);
         setTextureUnit(id, "lookup", GLTexture.Unit.ONE);
@@ -81,7 +84,7 @@ public final class GLChart extends GLSLShader implements ChartGraphics {
     public void dispose() {
         fonts.values().forEach(ChartFont::dispose);
         atlas.delete();
-        crops.values().forEach(GL::glDeleteTexture);
+        releaseCrops();
         GL.glDeleteTexture(lookup);
         GL.glDeleteTexture(shades);
         lastLut = null;
@@ -148,6 +151,7 @@ public final class GLChart extends GLSLShader implements ChartGraphics {
             flush();
         } finally {
             buffer.clear();
+            source = 0;
             GL.glBindVertexArray(0);
             GL.glBindBuffer(GL.ARRAY_BUFFER, 0);
             GL.glActiveTexture(GL.TEXTURE0);
@@ -170,29 +174,34 @@ public final class GLChart extends GLSLShader implements ChartGraphics {
             right = Math.min(width, px(area.right()));
             bottom = Math.min(height, py(area.bottom()));
         }
+        clipLeft = left;
+        clipTop = top;
+        clipRight = right;
+        clipBottom = bottom;
         GL.glScissor(originX + left, originY + height - bottom, Math.max(0, right - left), Math.max(0, bottom - top));
     }
 
     private void instance(int type, int texture, float x0, float y0, float x1, float y1,
                           float u0, float v0, float u1, float v1, int tint) {
-        if (kind != type || source != texture || buffer.remaining() < STRIDE)
+        if ((texture != 0 && source != 0 && source != texture) || buffer.remaining() < STRIDE)
             flush();
-        kind = type;
-        source = texture;
+        if (texture != 0)
+            source = texture;
         buffer.putFloat(x0).putFloat(y0).putFloat(x1).putFloat(y1);
         buffer.putFloat(u0).putFloat(v0).putFloat(u1).putFloat(v1);
         buffer.put((byte) Colors.red(tint)).put((byte) Colors.green(tint)).put((byte) Colors.blue(tint)).put((byte) Colors.alpha(tint));
+        buffer.putFloat(type);
     }
 
     void flush() {
         if (buffer.position() == 0)
             return;
-        GL.glUniform1i(kindRef, kind);
         GL.glActiveTexture(GL.TEXTURE0);
         GL.glBindTexture(GL.TEXTURE_2D, source);
         GL.glBufferData(GL.ARRAY_BUFFER, buffer.flip(), GL.STREAM_DRAW);
         GL.glDrawArraysInstanced(GL.TRIANGLE_STRIP, 0, 4, buffer.remaining() / STRIDE);
         buffer.clear();
+        source = 0;
     }
 
     @Override public Theme theme() { return theme; }
@@ -309,7 +318,10 @@ public final class GLChart extends GLSLShader implements ChartGraphics {
 
     @Override
     public void radio(byte[] samples, int w, int h, LUT palette, int x0, int y0, int x1, int y1) {
-        used.put(samples, true);
+        int left = px(x0), top = py(y0), right = px(x1), bottom = py(y1);
+        if (Math.max(left, right) <= clipLeft || Math.min(left, right) >= clipRight
+                || Math.max(top, bottom) <= clipTop || Math.min(top, bottom) >= clipBottom)
+            return;
         flush();
         GL.glActiveTexture(GL.TEXTURE0 + 1);
         GL.glBindTexture(GL.TEXTURE_2D, lookup);
@@ -320,11 +332,21 @@ public final class GLChart extends GLSLShader implements ChartGraphics {
             lastLut = palette;
         }
         int limit = GL.maxTextureSize;
-        double stepX = ((double) px(x1) - px(x0)) / w, stepY = ((double) py(y1) - py(y0)) / h;
+        double stepX = ((double) right - left) / w, stepY = ((double) bottom - top) / h;
         for (int y = 0; y < h; y += limit) {
+            int th = Math.min(limit, h - y);
+            float cy0 = (float) (top + y * stepY);
+            float cy1 = (float) (top + (y + th) * stepY);
+            if (Math.max(cy0, cy1) <= clipTop || Math.min(cy0, cy1) >= clipBottom)
+                continue;
             for (int x = 0; x < w; x += limit) {
-                int tw = Math.min(limit, w - x), th = Math.min(limit, h - y);
+                int tw = Math.min(limit, w - x);
+                float cx0 = (float) (left + x * stepX);
+                float cx1 = (float) (left + (x + tw) * stepX);
+                if (Math.max(cx0, cx1) <= clipLeft || Math.min(cx0, cx1) >= clipRight)
+                    continue;
                 Crop crop = new Crop(samples, x, y);
+                used.add(crop);
                 Integer id = crops.get(crop);
                 if (id == null) {
                     ByteBuffer data = scratch(tw * th);
@@ -334,8 +356,7 @@ public final class GLChart extends GLSLShader implements ChartGraphics {
                     GL.glTexImage2D(GL.TEXTURE_2D, 0, GL.R8, tw, th, 0, GL.RED, GL.UNSIGNED_BYTE, data.flip());
                     crops.put(crop, id);
                 }
-                instance(RADIO, id, (float) (px(x0) + x * stepX), (float) (py(y0) + y * stepY),
-                        (float) (px(x0) + (x + tw) * stepX), (float) (py(y0) + (y + th) * stepY), 0, 0, 1, 1, Colors.White.argb());
+                instance(RADIO, id, cx0, cy0, cx1, cy1, 0, 0, 1, 1, Colors.White.argb());
             }
         }
         flush();
@@ -344,7 +365,7 @@ public final class GLChart extends GLSLShader implements ChartGraphics {
     // Only the current revision's crops need GPU storage. Palette changes leave the scalar textures intact.
     public void releaseUnusedCrops() {
         crops.entrySet().removeIf(entry -> {
-            if (used.containsKey(entry.getKey().samples))
+            if (used.contains(entry.getKey()))
                 return false;
             GL.glDeleteTexture(entry.getValue());
             return true;
@@ -352,7 +373,15 @@ public final class GLChart extends GLSLShader implements ChartGraphics {
         used.clear();
     }
 
-    private final IdentityHashMap<byte[], Boolean> used = new IdentityHashMap<>();
+    void releaseCrops() {
+        crops.values().forEach(GL::glDeleteTexture);
+        crops.clear();
+        used.clear();
+    }
+
+    int cropCount() {
+        return crops.size();
+    }
 
     @Override
     public void slice(int x, int y, float[][] columns, int[] bins) {

@@ -7,7 +7,7 @@ in vec2 pixel;
 flat in vec4 geometry;
 flat in vec4 params;
 flat in vec4 color;
-uniform int kind;
+flat in int kind;
 uniform highp sampler2D source;
 uniform highp sampler2D lookup;
 out vec4 result;
@@ -27,9 +27,9 @@ void main() {
                             : abs(distance(pixel, (a + b) * 0.5) - delta.x * 0.5);
         result *= clamp(0.5 + params.x * 0.5 - d, 0.0, 1.0);
     } else if (kind == 4) {
-        result = texture(source, uv);
+        result = textureLod(source, uv, 0.0);
     } else if (kind == 5) {
-        result = texture(lookup, vec2(texture(source, uv).r, 0.5));
+        result = textureLod(lookup, vec2(textureLod(source, uv, 0.0).r, 0.5), 0.0);
     } else if (kind == 6) {
         ivec2 p = ivec2(pixel - a);
         int column = int(texelFetch(lookup, ivec2(p.x, 0), 0).r);
@@ -39,6 +39,6 @@ void main() {
         if (shade < 0.0) discard;
         result = vec4(vec3(shade), 1.0);
     } else if (kind == 7) {
-        result *= texture(source, uv).r;
+        result *= textureLod(source, uv, 0.0).r;
     }
 }
