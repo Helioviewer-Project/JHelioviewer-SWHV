@@ -29,6 +29,7 @@ const int FLAG_SHALLOW_JOIN = 4;
 
 // The fragment shader computes the exact stroke and join coverage. This stage
 // only reserves enough screen-space geometry around the current segment.
+// Kept in sync with line.frag.
 const float aaPixels = 1.5;
 
 void main(void) {

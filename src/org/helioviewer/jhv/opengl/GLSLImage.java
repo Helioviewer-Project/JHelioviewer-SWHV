@@ -28,6 +28,11 @@ public class GLSLImage {
     }
 
     public void streamImages(ImageBuffer imageBuffer, @Nullable ImageBuffer differenceBuffer) {
+        if (differenceBuffer != null && tex.contains(differenceBuffer)) {
+            GLStreamingTexture2D swap = tex;
+            tex = diffTex;
+            diffTex = swap;
+        }
         if (!tex.upload(imageBuffer))
             return;
         if (differenceBuffer != null)
@@ -64,23 +69,24 @@ public class GLSLImage {
                 (float) settings.getSlitLeft(), (float) settings.getSlitRight(),
                 (float) settings.getEnhanced());
 
-        maskTex.bind();
-        tex.bind();
+        maskTex.bind(GLTexture.Unit.THREE);
+        tex.bind(GLTexture.Unit.ZERO);
         if (difference)
-            diffTex.bind();
+            diffTex.bind(GLTexture.Unit.TWO);
         return true;
     }
 
     private boolean applyLUT(LUT lut) {
         boolean inverted = settings.getInvertLUT();
         if (lastLut == lut && inverted == lastInverted) {
-            lutTex.bind();
+            lutTex.bind(GLTexture.Unit.ONE);
             return true;
         }
         ByteBuffer lutBuffer = inverted ? lut.rgbaInv() : lut.rgba();
         lastLut = null;
         if (!lutTex.upload2D(GLTexture.Format.RGBA8, lutBuffer.remaining() / 4, 1, GL.NEAREST, lutBuffer))
             return false;
+        lutTex.bind(GLTexture.Unit.ONE);
         lastLut = lut;
         lastInverted = inverted;
         return true;
@@ -90,10 +96,10 @@ public class GLSLImage {
         if (tex != null)
             return;
         try {
-            tex = new GLStreamingTexture2D(GLTexture.Unit.ZERO, GL.LINEAR);
-            lutTex = new GLTexture(GL.TEXTURE_2D, GLTexture.Unit.ONE);
-            diffTex = new GLStreamingTexture2D(GLTexture.Unit.TWO, GL.LINEAR);
-            maskTex = new GLStreamingTexture2D(GLTexture.Unit.THREE, GL.NEAREST);
+            tex = new GLStreamingTexture2D(GL.LINEAR);
+            lutTex = new GLTexture(GL.TEXTURE_2D);
+            diffTex = new GLStreamingTexture2D(GL.LINEAR);
+            maskTex = new GLStreamingTexture2D(GL.NEAREST);
         } catch (RuntimeException | Error e) {
             dispose();
             throw e;

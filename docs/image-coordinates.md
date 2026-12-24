@@ -218,7 +218,7 @@ Sun-plane masks; it is not replaced by `projectionOriginZ`.
 `minSurfaceZ` applies only to solar-surface points. With solar radius 1, observer `(0,0,D)` and surface
 point `p`, the point faces the observer when `p · (observer - p) = D*p.z - 1 >= 0`. The threshold is
 therefore `1/D`. Orthographic TAN uses parallel viewing rays and threshold zero. A surface map has no
-source-observer visibility restriction, so its threshold is negative infinity. The display geometry
+source-observer visibility restriction, so its threshold is `-2` (below the unit sphere). The display geometry
 still determines the visible part of the sphere. Because surface maps are traced from the display
 viewpoint, their `imageToView` is the identity and their `deltaT` is zero; their displayed orientation is
 composed into the projection matrix.
@@ -231,8 +231,9 @@ The mapping mode decides how a fragment reaches that source point:
   direction through the formal WCS from the source distance.
 - **HPC** starts from helioprojective longitude and latitude inside the displayed angular bounds.
   Rays at or beyond 90° from Sun center still sample wide-field images along their direction.
-  An unlimited outer mask is represented by positive infinity. Masks treat these rays as having infinite
-  plane radius; sectors use the ray’s XY direction.
+  An unlimited outer or cutoff mask is represented by positive infinity in Java and clamped to a finite
+  sentinel (`1e18`, tested against `>= 1e17` in the shader) so shaders stay finite and avoid `isinf()`.
+  Masks treat rear rays as having unbounded plane radius; sectors use the ray’s XY direction.
   Off-limb forward rays take their radial enhancement from the Sun-plane radius; rear-facing rays have
   no such radius and keep factor 1.
 - **Latitudinal** starts from longitude and latitude on the sphere, rotated into the image observer's frame.

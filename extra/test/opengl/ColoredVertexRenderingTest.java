@@ -1,6 +1,7 @@
 package org.helioviewer.jhv.opengl;
 
 import java.awt.image.BufferedImage;
+import java.lang.reflect.Method;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.file.Files;
@@ -8,21 +9,41 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Locale;
 import java.util.TimeZone;
+import java.util.concurrent.TimeUnit;
 
 import javax.imageio.ImageIO;
 
 import org.helioviewer.jhv.app.AppInit;
 import org.helioviewer.jhv.app.Log;
 import org.helioviewer.jhv.app.Platform;
+import org.helioviewer.jhv.astronomy.Position;
 import org.helioviewer.jhv.base.BufferUtils;
 import org.helioviewer.jhv.base.Colors;
 import org.helioviewer.jhv.display.Display;
+import org.helioviewer.jhv.display.GridType;
+import org.helioviewer.jhv.display.MapMode;
+import org.helioviewer.jhv.display.MapScale;
+import org.helioviewer.jhv.display.MapView;
 import org.helioviewer.jhv.display.Viewport;
+import org.helioviewer.jhv.event.EventBatch;
+import org.helioviewer.jhv.event.EventGeometry;
+import org.helioviewer.jhv.event.EventMetadata;
+import org.helioviewer.jhv.event.EventParameter;
+import org.helioviewer.jhv.event.SWEKCatalog;
+import org.helioviewer.jhv.event.SWEKSession;
+import org.helioviewer.jhv.event.SWEKSupplier;
+import org.helioviewer.jhv.event.SolarEvent;
 import org.helioviewer.jhv.gui.AwtUiThread;
 import org.helioviewer.jhv.io.Directories;
+import org.helioviewer.jhv.layers.SWEKLayer;
+import org.helioviewer.jhv.layers.swek.SWEKIconImages;
 import org.helioviewer.jhv.math.Quat;
+import org.helioviewer.jhv.math.Vec3;
 import org.helioviewer.jhv.opengl.angle.AngleRenderer;
 import org.helioviewer.jhv.thread.UiThread;
+import org.helioviewer.jhv.time.JHVTime;
+
+import org.json.JSONObject;
 
 public final class ColoredVertexRenderingTest {
 
@@ -88,6 +109,9 @@ public final class ColoredVertexRenderingTest {
 
             checkInstancedPoints(point, shape, vp);
             checkNoErrors("ColoredVertexRenderingTest.instancedPoints");
+
+            checkSwekIconTransparency(line, vp);
+            checkNoErrors("ColoredVertexRenderingTest.swekIconTransparency");
 
             if (args.length == 1)
                 writeImage(pixels, Path.of(args[0]));
@@ -251,6 +275,81 @@ public final class ColoredVertexRenderingTest {
         checkColor(edgePixels, -1.9f, 0.0f, Colors.Red.bytes(), "partially offscreen point");
         checkBlack(edgePixels, -1.5f, 0.0f, "outside partially offscreen point");
         checkBlack(edgePixels, 0.0f, 0.0f, "unselected middle point");
+    }
+
+    private static void checkSwekIconTransparency(GLSLLine line, Viewport vp) throws Exception {
+        SWEKCatalog catalog = SWEKLayer.SESSION.catalog();
+        SWEKSupplier supplier = catalog.getGroups().stream()
+                .filter(g -> "Flare".equals(g.getName()))
+                .flatMap(g -> catalog.getSuppliers(g).stream())
+                .findFirst()
+                .orElseThrow();
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+        while (UiThread.postAndWait(() -> SWEKIconImages.full(supplier.group().getIconKey())) == null) {
+            if (System.nanoTime() >= deadline)
+                throw new AssertionError("Timed out waiting for Flare icon");
+            Thread.sleep(10);
+        }
+        Method replaceEvents = SWEKSession.class.getDeclaredMethod("replaceEvents", EventBatch.class);
+        replaceEvents.setAccessible(true);
+        Method removeSupplier = SWEKSession.class.getDeclaredMethod("removeSupplier", SWEKSupplier.class);
+        removeSupplier.setAccessible(true);
+
+        long time = 1_700_000_000_000L;
+        SolarEvent event = new SolarEvent(supplier, 1, time - 60_000, time + 60_000,
+                new EventGeometry(new Vec3(0, 0, 1.05), new float[0]),
+                SolarEvent.CMEParameters.DEFAULT,
+                new EventMetadata(new EventParameter[0], new EventParameter[0]));
+        SWEKLayer swek = new SWEKLayer(new JSONObject().put("icons", true));
+        swek.setEnabled(true);
+        replaceEvents.invoke(SWEKLayer.SESSION, new EventBatch(1, List.of(event), List.of()));
+        try {
+            swek.init();
+            // Zoom to 0.4 world units so the 0.1-wide icon spans 64x64 px around (0, 0).
+            Transform.ortho(vp.aspect, 0.4f, 0, 0, Quat.ZERO);
+            MapView mv = MapView.create(Display.getCamera(), new Position(new JHVTime(time), 215, 0, 0),
+                    MapMode.Orthographic, GridType.Viewpoint, new MapScale[]{MapScale.ortho});
+
+            // A failed icon upload must not be cached; retrying after restoring maxTextureSize must succeed.
+            int savedMaxTextureSize = GL.maxTextureSize;
+            GL.maxTextureSize = 1;
+            try {
+                GL.glClear(GL.COLOR_BUFFER_BIT | GL.DEPTH_BUFFER_BIT);
+                swek.render(mv, vp);
+                check(maxChannel(readPixels(), 0, 0, 3) == 0, "Failed SWEK icon upload should not draw");
+            } finally {
+                GL.maxTextureSize = savedMaxTextureSize;
+            }
+
+            GL.glClear(GL.COLOR_BUFFER_BIT | GL.DEPTH_BUFFER_BIT);
+            swek.render(mv, vp);
+
+            // Confirm the icon actually rendered at center and has transparent corners.
+            ByteBuffer iconPixels = readPixels();
+            check(maxChannel(iconPixels, 0, 0, 3) >= 150, "SWEK icon did not render at center");
+            check(maxChannel(iconPixels, -0.45f, 0.45f, 3) == 0, "SWEK icon corner must be transparent");
+
+            // Draw two red lines behind the icon (z = 0 < 1.05): one across the transparent top corners
+            // and one across the opaque center. Transparent corners must not write depth, while the icon body still occludes.
+            BufVertex lineVerts = new BufVertex();
+            polyline(lineVerts, Colors.Red.bytes(), -0.15f, 0.045f, 0.15f, 0.045f);
+            polyline(lineVerts, Colors.Red.bytes(), -0.15f, 0.0f, 0.15f, 0.0f);
+            line.uploadAndClear(lineVerts);
+            line.renderLine(vp, 0.025);
+
+            ByteBuffer pixels = readPixels();
+            // Map 0.4-wide view coords into VIEW_WIDTH (4.0) coordinates for checkColor (10x scale).
+            checkColor(pixels, -0.45f, 0.45f, Colors.Red.bytes(), "line behind transparent SWEK icon corner");
+            checkColor(pixels, 0.45f, 0.45f, Colors.Red.bytes(), "line behind opposite transparent SWEK icon corner");
+            for (int c = 0; c < 4; c++)
+                check(maxChannel(pixels, 0.0f, 0.0f, c) == maxChannel(iconPixels, 0.0f, 0.0f, c),
+                        "line behind opaque SWEK icon center must stay occluded (channel " + c + ")");
+            Transform.ortho(vp.aspect, VIEW_WIDTH, 0, 0, Quat.ZERO);
+        } finally {
+            swek.setEnabled(false);
+            removeSupplier.invoke(SWEKLayer.SESSION, supplier);
+            swek.dispose();
+        }
     }
 
     private static void polyline(BufVertex vertices, byte[] color, float... coordinates) {

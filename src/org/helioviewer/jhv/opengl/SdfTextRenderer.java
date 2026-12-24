@@ -306,7 +306,7 @@ public final class SdfTextRenderer {
             if (rendering3D)
                 GL.glDepthMask(false);
 
-            texture.bind();
+            texture.bind(GLTexture.Unit.THREE);
 
             glslTexture.setCoord(coordBuf);
             glslTexture.renderSdfTexture(textColor, unitRangeX, unitRangeY);
@@ -428,7 +428,7 @@ public final class SdfTextRenderer {
                             + atlas.width + "x" + atlas.height);
                 }
 
-                GLTexture texture = new GLTexture(GL.TEXTURE_2D, GLTexture.Unit.THREE);
+                GLTexture texture = new GLTexture(GL.TEXTURE_2D);
                 try {
                     if (!texture.upload2D(GLTexture.Format.R8, atlas.width, atlas.height, GL.LINEAR_MIPMAP_LINEAR, GL.LINEAR,
                             GL.CLAMP_TO_EDGE, GL.CLAMP_TO_EDGE, atlas.maxMipLevel, pixels))

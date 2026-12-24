@@ -92,7 +92,7 @@ public final class GLSLModel {
         for (int i = 0; i < textures.length; i++) {
             ModelTexture data = textureData.get(i);
             ModelSampler sampler = data.sampler();
-            GLTexture texture = new GLTexture(GL.TEXTURE_2D, GLTexture.Unit.THREE);
+            GLTexture texture = new GLTexture(GL.TEXTURE_2D);
             textures[i] = texture;
             if (!texture.upload2D(GLTexture.Format.RGBA8, data.width(), data.height(), minFilter(sampler.minFilter()), magFilter(sampler.magFilter()),
                     wrap(sampler.wrapS()), wrap(sampler.wrapT()), data.rgba()))
@@ -145,7 +145,7 @@ public final class GLSLModel {
         GLSLMeshShader.mesh.use();
         mesh.materialBuffer.bind();
         if (material.baseColorTexture() != ModelMaterial.NO_TEXTURE)
-            textures[material.baseColorTexture()].bind();
+            textures[material.baseColorTexture()].bind(GLTexture.Unit.THREE);
         mesh.triangle.render();
 
         if (material.doubleSided())

@@ -186,10 +186,10 @@ public final class EclipseRenderingTest {
         double[] moon = new double[3];
         for (int i = 0; i < 3; i++)
             moon[i] = .55 * (Math.cos(angle) * axes[0][i] + Math.sin(angle) * axes[2][i]);
-        GLStreamingTexture2D texture = new GLStreamingTexture2D(GLTexture.Unit.ZERO, GL.NEAREST);
-        GLStreamingTexture2D difference = new GLStreamingTexture2D(GLTexture.Unit.TWO, GL.NEAREST);
-        GLTexture lut = new GLTexture(GL.TEXTURE_2D, GLTexture.Unit.ONE);
-        GLTexture mask = new GLTexture(GL.TEXTURE_2D, GLTexture.Unit.THREE);
+        GLStreamingTexture2D texture = new GLStreamingTexture2D(GL.NEAREST);
+        GLStreamingTexture2D difference = new GLStreamingTexture2D(GL.NEAREST);
+        GLTexture lut = new GLTexture(GL.TEXTURE_2D);
+        GLTexture mask = new GLTexture(GL.TEXTURE_2D);
         try (Fixture fixture = new Fixture(sun, moon, "Earth")) {
             byte[] samples = new byte[textureSize * textureSize];
             for (int row = 0; row < textureSize; row++)
@@ -219,10 +219,10 @@ public final class EclipseRenderingTest {
                     GL.glClear(GL.COLOR_BUFFER_BIT | GL.DEPTH_BUFFER_BIT);
                     if (mode == MapMode.Orthographic)
                         GLSLSphereShader.render();
-                    mask.bind();
-                    difference.bind();
-                    texture.bind();
-                    lut.bind();
+                    mask.bind(GLTexture.Unit.THREE);
+                    difference.bind(GLTexture.Unit.TWO);
+                    texture.bind(GLTexture.Unit.ZERO);
+                    lut.bind(GLTexture.Unit.ONE);
                     GLSLImageShader.bindDisplay(new float[]{1, 1, 1, 1}, 0, 0, 0, 0, 0, 1, 1, 1,
                             0, 0, 0, 0, 0, 0, Float.POSITIVE_INFINITY, 0, 0, 100, 0, 1, 0);
                     GLSLImageShader.render(mode, mode == MapMode.Orthographic ? Quat.rotate(drag, source.toQuat()) : source.toQuat(), source,

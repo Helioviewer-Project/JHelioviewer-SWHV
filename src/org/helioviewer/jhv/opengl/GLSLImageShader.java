@@ -27,6 +27,8 @@ public final class GLSLImageShader extends GLSLScreenShader {
     private static final float ORTHOGRAPHIC_TAN = 6;
     // One Image slot in ImageBlock (2 slots total).
     private static final int IMAGE_FLOATS = UniformBlockLayout.IMAGE.floatCount / 2;
+    // Finite sentinel above UNBOUNDED_MASK_THRESHOLD in imageGeometry.frag (avoids isinf() disabling Metal fast-math).
+    private static final float UNBOUNDED_MASK_SENTINEL = 1e18f;
 
     private GLSLImageShader(String fragment) {
         super(COMMON_FRAGMENT, "/glsl/imageGeometry.frag", fragment);
@@ -122,7 +124,7 @@ public final class GLSLImageShader extends GLSLScreenShader {
         float imageYFromPlaneX = (float) (c * scale);
         float imageYFromPlaneY = (float) (d * scale);
         float imageYOffset = (float) (reference.y / height - c * offsetX - d * offsetY);
-        float minSurfaceZ = surface ? Float.NEGATIVE_INFINITY : orthographicTan ? 0 : 1 / observerDistance;
+        float minSurfaceZ = surface ? -2f : orthographicTan ? 0 : 1 / observerDistance;
         float projectionOriginZ = surface ? 0 : observerDistance;
         float projectionCode = orthographicTan ? ORTHOGRAPHIC_TAN : wcs.projection.ordinal();
 
@@ -181,8 +183,8 @@ public final class GLSLImageShader extends GLSLScreenShader {
         values.put(shWidth).put(shHeight).put(shWeight).put(isDiff);
         values.put(bOffset).put(bScale).put(upsilonLow).put(upsilonHigh);
         values.put(userSectorMaskCenter).put(userSectorMaskHalfWidth).put(metadataSectorMaskCenter).put(metadataSectorMaskHalfWidth);
-        values.put(cutOffX).put(cutOffY).put(cutOffVal).put(calculateDepth);
-        values.put(innerRadius).put(outerRadius).put(slitLeft).put(slitRight);
+        values.put(cutOffX).put(cutOffY).put(Float.isFinite(cutOffVal) ? cutOffVal : UNBOUNDED_MASK_SENTINEL).put(calculateDepth);
+        values.put(innerRadius).put(Float.isFinite(outerRadius) ? outerRadius : UNBOUNDED_MASK_SENTINEL).put(slitLeft).put(slitRight);
         values.put(enhanced).put(0).put(0).put(0);
         displayBuffer.uploadIfChanged();
     }

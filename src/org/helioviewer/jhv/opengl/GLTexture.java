@@ -30,18 +30,16 @@ public final class GLTexture {
     }
 
     private int texID;
-    private final int unit;
     private final int target;
     private boolean sizeWarningLogged;
 
-    public GLTexture(int textureTarget, Unit textureUnit) {
+    public GLTexture(int textureTarget) {
         texID = GL.glGenTexture();
         target = textureTarget;
-        unit = GL.TEXTURE0 + textureUnit.ordinal();
     }
 
-    public void bind() {
-        GL.glActiveTexture(unit);
+    public void bind(Unit textureUnit) {
+        GL.glActiveTexture(GL.TEXTURE0 + textureUnit.ordinal());
         GL.glBindTexture(target, texID);
     }
 
@@ -72,7 +70,7 @@ public final class GLTexture {
 
         boolean mipmaps = usesMipmaps(minFilter);
         GLException.checkErrors("before texture allocation");
-        bind();
+        bind(Unit.ZERO);
         GL.glBindBuffer(GL.PIXEL_UNPACK_BUFFER, 0);
         GL.glPixelStorei(GL.UNPACK_ALIGNMENT, format.alignment);
         GL.glPixelStorei(GL.UNPACK_ROW_LENGTH, width);

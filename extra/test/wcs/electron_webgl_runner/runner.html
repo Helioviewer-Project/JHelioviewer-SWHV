@@ -193,19 +193,24 @@ function screenBlock(job) {
   return block;
 }
 
+function finiteMask(value) {
+  return Number.isFinite(value) ? value : 1e18;
+}
+
 function displayBlock(job) {
   const block = new Float32Array(28);
-  const radii = job.radii || [0, Infinity];
+  const radii = job.radii || [0, 1e18];
+  const cutOff = job.cutOff || [0, 0, 1e18];
   block.set(job.color || [1, 1, 1, 1], 0);
   block[7] = job.diffSelfcheck || job.colorDiffSmoke || job.difference ? 1 : 0;
   block.set(job.brightness || [0, 1], 8);
   block[10] = 1;     // upsilon.x
   block[11] = 1;     // upsilon.y
   putVec4(block, 12, [...(job.userSector || [0, 0]), ...(job.metadataSector || [0, 0])]);
-  putVec4(block, 16, [...(job.cutOff || [0, 0, Infinity]), 0]); // +inf: no cutoff, as in CommonMetaData
+  putVec4(block, 16, [cutOff[0], cutOff[1], finiteMask(cutOff[2]), 0]);
   block[19] = job.calculateDepth ? 1 : 0;
   block[20] = radii[0];
-  block[21] = radii[1];
+  block[21] = finiteMask(radii[1]);
   block.set(job.slit || [0, 1], 22);
   block[24] = job.enhanced ? 1 : 0;
   return block;

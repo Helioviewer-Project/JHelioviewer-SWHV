@@ -24,7 +24,7 @@ public class GLSLTexture extends VertexArrayObject {
         buf.clear();
     }
 
-    public void renderTexture(int mode, float[] color, int first, int toDraw) {
+    public void renderTexture(float[] color, int first, int toDraw) {
         if (count == 0 || first + toDraw > count)
             return;
 
@@ -34,10 +34,10 @@ public class GLSLTexture extends VertexArrayObject {
         shader.bindMVP();
 
         bind();
-        GL.glDrawArrays(mode, first, toDraw);
+        GL.glDrawArrays(GL.TRIANGLE_STRIP, first, toDraw);
     }
 
-    public void renderSdfTexture(float[] color, float unitRangeX, float unitRangeY) {
+    void renderSdfTexture(float[] color, float unitRangeX, float unitRangeY) {
         if (count == 0)
             return;
 

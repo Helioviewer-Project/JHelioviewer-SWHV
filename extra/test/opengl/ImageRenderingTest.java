@@ -79,10 +79,10 @@ public final class ImageRenderingTest {
         DisplayController.setRenderRequestHandler(_ -> {});
         DisplayController.setViewpointUpdate(_ -> viewpoint, DisplayController.ViewpointApplyMode.KEEP_TRANSFORM);
         AngleRenderer renderer = AngleRenderer.pbuffer(512, 512);
-        GLStreamingTexture2D texture = new GLStreamingTexture2D(GLTexture.Unit.ZERO, GL.LINEAR);
-        GLStreamingTexture2D difference = new GLStreamingTexture2D(GLTexture.Unit.TWO, GL.LINEAR);
-        GLTexture lut = new GLTexture(GL.TEXTURE_2D, GLTexture.Unit.ONE);
-        GLTexture mask = new GLTexture(GL.TEXTURE_2D, GLTexture.Unit.THREE);
+        GLStreamingTexture2D texture = new GLStreamingTexture2D(GL.LINEAR);
+        GLStreamingTexture2D difference = new GLStreamingTexture2D(GL.LINEAR);
+        GLTexture lut = new GLTexture(GL.TEXTURE_2D);
+        GLTexture mask = new GLTexture(GL.TEXTURE_2D);
         try {
             short[] samples = new short[TEXTURE_SIZE * TEXTURE_SIZE];
             short[] previous = new short[samples.length];
@@ -130,9 +130,10 @@ public final class ImageRenderingTest {
                     for (String effect : new String[]{"gray", "inverted", "levels", "sharpen", "difference", "gamma", "mask", "blend"}) {
                         lut.upload2D(GLTexture.Format.RGBA8, 256, 1, GL.NEAREST,
                                 effect.equals("inverted") ? LUT.gray().rgbaInv() : LUT.gray().rgba());
-                        mask.bind();
-                        difference.bind();
-                        texture.bind();
+                        lut.bind(GLTexture.Unit.ONE);
+                        mask.bind(GLTexture.Unit.THREE);
+                        difference.bind(GLTexture.Unit.TWO);
+                        texture.bind(GLTexture.Unit.ZERO);
                         boolean blend = effect.equals("blend");
                         GL.glClearColor(blend ? 0.2f : 0, blend ? 0.1f : 0, blend ? 0.3f : 0, 1);
                         GL.glClear(GL.COLOR_BUFFER_BIT | GL.DEPTH_BUFFER_BIT);
@@ -174,6 +175,7 @@ public final class ImageRenderingTest {
             fitsReference(texture, difference, lut, mask, viewpoint);
             sectorSelection();
             failedUpload();
+            runningDifferenceReuse();
             layerPose(viewpoint.time);
             layerScales(renderer, viewpoint.time);
             layerFit(renderer, viewpoint.time);
@@ -295,6 +297,80 @@ public final class ImageRenderingTest {
             layer.dispose();
         }
         System.out.println("PASS: failed current and difference uploads preserve the background and subsequent frames recover");
+    }
+
+    private static void runningDifferenceReuse() throws Exception {
+        GLRenderer.reshape(65, 65);
+        Viewport vp = Display.getViewport(0);
+        GL.glViewport(0, 0, 65, 65);
+        Position observer = centered(215);
+        MapView view = MapView.create(Display.getCamera(), observer, MapMode.HPC, GridType.Viewpoint,
+                new MapScale[]{MapScale.hpc(.2, .2)});
+        Transform.ortho2D(1, 1, 0, 0);
+        GLSLScreenShader.setView(view, vp);
+        FitsMetaData metadata = poseMetadata("TAN", 215, 0, 0, "2026-01-15T12:00:00");
+        ImageGeometry geometry = metadata.getGeometry();
+
+        byte[] aBytes = new byte[256 * 128];
+        byte[] bBytes = new byte[256 * 128];
+        byte[] cBytes = new byte[256 * 128];
+        Arrays.fill(aBytes, (byte) 160);
+        Arrays.fill(bBytes, (byte) 120);
+        Arrays.fill(cBytes, (byte) 140);
+        ImageBuffer a = ImageBuffer.fromBytes(256, 128, aBytes);
+        ImageBuffer b = ImageBuffer.fromBytes(256, 128, bBytes);
+        ImageBuffer c = ImageBuffer.fromBytes(256, 128, cBytes);
+
+        ImageDisplaySettings settings = new ImageDisplaySettings(() -> {});
+        settings.setBlend(1);
+        settings.setDifferenceMode(ImageDisplaySettings.DifferenceMode.Running);
+        GLSLImage image = new GLSLImage(settings);
+        try {
+            image.init();
+            image.streamImages(a, null);
+
+            // Corrupt A's buffer limit so any re-upload of A fails; swapping must reuse resident A as diffTex.
+            a.buffer.limit(1);
+            try {
+                image.streamImages(b, a);
+                checkDiffRender(image, b, a, metadata, geometry, observer, 27, "forward running diff B-A");
+            } finally {
+                a.buffer.clear();
+            }
+
+            // Step forward again: resident B must be reused as diffTex without touching B's buffer.
+            b.buffer.limit(1);
+            try {
+                image.streamImages(c, b);
+                checkDiffRender(image, c, b, metadata, geometry, observer, 178, "forward running diff C-B");
+            } finally {
+                b.buffer.clear();
+            }
+
+            // Step backward to (B, C): both frames are already resident, so neither buffer may be uploaded.
+            b.buffer.limit(1);
+            c.buffer.limit(1);
+            try {
+                image.streamImages(b, c);
+                checkDiffRender(image, b, c, metadata, geometry, observer, 77, "backward running diff B-C");
+            } finally {
+                b.buffer.clear();
+                c.buffer.clear();
+            }
+        } finally {
+            image.dispose();
+        }
+        System.out.println("PASS: running difference reuses resident textures without re-uploading across forward and backward steps");
+    }
+
+    private static void checkDiffRender(GLSLImage image, ImageBuffer current, ImageBuffer comparison, FitsMetaData metadata,
+                                        ImageGeometry geometry, Position observer, int expected, String label) {
+        GL.glClearColor(0, 0, 0, 1);
+        GL.glClear(GL.COLOR_BUFFER_BIT | GL.DEPTH_BUFFER_BIT);
+        if (!image.applyFilters(current, comparison, metadata, false))
+            throw new AssertionError(label + ": applyFilters failed");
+        GLSLImageShader.render(MapMode.HPC, Quat.ZERO, observer, geometry, observer, geometry, observer, Mat2.IDENTITY, 0, 0, false);
+        assertPixel(32, 32, expected, label);
     }
 
     private static void uploadFrame(ImageLayer layer, int index, int width, int brightness) throws Exception {
@@ -809,9 +885,11 @@ public final class ImageRenderingTest {
                 Transform.ortho(1, size * geometry.pixelSizeX, 0, 0, Quat.ZERO);
                 GLSLScreenShader.setView(view, Display.getViewport(0));
                 lut.upload2D(GLTexture.Format.RGBA8, 256, 1, GL.NEAREST, LUT.gray().rgba());
+                lut.bind(GLTexture.Unit.ONE);
                 ByteBuffer white = BufferUtils.newByteBuffer(1);
                 white.put(0, (byte) 255);
                 mask.upload2D(GLTexture.Format.R8, 1, 1, GL.NEAREST, white);
+                mask.bind(GLTexture.Unit.THREE);
                 ByteBuffer rendered = renderSampling(texture, difference, mask, image, image,
                         MapMode.Orthographic, 0, size, Mat2.IDENTITY);
                 for (int[] sample : new int[][]{{0, 0, 32}, {16, 0, 48}, {0, 16, 48}}) {
@@ -851,6 +929,7 @@ public final class ImageRenderingTest {
         GL.glViewport(0, 0, size, size);
         warpPicking(viewpoint.time);
         lut.upload2D(GLTexture.Format.RGBA8, 256, 1, GL.NEAREST, LUT.gray().rgba());
+        lut.bind(GLTexture.Unit.ONE);
         // Keep samples away from decoder boundary extension. The asymmetric detector
         // mask and slit must cover exactly the same screen pixels at every level.
         ByteBuffer detector = BufferUtils.newByteBuffer(8 * 8);
@@ -858,6 +937,7 @@ public final class ImageRenderingTest {
             for (int x = 2; x < 6; x++)
                 detector.put(y * 8 + x, (byte) 255);
         mask.upload2D(GLTexture.Format.R8, 8, 8, GL.NEAREST, detector);
+        mask.bind(GLTexture.Unit.THREE);
         float[] pv = new float[6];
         WcsSolution wcs = new WcsSolution(WcsSolution.Projection.TAN, pv, 215);
         for (int[] geometry : new int[][]{{128, 96, 0, 0}, {129, 97, 0, 0}, {129, 97, 3, 5}}) {
@@ -927,9 +1007,10 @@ public final class ImageRenderingTest {
             difference.upload(image);
             lut.upload2D(GLTexture.Format.RGBA8, 256, 1, GL.NEAREST, LUT.gray().rgba());
             mask.upload2D(GLTexture.Format.R8, 1, 1, GL.NEAREST, BufferUtils.newByteBuffer(1).put(0, (byte) 255));
-            mask.bind();
-            difference.bind();
-            texture.bind();
+            lut.bind(GLTexture.Unit.ONE);
+            mask.bind(GLTexture.Unit.THREE);
+            difference.bind(GLTexture.Unit.TWO);
+            texture.bind(GLTexture.Unit.ZERO);
             for (MapMode mode : MapMode.values()) {
                 MapScale scale = switch (mode) {
                     case Orthographic -> MapScale.ortho;
@@ -1101,9 +1182,9 @@ public final class ImageRenderingTest {
                     DecodedImage current = reversed ? surfaceImage : observerImage, prior = reversed ? observerImage : surfaceImage;
                     texture.upload(current.imageBuffer());
                     difference.upload(prior.imageBuffer());
-                    mask.bind();
-                    difference.bind();
-                    texture.bind();
+                    mask.bind(GLTexture.Unit.THREE);
+                    difference.bind(GLTexture.Unit.TWO);
+                    texture.bind(GLTexture.Unit.ZERO);
                     GLSLImageShader.bindDisplay(new float[]{1, 1, 1, 1}, 0, 0, 0, 1,
                             0, 1, 1, 1, 0, 0, 0, 0, 0, 0, Float.POSITIVE_INFINITY, 0, 0, 100, 0, 1, 0);
                     GL.glClear(GL.COLOR_BUFFER_BIT | GL.DEPTH_BUFFER_BIT);
@@ -1162,9 +1243,9 @@ public final class ImageRenderingTest {
             try {
                 texture.upload(image.imageBuffer());
                 difference.upload(prior.imageBuffer());
-                mask.bind();
-                difference.bind();
-                texture.bind();
+                mask.bind(GLTexture.Unit.THREE);
+                difference.bind(GLTexture.Unit.TWO);
+                texture.bind(GLTexture.Unit.ZERO);
                 ImageGeometry currentGeometry = new ImageGeometry(129, 97, wcs.adjusted(7200, -3600), full.pixelToPlane, full.referencePixel);
                 ImageGeometry priorGeometry = new ImageGeometry(129, 97, wcs.adjusted(-3600, 5400), full.pixelToPlane, full.referencePixel);
                 for (int effect : new int[]{0, 2}) {
@@ -1458,9 +1539,9 @@ public final class ImageRenderingTest {
                                              DecodedImage image, DecodedImage prior, MapMode mode, int effect, int size, Mat2 adjustment) {
         texture.upload(image.imageBuffer());
         difference.upload(prior.imageBuffer());
-        mask.bind();
-        difference.bind();
-        texture.bind();
+        mask.bind(GLTexture.Unit.THREE);
+        difference.bind(GLTexture.Unit.TWO);
+        texture.bind(GLTexture.Unit.ZERO);
         GLSLImageShader.bindDisplay(new float[]{1, 1, 1, 1}, 1f / image.imageBuffer().width, 1f / image.imageBuffer().height,
                 (effect & 1) != 0 ? -1 : 0, effect >= 2 ? 1 : 0,
                 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, Float.POSITIVE_INFINITY, 0, 0, 100, .375f, .625f, 0);

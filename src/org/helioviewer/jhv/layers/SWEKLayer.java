@@ -121,17 +121,20 @@ public final class SWEKLayer extends AbstractLayer implements SWEKSession.Listen
             if (pixels == null)
                 return false;
 
-            tex = new GLTexture(GL.TEXTURE_2D, GLTexture.Unit.THREE);
+            tex = new GLTexture(GL.TEXTURE_2D);
             try {
-                tex.upload2D(GLTexture.Format.RGBA8, pixels.width(), pixels.height(), GL.LINEAR_MIPMAP_LINEAR, GL.LINEAR,
-                        GL.CLAMP_TO_EDGE, GL.CLAMP_TO_EDGE, ByteBuffer.wrap(pixels.rgba()));
+                if (!tex.upload2D(GLTexture.Format.RGBA8, pixels.width(), pixels.height(), GL.LINEAR_MIPMAP_LINEAR, GL.LINEAR,
+                        GL.CLAMP_TO_EDGE, GL.CLAMP_TO_EDGE, ByteBuffer.wrap(pixels.rgba()))) {
+                    tex.delete();
+                    return false;
+                }
             } catch (RuntimeException | Error e) {
                 tex.delete();
                 throw e;
             }
             iconCacheId.put(key, tex);
         }
-        tex.bind();
+        tex.bind(GLTexture.Unit.THREE);
         return true;
     }
 
@@ -339,7 +342,7 @@ public final class SWEKLayer extends AbstractLayer implements SWEKSession.Listen
             if (!hasIcon(mv, evt))
                 continue;
             if (bindTexture(evt.getSupplier().group()))
-                glslTexture.renderTexture(GL.TRIANGLE_STRIP, Colors.floats(relatedEvents.getColor(), ICON_ALPHA), idx, 4);
+                glslTexture.renderTexture(Colors.floats(relatedEvents.getColor(), ICON_ALPHA), idx, 4);
             idx += 4;
         }
     }

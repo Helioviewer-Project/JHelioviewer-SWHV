@@ -13,14 +13,14 @@ final class GLStreamingTexture2D {
 
     private ImageBuffer uploaded;
 
-    GLStreamingTexture2D(GLTexture.Unit _unit, int _filter) {
-        texture = new GLTexture(GL.TEXTURE_2D, _unit);
+    GLStreamingTexture2D(int _filter) {
+        texture = new GLTexture(GL.TEXTURE_2D);
         filter = _filter;
         pbo = new BufferObject(GL.PIXEL_UNPACK_BUFFER, GL.STREAM_DRAW);
     }
 
-    void bind() {
-        texture.bind();
+    void bind(GLTexture.Unit unit) {
+        texture.bind(unit);
     }
 
     void delete() {
@@ -48,7 +48,7 @@ final class GLStreamingTexture2D {
                 return false;
         } else {
             GLException.checkErrors("before texture update");
-            texture.bind();
+            texture.bind(GLTexture.Unit.ZERO);
             GL.glPixelStorei(GL.UNPACK_ALIGNMENT, format.alignment);
             GL.glPixelStorei(GL.UNPACK_ROW_LENGTH, width);
         }

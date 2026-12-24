@@ -226,12 +226,16 @@ bool insideSectorMasks(const vec2 point) {
     return true;
 }
 
+const float UNBOUNDED_MASK_THRESHOLD = 1e17;
+
 bool insidePlanarMasks(const vec2 point, out float radial2) {
     radial2 = dot(point, point);
-    if (radial2 > display.radii.y * display.radii.y || radial2 < display.radii.x * display.radii.x)
+    if ((display.radii.y < UNBOUNDED_MASK_THRESHOLD && radial2 > display.radii.y * display.radii.y) || radial2 < display.radii.x * display.radii.x)
         return false;
     if (!insideSectorMasks(point))
         return false;
+    if (display.cutOff.z >= UNBOUNDED_MASK_THRESHOLD)
+        return true;
     vec2 perpendicular = vec2(-display.cutOff.y, display.cutOff.x);
     return abs(dot(point, display.cutOff.xy)) <= display.cutOff.z && abs(dot(point, perpendicular)) <= display.cutOff.z;
 }
@@ -255,8 +259,8 @@ bool hpcTexcoord(const Image img, const vec3 ray, out vec2 texcoord, out float e
     enhancementFactor = 1.;
     float radial2 = 1.;
     if (ray.z >= 0.) {
-        // No forward plane: infinite mask radius, sectors by ray direction.
-        if (!(isinf(display.radii.y) && isinf(display.cutOff.z) && insideSectorMasks(ray.xy)))
+        // No forward plane: unbounded mask radius, sectors by ray direction.
+        if (!(display.radii.y >= UNBOUNDED_MASK_THRESHOLD && display.cutOff.z >= UNBOUNDED_MASK_THRESHOLD && insideSectorMasks(ray.xy)))
             return false;
     } else if (!insidePlanarMasks(-img.observerDistance * ray.xy / ray.z, radial2)) {
         return false;

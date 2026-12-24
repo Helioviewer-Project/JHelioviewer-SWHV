@@ -9,5 +9,8 @@ uniform vec4 color;
 uniform sampler2D image;
 
 void main(void) {
-    outColor = color * texture(image, texCoord);
+    vec4 texel = texture(image, texCoord);
+    if (texel.a == 0.0)
+        discard;
+    outColor = color * texel;
 }

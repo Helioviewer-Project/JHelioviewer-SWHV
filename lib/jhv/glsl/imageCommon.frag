@@ -52,7 +52,7 @@ struct Image {
     // Geometry in the prepared image frame, followed by its rotations.
     float observerDistance; // In solar radii.
     float projectionOriginZ; // Observer distance for images, zero for maps.
-    float minSurfaceZ; // 1/D for observer images, zero for Orthographic TAN, -inf for maps.
+    float minSurfaceZ; // 1/D for observer images, zero for Orthographic TAN, < -1 for maps.
     float deltaT; // Megaseconds from the tracing time.
     vec4 imageToView; // Prepared image frame -> displayed frame.
     vec4 solarToImage; // Solar frame -> prepared image frame.

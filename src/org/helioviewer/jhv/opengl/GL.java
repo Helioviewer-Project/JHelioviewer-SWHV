@@ -74,8 +74,6 @@ public final class GL {
     static final int RENDERER = GLES30.GL_RENDERER;
     static final int RENDERBUFFER = GLES30.GL_RENDERBUFFER;
     static final int REPEAT = GLES30.GL_REPEAT;
-    static final int RGB = GLES30.GL_RGB;
-    static final int RGB8 = GLES30.GL_RGB8;
     public static final int RGBA = GLES30.GL_RGBA;
     static final int RGBA8 = GLES30.GL_RGBA8;
     public static final int SCISSOR_TEST = GLES30.GL_SCISSOR_TEST;
