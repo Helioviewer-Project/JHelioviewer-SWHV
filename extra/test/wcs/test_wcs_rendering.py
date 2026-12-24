@@ -533,6 +533,32 @@ def native_frame_cases(root, backend, size):
     return jobs, checks
 
 
+def projection_limit_cases(root, backend, size):
+    """Rays past the turning point of a radial projection fold back into the image and must be rejected."""
+    jobs, checks = [], []
+    yy, xx = np.indices((size, size), dtype=float)
+    for projection, coefficients, limit, half_width, half_view in (
+        # The radius eta - eta^3 turns at sqrt(1/3) rad.
+        ("ZPN", {"PV2_1": 1., "PV2_3": -1.}, math.sqrt(1 / 3), 30, 50),
+        # From mu > 1 sphere radii the far side is hidden past cos(theta) = -1/mu.
+        ("AZP", {"PV2_1": 1.5, "PV2_2": 0.}, math.acos(-1 / 1.5), 130, 170),
+    ):
+        bounds = (-half_view, half_view + .123, -half_view / 2.1, half_view / 2)
+        lon = np.radians(bounds[0] + (xx + .5) / size * (bounds[1] - bounds[0]))
+        lat = np.radians(bounds[2] + (yy + .5) / size * (bounds[3] - bounds[2]))
+        world = np.stack((np.cos(lat)*np.sin(lon), np.sin(lat), 10-np.cos(lat)*np.cos(lon)), axis=-1)
+        header = image_header(projection)
+        header.update({"CRVAL1": 0., "CRVAL2": 0., "CDELT1": half_width / 64, "CDELT2": half_width / 64, **coefficients})
+        uv, inside = reference_pixels(header, world)
+        folded = np.arccos(np.cos(lat) * np.cos(lon)) > limit
+        assert folded.any() and not (inside & folded).any(), projection
+        name = "projection_limit_" + projection
+        job = gpu.common_job("hpc", Path(name), size, root, cpu.build_jhv_meta(header), bounds, True, backend, name)
+        jobs.append({**job, "productionCoordinates": True})
+        checks.append(("coordinates", uv, inside, None))
+    return jobs, checks
+
+
 def orthographic_tan_cases(root, backend):
     # Real validation-note headers retain their original image scale and CRVAL.
     # Compare source pixels directly with an affine solve, independently of WCSLIB.
@@ -911,7 +937,7 @@ def run_cases(root, backend, size, electron, local_only=False, coverage_only=Fal
         jobs.extend(new_jobs)
         checks.extend(new_checks)
     if not local_only and not coverage_only:
-        for new_jobs, new_checks in (native_frame_cases(root, backend, size), orthographic_tan_cases(root, backend), trig_cases(root, backend)):
+        for new_jobs, new_checks in (native_frame_cases(root, backend, size), projection_limit_cases(root, backend, size), orthographic_tan_cases(root, backend), trig_cases(root, backend)):
             jobs.extend(new_jobs)
             checks.extend(new_checks)
     results = gpu.run_electron_jobs(electron, jobs, backend)

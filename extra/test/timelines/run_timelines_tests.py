@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compile and run the offline timeline regressions after `ant compile` (JDK 25).
+"""Benchmark the timelines after `ant compile` (JDK 25). The regression tests run with run_tests.py timelines.
 
 Capture once with --capture-stix DIRECTORY --start UTC_TIMESTAMP --end UTC_TIMESTAMP.
 Replay with --hapi-benchmark DIRECTORY. The capture stays outside the repository;
@@ -10,17 +10,20 @@ or whole-application memory usage.
 
 import argparse
 import json
-import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import zipfile
 from urllib.parse import urlencode
 from urllib.request import urlopen
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from harness import JavaTests, ROOT, TESTS
+
 
 parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument("--benchmark", action="store_true", help="also measure incremental loading, drawing, allocations and cache footprint")
+parser.add_argument("--benchmark", action="store_true", help="measure incremental loading, drawing, allocations and cache footprint")
 parser.add_argument("--hapi-benchmark", type=Path, help="benchmark a saved HAPI capture offline, with overlay/stacked plots at 1x and 2x")
 parser.add_argument("--capture-stix", type=Path, help="save all five STIX datasets here for repeatable offline benchmarks, then exit")
 parser.add_argument("--start", help="capture start, e.g. 2026-09-01T00:00:00Z")
@@ -57,36 +60,21 @@ if args.capture_stix:
 if args.start or args.end:
     parser.error("--start and --end apply only to --capture-stix")
 
-root = Path(__file__).resolve().parents[3]
-classpath = os.pathsep.join([str(root / "bin"), str(root / "lib"), *(str(p) for p in (root / "lib").rglob("*.jar"))])
-with tempfile.TemporaryDirectory(prefix="jhv-timeline-tests-") as classes:
-    subprocess.run([
-        "javac", "-cp", classpath, "-d", classes,
-        str(root / "extra/test/timelines/ReferenceChart.java"),
-        str(root / "extra/test/timelines/TimelineDataTest.java"),
-        str(root / "extra/test/timelines/HapiCatalogTest.java"),
-        str(root / "extra/test/timelines/ImageSliceTest.java"),
-    ], check=True)
-    subprocess.run(["java", "-Djava.awt.headless=true", "-Duser.timezone=UTC", "-Duser.home=" + classes,
-                    "-cp", os.pathsep.join([classes, classpath]),
-                    "org.helioviewer.jhv.timelines.band.HapiCatalogTest"], check=True, timeout=60)
-    subprocess.run(["java", "-Djava.awt.headless=true", "-Duser.timezone=UTC", "-Duser.home=" + classes,
-                    "--enable-native-access=ALL-UNNAMED",
-                    "-cp", os.pathsep.join([classes, classpath]),
-                    "org.helioviewer.jhv.timelines.image.ImageSliceTest"], check=True, timeout=120)
-    benchmark_options = []
+if not args.benchmark and not args.hapi_benchmark:
+    parser.error("use --benchmark, --hapi-benchmark or --capture-stix; the regression tests run with extra/test/run_tests.py timelines")
+
+with tempfile.TemporaryDirectory(prefix="jhv-timeline-tests-") as temporary:
+    java = JavaTests(temporary)
+    java.compile([TESTS / "timelines" / name for name in ("ReferenceChart.java", "TimelineDataTest.java", "HapiCatalogTest.java")])
+    options = []
     if args.benchmark:
-        agent = Path(classes) / "timeline-benchmark-agent.jar"
+        agent = java.work / "timeline-benchmark-agent.jar"
         with zipfile.ZipFile(agent, "w") as jar:
             jar.writestr("META-INF/MANIFEST.MF", "Manifest-Version: 1.0\nPremain-Class: org.helioviewer.jhv.timelines.band.TimelineDataTest\n\n")
-            for compiled in Path(classes).rglob("*.class"):
-                jar.write(compiled, compiled.relative_to(classes))
-        benchmark_options = ["-javaagent:" + str(agent), "--add-opens=java.base/java.util=ALL-UNNAMED"]
-    subprocess.run([
-        "java", "-Djava.awt.headless=true", "-Duser.timezone=UTC", "-Duser.home=" + classes,
-        "--enable-native-access=ALL-UNNAMED", *benchmark_options,
-        "-cp", os.pathsep.join([classes, classpath]),
-        "org.helioviewer.jhv.timelines.band.TimelineDataTest",
-        *(["--benchmark"] if args.benchmark else []),
-        *(["--hapi-benchmark", str(args.hapi_benchmark.resolve())] if args.hapi_benchmark else []),
-    ], check=True)
+            for compiled in java.classes.rglob("*.class"):
+                jar.write(compiled, compiled.relative_to(java.classes))
+        options = ["-javaagent:" + str(agent), "--add-opens=java.base/java.util=ALL-UNNAMED"]
+    job = java.job("timelines", "timelines.band.TimelineDataTest",
+                   *(["--benchmark"] if args.benchmark else []),
+                   *(["--hapi-benchmark", args.hapi_benchmark.resolve()] if args.hapi_benchmark else []), options=options)
+    subprocess.run(job.command, cwd=ROOT, check=True)

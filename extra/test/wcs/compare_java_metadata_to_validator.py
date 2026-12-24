@@ -5,7 +5,6 @@ from __future__ import annotations
 import importlib.util
 import json
 import math
-import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -36,45 +35,20 @@ def java_classpath(java_out: Path) -> str:
 
 
 def compile_java_helper(java_out: Path) -> None:
-    subprocess.run(["ant", "compile"], cwd=REPO_ROOT, check=True)
-    subprocess.run(
-        ["javac", "-cp", java_classpath(java_out), "-d", str(java_out), str(JAVA_SOURCE),
-         str(SCRIPT_DIR / "WcsLibraryTest.java"), str(SCRIPT_DIR / "WcsInterpreterTest.java")],
-        cwd=REPO_ROOT,
-        check=True,
-    )
-    subprocess.run(
-        ["java", "--enable-native-access=ALL-UNNAMED", f"-Duser.home={java_out}",
-         "-Djava.awt.headless=true", "-cp", java_classpath(java_out),
-         "org.helioviewer.jhv.metadata.WcsInterpreterTest", str(SCRIPT_DIR.parent / "data/lasco_c3_legacy.xml")],
-        cwd=REPO_ROOT, check=True,
-    )
-    # Run the geometry checks against an isolated unpacked resource directory without lib/.
-    resources = java_out / "wcs-native"
-    for binary in sorted((REPO_ROOT / "lib/jhv").glob("*/*jhvwcs*")):
-        dest = resources / binary.relative_to(REPO_ROOT / "lib")
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(binary, dest)
-    classpath = java_classpath(java_out).split(":")
-    classpath.remove(str(REPO_ROOT / "lib"))
-    subprocess.run(
-        ["java", "--enable-native-access=ALL-UNNAMED", "-cp", ":".join([*classpath, str(resources)]),
-         "org.helioviewer.jhv.wcs.WcsLibraryTest"], cwd=REPO_ROOT, check=True,
-    )
+    subprocess.run(["javac", "-cp", java_classpath(java_out), "-d", str(java_out), str(JAVA_SOURCE)],
+                   cwd=REPO_ROOT, check=True)
 
 
-def java_dump(java_out: Path, file_path: Path, hdu: int | None) -> dict:
-    cmd = ["java", "--enable-native-access=ALL-UNNAMED", f"-Duser.home={java_out}", "-cp", java_classpath(java_out), JAVA_CLASS, str(file_path)]
-    if hdu is not None:
-        cmd.extend(["--hdu", str(hdu)])
-    completed = subprocess.run(cmd, cwd=REPO_ROOT, text=True, capture_output=True)
+# Reads all the cases in one JVM, in their order.
+def java_dump(java_out: Path, cases: list[tuple[Path, int | None]]) -> list[dict]:
+    listing = java_out / "cases.json"
+    listing.write_text(json.dumps([(str(file_path), hdu) for file_path, hdu in cases]))
+    completed = subprocess.run(
+        ["java", "--enable-native-access=ALL-UNNAMED", f"-Duser.home={java_out}", "-cp", java_classpath(java_out),
+         JAVA_CLASS, "--dump", str(listing)], cwd=REPO_ROOT, text=True, capture_output=True)
     if completed.returncode != 0:
-        raise RuntimeError(
-            f"Java metadata helper failed for {file_path}\n"
-            f"stdout={completed.stdout}\n"
-            f"stderr={completed.stderr}"
-        )
-    return json.loads(completed.stdout)
+        raise RuntimeError(f"Java metadata helper failed\nstdout={completed.stdout}\nstderr={completed.stderr}")
+    return [json.loads(line) for line in completed.stdout.splitlines()]
 
 
 def suite_cases() -> list[tuple[Path, int | None]]:
@@ -433,11 +407,13 @@ def main() -> int:
         generated_cases, astropy_cases = generated_matrix_cases(validator, java_out)
         cases = suite_cases() + generated_cases
 
-        for file_path, hdu in cases:
+        for (file_path, hdu), java_meta in zip(cases, java_dump(java_out, cases), strict=True):
+            if "error" in java_meta:
+                failures.append(f"{file_path}: {java_meta['error']}")
+                continue
             with validator.fits.open(file_path) as hdul:
                 image_hdu = validator.find_image_hdu(hdul, hdu)
                 py_meta = validator.build_jhv_meta(image_hdu.header)
-            java_meta = java_dump(java_out, file_path, hdu)
 
             case_errors: list[str] = []
 

@@ -1,15 +1,13 @@
 # JPEG 2000 and JPIP tests
 
-The offline and live runner requires JDK 25, Python 3, and compiled JHV classes.
 From the repository root:
 
 ```sh
-ant compile
-python3 extra/test/j2k/run_j2k_tests.py
+python3 extra/test/run_tests.py j2k
 ```
 
-The default suite uses loopback servers and needs no external network or JPEG 2000
-native library. It also checks shared time indexing (`TimeMapTest`), frame selection,
+The suite uses loopback servers and needs no external network. `SpectrogramTest` decodes a small lossless
+file with the bundled library: metadata, palette, and exact pixels and crops at every resolution. The suite also checks shared time indexing (`TimeMapTest`), frame selection,
 synthesis and decoder delivery (`FramesTest`), request intervals and sampling
 (`ImageRequestSettingsTest`), and local FITS loading
 (`FramesLoadTest` and `LayerLoadTest`). The runner copies committed FITS inputs and creates
@@ -61,11 +59,10 @@ a ZIP in its temporary directory. Image-memory checks use the bundled LWJGL nati
   distinct pixels; duplicate timestamps, ZIP expansion, unreadable files, directory loads,
   readiness futures and cancellation are checked through the real loader and layer registry.
 
-Compilation and each default test process have a 60-second timeout.
-
-To also retrieve from ROB using the actual JPIP socket, client, disk cache and decoder:
+To retrieve from ROB using the actual JPIP socket, client, disk cache and decoder:
 
 ```sh
+ant compile
 python3 extra/test/j2k/run_j2k_tests.py --live
 ```
 
@@ -140,8 +137,7 @@ one-column move, a return to the start of the day, a contained crop,
 expansion on both sides and a disjoint jump against the full image. It also
 checks that the previous pixels stay unchanged.
 
-To run just the crop portion of the native radio checks after the offline
-suite, supply a local day.
+To run just the crop portion of the native radio checks, supply a local day.
 
 ```sh
 python3 extra/test/j2k/run_j2k_tests.py --callisto /path/to/day.jp2

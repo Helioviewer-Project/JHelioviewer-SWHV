@@ -1,0 +1,42 @@
+name: Tests
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      # The FFmpeg binaries in Git LFS are used only by the graphics tests, which need a GPU and run locally.
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - name: Install the shader compiler and the Python packages of the WCS reference
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes ant glslang-tools
+          python -m pip install numpy astropy pillow
+      - name: Compile
+        run: ant compile
+      - name: Test
+        run: >-
+          python extra/test/run_tests.py --no-build
+          event j2k commands astronomy timelines loading uri model wcs maintenance shaders wcs-metadata

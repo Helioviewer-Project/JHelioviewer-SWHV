@@ -262,15 +262,8 @@ public final class JHVMetadataDump {
             Files.writeString(Path.of(args[2]), output.toString());
             return;
         }
-        if (args.length != 1 && args.length != 3)
-            throw new IllegalArgumentException("usage: JHVMetadataDump <fits> [--hdu <index>]");
-
-        Integer requestedHdu = null;
-        if (args.length == 3) {
-            if (!"--hdu".equals(args[1]))
-                throw new IllegalArgumentException("usage: JHVMetadataDump <fits> [--hdu <index>]");
-            requestedHdu = Integer.parseInt(args[2]);
-        }
+        if (args.length != 2 || !args[0].equals("--dump"))
+            throw new IllegalArgumentException("usage: JHVMetadataDump --dump <list.json> | --prepare <input.json> <output.json>");
 
         if (System.getProperty("user.timezone") == null)
             System.setProperty("user.timezone", "UTC");
@@ -278,12 +271,19 @@ public final class JHVMetadataDump {
         FitsFactory.setLongStringsEnabled(true);
         initSpice();
 
-        File file = new File(args[0]);
-        try (Fits fits = new Fits(file)) {
-            ImageHDU hdu = findImageHdu(fits, requestedHdu);
-            Header header = hdu.getHeader();
-            FitsMetaData meta = new FitsMetaData(new FitsMetaDataContainer(header), file.toURI());
-            System.out.println(dumpMetadata(meta, header).toString());
+        // One line of output for each [file, HDU or null] of the list.
+        JSONArray list = new JSONArray(Files.readString(Path.of(args[1])));
+        for (int i = 0; i < list.length(); i++) {
+            JSONArray item = list.getJSONArray(i);
+            File file = new File(item.getString(0));
+            JSONObject output;
+            try (Fits fits = new Fits(file)) {
+                Header header = findImageHdu(fits, item.isNull(1) ? null : item.getInt(1)).getHeader();
+                output = dumpMetadata(new FitsMetaData(new FitsMetaDataContainer(header), file.toURI()), header);
+            } catch (Exception e) {
+                output = new JSONObject().put("error", e.toString());
+            }
+            System.out.println(output);
         }
     }
 }

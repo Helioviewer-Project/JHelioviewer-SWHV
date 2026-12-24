@@ -90,12 +90,11 @@ The runner filters JProfiler status lines out of the CSV output and prints `JPRO
 into one timeline and every frame decoded with distinct pixels, a repeated file dropped with one warning, a zip
 expanded alongside a file, an unreadable file skipped with a warning in a multi-file load and
 failing a single-file load, and a single file keeping its base name. Both loader tests run
-in the default JPEG 2000 test suite, using committed FITS inputs copied to a temporary
+in the `j2k` suite, using committed FITS inputs copied to a temporary
 directory and a ZIP created there. From the repository root:
 
 ```sh
-ant compile
-python3 extra/test/j2k/run_j2k_tests.py
+python3 extra/test/run_tests.py j2k
 ```
 
 `LayerLoadTest` checks the layer's load-finished future through the real registry, headless:

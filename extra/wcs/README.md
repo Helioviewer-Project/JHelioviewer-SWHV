@@ -67,15 +67,13 @@ conversion; zero selects plane-to-celestial conversion, including longitude wrap
 Run the focused checks with a Python environment containing NumPy and Astropy:
 
 ```sh
-python3 extra/test/wcs/compare_java_metadata_to_validator.py
-python3 extra/test/run_tests.py shaders opengl
-python3 extra/test/wcs/test_wcs_rendering.py --backend default
+python3 extra/test/run_tests.py wcs wcs-metadata shaders opengl fragments
 python3 extra/test/wcs/test_wcs_rendering.py --backend swiftshader
 ```
 
-The first command includes independent Java geometry/domain tests, concurrency,
-adjustment-cache checks and captured instrument metadata regressions, followed
-by real and constructed metadata cases. The instrument fixtures cover legacy
+The `wcs` suite has independent Java geometry/domain tests, concurrency,
+adjustment-cache checks and captured instrument metadata regressions. `wcs-metadata`
+has the real and constructed metadata cases. The instrument fixtures cover legacy
 axis/unit spellings, retained cube-axis declarations in SPICE/PUNCH JP2 images,
 and missing pixel scales. See the
 [fixture provenance and reference equations](../test/data/wcs-instruments/README.md).

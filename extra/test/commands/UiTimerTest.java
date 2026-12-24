@@ -74,7 +74,7 @@ public final class UiTimerTest {
     }
 
     public static final class Target {
-        private static final int DELAY = 3000;
+        private static final int DELAY = 500;
         private static final LinkedBlockingQueue<Runnable> queue = new LinkedBlockingQueue<>();
 
         public static void main(String[] args) throws Exception {

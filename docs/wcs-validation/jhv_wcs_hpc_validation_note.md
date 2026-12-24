@@ -335,7 +335,7 @@ The suite includes the Java/Python metadata-comparison check:
 
 - `extra/test/wcs/compare_java_metadata_to_validator.py`
 
-Run the prioritized CPU, GLSL-syntax, and Java-metadata suite with:
+Run the prioritized CPU and Java-metadata suite, after `ant compile`, with:
 
 ```text
 python3 extra/test/wcs/run_jhv_wcs_hpc_validation_suite.py
@@ -422,7 +422,7 @@ and a Python driver that compiles and runs that helper:
 
 The comparison driver:
 
-- compiles the JHV Java code and the `JHVMetadataDump.java` helper
+- compiles the `JHVMetadataDump.java` helper against the JHV classes of `ant compile`
 - opens FITS files from the documented validation suite
 - instantiates `FitsMetaData` (the JHV class that interprets the FITS
   metadata into the derived image/WCS quantities used by the program) on the

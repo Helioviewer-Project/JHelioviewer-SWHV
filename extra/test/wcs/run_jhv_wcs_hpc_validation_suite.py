@@ -39,7 +39,6 @@ class ValidationResult:
 SCRIPT_DIR = Path(__file__).resolve().parent
 REPO_ROOT = SCRIPT_DIR.parents[2]
 VALIDATOR = SCRIPT_DIR / "validate_jhv_wcs_against_astropy.py"
-GLSL_VALIDATOR = SCRIPT_DIR.parent / "opengl" / "validate_glsl_syntax.py"
 ELECTRON_VALIDATOR = SCRIPT_DIR / "validate_jhv_wcs_with_electron.py"
 JAVA_METADATA_VALIDATOR = SCRIPT_DIR / "compare_java_metadata_to_validator.py"
 DATA = SCRIPT_DIR.parent / "data"
@@ -54,11 +53,6 @@ RUNS: tuple[ValidationRun, ...] = (
         "electron_wcs_reference",
         (),
         "electron_reference",
-    ),
-    ValidationRun(
-        "glsl_syntax",
-        (),
-        "glsl",
     ),
     ValidationRun(
         "java_metadata",
@@ -393,7 +387,6 @@ CORE_RUN_NAMES = {
     "inverse_zpn_ccor2",
     "inverse_car_sunerf", "inverse_car_hmi", "inverse_car_aia", "inverse_cea",
     "electron_wcs_reference",
-    "glsl_syntax",
     "java_metadata",
     "hpc_render_compare",
     "hpc_render_compare_arc_punch",
@@ -546,8 +539,6 @@ def validator_for(run: ValidationRun) -> Path:
         return SCRIPT_DIR / "test_wcs_rendering.py"
     if run.validator == "electron_reference":
         return SCRIPT_DIR / "test_electron_wcs_reference.py"
-    if run.validator == "glsl":
-        return GLSL_VALIDATOR
     if run.validator == "electron":
         return ELECTRON_VALIDATOR
     if run.validator == "java_metadata":
