@@ -13,6 +13,7 @@ import javax.annotation.Nullable;
 
 import org.helioviewer.jhv.app.Log;
 import org.helioviewer.jhv.app.Settings;
+import org.helioviewer.jhv.io.DataSources;
 
 public class CommandLine {
 
@@ -44,22 +45,28 @@ public class CommandLine {
     }
 
     public static void load() {
-        // -load
+        List<URI> states = getURIOptionValues("-state");
+        if (states.isEmpty()) {
+            DataSources.loadSources(CommandLine::loadRequests);
+            loadImages();
+        } else { // restoring a state replaces all layers, so the others come after it
+            DataSources.loadSources(() -> Load.state((success, message, output) -> {
+                loadImages();
+                loadRequests();
+            }, states.getFirst()));
+        }
+    }
+
+    private static void loadImages() {
         for (URI uri : getURIOptionValues("-load")) {
             Load.image(uri);
         }
     }
 
-    // after DataSources is loaded
-    public static void loadRequest() {
-        // -request: works only for default server
+    // after DataSources is loaded; works only for default server
+    private static void loadRequests() {
         for (URI uri : getURIOptionValues("-request")) {
             Load.request(uri);
-        }
-        // -state
-        for (URI uri : getURIOptionValues("-state")) {
-            Load.state(uri);
-            break;
         }
     }
 

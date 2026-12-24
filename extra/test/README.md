@@ -22,7 +22,7 @@ python3 extra/test/run_tests.py --coverage               # report in tmp/coverag
 
 | Suite | What it checks | Default |
 | --- | --- | --- |
-| `app` | The program itself: start with a saved state, image request, screenshot, movie and exit | Yes |
+| `app` | The program itself: start with a saved state and a file, image request, screenshot, movie and exit | Yes |
 | `opengl` | Image, grid, model, text, chart and eclipse rendering, movie capture and context loss, on production ANGLE | Yes |
 | `event` | HEK parsing, event database, filters, downloads and SWEK configuration | Yes |
 | `j2k` | Image memory, filters, frame loading, JPIP cache, HTTP and proxies, and JPEG 2000 decoding | Yes |
@@ -51,7 +51,7 @@ Tests are named after what they check; read their assertions before taking a pas
 | Production area | Suites | Not covered |
 | --- | --- | --- |
 | `source/RasterSource`, `image/`, `layers/FrameDecoder`, `layers/Frames`, `time/TimeMap`, `thread/LatestWorker` | `j2k`, `opengl` | |
-| `JHelioviewer`, `app/state/CommandLine`, `app/AppInit`, `opengl/AnglePbuffer`, `thread/QueueUiThread`, `io/LoadSources`, `io/APIRequest` | `app` | Start with windows, `-load` and `-request` |
+| `JHelioviewer`, `app/state/CommandLine`, `app/AppInit`, `opengl/AnglePbuffer`, `thread/QueueUiThread`, `io/LoadSources`, `io/APIRequest` | `app` | Start with windows, and `-request` |
 | `app/state/Load`, `layers/ImageLayerLoader`, `layers/ImageLayer`, `layers/Layers`, `io/ImageRequestSettings` | `j2k`, `uri`, `loading` | |
 | `source/jpip/`, `source/J2KReader`, `io/NetClientRemote`, `io/ProxySettings` | `j2k` | TLS, and [live retrieval](j2k/README.md) |
 | `source/J2KSource`, `source/J2KNative`, `timelines/radio/`, `native/jpeg2000/`, `extra/jpeg2000/` | `j2k` | JPX movies, tiles and overrides: [native checks](j2k/README.md#native-validation) and `run_j2k_tests.py --live` |

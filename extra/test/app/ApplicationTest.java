@@ -10,9 +10,12 @@ import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import java.util.zip.ZipEntry;
@@ -41,7 +44,7 @@ import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 
 // The program itself, in a process of its own: it starts with a saved state, requests the images of that state
-// from an image server, and records a movie for another program. Server and SAMP hub belong to this test.
+// from an image server, and records a movie for another program. A second start also loads a file. Server and SAMP hub belong to this test.
 public final class ApplicationTest {
 
     private static final int PIXELS = 128, SIZE = 1024; // of the images, and of the headless canvas
@@ -50,6 +53,11 @@ public final class ApplicationTest {
 
     private static final LinkedBlockingQueue<Message> completions = new LinkedBlockingQueue<>();
     private static final LinkedBlockingQueue<String> imageRequests = new LinkedBlockingQueue<>();
+    private static final Set<String> programs = new HashSet<>(); // on the hub
+
+    private interface Check {
+        void run(String jhv) throws Exception;
+    }
 
     public static void main(String[] args) throws Exception {
         Path home = Path.of(System.getProperty("user.home"));
@@ -66,40 +74,55 @@ public final class ApplicationTest {
 
         // The program finds the hub through a file in the home it shares with this test.
         Hub hub = Hub.runHub(new BasicHubService(KeyGenerator.createRandom()), new HubProfile[]{new StandardHubProfile()});
+        try {
+            configure(home, address);
+            HubConnector client = client();
+            Path state = Files.writeString(home.resolve("state.jhv"), state().toString());
+            run(home, client, jhv -> {
+                checkState(client, jhv);
+                checkMovie(record(client, jhv, "LOOP"));
+            }, "-state", state.toString());
+            System.out.println("PASS: start with a saved state, image request, seek, screenshots, movie and exit");
+
+            // The state has no images, and must leave those of the file.
+            Path file = Files.write(home.resolve("images.zip"), archive);
+            Path empty = Files.writeString(home.resolve("empty.jhv"), state(new JSONArray()).toString());
+            run(home, client, jhv -> awaitImage(client, jhv, true), "-load", file.toString(), "-state", empty.toString());
+            System.out.println("PASS: start with a file and a saved state");
+        } finally {
+            hub.shutdown();
+            server.stop(0);
+        }
+        System.exit(0); // the connection
+    }
+
+    private static void run(Path home, HubConnector client, Check check, String... options) throws Exception {
         Path log = home.resolve("program.log");
-        Process program = start(home, address, log);
+        List<String> command = new ArrayList<>(List.of(Path.of(System.getProperty("java.home"), "bin", "java").toString(),
+                "--enable-native-access=ALL-UNNAMED", "-Djava.awt.headless=true", "-Duser.home=" + home, "-Djava.io.tmpdir=" + home,
+                "-Djdk.net.hosts.file=" + home.resolve("hosts"), "-cp", System.getProperty("java.class.path"), "org.helioviewer.jhv.JHelioviewer"));
+        command.addAll(List.of(options));
+        Process program = new ProcessBuilder(command).redirectErrorStream(true).redirectOutput(log.toFile()).start();
         Runtime.getRuntime().addShutdownHook(new Thread(program::destroyForcibly)); // also when the runner stops this test
         try {
-            HubConnector client = client();
-            String jhv = programId(client, program);
-            checkState(client, jhv);
-            checkMovie(record(client, jhv, "LOOP"));
+            check.run(programId(client, program));
             checkExit(program, log);
         } catch (Throwable t) {
             System.out.println(Files.readString(log));
             throw t;
         } finally {
             program.destroyForcibly().waitFor();
-            hub.shutdown();
-            server.stop(0);
         }
-        System.out.println("PASS: start with a saved state, image request, seek, screenshots, movie and exit");
-        System.exit(0); // the connection
     }
 
-    private static Process start(Path home, String address, Path log) throws Exception {
+    private static void configure(Path home, String address) throws Exception {
         Path settings = Files.createDirectories(home.resolve("JHelioviewer-SWHV/Settings"));
         Files.writeString(settings.resolve("sources.json"), new JSONObject().put("org.helioviewer.jhv.source.image", new JSONArray()
                 .put(new JSONObject().put("name", "TEST").put("label", "Test").put("api", address))).toString());
         // Its own hub would use the fixed port of web clients, which a program of the user may have.
         Files.writeString(settings.resolve("user.properties"), "startup.sampHub=false\n");
-        Path state = Files.writeString(home.resolve("state.jhv"), state().toString());
         // Names missing from this file are unknown to the program, so it cannot reach the live servers.
-        Path hosts = Files.writeString(home.resolve("hosts"), "127.0.0.1 localhost\n");
-        return new ProcessBuilder(Path.of(System.getProperty("java.home"), "bin", "java").toString(), "--enable-native-access=ALL-UNNAMED",
-                "-Djava.awt.headless=true", "-Duser.home=" + home, "-Djava.io.tmpdir=" + home, "-Djdk.net.hosts.file=" + hosts,
-                "-cp", System.getProperty("java.class.path"), "org.helioviewer.jhv.JHelioviewer", "-state", state.toString())
-                .redirectErrorStream(true).redirectOutput(log.toFile()).start();
+        Files.writeString(home.resolve("hosts"), "127.0.0.1 localhost\n");
     }
 
     private static JSONObject catalog() {
@@ -109,15 +132,19 @@ public final class ApplicationTest {
                 .put("children", new JSONObject().put("Halves", dataset)));
     }
 
-    // The grid would be drawn over the pixels checked.
     private static JSONObject state() {
         JSONObject request = new JSONObject().put("server", "TEST").put("sourceId", 7)
                 .put("startTime", "2026-01-15T12:00:00").put("endTime", "2026-01-15T13:00:00").put("cadence", 1800);
+        return state(new JSONArray().put(new JSONObject().put("type", "image").put("enabled", true).put("master", true)
+                .put("data", new JSONObject().put("APIRequest", request))));
+    }
+
+    // The grid would be drawn over the pixels checked.
+    private static JSONObject state(JSONArray images) {
         return new JSONObject().put("org.helioviewer.jhv.state", new JSONObject()
                 .put("time", "2026-01-15T12:00:00").put("projection", "Orthographic")
                 .put("layers", new JSONArray().put(new JSONObject().put("type", "grid").put("enabled", false).put("data", new JSONObject())))
-                .put("imageLayers", new JSONArray().put(new JSONObject().put("type", "image").put("enabled", true).put("master", true)
-                        .put("data", new JSONObject().put("APIRequest", request)))));
+                .put("imageLayers", images));
     }
 
     // Two images of the Sun from Earth: the first bright in the east, the second in the north.
@@ -179,7 +206,8 @@ public final class ApplicationTest {
         while (System.nanoTime() < end) {
             check(program.isAlive(), "The program ended");
             for (Object value : client.getClientMap().values()) {
-                if (value instanceof Client c && c.getMetadata() != null && "JHelioviewer".equals(c.getMetadata().getName()) && c.getSubscriptions() != null)
+                if (value instanceof Client c && c.getMetadata() != null && "JHelioviewer".equals(c.getMetadata().getName()) && c.getSubscriptions() != null
+                        && programs.add(c.getId()))
                     return c.getId();
             }
             Thread.sleep(20);

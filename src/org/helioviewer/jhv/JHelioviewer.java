@@ -124,7 +124,6 @@ public class JHelioviewer {
     }
 
     private static void onSuccessInit(Void ignoredResult) {
-        DataSources.loadSources(CommandLine::loadRequest);
         CommandLine.load();
     }
 
