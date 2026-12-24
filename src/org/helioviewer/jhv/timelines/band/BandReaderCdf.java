@@ -180,7 +180,7 @@ class BandReaderCdf {
         float scaleMax = switch (datasetId) {
             case "MAG_B_RTN", "MAG_B_VSO", "MAG_B_SRF" -> +30;
             case "SWA-PAS_V_RTN" -> 600;
-            case "SWA-PAS_N" -> 1e10f; // log
+            case "SWA-PAS_N" -> 1e3f; // log
             case "SWA-PAS_T" -> 1e7f; // log
             default -> parseFloatAttr("SCALEMAX/VALIDMAX", dataScaleMax, variableName, uri);
         };
