@@ -41,6 +41,7 @@ import org.helioviewer.jhv.math.Mat2;
 import org.helioviewer.jhv.math.Quat;
 import org.helioviewer.jhv.math.Vec2;
 import org.helioviewer.jhv.math.Vec3;
+import org.helioviewer.jhv.metadata.DetectorMask;
 import org.helioviewer.jhv.metadata.FitsMetaData;
 import org.helioviewer.jhv.metadata.XMLMetaDataContainer;
 import org.helioviewer.jhv.opengl.angle.AngleRenderer;
@@ -357,10 +358,39 @@ public final class ImageRenderingTest {
                 b.buffer.clear();
                 c.buffer.clear();
             }
+            // In difference mode, a pixel valid in the primary detector mask whose shifted difftexcoord
+            // falls inside the masked region must be discarded.
+            DetectorMask.loadBuiltins();
+            if (DetectorMask.EUI_OCCULTED == DetectorMask.NONE)
+                throw new AssertionError("Packaged EUI detector mask did not load");
+            String euiXml = "<meta><DATE-OBS>2026-01-15T12:00:00</DATE-OBS><INSTRUME>EUI</INSTRUME><DETECTOR>FSI</DETECTOR>"
+                    + "<WAVELNTH>174</WAVELNTH><IMGTYPE>occulted image</IMGTYPE><NAXIS1>256</NAXIS1><NAXIS2>128</NAXIS2>"
+                    + "<CTYPE1>HPLN-TAN</CTYPE1><CTYPE2>HPLT-TAN</CTYPE2><CUNIT1>deg</CUNIT1><CUNIT2>deg</CUNIT2>"
+                    + "<CRPIX1>192.5</CRPIX1><CRPIX2>64.5</CRPIX2><CDELT1>" + Math.toDegrees(1) / 256 + "</CDELT1>"
+                    + "<CDELT2>" + Math.toDegrees(1) / 128 + "</CDELT2><DSUN_OBS>" + 215 * Sun.RadiusMeter + "</DSUN_OBS>"
+                    + "<CRLN_OBS>0</CRLN_OBS><HGLT_OBS>0</HGLT_OBS></meta>";
+            FitsMetaData euiMasked = new FitsMetaData(new XMLMetaDataContainer(euiXml), URI.create("test:eui-mask"));
+            image.streamImages(a, b);
+            settings.setDifferenceMode(ImageDisplaySettings.DifferenceMode.None);
+            GL.glClearColor(0, 0, 0, 1);
+            GL.glClear(GL.COLOR_BUFFER_BIT | GL.DEPTH_BUFFER_BIT);
+            if (!image.applyFilters(a, b, euiMasked, false))
+                throw new AssertionError("eui non-diff: applyFilters failed");
+            GLSLImageShader.render(MapMode.HPC, Quat.ZERO, observer, euiMasked.getGeometry(), observer,
+                    geometry, observer, Mat2.IDENTITY, 0, 0, false);
+            assertPixel(32, 32, 160, "unmasked primary pixel in EUI occulted image");
+
+            settings.setDifferenceMode(ImageDisplaySettings.DifferenceMode.Running);
+            GL.glClear(GL.COLOR_BUFFER_BIT | GL.DEPTH_BUFFER_BIT);
+            if (!image.applyFilters(a, b, euiMasked, false))
+                throw new AssertionError("eui diff: applyFilters failed");
+            GLSLImageShader.render(MapMode.HPC, Quat.ZERO, observer, euiMasked.getGeometry(), observer,
+                    geometry, observer, Mat2.IDENTITY, 0, 0, false);
+            assertPixel(32, 32, 0, "difference pixel whose shifted difftexcoord falls in EUI detector mask");
         } finally {
             image.dispose();
         }
-        System.out.println("PASS: running difference reuses resident textures without re-uploading across forward and backward steps");
+        System.out.println("PASS: running difference reuses resident textures and masks shifted comparison coordinates");
     }
 
     private static void checkDiffRender(GLSLImage image, ImageBuffer current, ImageBuffer comparison, FitsMetaData metadata,
@@ -1418,7 +1448,8 @@ public final class ImageRenderingTest {
                                 Vec2 q = surfacePixel(other, adjustment, longitude, latitude);
                                 boolean present = p != null &&
                                         (int) (8 * p.y / 97) >= 3 && (int) (8 * p.y / 97) < 5 &&
-                                        (effect == 0 || q != null);
+                                        (effect == 0 || (q != null &&
+                                                (int) (8 * q.y / 97) >= 3 && (int) (8 * q.y / 97) < 5));
                                 double expected = 0;
                                 if (present) {
                                     expected = .1 + .35 * p.x / 129 + .3 * p.y / 97;

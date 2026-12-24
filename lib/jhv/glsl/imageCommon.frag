@@ -169,8 +169,10 @@ vec4 getColor(const vec2 texcoord, const vec2 difftexcoord, const float factor) 
 }
 
 // Detector-mask rejection and color output are shared by every image mode.
+// Assumes current and comparison frames in a layer share the same detector mask.
 void renderImage(const vec2 texcoord, const vec2 difftexcoord, const float factor) {
-    if (textureLod(mask, texcoord, 0.).r == 0.)
+    if (textureLod(mask, texcoord, 0.).r == 0.
+            || (display.isDiff != NODIFFERENCE && textureLod(mask, difftexcoord, 0.).r == 0.))
         discard;
     outColor = getColor(texcoord, difftexcoord, factor);
 }
