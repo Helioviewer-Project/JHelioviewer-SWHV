@@ -22,10 +22,11 @@ python3 extra/test/run_tests.py --coverage               # report in tmp/coverag
 
 | Suite | What it checks | Default |
 | --- | --- | --- |
+| `app` | The program itself: start with a saved state, image request, screenshot, movie and exit | Yes |
 | `opengl` | Image, grid, model, text, chart and eclipse rendering, movie capture and context loss, on production ANGLE | Yes |
 | `event` | HEK parsing, event database, filters, downloads and SWEK configuration | Yes |
 | `j2k` | Image memory, filters, frame loading, JPIP cache, HTTP and proxies, and JPEG 2000 decoding | Yes |
-| `commands` | State and SAMP parameters, time parsing, recording, viewport layout and timers | Yes |
+| `commands` | State and SAMP parameters, time parsing, recording and timers | Yes |
 | `astronomy` | SPICE, positions, stars and occultation, against independent references | Yes |
 | `timelines` | HAPI and CDF data, caching, export, chart lines and TimeHeight | Yes |
 | `loading` | Archive searches, files sent through SAMP, and PFSS field lines | Yes |
@@ -50,6 +51,7 @@ Tests are named after what they check; read their assertions before taking a pas
 | Production area | Suites | Not covered |
 | --- | --- | --- |
 | `source/RasterSource`, `image/`, `layers/FrameDecoder`, `layers/Frames`, `time/TimeMap`, `thread/LatestWorker` | `j2k`, `opengl` | |
+| `JHelioviewer`, `app/state/CommandLine`, `app/AppInit`, `opengl/AnglePbuffer`, `thread/QueueUiThread`, `io/LoadSources`, `io/APIRequest` | `app` | Start with windows, `-load` and `-request` |
 | `app/state/Load`, `layers/ImageLayerLoader`, `layers/ImageLayer`, `layers/Layers`, `io/ImageRequestSettings` | `j2k`, `uri`, `loading` | |
 | `source/jpip/`, `source/J2KReader`, `io/NetClientRemote`, `io/ProxySettings` | `j2k` | TLS, and [live retrieval](j2k/README.md) |
 | `source/J2KSource`, `source/J2KNative`, `timelines/radio/`, `native/jpeg2000/`, `extra/jpeg2000/` | `j2k` | JPX movies, tiles and overrides: [native checks](j2k/README.md#native-validation) and `run_j2k_tests.py --live` |
@@ -60,19 +62,19 @@ Tests are named after what they check; read their assertions before taking a pas
 | `opengl/SdfTextRenderer`, `opengl/GLText`, `lib/jhv/sdf/`, `extra/font/` | `opengl` | |
 | `opengl/model/`, `layers/ModelLayer`, `io/DataUri` | `model`, `opengl` | |
 | `layers/connect/` | `model`, `opengl` | |
-| `opengl/GLChart`, `opengl/GLTimeline`, `opengl/GLGrab`, `movie/` | `opengl`, `commands` | [Encoded movies](manual-checks.md#canvas-timelines-and-recording) |
+| `opengl/GLChart`, `opengl/GLTimeline`, `opengl/GLGrab`, `movie/` | `app`, `opengl`, `commands` | [Encoded movies](manual-checks.md#canvas-timelines-and-recording) |
 | `gui/AngleCanvas`, `opengl/angle/`, `gui/AwtInputAdapter`, `native/macos/`, `timelines/TimelineChart` | `sidebar`, `opengl` | [Canvas](manual-checks.md#canvas-timelines-and-recording), [Metal host](manual-checks.md#macos-metal-host), [Linux](manual-checks.md#linux-desktop) |
 | `timelines/`, `time/RequestCache` | `timelines`, `opengl`, `sidebar` | [Mouse interaction](manual-checks.md#canvas-timelines-and-recording) |
 | `event/`, `layers/SWEKLayer`, `layers/swek/`, `timelines/EventTimelineLayer`, `io/JSONUtils`, `lib/jhv/settings/SWEK.json` | `event`, `sidebar` | Live HEK: `event/check_hek_server.py` |
 | `layers/PfssLayer`, `layers/pfss/` | `loading`, `sidebar` | List download and cache |
 | `astronomy/`, `layers/viewpoint/`, `layers/ViewpointLayer`, `layers/TimestampLayer`, `math/`, `lib/jhv/data/stars.bin` | `astronomy`, `opengl`, `commands` | Live position server |
-| `io/samp/`, `app/state/`, `app/Completion` | `commands`, `loading` | Whole-session restore |
+| `io/samp/`, `app/state/`, `app/Completion` | `app`, `commands`, `loading` | Restoring a saved session with timelines and annotations |
 | `io/catalog/`, `io/PunchClient`, `io/SoarClient`, `io/SynopticClient` | `loading` | The clients' queries and the [dialogs](manual-checks.md#dialogs-and-status-bar) |
 | `io/DataSources*`, `gui/dialog/DataSourcesTree`, `gui/dialog/ImageDialog` | `sidebar` | Live catalogs |
 | `thread/UiTimer`, `time/CalendarModel`, `io/TimeParser`, `io/Directories` | `commands`, `j2k` | Windows filesystem behavior |
 | `layers/selector/`, `layers/filters/`, `timelines/gui/`, `gui/MainFrame`, `gui/MenuBar`, `gui/component/` | `sidebar` | [Sidebar, Inspector and menus](manual-checks.md#sidebar-inspector-and-menus) |
 | `gui/dialog/`, `app/Message`, `app/JHVUncaughtExceptionHandler`, `display/StatusText`, status panels in `gui/` | None | [Dialogs and status bar](manual-checks.md#dialogs-and-status-bar) |
-| `app/Platform`, `app/AppInit`, `build.xml` | All use directories, not the JAR | [Development JAR](manual-checks.md#development-jar-and-native-files) |
+| `app/Platform`, `build.xml` | All use directories, not the JAR | [Development JAR](manual-checks.md#development-jar-and-native-files) |
 | `extra/licenses/`, `extra/ffmpeg/` | `maintenance` | The encoder itself |
 | `extra/angle/` | [Its own tests](../angle/README.md), `shaders`, `opengl` | |
 | `release/` | None | [Release guide](../../release/README.md) |

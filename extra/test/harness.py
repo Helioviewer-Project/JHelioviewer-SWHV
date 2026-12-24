@@ -61,11 +61,18 @@ def test_environment():
 def run_job(job, env):
     start = time.monotonic()
     try:
-        result = subprocess.run(job.command, cwd=ROOT, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-                                stderr=subprocess.STDOUT, timeout=job.timeout)
-        output, error = result.stdout, "exit status " + str(result.returncode) if result.returncode else None
-    except subprocess.TimeoutExpired as expired:
-        output, error = expired.stdout or b"", f"no result after {job.timeout} s"
+        with subprocess.Popen(job.command, cwd=ROOT, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT) as process:
+            try:
+                output, _ = process.communicate(timeout=job.timeout)
+                error = "exit status " + str(process.returncode) if process.returncode else None
+            except subprocess.TimeoutExpired:
+                error = f"no result after {job.timeout} s"
+                process.terminate()  # Lets a test end the processes it has started.
+                try:
+                    output, _ = process.communicate(timeout=5)
+                except subprocess.TimeoutExpired:
+                    process.kill()
+                    output, _ = process.communicate()
     except OSError as failure:
         output, error = b"", str(failure)
     return output.decode("utf-8", "replace"), error, time.monotonic() - start

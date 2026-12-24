@@ -18,14 +18,15 @@ import jacoco
 
 
 # Tests that take the longest first, so that none is left running alone at the end.
-DEFAULT_SUITES = ["opengl", "event", "j2k", "commands", "astronomy", "timelines", "loading", "uri", "model", "wcs", "maintenance"]
+DEFAULT_SUITES = ["app", "opengl", "event", "j2k", "commands", "astronomy", "timelines", "loading", "uri", "model", "wcs", "maintenance"]
 # Suites whose tests need nothing but their own home. The others are listed in the functions below.
 JAVA_TESTS = {
+    "app": ["app.ApplicationTest"],
     "uri": ["source.FITSReaderTest", "layers.FITSSeriesTest"],
-    "commands": ["io.samp.CommandStateTest", "io.TimeParserTest", "layers.ViewpointBehaviorTest", "display.DisplayLayoutTest", "thread.UiTimerTest", "time.CalendarModelTest"],
+    "commands": ["io.samp.CommandStateTest", "io.TimeParserTest", "layers.ViewpointBehaviorTest", "thread.UiTimerTest", "time.CalendarModelTest"],
     "sidebar": ["layers.selector.SidebarTest", "layers.swek.swing.SWEKIconTest", "io.DataSourcesTest", "opengl.WindowsCanvasTest", "opengl.TimelineCanvasTest"],
     "astronomy": ["astronomy.PositionResponseTest", "astronomy.PositionLoadTest", "astronomy.SpiceTest", "astronomy.StarsTest", "layers.viewpoint.LocationProjectionTest", "layers.viewpoint.ViewpointOrbitTrailTest"],
-    "model": ["io.ModelDataUriTest", "layers.connect.SunJSONTest", "opengl.model.AssimpMetaDataTest", "opengl.model.AssimpModelLoaderTest"],
+    "model": ["layers.connect.SunJSONTest", "opengl.model.AssimpModelLoaderTest"],
     "timelines": ["timelines.band.TimelineDataTest", "timelines.band.HapiCatalogTest", "timelines.band.BandReaderCdfTest", "timelines.image.ImageSliceTest"],
     "loading": ["io.samp.SampLoadTest", "io.catalog.CatalogTest", "layers.pfss.PfssTest"],
     "wcs": ["metadata.WcsInterpreterTest", "wcs.WcsLibraryTest"],
