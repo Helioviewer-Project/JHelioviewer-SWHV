@@ -2,6 +2,7 @@ package org.helioviewer.jhv.opengl.angle;
 
 import java.awt.Canvas;
 import java.awt.Component;
+import java.awt.GraphicsConfiguration;
 import java.awt.Window;
 import java.awt.geom.AffineTransform;
 import java.lang.foreign.Arena;
@@ -57,7 +58,10 @@ public final class WinAngleBridge {
             y += parent.getY();
             parent = parent.getParent();
         }
-        AffineTransform transform = canvas.getGraphicsConfiguration().getDefaultTransform();
+        GraphicsConfiguration configuration = canvas.getGraphicsConfiguration();
+        if (configuration == null)
+            return;
+        AffineTransform transform = configuration.getDefaultTransform();
         // Match AWT's native ClipRound, which rounds exact halves down.
         x = (int) Math.ceil(x * transform.getScaleX() - .5);
         y = (int) Math.ceil(y * transform.getScaleY() - .5);

@@ -21,6 +21,8 @@ bool orthoSample(const Image img, const vec3 spherePoint, const bool onDisk,
         if (point.z >= img.minSurfaceZ)
             return insidePlanarMasks(point.xy) && imageTexcoord(imageDirection(img, point), img, texcoord);
     }
+    if (isSurfaceMap(img))
+        return false;
     vec3 hitPoint;
     if (!intersectImagePlane(img.imageToView, onDisk, point, hitPoint))
         return false;

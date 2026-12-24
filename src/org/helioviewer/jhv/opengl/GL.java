@@ -104,6 +104,10 @@ public final class GL {
     public static final int VERSION = GLES30.GL_VERSION;
     static final int VERTEX_SHADER = GLES30.GL_VERTEX_SHADER;
 
+    private static String nonNull(String value) {
+        return value == null ? "" : value;
+    }
+
     private static String formatVersionString(String version) {
         if (version == null)
             return "";
@@ -111,10 +115,10 @@ public final class GL {
     }
 
     public static void initInfo() {
-        vendor = glGetString(VENDOR);
-        renderer = glGetString(RENDERER);
+        vendor = nonNull(glGetString(VENDOR));
+        renderer = nonNull(glGetString(RENDERER));
         version = formatVersionString(glGetString(VERSION));
-        shadingLanguageVersion = glGetString(SHADING_LANGUAGE_VERSION);
+        shadingLanguageVersion = nonNull(glGetString(SHADING_LANGUAGE_VERSION));
         maxTextureSize = glGetInteger(MAX_TEXTURE_SIZE);
         maxRenderbufferSize = glGetInteger(MAX_RENDERBUFFER_SIZE);
     }

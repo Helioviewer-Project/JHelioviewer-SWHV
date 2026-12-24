@@ -71,7 +71,10 @@ public final class GLSLModel {
             return;
         initialized = true;
         try {
-            initTextures();
+            if (!initTextures()) {
+                dispose();
+                return;
+            }
             for (GLSLMeshMaterial material : materialBuffers) {
                 if (material != null)
                     material.init();
@@ -84,18 +87,18 @@ public final class GLSLModel {
         }
     }
 
-    private void initTextures() {
+    private boolean initTextures() {
         textures = new GLTexture[textureData.size()];
         for (int i = 0; i < textures.length; i++) {
             ModelTexture data = textureData.get(i);
-            if (data.width() > GL.maxTextureSize || data.height() > GL.maxTextureSize)
-                throw new IllegalArgumentException("Texture exceeds the OpenGL size limit: " + data.width() + 'x' + data.height());
             ModelSampler sampler = data.sampler();
             GLTexture texture = new GLTexture(GL.TEXTURE_2D, GLTexture.Unit.THREE);
             textures[i] = texture;
-            texture.upload2D(GLTexture.Format.RGBA8, data.width(), data.height(), minFilter(sampler.minFilter()), magFilter(sampler.magFilter()),
-                    wrap(sampler.wrapS()), wrap(sampler.wrapT()), data.rgba());
+            if (!texture.upload2D(GLTexture.Format.RGBA8, data.width(), data.height(), minFilter(sampler.minFilter()), magFilter(sampler.magFilter()),
+                    wrap(sampler.wrapS()), wrap(sampler.wrapT()), data.rgba()))
+                return false;
         }
+        return true;
     }
 
     public void render(MapView mv, Viewport vp) {

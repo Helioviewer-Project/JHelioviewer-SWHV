@@ -29,7 +29,9 @@ import org.helioviewer.jhv.math.Quat;
 import org.helioviewer.jhv.opengl.angle.AngleRenderer;
 import org.helioviewer.jhv.opengl.model.ModelMaterial;
 import org.helioviewer.jhv.opengl.model.ModelMesh;
+import org.helioviewer.jhv.opengl.model.ModelSampler;
 import org.helioviewer.jhv.opengl.model.ModelScene;
+import org.helioviewer.jhv.opengl.model.ModelTexture;
 import org.helioviewer.jhv.thread.UiThread;
 import org.helioviewer.jhv.time.TimeUtils;
 
@@ -91,6 +93,9 @@ public final class ModelRenderingTest {
             checkPixelChannel(depthPixels, pointFringe, 0, 240, 255, "point fringe depth");
             checkPixelChannel(depthPixels, pointFringe, 1, 240, 255, "point fringe depth");
             checkPixelChannel(depthPixels, pointFringe, 2, 0, 10, "point fringe depth");
+
+            checkZeroNormalLitTriangle(mv, vp);
+            checkOversizedModelTextureSkipped(mv, vp);
         } finally {
             background.dispose();
             model.dispose();
@@ -242,6 +247,52 @@ public final class ModelRenderingTest {
 
     private static int channel(ByteBuffer pixels, int offset, int channel) {
         return pixels.get(offset + channel) & 0xff;
+    }
+
+    private static void checkZeroNormalLitTriangle(MapView mv, Viewport vp) {
+        ModelMaterial lit = material(1, 1, 1, 1, ModelMaterial.AlphaMode.OPAQUE, true, false);
+        ModelMesh zeroNormal = new ModelMesh("zero-normal", ModelMesh.Primitive.TRIANGLES,
+                floats(-0.5f, -0.5f, 0, 0.5f, -0.5f, 0, 0, 0.5f, 0),
+                floats(0, 0, 0, 0, 0, 0, 0, 0, 0), white(3), null, ints(0, 1, 2), ints(), 0);
+        GLSLModel zeroModel = new GLSLModel(new ModelScene("zero-normal", TimeUtils.START, List.of(zeroNormal), List.of(lit), List.of()));
+        try {
+            zeroModel.init();
+            GL.glClearColor(0, 0, 0, 0);
+            GL.glClear(GL.COLOR_BUFFER_BIT | GL.DEPTH_BUFFER_BIT);
+            Transform.ortho(vp.aspect, VIEW_WIDTH, 0, 0, Quat.ZERO);
+            zeroModel.render(mv, vp);
+            check(!GLException.checkErrors("ModelRenderingTest.zeroNormal"), "zero-normal render had GL errors");
+            ByteBuffer pixels = readPixels();
+            // Ambient light is 0.3 (~77/255) when the normal length is zero.
+            checkChannel(pixels, 0, 0, 0, 70, 84, "zero-normal ambient red");
+            checkChannel(pixels, 0, 0, 1, 70, 84, "zero-normal ambient green");
+            checkChannel(pixels, 0, 0, 2, 70, 84, "zero-normal ambient blue");
+        } finally {
+            zeroModel.dispose();
+        }
+    }
+
+    private static void checkOversizedModelTextureSkipped(MapView mv, Viewport vp) {
+        int oversizedWidth = GL.maxTextureSize + 1;
+        ModelTexture oversized = new ModelTexture("oversized", oversizedWidth, 1, BufferUtils.newByteBuffer(oversizedWidth * 4),
+                new ModelSampler(ModelSampler.MinFilter.LINEAR, ModelSampler.MagFilter.LINEAR,
+                        ModelSampler.Wrap.CLAMP_TO_EDGE, ModelSampler.Wrap.CLAMP_TO_EDGE));
+        ModelMaterial textured = new ModelMaterial(1, 1, 1, 1, 0, ModelMaterial.AlphaMode.OPAQUE, 0.5f, true, true);
+        ModelMesh mesh = new ModelMesh("oversized", ModelMesh.Primitive.TRIANGLES,
+                floats(-0.5f, -0.5f, 0, 0.5f, -0.5f, 0, 0, 0.5f, 0), null, white(3),
+                floats(0, 0, 1, 0, 0.5f, 1), ints(0, 1, 2), ints(), 0);
+        GLSLModel badModel = new GLSLModel(new ModelScene("oversized", TimeUtils.START, List.of(mesh), List.of(textured), List.of(oversized)));
+        try {
+            badModel.init();
+            GL.glClearColor(0, 0, 0, 0);
+            GL.glClear(GL.COLOR_BUFFER_BIT | GL.DEPTH_BUFFER_BIT);
+            Transform.ortho(vp.aspect, VIEW_WIDTH, 0, 0, Quat.ZERO);
+            badModel.render(mv, vp);
+            check(!GLException.checkErrors("ModelRenderingTest.oversized"), "oversized model render had GL errors");
+            checkBlack(readPixels(), 0, 0, "oversized model");
+        } finally {
+            badModel.dispose();
+        }
     }
 
     private static void writeImage(ByteBuffer pixels, Path output) throws Exception {

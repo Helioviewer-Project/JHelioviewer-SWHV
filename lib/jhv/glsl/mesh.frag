@@ -33,10 +33,15 @@ void main(void) {
         color *= texture(baseColorTexture, texturePosition);
 
     if (material.unlit == 0.) {
-        vec3 normal = normalize(worldNormal);
-        if (!gl_FrontFacing)
-            normal = -normal;
-        color.rgb *= AMBIENT_LIGHT + DIFFUSE_LIGHT * max(dot(normal, frame.lightDirection), 0.);
+        float normalLen2 = dot(worldNormal, worldNormal);
+        float diffuse = 0.;
+        if (normalLen2 > 0.) {
+            vec3 normal = worldNormal * inversesqrt(normalLen2);
+            if (!gl_FrontFacing)
+                normal = -normal;
+            diffuse = max(dot(normal, frame.lightDirection), 0.);
+        }
+        color.rgb *= AMBIENT_LIGHT + DIFFUSE_LIGHT * diffuse;
     }
 
     if (material.alphaMode == ALPHA_OPAQUE) {

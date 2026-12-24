@@ -89,8 +89,8 @@ layout(std140) uniform DisplayBlock {
     float padding2;
 } display;
 
-uniform sampler2D image;
-uniform sampler2D diffImage;
+uniform highp sampler2D image;
+uniform highp sampler2D diffImage;
 uniform sampler2D lut;
 uniform sampler2D mask;
 

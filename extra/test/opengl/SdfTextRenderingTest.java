@@ -15,6 +15,8 @@ import java.util.TimeZone;
 import org.helioviewer.jhv.app.AppInit;
 import org.helioviewer.jhv.app.Platform;
 import org.helioviewer.jhv.base.BufferUtils;
+import org.helioviewer.jhv.display.Display;
+import org.helioviewer.jhv.display.Viewport;
 import org.helioviewer.jhv.gui.AwtUiThread;
 import org.helioviewer.jhv.io.Directories;
 import org.helioviewer.jhv.io.FileUtils;
@@ -84,10 +86,41 @@ public final class SdfTextRenderingTest {
                 if (!visible)
                     throw new AssertionError("No text pixels: spatial=" + spatial);
             }
-            GLException.checkErrors("SdfTextRenderingTest");
+            checkTopEdgeFloatClamping();
+            if (GLException.checkErrors("SdfTextRenderingTest"))
+                throw new AssertionError("SdfTextRenderingTest had GL errors");
             System.out.println("SdfTextRenderingTest passed: " + advances.size() * advances.size() + " glyph pairs, widths, both draw paths and framebuffer references");
         } finally {
             renderer.destroy();
+        }
+    }
+
+    private static void checkTopEdgeFloatClamping() {
+        Display.setGLSize(0, 0, SIZE, SIZE, 2f);
+        Display.reshapeAll();
+        Viewport vp = Display.getViewport(0);
+        GL.glViewport(vp.x, vp.yGL, vp.width, vp.height);
+        GL.glClearColor(0, 0, 0, 0);
+        GL.glClear(GL.COLOR_BUFFER_BIT | GL.DEPTH_BUFFER_BIT);
+        GLText.drawTextFloat(vp, List.of("HH"), 25, 25);
+        ByteBuffer clamped = BufferUtils.newByteBuffer(4 * SIZE * SIZE);
+        GL.glReadPixels(0, 0, SIZE, SIZE, GL.RGBA, GL.UNSIGNED_BYTE, clamped);
+
+        GL.glClear(GL.COLOR_BUFFER_BIT | GL.DEPTH_BUFFER_BIT);
+        GLText.drawTextFloat(vp, List.of("HH"), 25, 28);
+        ByteBuffer expected = BufferUtils.newByteBuffer(4 * SIZE * SIZE);
+        GL.glReadPixels(0, 0, SIZE, SIZE, GL.RGBA, GL.UNSIGNED_BYTE, expected);
+        if (!clamped.equals(expected))
+            throw new AssertionError("Top-edge HiDPI hover text was not clamped to textSize");
+        boolean visible = false;
+        for (int i = 3; i < clamped.remaining(); i += 4)
+            visible |= clamped.get(i) != 0;
+        if (!visible)
+            throw new AssertionError("Top-edge HiDPI hover text produced no visible pixels");
+        // Top-most framebuffer row must stay clear (ascenders should not clip out of the viewport).
+        for (int x = 0; x < SIZE; x++) {
+            if (clamped.get(4 * ((SIZE - 1) * SIZE + x) + 3) != 0)
+                throw new AssertionError("Top-edge HiDPI hover text clipped at top viewport row");
         }
     }
 

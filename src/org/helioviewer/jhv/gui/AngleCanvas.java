@@ -192,6 +192,8 @@ public final class AngleCanvas extends Canvas {
         } catch (AngleRenderer.ContextLostException e) {
             try {
                 angleRenderer.destroy();
+            } catch (RuntimeException destroyError) {
+                Log.warn("ANGLE context teardown failed during recovery", destroyError);
             } finally {
                 angleRenderer = null;
                 invalidateGlSize();

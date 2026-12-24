@@ -85,13 +85,18 @@ public final class AssimpModelLoader {
 
         ByteBuffer buffer = MemoryUtil.memAlloc(bytes.length);
         try {
-            AIScene scene = Assimp.aiImportFileFromMemory(buffer.put(bytes).flip(), IMPORT_FLAGS, binary ? "glb" : "gltf");
-            if (scene == null)
-                throw new IOException("Assimp could not load " + data.sourceUri() + ": " + Assimp.aiGetErrorString());
-            return scene;
+            return importFromMemory(buffer.put(bytes).flip(), binary, data.sourceUri());
         } finally {
             MemoryUtil.memFree(buffer);
         }
+    }
+
+    // Assimp's C API stores failure diagnostics in a single unsynchronized global string.
+    private static synchronized AIScene importFromMemory(ByteBuffer buffer, boolean binary, URI source) throws IOException {
+        AIScene scene = Assimp.aiImportFileFromMemory(buffer, IMPORT_FLAGS, binary ? "glb" : "gltf");
+        if (scene == null)
+            throw new IOException("Assimp could not load " + source + ": " + Assimp.aiGetErrorString());
+        return scene;
     }
 
     // Points the references to separate files at local copies, which Assimp opens itself.

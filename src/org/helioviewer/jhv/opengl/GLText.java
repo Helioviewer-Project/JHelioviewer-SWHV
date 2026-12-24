@@ -50,8 +50,8 @@ public final class GLText {
         float rightExtent = width + shadowX;
         float bottomExtent = (lines.size() - 1) * lineStep + lastDescent - shadowY;
 
-        int textX = x;
-        int textY = y;
+        int textX = Math.max(0, x);
+        int textY = Math.max(textSize, y);
         if (textX + rightExtent > vp.width)
             textX = Math.max(0, (int) (vp.width - rightExtent));
         if (textY + bottomExtent > vp.height)
