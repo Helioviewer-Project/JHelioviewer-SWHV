@@ -3,9 +3,9 @@
 layout(location = 0) in vec4 Vertex;
 layout(location = 1) in vec4 Color;
 
-out vec4 fragColor;
+flat out vec4 fragColor;
 out vec2 pointOffset;
-out float pointRadius;
+flat out float pointRadius;
 
 layout(std140) uniform PointBlock {
     mat4 mvp;

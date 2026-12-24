@@ -29,6 +29,7 @@ import org.helioviewer.jhv.thread.UiThread;
 import org.json.JSONObject;
 import org.lwjgl.egl.EGL15;
 import org.lwjgl.opengles.GLES;
+import org.lwjgl.opengles.GLES30;
 
 public final class ContextRecoveryTest {
     public static void main(String[] args) throws Throwable {
@@ -94,6 +95,10 @@ public final class ContextRecoveryTest {
         ByteBuffer pixel = BufferUtils.newByteBuffer(4);
         GL.glReadPixels(16, 16, 1, 1, GL.RGBA, GL.UNSIGNED_BYTE, pixel);
         check((pixel.get(0) & 255) > 200 && pixel.get(1) == 0 && pixel.get(2) == 0, "Retained geometry or shader did not recover");
+        boolean provokingVertex = GL.glGetString(GLES30.GL_EXTENSIONS).contains("GL_ANGLE_provoking_vertex");
+        check(provokingVertex || Platform.isLinux(), "GL_ANGLE_provoking_vertex is unavailable");
+        // GL_PROVOKING_VERTEX_ANGLE, GL_FIRST_VERTEX_CONVENTION_ANGLE
+        check(!provokingVertex || GL.glGetInteger(0x8E4F) == 0x8E4D, "First-vertex convention is not set");
         check(!GLException.checkErrors("Recovered frame"), "Recovered frame has GL errors");
     }
 

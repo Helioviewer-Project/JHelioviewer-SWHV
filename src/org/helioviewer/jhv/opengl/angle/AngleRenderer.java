@@ -168,6 +168,7 @@ public final class AngleRenderer {
                 throw eglError("eglMakeCurrent");
             GLES.createCapabilities();
             glesInitialized = true;
+            AngleExtensions.useFirstVertexConvention();
             GL.initInfo();
             Log.info("OpenGL context: " + GL.contextDescription());
             GLRenderer.init();

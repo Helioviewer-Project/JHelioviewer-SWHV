@@ -2,9 +2,9 @@
 
 precision highp float;
 
-in vec4 fragColor;
+flat in vec4 fragColor;
 in vec2 pointOffset;
-in float pointRadius;
+flat in float pointRadius;
 out vec4 outColor;
 
 uniform bool opaquePass;
