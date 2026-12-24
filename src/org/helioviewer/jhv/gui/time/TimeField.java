@@ -12,6 +12,7 @@ import javax.swing.PopupFactory;
 
 import org.helioviewer.jhv.gui.component.Buttons;
 import org.helioviewer.jhv.io.TimeParser;
+import org.helioviewer.jhv.io.TimeSelector;
 import org.helioviewer.jhv.time.TimeUtils;
 
 import com.jidesoft.swing.JideButton;
@@ -53,6 +54,15 @@ class TimeField extends JTextField {
             }
         });
         addActionListener(e -> transferFocus()); // Enter commits the text via focus loss
+        addMouseWheelListener(e -> {
+            int rotation = e.getWheelRotation();
+            if (!isEnabled() || calPopup != null || rotation == 0)
+                return;
+            // yyyy-MM-ddTHH:mm:ss: 0 for the year to 5 for the seconds, also past the end
+            int part = Math.clamp((viewToModel2D(e.getPoint()) - 2) / 3, 0, 5);
+            setTimeFromText(); // as a spinner, commits a changed draft before stepping
+            commitTime(TimeSelector.step(getTime(), part, rotation < 0 ? 1 : -1));
+        });
         putClientProperty("JTextField.trailingComponent", calendarButton); // FlatLaf 2 feature
         setToolTipText(tip);
     }

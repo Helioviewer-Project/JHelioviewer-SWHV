@@ -1,5 +1,6 @@
 package org.helioviewer.jhv.io;
 
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -103,6 +104,14 @@ public final class TimeSelector {
         long time = accept(TimeParser.optParse(text, previous), previous);
         if (time != previous)
             setTime(first ? time : start, first ? end : time);
+    }
+
+    // The parts of a TimeUtils.formatShort text, which the wheel steps.
+    private static final ChronoUnit[] PARTS = {ChronoUnit.YEARS, ChronoUnit.MONTHS, ChronoUnit.DAYS,
+            ChronoUnit.HOURS, ChronoUnit.MINUTES, ChronoUnit.SECONDS};
+
+    public static long step(long time, int part, int steps) {
+        return TimeUtils.utc(time).plus(steps, PARTS[part]).toInstant().toEpochMilli();
     }
 
     public void shift(int direction, int unit) {
