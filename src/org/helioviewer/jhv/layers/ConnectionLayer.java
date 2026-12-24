@@ -21,7 +21,7 @@ import org.helioviewer.jhv.math.SphericalPoint;
 import org.helioviewer.jhv.math.Vec3;
 import org.helioviewer.jhv.opengl.BufVertex;
 import org.helioviewer.jhv.opengl.GLSLLine;
-import org.helioviewer.jhv.opengl.GLSLShape;
+import org.helioviewer.jhv.opengl.GLSLPoint;
 import org.helioviewer.jhv.time.JHVTime;
 import org.helioviewer.jhv.time.TimeMap;
 
@@ -36,7 +36,7 @@ public final class ConnectionLayer extends AbstractLayer implements LoadConnecti
     private final byte[] sswColor = Colors.bytes(164, 48, 42);
     private final byte[] fswColor = Colors.bytes(74, 136, 92);
     private final byte[] mColor = Colors.bytes(240, 145, 53);
-    private final GLSLShape connectivityCenter = new GLSLShape(true);
+    private final GLSLPoint connectivityCenter = new GLSLPoint(true);
     private final BufVertex connectivityBuf = new BufVertex();
 
     private final byte[] hcsColor = Colors.bytes(223, 62, 48);
@@ -48,7 +48,7 @@ public final class ConnectionLayer extends AbstractLayer implements LoadConnecti
     private final BufVertex footpointBuf = new BufVertex();
 
     private final GLSLLine geometryLine = new GLSLLine(true);
-    private final GLSLShape geometryPoint = new GLSLShape(true);
+    private final GLSLPoint geometryPoint = new GLSLPoint(true);
 
     private Connectivity connectivity;
     private List<Vec3> hcs;
@@ -96,7 +96,7 @@ public final class ConnectionLayer extends AbstractLayer implements LoadConnecti
         mv.emitMapPoints(vp, connectivity.M(), SIZE_POINT, ORTHO_RADIUS, mColor, connectivityBuf);
 
         connectivityCenter.uploadAndClear(connectivityBuf);
-        connectivityCenter.renderPoints(ViewportMath.getPixelFactor(vp, mv.cameraWidth(vp)));
+        connectivityCenter.renderPoints(vp, ViewportMath.getPixelFactor(vp, mv.cameraWidth(vp)));
     }
 
     private void drawHCS(MapView mv, Viewport vp) {

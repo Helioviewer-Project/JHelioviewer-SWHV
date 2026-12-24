@@ -40,10 +40,12 @@ public final class ColoredVertexRenderingTest {
         initApplication();
         AngleRenderer renderer = AngleRenderer.pbuffer(SIZE, SIZE);
         GLSLLine line = new GLSLLine(true);
+        GLSLPoint point = new GLSLPoint(true);
         GLSLShape shape = new GLSLShape(true);
         try {
             GLRenderer.reshape(SIZE, SIZE);
             line.init();
+            point.init();
             shape.init();
 
             Viewport vp = Display.getViewport(0);
@@ -53,9 +55,9 @@ public final class ColoredVertexRenderingTest {
             Transform.ortho(vp.aspect, VIEW_WIDTH, 0, 0, Quat.ZERO);
 
             drawTriangles(shape);
-            drawPoints(shape);
+            drawPoints(point, vp);
             drawLines(line, vp);
-            GLException.checkErrors("ColoredVertexRenderingTest.render");
+            checkNoErrors("ColoredVertexRenderingTest.render");
 
             ByteBuffer pixels = readPixels();
             checkColor(pixels, -1.4f, 1.05f, Colors.Red.bytes(), "first triangle");
@@ -69,7 +71,7 @@ public final class ColoredVertexRenderingTest {
             checkBlack(pixels, 0.9f, -0.25f, "gap between disconnected segments");
 
             drawTranslucentLines(line, vp);
-            GLException.checkErrors("ColoredVertexRenderingTest.translucent");
+            checkNoErrors("ColoredVertexRenderingTest.translucent");
             ByteBuffer translucentPixels = readPixels();
             checkBoundedCyan(translucentPixels, -1.0f, -0.9f, 110, 145, "translucent shallow join");
             checkBoundedCyan(translucentPixels, -0.4f, -0.8f, 110, 145, "translucent repeated vertex");
@@ -77,17 +79,21 @@ public final class ColoredVertexRenderingTest {
             checkBlack(translucentPixels, 0.6f, -0.9f, "gap between translucent disconnected segments");
             checkBoundedCyan(translucentPixels, 1.15f, -0.9f, 110, 145, "translucent second segment");
 
-            drawTranslucentPoints(shape);
-            GLException.checkErrors("ColoredVertexRenderingTest.translucentPoints");
+            drawTranslucentPoints(point, vp);
+            checkNoErrors("ColoredVertexRenderingTest.translucentPoints");
             ByteBuffer translucentPointPixels = readPixels();
             checkBoundedCyan(translucentPointPixels, -1.0f, 0.0f, 110, 145, "translucent point");
             checkBlack(translucentPointPixels, 0.0f, 0.0f, "empty space between translucent points");
             checkBoundedCyan(translucentPointPixels, 1.0f, 0.0f, 110, 145, "second translucent point");
 
+            checkInstancedPoints(point, shape, vp);
+            checkNoErrors("ColoredVertexRenderingTest.instancedPoints");
+
             if (args.length == 1)
                 writeImage(pixels, Path.of(args[0]));
         } finally {
             shape.dispose();
+            point.dispose();
             line.dispose();
             renderer.destroy();
         }
@@ -177,12 +183,12 @@ public final class ColoredVertexRenderingTest {
         shape.renderShape(GL.TRIANGLES);
     }
 
-    private static void drawPoints(GLSLShape shape) {
+    private static void drawPoints(GLSLPoint point, Viewport vp) {
         BufVertex vertices = new BufVertex(2);
         vertices.putVertex(-1.4f, -1.35f, 0, POINT_SIZE, Colors.Cyan.bytes());
         vertices.putVertex(1.4f, -1.35f, 0, POINT_SIZE, Colors.Magenta.bytes());
-        shape.uploadAndClear(vertices);
-        shape.renderPoints(1);
+        point.uploadAndClear(vertices);
+        point.renderPoints(vp, 1);
     }
 
     private static void drawLines(GLSLLine line, Viewport vp) {
@@ -207,15 +213,44 @@ public final class ColoredVertexRenderingTest {
         line.renderLine(vp, 0.025);
     }
 
-    private static void drawTranslucentPoints(GLSLShape shape) {
+    private static void drawTranslucentPoints(GLSLPoint point, Viewport vp) {
         GL.glClear(GL.COLOR_BUFFER_BIT | GL.DEPTH_BUFFER_BIT);
         byte[] translucentCyan = Colors.bytes(0, 255, 255, 128);
         BufVertex vertices = new BufVertex(2);
         vertices.putVertex(-1.0f, 0.0f, 0, POINT_SIZE, translucentCyan);
         vertices.putVertex(1.0f, 0.0f, 0, POINT_SIZE, translucentCyan);
         check(!vertices.hasOpaque(), "Translucent point batch must skip opaque pass");
-        shape.uploadAndClear(vertices);
-        shape.renderPoints(1);
+        point.uploadAndClear(vertices);
+        point.renderPoints(vp, 1);
+    }
+
+    private static void checkInstancedPoints(GLSLPoint point, GLSLShape other, Viewport vp) {
+        // Point centered 8 px outside the left edge with radius 24 px must clip cleanly instead of disappearing.
+        BufVertex vertices = new BufVertex(3);
+        vertices.putVertex(-2.125f, 0.0f, 0, 48, Colors.Red.bytes());
+        vertices.putVertex(0.0f, 0.0f, 0, 96, Colors.Magenta.bytes());
+        vertices.putVertex(1.4f, 0.0f, 0, POINT_SIZE, Colors.Blue.bytes());
+        point.uploadAndClear(vertices);
+
+        // Bind a different VBO via another object before offset rebinding so bind(byteOffset) must rebind its own VBO.
+        drawTriangles(other);
+        GL.glClear(GL.COLOR_BUFFER_BIT | GL.DEPTH_BUFFER_BIT);
+
+        // Non-zero first offset selects only the large 96 px middle point.
+        point.renderPoints(vp, 1, 1, 1);
+        ByteBuffer slicePixels = readPixels();
+        checkBlack(slicePixels, -1.9f, 0.0f, "skipped leading point");
+        checkColor(slicePixels, 40 * VIEW_WIDTH / SIZE, 0.0f, Colors.Magenta.bytes(), "large 96 px point interior");
+        checkBlack(slicePixels, 40 * VIEW_WIDTH / SIZE, 40 * VIEW_WIDTH / SIZE, "large 96 px point corner");
+        checkBlack(slicePixels, 1.4f, 0.0f, "skipped trailing point");
+
+        // Rebinding back to offset 0 draws the edge-clipped leading point.
+        GL.glClear(GL.COLOR_BUFFER_BIT | GL.DEPTH_BUFFER_BIT);
+        point.renderPoints(vp, 1, 0, 1);
+        ByteBuffer edgePixels = readPixels();
+        checkColor(edgePixels, -1.9f, 0.0f, Colors.Red.bytes(), "partially offscreen point");
+        checkBlack(edgePixels, -1.5f, 0.0f, "outside partially offscreen point");
+        checkBlack(edgePixels, 0.0f, 0.0f, "unselected middle point");
     }
 
     private static void polyline(BufVertex vertices, byte[] color, float... coordinates) {
@@ -280,6 +315,10 @@ public final class ColoredVertexRenderingTest {
             Files.createDirectories(absolute.getParent());
         check(ImageIO.write(image, "png", absolute.toFile()), "PNG writer unavailable");
         System.out.println("Rendered image: " + absolute);
+    }
+
+    private static void checkNoErrors(String label) {
+        check(!GLException.checkErrors(label), "GL error: " + label);
     }
 
     private static void check(boolean condition, String message) {

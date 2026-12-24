@@ -10,6 +10,7 @@ class VertexArrayObject {
 
     private BufferObject vertexBuffer;
     private int vaoID = -1;
+    private long boundOffset;
 
     VertexArrayObject(boolean dynamic, VertexAttribute... _attributes) {
         attributes = _attributes;
@@ -37,6 +38,7 @@ class VertexArrayObject {
 
         vertexBuffer = newVertexBuffer;
         vaoID = newVaoID;
+        boundOffset = 0;
     }
 
     public void dispose() {
@@ -58,7 +60,17 @@ class VertexArrayObject {
     }
 
     protected void bind() {
+        bind(0);
+    }
+
+    protected void bind(long byteOffset) {
         GL.glBindVertexArray(vaoID);
+        if (byteOffset != boundOffset) {
+            vertexBuffer.bind();
+            for (VertexAttribute attribute : attributes)
+                attribute.bindOffset(byteOffset);
+            boundOffset = byteOffset;
+        }
     }
 
 }

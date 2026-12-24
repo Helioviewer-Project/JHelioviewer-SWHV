@@ -125,9 +125,9 @@ vec4 getColor(const vec2 texcoord, const vec2 difftexcoord, const float factor) 
     vec2 diffImageCoord = difftexcoord * images[1].texScale + images[1].texOffset;
     bool diffMode = display.isDiff != NODIFFERENCE;
 
-    float raw = texture(image, imageCoord).r;
+    float raw = textureLod(image, imageCoord, 0.).r;
     if (diffMode)
-        raw -= texture(diffImage, diffImageCoord).r;
+        raw -= textureLod(diffImage, diffImageCoord, 0.).r;
 
     float sharpenMix = display.sharpen.z;
     if (sharpenMix != 0.) {
@@ -136,14 +136,14 @@ vec4 getColor(const vec2 texcoord, const vec2 difftexcoord, const float factor) 
         if (!diffMode) {
             for (int i = 0; i < BLUR_TAP_COUNT; i++) {
                 if (i != BLUR_TAP_COUNT / 2)
-                    blurDelta += (texture(image, imageCoord + blurOffset[i] * sharpenStep).r - raw) * blurKernel[i];
+                    blurDelta += (textureLod(image, imageCoord + blurOffset[i] * sharpenStep, 0.).r - raw) * blurKernel[i];
             }
         } else {
             vec2 diffStep = sharpenStep * (images[1].texScale / images[0].texScale);
             for (int i = 0; i < BLUR_TAP_COUNT; i++) {
                 if (i != BLUR_TAP_COUNT / 2) {
-                    float tap = texture(image, imageCoord + blurOffset[i] * sharpenStep).r
-                            - texture(diffImage, diffImageCoord + blurOffset[i] * diffStep).r;
+                    float tap = textureLod(image, imageCoord + blurOffset[i] * sharpenStep, 0.).r
+                            - textureLod(diffImage, diffImageCoord + blurOffset[i] * diffStep, 0.).r;
                     blurDelta += (tap - raw) * blurKernel[i];
                 }
             }
@@ -165,12 +165,12 @@ vec4 getColor(const vec2 texcoord, const vec2 difftexcoord, const float factor) 
 
     value += dither(texcoord);
 
-    return texture(lut, vec2(value, 0.5)) * display.color;
+    return textureLod(lut, vec2(value, 0.5), 0.) * display.color;
 }
 
 // Detector-mask rejection and color output are shared by every image mode.
 void renderImage(const vec2 texcoord, const vec2 difftexcoord, const float factor) {
-    if (texture(mask, texcoord).r == 0.)
+    if (textureLod(mask, texcoord, 0.).r == 0.)
         discard;
     outColor = getColor(texcoord, difftexcoord, factor);
 }

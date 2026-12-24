@@ -25,7 +25,7 @@ import org.helioviewer.jhv.movie.Player;
 import org.helioviewer.jhv.opengl.BufVertex;
 import org.helioviewer.jhv.opengl.GL;
 import org.helioviewer.jhv.opengl.GLSLLine;
-import org.helioviewer.jhv.opengl.GLSLShape;
+import org.helioviewer.jhv.opengl.GLSLPoint;
 import org.helioviewer.jhv.opengl.Transform;
 
 import org.json.JSONObject;
@@ -43,7 +43,7 @@ public final class ViewpointLayer extends AbstractLayer {
     private static final byte[] SPIRAL_SECONDARY_COLOR = Colors.ReducedGreen.bytes(0.4);
 
     private final GLSLLine orbits = new GLSLLine(true);
-    private final GLSLShape planets = new GLSLShape(true);
+    private final GLSLPoint planets = new GLSLPoint(true);
     private final ViewpointOrbitGeometry orbitGeometry = new ViewpointOrbitGeometry();
     private ViewpointOrbitGeometry.Parameters uploadedParameters;
     private List<ViewpointOrbitGeometry.Marker> uploadedMarkers = List.of();
@@ -71,7 +71,7 @@ public final class ViewpointLayer extends AbstractLayer {
             ViewpointSky sky = options.getSky();
             if (vp.idx == 0)
                 sky.compute(mv, vp);
-            sky.render(mv);
+            sky.render(mv, vp);
             return;
         }
         if (!options.isHeliospheric())
@@ -114,7 +114,7 @@ public final class ViewpointLayer extends AbstractLayer {
         if (hasOrbits) {
             GL.glDisable(GL.DEPTH_TEST);
             orbits.renderLine(vp, LINEWIDTH_ORBIT);
-            planets.renderPoints(pointFactor);
+            planets.renderPoints(vp, pointFactor);
             objectNames.prepare(uploadedMarkers, reference, mv, vp, orbitFrameRotation, pointFactor);
             GL.glEnable(GL.DEPTH_TEST);
         }
@@ -129,7 +129,7 @@ public final class ViewpointLayer extends AbstractLayer {
             return;
         ViewpointSky sky = options.getSky();
         sky.compute(mv, vp);
-        sky.render(mv);
+        sky.render(mv, vp);
     }
 
     private static double temperedPointFactor(MapView mv, Viewport vp) {

@@ -6,7 +6,8 @@ enum UniformBlockLayout {
     DISPLAY("DisplayBlock", 2, 28),
     LINE("LineBlock", 3, 24),
     MESH_MATERIAL("MaterialBlock", 4, 8),
-    MESH_FRAME("FrameBlock", 5, 20);
+    MESH_FRAME("FrameBlock", 5, 20),
+    POINT("PointBlock", 6, 20);
 
     final String glslName;
     final int binding;

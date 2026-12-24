@@ -7,7 +7,7 @@ import org.helioviewer.jhv.math.Vec3;
 import org.helioviewer.jhv.opengl.BufVertex;
 import org.helioviewer.jhv.opengl.GLHelper;
 import org.helioviewer.jhv.opengl.GLSLLine;
-import org.helioviewer.jhv.opengl.GLSLShape;
+import org.helioviewer.jhv.opengl.GLSLPoint;
 
 public class GridMath {
     private static final int SUBDIVISIONS = 360;
@@ -46,7 +46,7 @@ public class GridMath {
         axesLine.uploadAndClear(vexBuf);
     }
 
-    public static void initEarthPoint(GLSLShape earthPoint) {
+    public static void initEarthPoint(GLSLPoint earthPoint) {
         BufVertex vexBuf = new BufVertex(1);
         vexBuf.putVertex(0, 0, (float) EARTH_CIRCLE_RADIUS, earthPointSize, earthLineColor);
         earthPoint.uploadAndClear(vexBuf);

@@ -32,7 +32,7 @@ import org.helioviewer.jhv.opengl.BufVertex;
 import org.helioviewer.jhv.opengl.GL;
 import org.helioviewer.jhv.opengl.GLRenderer;
 import org.helioviewer.jhv.opengl.GLSLEclipseShader;
-import org.helioviewer.jhv.opengl.GLSLShape;
+import org.helioviewer.jhv.opengl.GLSLPoint;
 import org.helioviewer.jhv.opengl.GLText;
 import org.helioviewer.jhv.opengl.Transform;
 import org.helioviewer.jhv.thread.AppThread;
@@ -59,7 +59,7 @@ public final class ViewpointSky implements InputMouseListener {
 
     private record HoverPoint(double x, double y, Object object, int viewportIndex) {}
 
-    private final GLSLShape points = new GLSLShape(true);
+    private final GLSLPoint points = new GLSLPoint(true);
     private final BufVertex pointBuffer = new BufVertex();
     private int starCount;
     private final List<Body> bodies = new ArrayList<>();
@@ -251,14 +251,14 @@ public final class ViewpointSky implements InputMouseListener {
         bodies.sort((a, b) -> Double.compare(b.distance(), a.distance()));
     }
 
-    public void render(MapView mv) {
+    public void render(MapView mv, Viewport vp) {
         Transform.pushView();
         if (mv.isOrthographic())
             Transform.rotateViewInverse(mv.viewRotation()); // points are in screen coordinates
         GL.glDisable(GL.DEPTH_TEST);
-        points.renderPoints(Display.getRenderPixelsPerPoint(), 0, starCount);
+        points.renderPoints(vp, Display.getRenderPixelsPerPoint(), 0, starCount);
         for (Body planet : bodies) {
-            points.renderPoints(Display.getRenderPixelsPerPoint(), planet.pointIndex(), planet.pointCount());
+            points.renderPoints(vp, Display.getRenderPixelsPerPoint(), planet.pointIndex(), planet.pointCount());
             if (planet.sinRadiusSquared() > 0)
                 GLSLEclipseShader.render(mv, planet.direction(), planet.sinRadiusSquared(), planet.color());
         }

@@ -226,6 +226,13 @@ public final class ViewpointObjectNamesTest {
             check(difference(scene, fixture.withNames(), fixture.viewport, false).count > 30, "Wide view lost the Earth name");
         }
 
+        try (Fixture fixture = new Fixture(List.of(new Target("Earth", -320.2 * 13000 / 360, 0.5 * 13000 / 360, 0)), 13000, false)) {
+            ByteBuffer scene = fixture.scene();
+            Bounds marker = difference(null, scene, fixture.viewport, false);
+            check(marker.count > 0 && marker.left == 0, "Wide-view edge marker must remain visible: " + marker);
+            check(difference(scene, fixture.withNames(), fixture.viewport, false).count > 30, "Wide-view edge marker lost its name");
+        }
+
         try (Fixture fixture = new Fixture(List.of(new Target("PSP", 78, 44, 0)), 90, false)) {
             ByteBuffer scene = fixture.scene();
             Bounds marker = difference(null, scene, fixture.viewport, false);

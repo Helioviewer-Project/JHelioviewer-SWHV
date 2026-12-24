@@ -14,7 +14,7 @@ import org.helioviewer.jhv.math.Vec3;
 import org.helioviewer.jhv.opengl.BufVertex;
 import org.helioviewer.jhv.opengl.DirectBufVertex;
 import org.helioviewer.jhv.opengl.GLSLLine;
-import org.helioviewer.jhv.opengl.GLSLShape;
+import org.helioviewer.jhv.opengl.GLSLPoint;
 import org.helioviewer.jhv.time.JHVTime;
 
 import com.google.common.collect.ArrayListMultimap;
@@ -56,14 +56,14 @@ public class SunJSONTypes {
             return name;
         }
 
-        public void render(GLSLLine lines, GLSLShape points, Viewport vp, double factor) {
+        public void render(GLSLLine lines, GLSLPoint points, Viewport vp, double factor) {
             linesMap.forEach((thickness, vexBuf) -> {
                 lines.upload(vexBuf);
                 lines.renderLine(vp, thickness * factor * 0.5e-2 /* TBD */);
             });
             if (pointsBuf != null) {
                 points.upload(pointsBuf);
-                points.renderPoints(factor);
+                points.renderPoints(vp, factor);
             }
         }
     }

@@ -11,7 +11,7 @@ import org.helioviewer.jhv.display.Viewport;
 import org.helioviewer.jhv.display.ViewportMath;
 import org.helioviewer.jhv.opengl.BufVertex;
 import org.helioviewer.jhv.opengl.GLSLLine;
-import org.helioviewer.jhv.opengl.GLSLShape;
+import org.helioviewer.jhv.opengl.GLSLPoint;
 import org.helioviewer.jhv.opengl.Transform;
 
 import org.json.JSONArray;
@@ -36,7 +36,7 @@ public final class Annotations {
     private static final BufVertex annotationsBuf = new BufVertex();
     private static final GLSLLine transformedLine = new GLSLLine(true);
     private static final BufVertex transformedBuf = new BufVertex();
-    private static final GLSLShape center = new GLSLShape(true);
+    private static final GLSLPoint center = new GLSLPoint(true);
     private static final BufVertex centerBuf = new BufVertex(1);
 
     private static Annotateable pending;
@@ -164,7 +164,7 @@ public final class Annotations {
         transformedLine.uploadAndClear(transformedBuf);
         transformedLine.renderLine(vp, lineThickness);
         center.uploadAndClear(centerBuf);
-        center.renderPoints(pixFactor);
+        center.renderPoints(vp, pixFactor);
     }
 
     public static void drawCross(MapView mv, Viewport vp, double longitude, double latitude, byte[] color, BufVertex vexBuf) {

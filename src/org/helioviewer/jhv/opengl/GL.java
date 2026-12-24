@@ -66,7 +66,6 @@ public final class GL {
     static final int OUT_OF_MEMORY = GLES30.GL_OUT_OF_MEMORY;
     static final int PIXEL_PACK_BUFFER = GLES30.GL_PIXEL_PACK_BUFFER;
     static final int PIXEL_UNPACK_BUFFER = GLES30.GL_PIXEL_UNPACK_BUFFER;
-    static final int POINTS = GLES30.GL_POINTS;
     static final int R32F = GLES30.GL_R32F;
     static final int R8 = GLES30.GL_R8;
     static final int R16F = GLES30.GL_R16F;

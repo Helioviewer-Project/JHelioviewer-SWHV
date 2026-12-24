@@ -18,7 +18,7 @@ import org.helioviewer.jhv.layers.grid.RadialWarpGrid;
 import org.helioviewer.jhv.math.Quat;
 import org.helioviewer.jhv.opengl.GL;
 import org.helioviewer.jhv.opengl.GLSLLine;
-import org.helioviewer.jhv.opengl.GLSLShape;
+import org.helioviewer.jhv.opengl.GLSLPoint;
 import org.helioviewer.jhv.opengl.GLText;
 import org.helioviewer.jhv.opengl.SdfTextRenderer;
 import org.helioviewer.jhv.opengl.Transform;
@@ -70,7 +70,7 @@ public final class GridLayer extends AbstractLayer {
     private double gridLabelSize = GridLabel.SIZE_REF;
     private double gridLabelAngle = 120;
 
-    private final GLSLShape earthPoint = new GLSLShape(false);
+    private final GLSLPoint earthPoint = new GLSLPoint(false);
     private final GLSLLine axesLine = new GLSLLine(false);
     private final GLSLLine earthCircleLine = new GLSLLine(false);
     private final GLSLLine radialCircleLine = new GLSLLine(false);
@@ -202,7 +202,7 @@ public final class GridLayer extends AbstractLayer {
         Transform.rotateViewInverse(p.toQuat());
 
         earthCircleLine.renderLine(vp, LINEWIDTH_EARTH);
-        earthPoint.renderPoints(factor);
+        earthPoint.renderPoints(vp, factor);
 
         Transform.popView();
     }

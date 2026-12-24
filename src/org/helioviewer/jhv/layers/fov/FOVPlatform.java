@@ -18,7 +18,7 @@ import org.helioviewer.jhv.math.Quat;
 import org.helioviewer.jhv.opengl.BufVertex;
 import org.helioviewer.jhv.opengl.GLHelper;
 import org.helioviewer.jhv.opengl.GLSLLine;
-import org.helioviewer.jhv.opengl.GLSLShape;
+import org.helioviewer.jhv.opengl.GLSLPoint;
 import org.helioviewer.jhv.opengl.GLText;
 import org.helioviewer.jhv.opengl.SdfTextRenderer;
 import org.helioviewer.jhv.opengl.Transform;
@@ -38,7 +38,7 @@ public final class FOVPlatform {
 
     private final GLSLLine hemiLine = new GLSLLine(false);
     private final GLSLLine instrumentLines = new GLSLLine(true);
-    private final GLSLShape instrumentCenters = new GLSLShape(true);
+    private final GLSLPoint instrumentCenters = new GLSLPoint(true);
     private final BufVertex lineBuf = new BufVertex();
     private final BufVertex centerBuf = new BufVertex();
 
@@ -126,7 +126,7 @@ public final class FOVPlatform {
         }
 
         instrumentCenters.uploadAndClear(centerBuf);
-        instrumentCenters.renderPoints(ViewportMath.getPixelFactor(vp, mv.cameraWidth(vp)));
+        instrumentCenters.renderPoints(vp, ViewportMath.getPixelFactor(vp, mv.cameraWidth(vp)));
         instrumentLines.uploadAndClear(lineBuf);
         instrumentLines.renderLine(vp, LINEWIDTH_FOV);
 

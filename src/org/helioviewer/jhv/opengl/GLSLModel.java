@@ -132,7 +132,7 @@ public final class GLSLModel {
                     GL.glDepthMask(true);
                 }
                 case LINES -> mesh.line.renderLine(vp, DEFAULT_LINE_WIDTH, worldToClip);
-                case POINTS -> mesh.points.renderPoints(pointFactor, worldToClip);
+                case POINTS -> mesh.points.renderPoints(vp, pointFactor, worldToClip);
             }
         }
     }
@@ -276,7 +276,7 @@ public final class GLSLModel {
         final GLSLMeshMaterial materialBuffer;
         final GLSLMesh triangle;
         final GLSLLine line;
-        final GLSLShape points;
+        final GLSLPoint points;
         final DirectBufVertex drawingVertices;
         final float centerX;
         final float centerY;
@@ -289,7 +289,7 @@ public final class GLSLModel {
             materialBuffer = _materialBuffer;
             GLSLMesh _triangle = null;
             GLSLLine _line = null;
-            GLSLShape _points = null;
+            GLSLPoint _points = null;
             DirectBufVertex _drawingVertices = null;
             switch (primitive) {
                 case TRIANGLES -> _triangle = new GLSLMesh(mesh);
@@ -298,7 +298,7 @@ public final class GLSLModel {
                     _drawingVertices = createLineVertices(mesh, material);
                 }
                 case POINTS -> {
-                    _points = new GLSLShape(false);
+                    _points = new GLSLPoint(false);
                     _drawingVertices = createPointVertices(mesh, material);
                 }
             }

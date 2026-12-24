@@ -66,9 +66,10 @@ public final class ViewpointObjectNames {
         double scale = vp.height / width;
         // Match Transform.ortho's depth clip for point centers.
         double clip = (float) (width < 32 ? 32 * Sun.Radius : 50 * Sun.MeanEarthDistance);
-        markerRadius = (float) (0.5 * ViewpointOrbitGeometry.SIZE_PLANET * pointFactor);
+        // Match point.vert's 1 px minimum radius floor.
+        markerRadius = Math.max(1f, (float) (0.5 * ViewpointOrbitGeometry.SIZE_PLANET * pointFactor));
         // At the edge the point shader can round the outer antialiased fringe to zero.
-        double visibleRadius = Math.max(0, markerRadius - 0.125);
+        double visibleRadius = markerRadius - 0.125;
         double radiusSquared = visibleRadius * visibleRadius;
         double[] point = new double[3];
         for (ViewpointOrbitGeometry.Marker marker : markers) {

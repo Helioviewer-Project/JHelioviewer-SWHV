@@ -38,9 +38,13 @@ final class VertexAttribute {
 
     void enable() {
         GL.glEnableVertexAttribArray(index);
-        GL.glVertexAttribPointer(index, components, type, normalized, stride, offset);
+        bindOffset(0);
         if (divisor != 0)
             GL.glVertexAttribDivisor(index, divisor);
+    }
+
+    void bindOffset(long byteOffset) {
+        GL.glVertexAttribPointer(index, components, type, normalized, stride, offset + byteOffset);
     }
 
 }

@@ -112,6 +112,7 @@ public final class GLRenderer {
             GLSLImageShader.init();
             GLSLLineShader.init();
             GLSLMeshShader.init();
+            GLSLPointShader.init();
             GLSLShapeShader.init();
             GLSLTextureShader.init();
             Annotations.init();
@@ -196,6 +197,7 @@ public final class GLRenderer {
     private static void disposeShaders() {
         GLSLTextureShader.dispose();
         GLSLShapeShader.dispose();
+        GLSLPointShader.dispose();
         GLSLMeshShader.dispose();
         GLSLLineShader.dispose();
         GLSLImageShader.dispose();
