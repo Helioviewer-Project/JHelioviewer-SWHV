@@ -38,6 +38,7 @@ import org.helioviewer.jhv.io.Directories;
 import org.helioviewer.jhv.layers.SWEKLayer;
 import org.helioviewer.jhv.layers.swek.SWEKIconImages;
 import org.helioviewer.jhv.math.Quat;
+import org.helioviewer.jhv.math.Vec2;
 import org.helioviewer.jhv.math.Vec3;
 import org.helioviewer.jhv.opengl.angle.AngleRenderer;
 import org.helioviewer.jhv.thread.UiThread;
@@ -284,30 +285,50 @@ public final class ColoredVertexRenderingTest {
                 .flatMap(g -> catalog.getSuppliers(g).stream())
                 .findFirst()
                 .orElseThrow();
+        SWEKSupplier otherSupplier = catalog.getGroups().stream()
+                .filter(g -> !"Flare".equals(g.getName()))
+                .flatMap(g -> catalog.getSuppliers(g).stream())
+                .findFirst()
+                .orElseThrow();
         long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
-        while (UiThread.postAndWait(() -> SWEKIconImages.full(supplier.group().getIconKey())) == null) {
+        while (UiThread.postAndWait(() -> SWEKIconImages.full(supplier.group().getIconKey())) == null
+                || UiThread.postAndWait(() -> SWEKIconImages.full(otherSupplier.group().getIconKey())) == null) {
             if (System.nanoTime() >= deadline)
-                throw new AssertionError("Timed out waiting for Flare icon");
+                throw new AssertionError("Timed out waiting for SWEK icons");
             Thread.sleep(10);
         }
         Method replaceEvents = SWEKSession.class.getDeclaredMethod("replaceEvents", EventBatch.class);
         replaceEvents.setAccessible(true);
         Method removeSupplier = SWEKSession.class.getDeclaredMethod("removeSupplier", SWEKSupplier.class);
         removeSupplier.setAccessible(true);
+        Method findProjectedEvent = SWEKLayer.class.getDeclaredMethod(
+                "findProjectedEvent", List.class, long.class, MapView.class, Viewport.class, Vec2.class);
+        findProjectedEvent.setAccessible(true);
+        Method activeEvents = SWEKLayer.class.getDeclaredMethod("activeEvents", long.class);
+        activeEvents.setAccessible(true);
 
         long time = 1_700_000_000_000L;
         SolarEvent event = new SolarEvent(supplier, 1, time - 60_000, time + 60_000,
                 new EventGeometry(new Vec3(0, 0, 1.05), new float[0]),
                 SolarEvent.CMEParameters.DEFAULT,
                 new EventMetadata(new EventParameter[0], new EventParameter[0]));
+        SolarEvent rearEvent = new SolarEvent(otherSupplier, 2, time - 60_000, time + 60_000,
+                new EventGeometry(new Vec3(0, 0, -1.0), new float[0]),
+                SolarEvent.CMEParameters.DEFAULT,
+                new EventMetadata(new EventParameter[0], new EventParameter[0]));
+        SolarEvent arcEvent = new SolarEvent(supplier, 3, time - 60_000, time + 60_000,
+                new EventGeometry(new Vec3(0, 0, 1.0), new float[0]),
+                new SolarEvent.CMEParameters(500, 0, 30, Quat.ZERO),
+                new EventMetadata(new EventParameter[0], new EventParameter[0]));
         SWEKLayer swek = new SWEKLayer(new JSONObject().put("icons", true));
-        swek.setEnabled(true);
-        replaceEvents.invoke(SWEKLayer.SESSION, new EventBatch(1, List.of(event), List.of()));
         try {
+            swek.setEnabled(true);
+            replaceEvents.invoke(SWEKLayer.SESSION, new EventBatch(1, List.of(event), List.of()));
             swek.init();
             // Zoom to 0.4 world units so the 0.1-wide icon spans 64x64 px around (0, 0).
             Transform.ortho(vp.aspect, 0.4f, 0, 0, Quat.ZERO);
-            MapView mv = MapView.create(Display.getCamera(), new Position(new JHVTime(time), 215, 0, 0),
+            Position obs = new Position(new JHVTime(time), 215, 0, 0);
+            MapView mv = MapView.create(Display.getCamera(), obs,
                     MapMode.Orthographic, GridType.Viewpoint, new MapScale[]{MapScale.ortho});
 
             // A failed icon upload must not be cached; retrying after restoring maxTextureSize must succeed.
@@ -344,10 +365,58 @@ public final class ColoredVertexRenderingTest {
             for (int c = 0; c < 4; c++)
                 check(maxChannel(pixels, 0.0f, 0.0f, c) == maxChannel(iconPixels, 0.0f, 0.0f, c),
                         "line behind opaque SWEK icon center must stay occluded (channel " + c + ")");
-            Transform.ortho(vp.aspect, VIEW_WIDTH, 0, 0, Quat.ZERO);
+
+            // Projected HPC mode must occult rear-side icons while keeping visible icons synchronized with texBuf.
+            Transform.ortho2D(vp.aspect, 1, 0, 0);
+            MapView hpcMv = MapView.create(Display.getCamera(), obs,
+                    MapMode.HPC, GridType.Viewpoint, new MapScale[]{MapScale.hpc(1, 1)});
+            check(hpcMv.projectToScreen(vp, new Vec3(0, 0, -1)) == null, "Rear HPC point must be occulted");
+            check(hpcMv.projectToScreen(vp, new Vec3(0, 0, 1)) != null, "Front HPC point must be visible");
+
+            removeSupplier.invoke(SWEKLayer.SESSION, supplier);
+            replaceEvents.invoke(SWEKLayer.SESSION, new EventBatch(2, List.of(rearEvent), List.of()));
+            UiThread.postAndWait(() -> {});
+            GL.glClear(GL.COLOR_BUFFER_BIT | GL.DEPTH_BUFFER_BIT);
+            swek.renderScale(hpcMv, vp);
+            check(maxChannel(readPixels(), 0, 0, 3) == 0, "Occulted rear SWEK icon must not render in HPC");
+            check(findProjectedEvent.invoke(null, activeEvents.invoke(swek, time), time, hpcMv, vp, new Vec2(0, 0)) == null,
+                    "Occulted rear SWEK event must not match hover picking in HPC");
+
+            replaceEvents.invoke(SWEKLayer.SESSION, new EventBatch(3, List.of(event), List.of()));
+            UiThread.postAndWait(() -> {});
+            GL.glClear(GL.COLOR_BUFFER_BIT | GL.DEPTH_BUFFER_BIT);
+            swek.renderScale(hpcMv, vp);
+            ByteBuffer mixedPixels = readPixels();
+            check(maxChannel(mixedPixels, 0, 0, 3) >= 150, "Front SWEK icon after occulted event did not render in HPC");
+
+            removeSupplier.invoke(SWEKLayer.SESSION, otherSupplier);
+            UiThread.postAndWait(() -> {});
+            GL.glClear(GL.COLOR_BUFFER_BIT | GL.DEPTH_BUFFER_BIT);
+            swek.renderScale(hpcMv, vp);
+            ByteBuffer frontOnlyPixels = readPixels();
+            for (int c = 0; c < 4; c++)
+                check(maxChannel(mixedPixels, 0, 0, c) == maxChannel(frontOnlyPixels, 0, 0, c),
+                        "Front SWEK icon after occulted event changed channel " + c);
+
+            // Arc events must neither draw an icon nor match hover picking in Latitudinal mode.
+            MapView latiMv = MapView.create(Display.getCamera(), obs,
+                    MapMode.Latitudinal, GridType.Viewpoint, new MapScale[]{MapScale.lati});
+            check(findProjectedEvent.invoke(null, activeEvents.invoke(swek, time), time, latiMv, vp, new Vec2(0, 0)) != null,
+                    "Regular SWEK event must match hover picking in Latitudinal mode");
+
+            removeSupplier.invoke(SWEKLayer.SESSION, supplier);
+            replaceEvents.invoke(SWEKLayer.SESSION, new EventBatch(4, List.of(arcEvent), List.of()));
+            UiThread.postAndWait(() -> {});
+            GL.glClear(GL.COLOR_BUFFER_BIT | GL.DEPTH_BUFFER_BIT);
+            swek.renderScale(latiMv, vp);
+            check(maxChannel(readPixels(), 0, 0, 3) == 0, "Arc SWEK event must not render icon in Latitudinal mode");
+            check(findProjectedEvent.invoke(null, activeEvents.invoke(swek, time), time, latiMv, vp, new Vec2(0, 0)) == null,
+                    "Arc SWEK event must not match hover picking in Latitudinal mode");
         } finally {
+            Transform.ortho(vp.aspect, VIEW_WIDTH, 0, 0, Quat.ZERO);
             swek.setEnabled(false);
             removeSupplier.invoke(SWEKLayer.SESSION, supplier);
+            removeSupplier.invoke(SWEKLayer.SESSION, otherSupplier);
             swek.dispose();
         }
     }

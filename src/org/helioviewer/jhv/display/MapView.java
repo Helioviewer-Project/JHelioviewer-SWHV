@@ -2,6 +2,8 @@ package org.helioviewer.jhv.display;
 
 import java.util.List;
 
+import javax.annotation.Nullable;
+
 import org.helioviewer.jhv.astronomy.Position;
 import org.helioviewer.jhv.math.Quat;
 import org.helioviewer.jhv.math.Vec2;
@@ -107,6 +109,7 @@ public abstract class MapView {
         return ViewportMath.unprojectToCurrentViewSphereOrPlane(camera, vp, cameraWidth(vp), x, y);
     }
 
+    @Nullable
     public abstract Vec2 projectToScreen(Viewport vp, Vec3 v);
 
     public abstract Vec2 mouseToMap(Viewport vp, int x, int y);

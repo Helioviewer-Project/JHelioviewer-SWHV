@@ -1,5 +1,6 @@
 package org.helioviewer.jhv.opengl;
 
+import java.lang.reflect.Method;
 import java.nio.ByteBuffer;
 import java.util.List;
 import java.util.Locale;
@@ -29,6 +30,7 @@ import org.helioviewer.jhv.layers.ConnectionLayer;
 import org.helioviewer.jhv.layers.Layer;
 import org.helioviewer.jhv.layers.Layers;
 import org.helioviewer.jhv.layers.connect.LoadConnectivity;
+import org.helioviewer.jhv.layers.connect.SunJSONTypes;
 import org.helioviewer.jhv.math.Quat;
 import org.helioviewer.jhv.math.Vec2;
 import org.helioviewer.jhv.math.Vec3;
@@ -83,9 +85,12 @@ public final class AnnotationRenderingTest {
                                 Vec3 point = point(z, .6);
                                 Vec3 world = world(point, displayed);
                                 Vec2 expected = screen(mode, world, point, distance, vp);
-                                Vec2 projected = view.projectToScreen(vp, world);
-                                check(Math.hypot(projected.x - expected.x, projected.y - expected.y) < 2e-12, context + " public projection");
                                 boolean visible = mode == MapMode.Latitudinal || z >= 1 / distance;
+                                Vec2 projected = view.projectToScreen(vp, world);
+                                if (visible)
+                                    check(projected != null && Math.hypot(projected.x - expected.x, projected.y - expected.y) < 2e-12, context + " public projection");
+                                else
+                                    check(projected == null, context + " hidden public projection");
                                 ByteBuffer pixels = draw(view, vp, connections, List.of(world), List.of(), null);
                                 checkPoint(pixels, vp, expected, visible, context + " point z=" + z);
                             }
@@ -201,6 +206,12 @@ public final class AnnotationRenderingTest {
             }
         }
         Annotations.clear();
+        try {
+            connections.setGeometry(List.of(parseSunJson()));
+            check(count(gesturePixels(displayed, vp)) > 0, "SunJSON did not render in Orthographic mode");
+        } finally {
+            connections.clear();
+        }
     }
 
     private static PointerEvent pointer(int x, int y) {
@@ -249,6 +260,33 @@ public final class AnnotationRenderingTest {
             check(near(pixels, vp, new Vec2(-.5 * vp.aspect, location.y)) > 0, context + " left seam");
             check(near(pixels, vp, new Vec2(.5 * vp.aspect, location.y)) > 0, context + " right seam");
             check(near(pixels, vp, new Vec2(0, location.y)) == 0, context + " seam bridge");
+        }
+
+        for (String type : new String[]{"Line", "FOV"}) {
+            ByteBuffer flatPixels = draw(view, vp, connections, List.of(), List.of(),
+                    annotation(type, new Vec3(-.08, -.08, 0), new Vec3(.08, .08, 0)));
+            check(near(flatPixels, vp, new Vec2(0, 0)) > 0, context + " centered " + type + " clipped in 2D mode");
+            if (type.equals("FOV"))
+                check(near(flatPixels, vp, new Vec2(0, .08)) > 0, context + " FOV outline edge clipped in 2D mode");
+        }
+
+        try {
+            connections.setGeometry(List.of(parseSunJson()));
+            ByteBuffer sunJsonPixels = draw(view, vp, connections, List.of(), List.of(), new JSONObject().put("annotateables", new JSONArray()));
+            check(count(sunJsonPixels) == 0, context + " SunJSON drew raw 3D geometry in projected mode");
+        } finally {
+            connections.clear();
+        }
+    }
+
+    private static SunJSONTypes.GeometryCollection parseSunJson() {
+        try {
+            Method parse = Class.forName("org.helioviewer.jhv.layers.connect.SunJSON").getDeclaredMethod("process", String.class);
+            parse.setAccessible(true);
+            return (SunJSONTypes.GeometryCollection) parse.invoke(null,
+                    "{\"type\":\"SunJSON\",\"time\":\"2026-01-15T12:00:00\",\"geometry\":[{\"type\":\"line\",\"thickness\":5,\"colors\":[[255,0,0,255]],\"coordinates\":[[1.0,-15.0,-15.0],[1.0,15.0,15.0]]}]}");
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError(e);
         }
     }
 

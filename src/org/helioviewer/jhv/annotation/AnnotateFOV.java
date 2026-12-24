@@ -40,8 +40,9 @@ final class AnnotateFOV extends AbstractAnnotateable {
         double centerX = p0.x + dx;
         double centerY = p0.y + dy;
 
-        FOVShape.putCenter(centerX, centerY, mv.isHpc(), lineThickness, color, centerBuf);
-        FOVShape.putRectLine(centerX, centerY, dx, dy, mv.isHpc(), lineThickness, color, lineBuf);
+        boolean flat = !mv.isOrthographic();
+        FOVShape.putCenter(centerX, centerY, flat, lineThickness, color, centerBuf);
+        FOVShape.putRectLine(centerX, centerY, dx, dy, flat, lineThickness, color, lineBuf);
     }
 
     @Override

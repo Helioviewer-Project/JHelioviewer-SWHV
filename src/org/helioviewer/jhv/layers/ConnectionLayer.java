@@ -78,7 +78,7 @@ public final class ConnectionLayer extends AbstractLayer implements LoadConnecti
         if (footpointMap != null)
             drawFootpointInterpolated(mv, vp);
 
-        if (!geometryMap.isEmpty()) {
+        if (mv.isOrthographic() && !geometryMap.isEmpty()) {
             SunJSONTypes.GeometryCollection g = geometryMap.nearestValue(mv.viewpoint().time);
             updateTimestamp(g.time());
             g.render(geometryLine, geometryPoint, vp, ViewportMath.getPixelFactor(vp, mv.cameraWidth(vp)));

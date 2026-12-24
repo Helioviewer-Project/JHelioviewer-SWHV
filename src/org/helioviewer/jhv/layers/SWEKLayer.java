@@ -91,6 +91,7 @@ public final class SWEKLayer extends AbstractLayer implements SWEKSession.Listen
 
     private final GLSLTexture glslTexture = new GLSLTexture();
     private final BufCoord texBuf = new BufCoord(4 * 8);
+    private final ArrayList<ActiveEvent> iconEvents = new ArrayList<>();
 
     private long cachedEventsTime = Long.MIN_VALUE;
     private List<ActiveEvent> cachedActiveEvents = List.of();
@@ -252,17 +253,6 @@ public final class SWEKLayer extends AbstractLayer implements SWEKSession.Listen
         texBuf.putCoord(p3, texCoord[3]);
     }
 
-    private static boolean hasIcon(MapView mv, SolarEvent evt) {
-        if (evt.isArc()) {
-            if (mv.isLatitudinal())
-                return false;
-            if (mv.isOrthographic() || mv.isRectWarp())
-                return true;
-        }
-        EventGeometry pi = evt.getPositionInformation();
-        return pi != null && pi.centralPoint() != null;
-    }
-
     private void drawIcon(RelatedEvents relatedEvents, Vec3 pt) {
         double sz = SESSION.isHighlighted(relatedEvents) ? ICON_SIZE_HIGHLIGHTED : ICON_SIZE;
         drawImage3d(pt.x, pt.y, pt.z, sz, sz);
@@ -278,10 +268,13 @@ public final class SWEKLayer extends AbstractLayer implements SWEKSession.Listen
         texBuf.putCoord((float) (theta + width2), (float) (r + height2), 0, 1, texCoord[3]);
     }
 
-    private void drawIconScale(MapView mv, Viewport vp, RelatedEvents relatedEvents, Vec3 pt) {
+    private boolean drawIconScale(MapView mv, Viewport vp, RelatedEvents relatedEvents, Vec3 pt) {
         Vec2 tf = mv.projectToScreen(vp, pt);
+        if (tf == null)
+            return false;
         double sz = SESSION.isHighlighted(relatedEvents) ? ICON_SIZE_HIGHLIGHTED : ICON_SIZE;
         drawImageScale(tf.x, tf.y, sz, sz);
+        return true;
     }
 
     private static void putLineScale(BufVertex vexBuf, float x0, float y0, float x1, float y1, byte[] color) {
@@ -333,16 +326,14 @@ public final class SWEKLayer extends AbstractLayer implements SWEKSession.Listen
         lineThick.renderLine(vp, LINEWIDTH_HIGHLIGHT);
     }
 
-    private void renderIcons(MapView mv, List<ActiveEvent> evs) {
+    private void renderIcons() {
+        if (iconEvents.isEmpty())
+            return;
         glslTexture.setCoord(texBuf);
         int idx = 0;
-        for (ActiveEvent active : evs) {
-            RelatedEvents relatedEvents = active.relatedEvents();
-            SolarEvent evt = active.event();
-            if (!hasIcon(mv, evt))
-                continue;
-            if (bindTexture(evt.getSupplier().group()))
-                glslTexture.renderTexture(Colors.floats(relatedEvents.getColor(), ICON_ALPHA), idx, 4);
+        for (ActiveEvent active : iconEvents) {
+            if (bindTexture(active.event().getSupplier().group()))
+                glslTexture.renderTexture(Colors.floats(active.relatedEvents().getColor(), ICON_ALPHA), idx, 4);
             idx += 4;
         }
     }
@@ -366,6 +357,7 @@ public final class SWEKLayer extends AbstractLayer implements SWEKSession.Listen
     public void render(MapView mv, Viewport vp) {
         if (!enabled || !images)
             return;
+        iconEvents.clear();
         long currentTime = mv.viewpoint().time.milli;
         List<ActiveEvent> evs = activeEvents(currentTime);
         if (evs.isEmpty())
@@ -376,23 +368,28 @@ public final class SWEKLayer extends AbstractLayer implements SWEKSession.Listen
             SolarEvent evt = active.event();
             if (evt.isArc()) {
                 drawCactusArc(relatedEvents, evt, currentTime);
+                if (icons)
+                    iconEvents.add(active);
             } else {
                 drawPolygon(mv, vp, relatedEvents, evt);
-                if (icons && hasIcon(mv, evt)) {
-                    drawIcon(relatedEvents, evt.getPositionInformation().centralPoint());
+                if (icons) {
+                    EventGeometry pi = evt.getPositionInformation();
+                    if (pi != null && pi.centralPoint() != null) {
+                        drawIcon(relatedEvents, pi.centralPoint());
+                        iconEvents.add(active);
+                    }
                 }
             }
         }
         renderEvents(vp);
-        if (icons) {
-            renderIcons(mv, evs);
-        }
+        renderIcons();
     }
 
     @Override
     public void renderScale(MapView mv, Viewport vp) {
         if (!enabled || !images)
             return;
+        iconEvents.clear();
         long currentTime = mv.viewpoint().time.milli;
         List<ActiveEvent> evs = activeEvents(currentTime);
         if (evs.isEmpty())
@@ -404,17 +401,19 @@ public final class SWEKLayer extends AbstractLayer implements SWEKSession.Listen
             SolarEvent evt = active.event();
             if (evt.isArc() && mv.isRectWarp()) {
                 drawCactusArcScale(vp, relatedEvents, evt, currentTime, scale);
+                if (icons)
+                    iconEvents.add(active);
             } else {
                 drawPolygon(mv, vp, relatedEvents, evt);
-                if (icons && hasIcon(mv, evt)) {
-                    drawIconScale(mv, vp, relatedEvents, evt.getPositionInformation().centralPoint());
+                if (icons && !(evt.isArc() && mv.isLatitudinal())) {
+                    EventGeometry pi = evt.getPositionInformation();
+                    if (pi != null && pi.centralPoint() != null && drawIconScale(mv, vp, relatedEvents, pi.centralPoint()))
+                        iconEvents.add(active);
                 }
             }
         }
         renderEvents(vp);
-        if (icons) {
-            renderIcons(mv, evs);
-        }
+        renderIcons();
     }
 
     @Override
@@ -576,7 +575,7 @@ public final class SWEKLayer extends AbstractLayer implements SWEKSession.Listen
                 double principalAngle = evt.getCMEParameters().principalAngleDegree();
                 double distSun = cactusDistance(evt, currentTime);
                 tf = new Vec2((scale.toUnitX(principalAngle) - 0.5) * vp.aspect, scale.toUnitY(distSun) - 0.5);
-            } else if (pi != null && pi.centralPoint() != null) {
+            } else if (!(evt.isArc() && mv.isLatitudinal()) && pi != null && pi.centralPoint() != null) {
                 tf = mv.projectToScreen(vp, pi.centralPoint());
             }
 

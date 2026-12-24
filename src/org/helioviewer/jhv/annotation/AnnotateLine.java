@@ -17,7 +17,7 @@ final class AnnotateLine extends AbstractAnnotateable {
     }
 
     private static void drawLine(MapView mv, double centerX, double centerY, double bw, double bh, double thickness, byte[] color, BufVertex vexBuf) {
-        boolean flat = mv.isHpc();
+        boolean flat = !mv.isOrthographic();
         for (int i = 0; i <= SUBDIVISIONS; i++) {
             double x = -bw + 2 * bw / SUBDIVISIONS * i + centerX;
             double y = -bh + 2 * bh / SUBDIVISIONS * i + centerY;

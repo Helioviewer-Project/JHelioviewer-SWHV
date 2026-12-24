@@ -2,6 +2,8 @@ package org.helioviewer.jhv.display;
 
 import java.util.List;
 
+import javax.annotation.Nullable;
+
 import org.helioviewer.jhv.astronomy.Position;
 import org.helioviewer.jhv.math.MathUtils;
 import org.helioviewer.jhv.math.PolarBasis;
@@ -98,10 +100,11 @@ final class ProjectedView extends MapView {
     }
 
     @Override
+    @Nullable
     public Vec2 projectToScreen(Viewport vp, Vec3 v) {
-        MapScale scale = scale(vp);
-        Vec2 pt = mode == MapMode.Latitudinal ? projectLatitudinal(scale, v)
-                : projectObserverPoint(scale, toHpcViewpointSpace(v));
+        Vec2 pt = projectVisiblePoint(v, scale(vp));
+        if (pt == null)
+            return null;
         return mode == MapMode.RadialWarp ? pt : new Vec2(pt.x * vp.aspect, pt.y);
     }
 
