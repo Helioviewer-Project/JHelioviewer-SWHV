@@ -11,7 +11,7 @@ import org.helioviewer.jhv.opengl.BufVertex;
 
 import org.json.JSONObject;
 
-final class AnnotateRectangle extends AbstractAnnotateable {
+final class AnnotateRectangle extends Annotateable {
 
     private static final int SUBDIVISIONS = 24;
 
@@ -55,7 +55,7 @@ final class AnnotateRectangle extends AbstractAnnotateable {
     }
 
     @Override
-    public void draw(MapView mv, Viewport vp, boolean pending, BufVertex vexBuf) {
+    void draw(MapView mv, Viewport vp, boolean pending, BufVertex vexBuf) {
         byte[] color = color(pending);
         Vec3 p0 = startPoint;
         Vec3 p1 = endPoint;
@@ -69,7 +69,7 @@ final class AnnotateRectangle extends AbstractAnnotateable {
     }
 
     @Override
-    protected Vec3 computeDragPoint(Viewport vp, int x, int y) {
+    Vec3 computeDragPoint(Viewport vp, int x, int y) {
         return mouseToSurface(vp, x, y);
     }
 

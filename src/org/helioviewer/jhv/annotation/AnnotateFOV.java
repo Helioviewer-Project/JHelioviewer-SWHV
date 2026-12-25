@@ -9,7 +9,7 @@ import org.helioviewer.jhv.opengl.FOVShape;
 
 import org.json.JSONObject;
 
-final class AnnotateFOV extends AbstractAnnotateable {
+final class AnnotateFOV extends Annotateable {
 
     AnnotateFOV(JSONObject jo) {
         super(jo);
@@ -31,7 +31,7 @@ final class AnnotateFOV extends AbstractAnnotateable {
     }
 
     @Override
-    public void drawTransformed(MapView mv, double lineThickness, boolean pending, BufVertex lineBuf, BufVertex centerBuf) {
+    void drawTransformed(MapView mv, double lineThickness, boolean pending, BufVertex lineBuf, BufVertex centerBuf) {
         byte[] color = color(pending);
         Vec3 p0 = startPoint;
         Vec3 p1 = endPoint;
@@ -46,7 +46,7 @@ final class AnnotateFOV extends AbstractAnnotateable {
     }
 
     @Override
-    protected Vec3 computeDragPoint(Viewport vp, int x, int y) {
+    Vec3 computeDragPoint(Viewport vp, int x, int y) {
         return mouseToSky(vp, x, y);
     }
 

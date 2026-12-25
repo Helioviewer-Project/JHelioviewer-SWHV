@@ -10,7 +10,7 @@ import org.helioviewer.jhv.opengl.BufVertex;
 
 import org.json.JSONObject;
 
-final class AnnotateCross extends AbstractAnnotateable {
+final class AnnotateCross extends Annotateable {
 
     private static final int SUBDIVISIONS = 2;
     private static final List<Vec3> crossVertices = fixedSizeVertices(SUBDIVISIONS + 1);
@@ -34,18 +34,18 @@ final class AnnotateCross extends AbstractAnnotateable {
     }
 
     @Override
-    public void draw(MapView mv, Viewport vp, boolean pending, BufVertex vexBuf) {
+    void draw(MapView mv, Viewport vp, boolean pending, BufVertex vexBuf) {
         byte[] color = color(false);
         drawCross(mv, vp, SphericalCoords.longitude(startPoint), SphericalCoords.latitude(startPoint), color, vexBuf);
     }
 
     @Override
-    protected Vec3 computeDragPoint(Viewport vp, int x, int y) {
+    Vec3 computeDragPoint(Viewport vp, int x, int y) {
         return mouseToSurface(vp, x, y);
     }
 
     @Override
-    public boolean isComplete() {
+    boolean isComplete() {
         return startPoint != null;
     }
 

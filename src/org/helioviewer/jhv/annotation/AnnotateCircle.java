@@ -13,7 +13,7 @@ import org.helioviewer.jhv.opengl.BufVertex;
 
 import org.json.JSONObject;
 
-final class AnnotateCircle extends AbstractAnnotateable {
+final class AnnotateCircle extends Annotateable {
 
     private static final int SUBDIVISIONS = 90;
 
@@ -62,7 +62,7 @@ final class AnnotateCircle extends AbstractAnnotateable {
     }
 
     @Override
-    public void draw(MapView mv, Viewport vp, boolean pending, BufVertex vexBuf) {
+    void draw(MapView mv, Viewport vp, boolean pending, BufVertex vexBuf) {
         byte[] color = color(pending);
         Vec3 p0 = startPoint;
         Vec3 p1 = endPoint;
@@ -76,13 +76,13 @@ final class AnnotateCircle extends AbstractAnnotateable {
     }
 
     @Override
-    protected Vec3 computeDragPoint(Viewport vp, int x, int y) {
+    Vec3 computeDragPoint(Viewport vp, int x, int y) {
         return mouseToSurface(vp, x, y);
     }
 
     @Nullable
     @Override
-    public String getData() {
+    String getData() {
         return diameterStr;
     }
 
