@@ -30,14 +30,6 @@ final class ProjectedView extends MapView {
         return new Vec3(p.x, p.y, 0);
     }
 
-    @Override
-    public Vec2 mouseToScreen(Viewport vp, int x, int y) {
-        double width = cameraWidth(vp);
-        return new Vec2(
-                ViewportMath.computeUpX(vp, width, camera.getTranslationX(), x),
-                ViewportMath.computeUpY(vp, width, camera.getTranslationY(), y));
-    }
-
     private Vec2 projectObserverPoint(MapScale scale, Vec3 view) {
         return switch (mode) {
             case HPC -> projectHpcViewpointSpace(view, viewpoint.distance, scale);
@@ -153,20 +145,11 @@ final class ProjectedView extends MapView {
 
     @Override
     public Vec2 mouseToMap(Viewport vp, int x, int y) {
-        double width = cameraWidth(vp);
+        Vec2 p = mouseToScreen(vp, x, y);
         MapScale scale = scale(vp);
         if (mode == MapMode.RadialWarp)
-            return mouseToRadialWarpMap(width, vp, scale, x, y);
-        return new Vec2(
-                scale.toMapX(ViewportMath.computeUpX(vp, width, camera.getTranslationX(), x) / vp.aspect + 0.5),
-                scale.toMapY(ViewportMath.computeUpY(vp, width, camera.getTranslationY(), y) + 0.5));
-    }
-
-    private Vec2 mouseToRadialWarpMap(double width, Viewport vp, MapScale scale, int x, int y) {
-        double upX = ViewportMath.computeUpX(vp, width, camera.getTranslationX(), x);
-        double upY = ViewportMath.computeUpY(vp, width, camera.getTranslationY(), y);
-        double t = 2 * Math.hypot(upX, upY);
-        return new Vec2(Math.toDegrees(PolarBasis.angle(upX, upY)), scale.toMapY(t));
+            return new Vec2(Math.toDegrees(PolarBasis.angle(p.x, p.y)), scale.toMapY(2 * Math.hypot(p.x, p.y)));
+        return new Vec2(scale.toMapX(p.x / vp.aspect + 0.5), scale.toMapY(p.y + 0.5));
     }
 
     private Vec3 toHpcViewpointSpace(Vec3 v) {

@@ -55,7 +55,7 @@ Mouse positions:
   viewpoint's plane of the sky, and returns a point in view coordinates, with only the
   drag rotation removed. In the projected modes, `mouseToSky` returns flat map-plane
   coordinates (`z = 0`) matching `mouseToScreen`.
-- `ViewportMath.computeUpX` and `computeUpY` give the mouse on the screen plane, in the
+- In the orthographic mode, `mouseToScreen` gives the mouse on the screen plane, in the
   coordinates of `MapView.viewRotation`, with the camera translation and zoom removed.
 
 ## Sources of positions
@@ -140,8 +140,7 @@ Drawing, in `SWEKLayer`:
   view's own angle, without `earthView`.
 - Picking: `findProjectedEvent` uses the same position angle in the polar views.
   `findOrthographicEvent` rotates the arc point into view coordinates with
-  `MapView.viewRotation` and compares its x and y with the mouse from `computeUpX` and
-  `computeUpY`.
+  `MapView.viewRotation` and compares its x and y with the mouse from `mouseToScreen`.
 
 ## Viewpoints
 

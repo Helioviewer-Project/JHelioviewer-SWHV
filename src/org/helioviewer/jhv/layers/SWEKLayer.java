@@ -15,7 +15,6 @@ import org.helioviewer.jhv.display.DisplayController;
 import org.helioviewer.jhv.display.MapScale;
 import org.helioviewer.jhv.display.MapView;
 import org.helioviewer.jhv.display.Viewport;
-import org.helioviewer.jhv.display.ViewportMath;
 import org.helioviewer.jhv.event.EventGeometry;
 import org.helioviewer.jhv.event.RelatedEvents;
 import org.helioviewer.jhv.event.SWEKConfig;
@@ -519,9 +518,10 @@ public final class SWEKLayer extends AbstractLayer implements SWEKSession.Listen
         int y = e.y();
         Viewport vp = Display.getActiveViewport();
         MapView mv = Display.getMapView();
+        Vec2 mousePosition = mv.mouseToScreen(vp, x, y);
         RelatedEvents found = mv.isOrthographic()
-                ? findOrthographicEvent(active, time, mv, vp, x, y)
-                : findProjectedEvent(active, time, mv, vp, mv.mouseToScreen(vp, x, y));
+                ? findOrthographicEvent(active, time, mv, mv.mouseToSurface(vp, x, y), mousePosition)
+                : findProjectedEvent(active, time, mv, vp, mousePosition);
 
         hover = found == null ? null : new Hover(found, x, y, time);
         SESSION.highlight(found);
@@ -530,12 +530,8 @@ public final class SWEKLayer extends AbstractLayer implements SWEKSession.Listen
     }
 
     @Nullable
-    private static RelatedEvents findOrthographicEvent(List<ActiveEvent> activeEvents, long currentTime, MapView mv, Viewport vp, int x, int y) {
-        Vec3 hitpoint = mv.mouseToSurface(vp, x, y);
+    private static RelatedEvents findOrthographicEvent(List<ActiveEvent> activeEvents, long currentTime, MapView mv, @Nullable Vec3 hitpoint, Vec2 mousePosition) {
         Quat viewRotation = mv.viewRotation();
-        double width = mv.cameraWidth(vp);
-        double upX = ViewportMath.computeUpX(vp, width, mv.cameraTranslationX(), x);
-        double upY = ViewportMath.computeUpY(vp, width, mv.cameraTranslationY(), y);
         for (ActiveEvent active : activeEvents) {
             SolarEvent evt = active.event();
             EventGeometry pi = evt.getPositionInformation();
@@ -544,7 +540,7 @@ public final class SWEKLayer extends AbstractLayer implements SWEKSession.Listen
                 double distSun = cactusDistance(evt, currentTime);
                 Quat q = evt.getCMEParameters().earthView();
                 Vec3 view = viewRotation.rotateVector(q.rotateInverseVector(PolarBasis.vec3(distSun, principalAngle)));
-                if (Math.abs(view.x - upX) < 0.08 && Math.abs(view.y - upY) < 0.08)
+                if (Math.abs(view.x - mousePosition.x) < 0.08 && Math.abs(view.y - mousePosition.y) < 0.08)
                     return active.relatedEvents();
                 continue;
             }

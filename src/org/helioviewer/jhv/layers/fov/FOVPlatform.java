@@ -13,7 +13,6 @@ import org.helioviewer.jhv.base.Colors;
 import org.helioviewer.jhv.display.DisplayController;
 import org.helioviewer.jhv.display.MapView;
 import org.helioviewer.jhv.display.Viewport;
-import org.helioviewer.jhv.display.ViewportMath;
 import org.helioviewer.jhv.math.Quat;
 import org.helioviewer.jhv.opengl.BufVertex;
 import org.helioviewer.jhv.opengl.GLHelper;
@@ -126,7 +125,7 @@ public final class FOVPlatform {
         }
 
         instrumentCenters.uploadAndClear(centerBuf);
-        instrumentCenters.renderPoints(vp, ViewportMath.getPixelFactor(vp, mv.cameraWidth(vp)));
+        instrumentCenters.renderPoints(vp, mv.pixelFactor(vp));
         instrumentLines.uploadAndClear(lineBuf);
         instrumentLines.renderLine(vp, LINEWIDTH_FOV);
 

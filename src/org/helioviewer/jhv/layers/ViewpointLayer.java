@@ -14,7 +14,6 @@ import org.helioviewer.jhv.display.Display;
 import org.helioviewer.jhv.display.DisplayController;
 import org.helioviewer.jhv.display.MapView;
 import org.helioviewer.jhv.display.Viewport;
-import org.helioviewer.jhv.display.ViewportMath;
 import org.helioviewer.jhv.layers.viewpoint.ViewpointLayerOptions;
 import org.helioviewer.jhv.layers.viewpoint.ViewpointLayerOptionsExpert;
 import org.helioviewer.jhv.layers.viewpoint.ViewpointObjectNames;
@@ -134,7 +133,7 @@ public final class ViewpointLayer extends AbstractLayer {
 
     private static double temperedPointFactor(MapView mv, Viewport vp) {
         double markerScale = Math.max(1, vp.height / 1024f);
-        return markerScale * Math.cbrt(ViewportMath.getPixelFactor(vp, mv.cameraWidth(vp)) / markerScale);
+        return markerScale * Math.cbrt(mv.pixelFactor(vp) / markerScale);
     }
 
     @Override

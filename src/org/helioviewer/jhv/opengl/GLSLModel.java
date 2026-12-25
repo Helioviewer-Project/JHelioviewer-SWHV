@@ -9,7 +9,6 @@ import java.util.List;
 
 import org.helioviewer.jhv.display.MapView;
 import org.helioviewer.jhv.display.Viewport;
-import org.helioviewer.jhv.display.ViewportMath;
 import org.helioviewer.jhv.math.Quat;
 import org.helioviewer.jhv.opengl.model.ModelMaterial;
 import org.helioviewer.jhv.opengl.model.ModelMesh;
@@ -123,7 +122,7 @@ public final class GLSLModel {
             mesh.updateDepth(viewRotation);
         sortedMeshes.sort(BACK_TO_FRONT);
 
-        double pointFactor = ViewportMath.getPixelFactor(vp, mv.cameraWidth(vp));
+        double pointFactor = mv.pixelFactor(vp);
         for (RenderMesh mesh : sortedMeshes) {
             switch (mesh.primitive) {
                 case TRIANGLES -> {

@@ -10,7 +10,6 @@ import org.helioviewer.jhv.base.Colors;
 import org.helioviewer.jhv.display.DisplayController;
 import org.helioviewer.jhv.display.MapView;
 import org.helioviewer.jhv.display.Viewport;
-import org.helioviewer.jhv.display.ViewportMath;
 import org.helioviewer.jhv.layers.connect.LoadConnectivity;
 import org.helioviewer.jhv.layers.connect.LoadConnectivity.Connectivity;
 import org.helioviewer.jhv.layers.connect.LoadFootpoint;
@@ -81,7 +80,7 @@ public final class ConnectionLayer extends AbstractLayer implements LoadConnecti
         if (mv.isOrthographic() && !geometryMap.isEmpty()) {
             SunJSONTypes.GeometryCollection g = geometryMap.nearestValue(mv.viewpoint().time);
             updateTimestamp(g.time());
-            g.render(geometryLine, geometryPoint, vp, ViewportMath.getPixelFactor(vp, mv.cameraWidth(vp)));
+            g.render(geometryLine, geometryPoint, vp, mv.pixelFactor(vp));
         }
     }
 
@@ -96,7 +95,7 @@ public final class ConnectionLayer extends AbstractLayer implements LoadConnecti
         mv.emitMapPoints(vp, connectivity.M(), SIZE_POINT, ORTHO_RADIUS, mColor, connectivityBuf);
 
         connectivityCenter.uploadAndClear(connectivityBuf);
-        connectivityCenter.renderPoints(vp, ViewportMath.getPixelFactor(vp, mv.cameraWidth(vp)));
+        connectivityCenter.renderPoints(vp, mv.pixelFactor(vp));
     }
 
     private void drawHCS(MapView mv, Viewport vp) {

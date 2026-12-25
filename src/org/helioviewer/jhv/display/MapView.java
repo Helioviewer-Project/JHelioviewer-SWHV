@@ -42,7 +42,13 @@ public abstract class MapView {
     }
 
     public double cameraWidth(Viewport vp) {
-        return camera.baseCameraWidth() * vp.zoom;
+        return ViewportMath.cameraWidth(camera, vp);
+    }
+
+    // Scale for drawing points and lines; grows more slowly when zoomed in.
+    public double pixelFactor(Viewport vp) {
+        double width = cameraWidth(vp);
+        return vp.height / (width < 1 ? Math.cbrt(width) : width);
     }
 
     public double cameraTranslationX() {
@@ -105,6 +111,11 @@ public abstract class MapView {
         return mode == MapMode.RectWarp;
     }
 
+    // Mouse on the screen plane, with the camera translation and zoom removed.
+    public Vec2 mouseToScreen(Viewport vp, int x, int y) {
+        return ViewportMath.mouseToScreen(camera, vp, x, y);
+    }
+
     @Nullable
     public abstract Vec3 mouseToSky(Viewport vp, int x, int y);
 
@@ -114,8 +125,6 @@ public abstract class MapView {
     public abstract Vec2 mouseToMap(Viewport vp, int x, int y);
 
     public abstract Vec3 mouseToSurface(Viewport vp, int x, int y);
-
-    public abstract Vec2 mouseToScreen(Viewport vp, int x, int y); // only for SWEKLayer
 
     public abstract void emitMapLine(Viewport vp, List<Vec3> vertices, double radius, byte[] color, BufVertex vexBuf);
 

@@ -10,7 +10,6 @@ import org.helioviewer.jhv.display.DisplayController;
 import org.helioviewer.jhv.display.GridType;
 import org.helioviewer.jhv.display.MapView;
 import org.helioviewer.jhv.display.Viewport;
-import org.helioviewer.jhv.display.ViewportMath;
 import org.helioviewer.jhv.layers.grid.FlatGrid;
 import org.helioviewer.jhv.layers.grid.GridLabel;
 import org.helioviewer.jhv.layers.grid.GridMath;
@@ -145,7 +144,7 @@ public final class GridLayer extends AbstractLayer {
 
         Position viewpoint = mv.viewpoint();
         float ztext = 0;
-        double pixFactor = ViewportMath.getPixelFactor(vp, mv.cameraWidth(vp));
+        double pixFactor = mv.pixelFactor(vp);
 
         // correct order: grid lines -> Earth indicators -> axis -> grid labels -> radial grid
         Quat gridQuat = mv.gridType().toCarrington(viewpoint);

@@ -8,7 +8,6 @@ import org.helioviewer.jhv.base.Colors;
 import org.helioviewer.jhv.display.Display;
 import org.helioviewer.jhv.display.MapView;
 import org.helioviewer.jhv.display.Viewport;
-import org.helioviewer.jhv.display.ViewportMath;
 import org.helioviewer.jhv.opengl.BufVertex;
 import org.helioviewer.jhv.opengl.GLSLLine;
 import org.helioviewer.jhv.opengl.GLSLPoint;
@@ -134,7 +133,7 @@ public final class Annotations {
         if (pending != null)
             renderAnnotation(mv, vp, pending, false);
 
-        double pixFactor = ViewportMath.getPixelFactor(vp, mv.cameraWidth(vp));
+        double pixFactor = mv.pixelFactor(vp);
 
         Transform.pushView();
         if (mv.isOrthographic())

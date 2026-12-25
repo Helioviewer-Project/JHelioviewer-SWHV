@@ -4,129 +4,88 @@ import javax.annotation.Nullable;
 
 import org.helioviewer.jhv.astronomy.Sun;
 import org.helioviewer.jhv.math.Quat;
+import org.helioviewer.jhv.math.Vec2;
 import org.helioviewer.jhv.math.Vec3;
 
 public final class ViewportMath {
 
     private static final double PLANE_Z_EPS = 1e-8;
 
-    private static double computeNormalizedX(Viewport vp, double screenX) {
-        return (screenX - vp.x) / vp.width - 0.5;
-    }
-
-    private static double computeNormalizedY(Viewport vp, double screenY) {
-        return 0.5 - (screenY - vp.yAWT) / vp.height;
-    }
-
-    private static double zoomedCameraWidth(Camera camera, Viewport vp) {
+    static double cameraWidth(Camera camera, Viewport vp) {
         return camera.baseCameraWidth() * vp.zoom;
     }
 
-    private static double computeUpX(Camera camera, Viewport vp, double screenX) {
-        return computeUpX(vp, zoomedCameraWidth(camera, vp), camera.getTranslationX(), screenX);
-    }
-
-    public static double computeUpX(Viewport vp, double width, double tx, double screenX) {
-        return computeNormalizedX(vp, screenX) * width * vp.aspect - tx;
-    }
-
-    private static double computeUpY(Camera camera, Viewport vp, double screenY) {
-        return computeUpY(vp, zoomedCameraWidth(camera, vp), camera.getTranslationY(), screenY);
-    }
-
-    public static double computeUpY(Viewport vp, double width, double ty, double screenY) {
-        return computeNormalizedY(vp, screenY) * width - ty;
-    }
-
-    public static double getPixelFactor(Viewport vp, double width) {
-        return vp.height / (width < 1 ? Math.cbrt(width) : width); // slow down zoomin of drawings
+    static Vec2 mouseToScreen(Camera camera, Viewport vp, double x, double y) {
+        double width = cameraWidth(camera, vp);
+        double normalizedX = (x - vp.x) / vp.width - 0.5;
+        double normalizedY = 0.5 - (y - vp.yAWT) / vp.height;
+        return new Vec2(normalizedX * width * vp.aspect - camera.getTranslationX(), normalizedY * width - camera.getTranslationY());
     }
 
     public static double getImagePixelFactor(Camera camera, Viewport vp) {
-        return vp.height / zoomedCameraWidth(camera, vp);
+        return vp.height / cameraWidth(camera, vp);
     }
 
-    public static double selectTrackballRadius2(Camera camera, Viewport vp, double screenX, double screenY) {
-        double radius2 = screenPlaneRadius2(camera, vp, screenX, screenY);
-        if (radius2 > 0.5 * Sun.Radius2) {
-            double r = 0.5 * zoomedCameraWidth(camera, vp);
+    public static double selectTrackballRadius2(Camera camera, Viewport vp, double x, double y) {
+        if (radius2(mouseToScreen(camera, vp, x, y)) > 0.5 * Sun.Radius2) {
+            double r = 0.5 * cameraWidth(camera, vp);
             return r * r;
         }
         return Sun.Radius2;
     }
 
-    private static double screenPlaneRadius2(Camera camera, Viewport vp, double screenX, double screenY) {
-        double upX = computeUpX(camera, vp, screenX);
-        double upY = computeUpY(camera, vp, screenY);
-        return upX * upX + upY * upY;
-    }
-
     public static Quat calcTrackballDelta(Camera camera, Viewport vp, double startX, double startY, double endX, double endY, double refRadius2) {
-        double width = zoomedCameraWidth(camera, vp);
-        double tx = camera.getTranslationX();
-        double ty = camera.getTranslationY();
-
         Quat dragRotation = camera.getDragRotation();
-        Vec3 start = dragRotation.rotateInverseVector(trackballPoint(vp, width, tx, ty, startX, startY, refRadius2));
-        Vec3 end = dragRotation.rotateInverseVector(trackballPoint(vp, width, tx, ty, endX, endY, refRadius2));
+        Vec3 start = dragRotation.rotateInverseVector(trackballPoint(mouseToScreen(camera, vp, startX, startY), refRadius2));
+        Vec3 end = dragRotation.rotateInverseVector(trackballPoint(mouseToScreen(camera, vp, endX, endY), refRadius2));
         return Quat.calcRotation(start, end);
     }
 
-    private static Vec3 trackballPoint(Viewport vp, double width, double tx, double ty, double screenX, double screenY, double refRadius2) {
-        double upX = computeUpX(vp, width, tx, screenX);
-        double upY = computeUpY(vp, width, ty, screenY);
-        double radius2 = upX * upX + upY * upY;
-        return new Vec3(upX, upY, trackballZ(radius2, refRadius2));
+    private static double radius2(Vec2 p) {
+        return p.x * p.x + p.y * p.y;
     }
 
-    private static double trackballZ(double radius2, double refRadius2) {
+    private static Vec3 trackballPoint(Vec2 p, double refRadius2) {
+        double radius2 = radius2(p);
         double halfRadius2 = 0.5 * refRadius2;
-        return radius2 <= halfRadius2 ? Math.sqrt(refRadius2 - radius2) : halfRadius2 / Math.sqrt(radius2);
+        double z = radius2 <= halfRadius2 ? Math.sqrt(refRadius2 - radius2) : halfRadius2 / Math.sqrt(radius2);
+        return new Vec3(p.x, p.y, z);
     }
 
     @Nullable
-    private static Vec3 intersectSphere(Viewport vp, double width, double tx, double ty, double screenX, double screenY) {
-        double up1x = computeUpX(vp, width, tx, screenX);
-        double up1y = computeUpY(vp, width, ty, screenY);
-        double radius2 = up1x * up1x + up1y * up1y;
-        return radius2 > Sun.Radius2 ? null : new Vec3(up1x, up1y, Math.sqrt(Sun.Radius2 - radius2));
+    private static Vec3 intersectSphere(Vec2 p) {
+        double radius2 = radius2(p);
+        return radius2 > Sun.Radius2 ? null : new Vec3(p.x, p.y, Math.sqrt(Sun.Radius2 - radius2));
     }
 
     @Nullable
-    private static Vec3 intersectPlane(double upX, double upY, Vec3 planeNormal) {
+    private static Vec3 intersectPlane(Vec2 p, Vec3 planeNormal) {
         double denom = planeNormal.z;
         if (Math.abs(denom) < PLANE_Z_EPS)
             return null;
-
-        double zvalue = -(planeNormal.x * upX + planeNormal.y * upY) / denom;
-        return new Vec3(upX, upY, zvalue);
+        return new Vec3(p.x, p.y, -(planeNormal.x * p.x + planeNormal.y * p.y) / denom);
     }
 
     @Nullable
-    static Vec3 unprojectToOutputSphere(Camera camera, Viewport vp, double width, double screenX, double screenY, Quat outputRotation) {
-        Quat frameRotation = Quat.rotate(camera.getDragRotation(), outputRotation);
-        Vec3 hitPoint = intersectSphere(vp, width, camera.getTranslationX(), camera.getTranslationY(), screenX, screenY);
-        return hitPoint == null ? null : frameRotation.rotateInverseVector(hitPoint);
+    static Vec3 unprojectToOutputSphere(Camera camera, Viewport vp, double x, double y, Quat outputRotation) {
+        Vec3 hitPoint = intersectSphere(mouseToScreen(camera, vp, x, y));
+        return hitPoint == null ? null : Quat.rotate(camera.getDragRotation(), outputRotation).rotateInverseVector(hitPoint);
     }
 
     @Nullable
-    static Vec3 unprojectToCurrentViewSphereOrPlane(Camera camera, Viewport vp, double width, double x, double y) {
+    static Vec3 unprojectToCurrentViewSphereOrPlane(Camera camera, Viewport vp, double x, double y) {
         Quat dragRotation = camera.getDragRotation();
-        double tx = camera.getTranslationX();
-        double ty = camera.getTranslationY();
-        double upX = computeUpX(vp, width, tx, x);
-        double upY = computeUpY(vp, width, ty, y);
-        double radius2 = upX * upX + upY * upY;
+        Vec2 p = mouseToScreen(camera, vp, x, y);
 
-        if (radius2 <= Sun.Radius2) {
-            Vec3 hitPoint = new Vec3(upX, upY, Math.sqrt(Sun.Radius2 - radius2));
-            Vec3 currentViewHitPoint = dragRotation.rotateInverseVector(hitPoint);
+        Vec3 spherePoint = intersectSphere(p);
+        if (spherePoint != null) {
+            Vec3 currentViewHitPoint = dragRotation.rotateInverseVector(spherePoint);
             if (currentViewHitPoint.z > 0.)
                 return currentViewHitPoint;
         }
 
-        Vec3 hitPoint = intersectPlane(upX, upY, dragRotation.rotateVector(Vec3.ZAxis));
-        return hitPoint == null ? null : dragRotation.rotateInverseVector(hitPoint);
+        Vec3 planePoint = intersectPlane(p, dragRotation.rotateVector(Vec3.ZAxis));
+        return planePoint == null ? null : dragRotation.rotateInverseVector(planePoint);
     }
 
     private ViewportMath() {}

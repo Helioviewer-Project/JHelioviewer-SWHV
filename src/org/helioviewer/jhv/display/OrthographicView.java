@@ -28,7 +28,7 @@ final class OrthographicView extends MapView {
                 ? Quat.ZERO
                 : Quat.rotateWithConjugate(viewpoint.toQuat(), gridType.toCarrington(viewpoint));
 
-        Vec3 p = ViewportMath.unprojectToOutputSphere(camera, vp, cameraWidth(vp), x, y, rotation);
+        Vec3 p = ViewportMath.unprojectToOutputSphere(camera, vp, x, y, rotation);
         if (p == null)
             return Vec2.NAN;
 
@@ -39,18 +39,13 @@ final class OrthographicView extends MapView {
 
     @Override
     public Vec3 mouseToSurface(Viewport vp, int x, int y) {
-        return ViewportMath.unprojectToOutputSphere(camera, vp, cameraWidth(vp), x, y, viewpoint.toQuat());
+        return ViewportMath.unprojectToOutputSphere(camera, vp, x, y, viewpoint.toQuat());
     }
 
     @Nullable
     @Override
     public Vec3 mouseToSky(Viewport vp, int x, int y) {
-        return ViewportMath.unprojectToCurrentViewSphereOrPlane(camera, vp, cameraWidth(vp), x, y);
-    }
-
-    @Override
-    public Vec2 mouseToScreen(Viewport vp, int x, int y) {
-        throw new UnsupportedOperationException("Orthographic mode does not support mouseToScreen()");
+        return ViewportMath.unprojectToCurrentViewSphereOrPlane(camera, vp, x, y);
     }
 
     @Override

@@ -21,7 +21,6 @@ import org.helioviewer.jhv.display.MapMode;
 import org.helioviewer.jhv.display.MapScale;
 import org.helioviewer.jhv.display.MapView;
 import org.helioviewer.jhv.display.Viewport;
-import org.helioviewer.jhv.display.ViewportMath;
 import org.helioviewer.jhv.input.InputController;
 import org.helioviewer.jhv.input.InputMouseListener;
 import org.helioviewer.jhv.input.PointerEvent;
@@ -375,11 +374,8 @@ public final class ViewpointSky implements InputMouseListener {
     private String hover(MapView mv, Viewport vp, int mouseX, int mouseY) {
         if (!(mv.isOrthographic() || mv.isHpc()))
             return null;
-        double width = mv.cameraWidth(vp);
-        double mousePlaneX = ViewportMath.computeUpX(vp, width, mv.cameraTranslationX(), mouseX);
-        double mousePlaneY = ViewportMath.computeUpY(vp, width, mv.cameraTranslationY(), mouseY);
-
-        double halfWidth = width / 2;
+        Vec2 mousePosition = mv.mouseToScreen(vp, mouseX, mouseY);
+        double halfWidth = mv.cameraWidth(vp) / 2;
         double hoverThreshold2 = (0.01 * halfWidth) * (0.01 * halfWidth);
         double minDist2 = Double.MAX_VALUE;
 
@@ -387,8 +383,8 @@ public final class ViewpointSky implements InputMouseListener {
         for (HoverPoint point : hoverPoints) {
             if (mv.isHpc() && point.viewportIndex != vp.idx)
                 continue;
-            double deltaX = point.x - mousePlaneX;
-            double deltaY = point.y - mousePlaneY;
+            double deltaX = point.x - mousePosition.x;
+            double deltaY = point.y - mousePosition.y;
             double dist2 = deltaX * deltaX + deltaY * deltaY;
             if (dist2 < minDist2) {
                 minDist2 = dist2;
