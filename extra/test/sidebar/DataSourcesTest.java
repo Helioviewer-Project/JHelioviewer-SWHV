@@ -2,6 +2,8 @@ package org.helioviewer.jhv.io;
 
 import java.awt.Rectangle;
 import java.awt.event.MouseEvent;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -26,6 +28,8 @@ import org.json.JSONObject;
 public final class DataSourcesTest {
 
     public static void main(String[] args) throws Exception {
+        // Names missing from this file are unknown, so a reload cannot reach the live servers.
+        System.setProperty("jdk.net.hosts.file", Files.writeString(Path.of(System.getProperty("user.home"), "hosts"), "127.0.0.1 localhost\n").toString());
         UiThread.install(new AwtUiThread());
         Platform.init();
         Directories.createPersistentDirs();
@@ -126,6 +130,22 @@ public final class DataSourcesTest {
         check(duplicate.getGroups().size() == 2 && DataSources.selectDataset("duplicate", "Earlier", "old") == -1
                 && DataSources.selectDataset("duplicate", "Later", "new") == 7,
                 "registration without a listener preserves last duplicate ID wins");
+
+        // A reload keeps the datasets of a server until it answers.
+        DataSources.loadSources();
+        check(DataSources.selectDataset("ROB", "Group-2 A", "171") == 2, "datasets are available during a reload");
+        DataSources.setupSources(new DataSourcesParser("ROB", new JSONObject().put("group", group("Group-2 A",
+                new JSONObject().put("x", leaf("193", 3, false))))));
+        check(DataSources.selectDataset("ROB", "Group-2 A", "171") == -1 && DataSources.selectDataset("ROB", "Group-2 A", "193") == 3
+                && DataSources.selectDataset("duplicate", "Later", "new") == 7, "a new catalog replaces only the datasets of its server");
+
+        // The name of a dataset can be the start of another, whatever their order.
+        for (int id = 1; id < 20; id++) {
+            DataSources.setupSources(new DataSourcesParser("names" + id, new JSONObject().put("group", group("EUI", new JSONObject()
+                    .put("a", leaf("HRI 174 ", id, false)).put("b", leaf("HRI 174 Short", id + 1, false))))));
+            check(DataSources.selectDataset("names" + id, "EUI", "HRI 174") == id && DataSources.selectDataset("names" + id, "EUI", "Short") == id + 1,
+                    "the dataset with the closest name is selected");
+        }
     }
 
     private static void checkTree(DataSourcesParser parser) {

@@ -3,6 +3,7 @@ package org.helioviewer.jhv.io;
 import java.io.BufferedReader;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -146,7 +147,6 @@ public class DataSources {
     private static Runnable afterLoad;
 
     public static void loadSources() {
-        datasetMap.clear(); // clear stale datasets on reload of DataSources
         toLoad += imageServers.size();
         imageServers.forEach(LoadSources::submit);
     }
@@ -161,10 +161,12 @@ public class DataSources {
 
     static void setupSources(@Nullable DataSourcesParser parser) {
         if (parser != null) { // didn't fail
+            Map<Integer, Source> sources = new HashMap<>();
             for (DataSourcesParser.Group group : parser.getGroups()) {
                 for (DataSourcesParser.SourceItem item : group.sources())
-                    datasetMap.put(new DatasetId(item.server, item.sourceId), new Source(group.item().name, item.name));
+                    sources.put(item.sourceId, new Source(group.item().name, item.name));
             }
+            datasets.put(parser.getServer(), sources);
             if (listener != null)
                 listener.setupSources(parser);
         }
@@ -177,21 +179,22 @@ public class DataSources {
         }
     }
 
-    private record DatasetId(String server, int sourceId) {}
-
     private record Source(String observatory, String dataset) {}
 
-    private static final Map<DatasetId, Source> datasetMap = new ConcurrentHashMap<>();
+    // By server and source ID; a server keeps its datasets until it answers again.
+    private static final Map<String, Map<Integer, Source>> datasets = new ConcurrentHashMap<>();
 
+    // The dataset with the shortest name that contains the request: "EUI HRI 174" is not "EUI HRI 174 Short".
     static int selectDataset(@Nonnull String server, @Nonnull String observatory, @Nonnull String dataset) {
-        for (Map.Entry<DatasetId, Source> entry : datasetMap.entrySet()) {
-            DatasetId key = entry.getKey();
-            if (key.server().equals(server)) {
-                Source value = entry.getValue();
-                if (value.observatory().contains(observatory) && value.dataset().contains(dataset))
-                    return key.sourceId();
+        int selected = -1;
+        int length = Integer.MAX_VALUE;
+        for (Map.Entry<Integer, Source> entry : datasets.getOrDefault(server, Map.of()).entrySet()) {
+            Source source = entry.getValue();
+            if (source.observatory().contains(observatory) && source.dataset().contains(dataset) && source.dataset().length() < length) {
+                selected = entry.getKey();
+                length = source.dataset().length();
             }
         }
-        return -1;
+        return selected;
     }
 }

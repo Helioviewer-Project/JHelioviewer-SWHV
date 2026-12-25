@@ -67,7 +67,7 @@ Tests are named after what they check; read their assertions before taking a pas
 | `astronomy/`, `layers/viewpoint/`, `layers/ViewpointLayer`, `layers/TimestampLayer`, `math/`, `lib/jhv/data/stars.bin` | `astronomy`, `opengl`, `commands` | Live position server |
 | `io/samp/`, `app/state/`, `app/Completion` | `app`, `commands`, `loading` | Restoring a saved session with timelines and annotations |
 | `io/catalog/`, `io/PunchClient`, `io/SoarClient`, `io/SynopticClient` | `loading` | The clients' queries and the [dialogs](manual-checks.md#dialogs-and-status-bar) |
-| `io/DataSources*`, `gui/dialog/DataSourcesTree`, `gui/dialog/ImageDialog` | `sidebar` | Live catalogs |
+| `io/DataSources*`, `gui/dialog/DataSourcesTree`, `gui/dialog/ImageDialog` | `sidebar`, `app` | Live catalogs |
 | `thread/UiTimer`, `time/CalendarModel`, `io/TimeParser`, `io/Directories` | `commands`, `j2k` | Windows filesystem behavior |
 | `layers/selector/`, `layers/filters/`, `timelines/gui/`, `gui/MainFrame`, `gui/MenuBar`, `gui/component/` | `sidebar` | [Sidebar, Inspector and menus](manual-checks.md#sidebar-inspector-and-menus) |
 | `gui/dialog/`, `app/Message`, `app/JHVUncaughtExceptionHandler`, `display/StatusText`, status panels in `gui/` | None | [Dialogs and status bar](manual-checks.md#dialogs-and-status-bar) |
