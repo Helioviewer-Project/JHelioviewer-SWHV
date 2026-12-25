@@ -20,9 +20,9 @@ public final class FOVInstrument {
     FOVInstrument(String _name, FOVType _type, double innerDeg, double wideDeg, double highDeg) {
         name = _name;
         type = _type;
-        inner = 0.5 * Math.tan(innerDeg * (Math.PI / 180.));
-        wide = 0.5 * Math.tan(wideDeg * (Math.PI / 180.));
-        high = 0.5 * Math.tan(highDeg * (Math.PI / 180.));
+        inner = Math.tan(0.5 * innerDeg * (Math.PI / 180.));
+        wide = Math.tan(0.5 * wideDeg * (Math.PI / 180.));
+        high = Math.tan(0.5 * highDeg * (Math.PI / 180.));
     }
 
     void putGeometry(double distance, double centerX, double centerY, double lineWidth, byte[] color, SdfTextRenderer renderer, BufVertex lineBuf, BufVertex centerBuf) {
