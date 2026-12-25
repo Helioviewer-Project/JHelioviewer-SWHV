@@ -7,6 +7,7 @@ import javax.annotation.Nullable;
 import org.helioviewer.jhv.display.Display;
 import org.helioviewer.jhv.display.MapView;
 import org.helioviewer.jhv.display.Viewport;
+import org.helioviewer.jhv.thread.ParallelRange;
 import org.helioviewer.jhv.timelines.TimelineChart;
 
 public final class GLGrab {
@@ -17,8 +18,6 @@ public final class GLGrab {
     private final GLRenderTarget output;
     private final @Nullable GLRenderTarget multisample;
     private final int packBuffer;
-    private final byte[] rgbaRow;
-    private final byte[] rgbRow;
     private @Nullable TimelineChart lastChart;
     private long revision;
     private int lastScroll, lastVisibleHeight;
@@ -48,8 +47,6 @@ public final class GLGrab {
         // With MSAA, resolve only the scene rows. The graph stays in the output across frames.
         output = new GLRenderTarget(w, h, 0, samples == 0 && sceneH > 0);
         try {
-            rgbaRow = new byte[w * 4];
-            rgbRow = new byte[w * 3];
             multisample = samples == 0 ? null : new GLRenderTarget(w, sceneH, samples, true);
         } catch (RuntimeException | Error failure) {
             output.dispose();
@@ -185,29 +182,41 @@ public final class GLGrab {
 
     private void convertRows(ByteBuffer rgba, ByteBuffer buffer, int line, int lineWidth, int rgb) {
         buffer.clear();
-        for (int y = 0; y < h; y++) {
-            rgba.get(rgbaRow);
+        int rowBytes4 = w * 4;
+        int rowBytes3 = w * 3;
+        int left = line - lineWidth / 2;
+        int lineLeft = Math.max(0, left);
+        int lineRight = line < 0 ? 0 : Math.min(w, left + lineWidth);
+        byte lineR = (byte) (rgb >> 16);
+        byte lineG = (byte) (rgb >> 8);
+        byte lineB = (byte) rgb;
 
-            int src = 0;
-            int dst = 0;
-            for (int x = 0; x < w; x++) {
-                rgbRow[dst++] = rgbaRow[src++];
-                rgbRow[dst++] = rgbaRow[src++];
-                rgbRow[dst++] = rgbaRow[src++];
-                src++;
-            }
+        ParallelRange.run(h, (from, to) -> {
+            byte[] rgbaRow = new byte[rowBytes4];
+            byte[] rgbRow = new byte[rowBytes3];
+            for (int y = from; y < to; y++) {
+                rgba.get(y * rowBytes4, rgbaRow);
 
-            if (y >= sceneHeight && line >= 0) {
-                int left = line - lineWidth / 2;
-                for (int x = Math.max(0, left); x < Math.min(w, left + lineWidth); x++) {
-                    rgbRow[3 * x] = (byte) (rgb >> 16);
-                    rgbRow[3 * x + 1] = (byte) (rgb >> 8);
-                    rgbRow[3 * x + 2] = (byte) rgb;
+                int src = 0;
+                int dst = 0;
+                for (int x = 0; x < w; x++) {
+                    rgbRow[dst++] = rgbaRow[src++];
+                    rgbRow[dst++] = rgbaRow[src++];
+                    rgbRow[dst++] = rgbaRow[src++];
+                    src++;
                 }
+
+                if (y >= sceneHeight) {
+                    for (int x = lineLeft; x < lineRight; x++) {
+                        rgbRow[3 * x] = lineR;
+                        rgbRow[3 * x + 1] = lineG;
+                        rgbRow[3 * x + 2] = lineB;
+                    }
+                }
+                // Write each region upright in encoder order during the RGB conversion.
+                int row = y < sceneHeight ? sceneHeight - 1 - y : sceneHeight + h - 1 - y;
+                buffer.put(row * rowBytes3, rgbRow);
             }
-            // Write each region upright in encoder order during the RGB conversion.
-            int row = y < sceneHeight ? sceneHeight - 1 - y : sceneHeight + h - 1 - y;
-            buffer.put(row * w * 3, rgbRow);
-        }
+        });
     }
 }
