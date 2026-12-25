@@ -4,8 +4,8 @@ import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.HashMap;
 import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.ConsoleHandler;
 import java.util.logging.FileHandler;
 import java.util.logging.Formatter;
@@ -22,7 +22,7 @@ public class Log {
 
     private static final Level loggedLevel = Level.INFO;
     private static final Logger root = Logger.getLogger("");
-    private static final HashMap<String, Logger> configuredLoggers = new HashMap<>();
+    private static final ConcurrentHashMap<String, Logger> configuredLoggers = new ConcurrentHashMap<>();
 
     private static final String filename = Directories.LOGS.getPath() + "JHV_" + TimeUtils.formatFilename(System.currentTimeMillis()) + ".log";
     private static final StackWalker WALKER = StackWalker.getInstance();
