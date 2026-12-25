@@ -24,7 +24,7 @@ public final class GL {
     static final int COLOR_ATTACHMENT0 = GLES30.GL_COLOR_ATTACHMENT0;
     static final int COLOR_BUFFER_BIT = GLES30.GL_COLOR_BUFFER_BIT;
     static final int COMPILE_STATUS = GLES30.GL_COMPILE_STATUS;
-    public static final int CONTEXT_LOST = 0x0507; // GL_KHR_robustness
+    static final int CONTEXT_LOST = 0x0507; // GL_KHR_robustness
     public static final int CULL_FACE = GLES30.GL_CULL_FACE;
     static final int DEPTH_ATTACHMENT = GLES30.GL_DEPTH_ATTACHMENT;
     static final int DEPTH_BUFFER_BIT = GLES30.GL_DEPTH_BUFFER_BIT;
@@ -69,14 +69,14 @@ public final class GL {
     static final int R32F = GLES30.GL_R32F;
     static final int R8 = GLES30.GL_R8;
     static final int R16F = GLES30.GL_R16F;
-    public static final int READ_FRAMEBUFFER = GLES30.GL_READ_FRAMEBUFFER;
+    static final int READ_FRAMEBUFFER = GLES30.GL_READ_FRAMEBUFFER;
     static final int RED = GLES30.GL_RED;
     static final int RENDERER = GLES30.GL_RENDERER;
     static final int RENDERBUFFER = GLES30.GL_RENDERBUFFER;
     static final int REPEAT = GLES30.GL_REPEAT;
     public static final int RGBA = GLES30.GL_RGBA;
     static final int RGBA8 = GLES30.GL_RGBA8;
-    public static final int SCISSOR_TEST = GLES30.GL_SCISSOR_TEST;
+    static final int SCISSOR_TEST = GLES30.GL_SCISSOR_TEST;
     static final int SHADING_LANGUAGE_VERSION = GLES30.GL_SHADING_LANGUAGE_VERSION;
     static final int STATIC_DRAW = GLES30.GL_STATIC_DRAW;
     static final int STREAM_DRAW = GLES30.GL_STREAM_DRAW;
@@ -143,7 +143,7 @@ public final class GL {
         GLES30.glBindBufferBase(target, binding, buffer);
     }
 
-    public static void glBindFramebuffer(int target, int framebuffer) {
+    static void glBindFramebuffer(int target, int framebuffer) {
         GLES30.glBindFramebuffer(target, framebuffer);
     }
 
@@ -323,7 +323,7 @@ public final class GL {
         return GLES30.glGetError();
     }
 
-    public static int glGetInteger(int pname) {
+    static int glGetInteger(int pname) {
         return GLES30.glGetInteger(pname);
     }
 

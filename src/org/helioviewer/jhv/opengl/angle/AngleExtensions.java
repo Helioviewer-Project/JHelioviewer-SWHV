@@ -17,7 +17,7 @@ public final class AngleExtensions {
 
     // Flat varyings are constant per instance, so the provoking vertex does not affect their values.
     // The first-vertex convention avoids Metal index rewrites and D3D11 geometry shaders.
-    public static void useFirstVertexConvention() {
+    static void useFirstVertexConvention() {
         String extensions = GLES30.glGetString(GLES30.GL_EXTENSIONS);
         if (extensions == null || !extensions.contains("GL_ANGLE_provoking_vertex"))
             return;

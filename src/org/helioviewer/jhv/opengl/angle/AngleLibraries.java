@@ -12,7 +12,7 @@ public final class AngleLibraries {
     private static final String SWIFTSHADER_ICD_ENV = "VK_ICD_FILENAMES";
     private static boolean swiftShaderLoaded;
 
-    public static void configureLwjglAngleLibraries() {
+    static void configureLwjglAngleLibraries() {
         Configuration.EGL_LIBRARY_NAME.set(Platform.nativeFile(eglLibrary()).toString());
         Configuration.OPENGLES_LIBRARY_NAME.set(Platform.nativeFile(openGlesLibrary()).toString());
     }
