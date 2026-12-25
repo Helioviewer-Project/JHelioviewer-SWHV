@@ -967,6 +967,7 @@ public final class ImageRenderingTest {
         GLRenderer.reshape(size, size);
         GL.glViewport(0, 0, size, size);
         warpPicking(viewpoint.time);
+        offMapPicking(viewpoint.time);
         lut.upload2D(GLTexture.Format.RGBA8, 256, 1, GL.NEAREST, LUT.gray().rgba());
         lut.bind(GLTexture.Unit.ONE);
         // Keep samples away from decoder boundary extension. The asymmetric detector
@@ -1201,6 +1202,59 @@ public final class ImageRenderingTest {
             DisplayController.cameraFromJson(previousCamera);
         }
         System.out.println("PASS: both warped-view mouse paths recover an independently constructed sphere point for tilted observers");
+    }
+
+    // Nothing is drawn outside these maps, so the mouse must not find coordinates or surface points there.
+    private static void offMapPicking(JHVTime time) {
+        Viewport vp = new Viewport(0, 0, 0, 200, 100, 100);
+        Position observer = new Position(time, 215, .3, .1);
+        MapMode previousMode = Display.getMapMode();
+        JSONObject previousCamera = DisplayController.cameraToJson();
+        try {
+            for (MapMode mode : new MapMode[]{MapMode.HPC, MapMode.Latitudinal, MapMode.RadialWarp, MapMode.RectWarp}) {
+                Display.setMapMode(mode);
+                for (double lambda : mode.usesWarpLambda() ? new double[]{-1, -.7, 0, 1} : new double[]{0}) {
+                    MapScale scale = switch (mode) {
+                        case HPC -> MapScale.hpc(2, 1);
+                        case Latitudinal -> MapScale.lati;
+                        default -> MapScale.boxCoxRadial(30, lambda);
+                    };
+                    MapView view = MapView.create(Display.getCamera(), observer, mode, GridType.Viewpoint, new MapScale[]{scale});
+                    // Twice the map height: the map covers x 50 to 150 and y 25 to 75, or the circle of radius 25.
+                    vp.zoom = 1;
+                    vp.zoom = 2 / view.cameraWidth(vp);
+                    for (int y = 0; y < 100; y++) {
+                        for (int x = 0; x < 200; x++) {
+                            int dx = Math.abs(x - 100), dy = Math.abs(y - 50);
+                            int edge = mode == MapMode.RadialWarp ? dx * dx + dy * dy - 625 : Math.max(dx - 50, dy - 25);
+                            if (edge == 0) // rounding decides
+                                continue;
+                            String context = "Off-map picking: " + mode + " lambda " + lambda + " at " + x + "," + y;
+                            Vec2 map = view.mouseToMap(vp, x, y);
+                            Vec3 surface = view.mouseToSurface(vp, x, y);
+                            if (mode == MapMode.HPC) {
+                                if (!(Math.abs(map.x - (x - 100) / 25.) <= 1e-12 && Math.abs(map.y - (50 - y) / 25.) <= 1e-12))
+                                    throw new AssertionError(context + ": " + map);
+                            } else if (edge > 0) {
+                                if (map != Vec2.NAN || surface != null)
+                                    throw new AssertionError(context + ": " + map + " " + surface);
+                            } else if (!(map.x >= -180 && map.x <= 360 && map.y >= -90 && map.y <= 90)
+                                    || (mode != MapMode.Latitudinal && !(map.x >= 0 && map.y >= 0 && map.y <= 30)))
+                                throw new AssertionError(context + ": " + map);
+                            if (surface != null) {
+                                Vec2 mouse = view.mouseToScreen(vp, x, y), drawn = view.projectToScreen(vp, surface);
+                                if (drawn == null || !(Math.hypot(drawn.x - mouse.x, drawn.y - mouse.y) <= 1e-6))
+                                    throw new AssertionError(context + " is drawn at " + drawn);
+                            }
+                        }
+                    }
+                }
+            }
+        } finally {
+            Display.setMapMode(previousMode);
+            DisplayController.cameraFromJson(previousCamera);
+        }
+        System.out.println("PASS: Latitudinal and warped views find nothing outside the map, and picked points are drawn under the mouse");
     }
 
     private static void orthoComparison(GLStreamingTexture2D texture, GLStreamingTexture2D difference, GLTexture mask,

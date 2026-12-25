@@ -124,6 +124,7 @@ public abstract class MapView {
 
     public abstract Vec2 mouseToMap(Viewport vp, int x, int y);
 
+    @Nullable
     public abstract Vec3 mouseToSurface(Viewport vp, int x, int y);
 
     public abstract void emitMapLine(Viewport vp, List<Vec3> vertices, double radius, byte[] color, BufVertex vexBuf);

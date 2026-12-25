@@ -37,6 +37,7 @@ final class OrthographicView extends MapView {
         return new Vec2(phi, theta);
     }
 
+    @Nullable
     @Override
     public Vec3 mouseToSurface(Viewport vp, int x, int y) {
         return ViewportMath.unprojectToOutputSphere(camera, vp, x, y, viewpoint.toQuat());

@@ -19,9 +19,11 @@ final class ProjectedView extends MapView {
         super(_camera, _viewpoint, _mode, _gridType, _scales);
     }
 
+    @Nullable
     @Override
     public Vec3 mouseToSurface(Viewport vp, int x, int y) {
-        return unproject(mouseToMap(vp, x, y));
+        Vec2 pt = mouseToMap(vp, x, y);
+        return pt == Vec2.NAN ? null : unproject(pt);
     }
 
     @Override
@@ -143,13 +145,20 @@ final class ProjectedView extends MapView {
         }
     }
 
+    // Vec2.NAN outside the map, where the shaders draw nothing. HPC angles stay valid there.
     @Override
     public Vec2 mouseToMap(Viewport vp, int x, int y) {
         Vec2 p = mouseToScreen(vp, x, y);
         MapScale scale = scale(vp);
-        if (mode == MapMode.RadialWarp)
-            return new Vec2(Math.toDegrees(PolarBasis.angle(p.x, p.y)), scale.toMapY(2 * Math.hypot(p.x, p.y)));
-        return new Vec2(scale.toMapX(p.x / vp.aspect + 0.5), scale.toMapY(p.y + 0.5));
+        if (mode == MapMode.RadialWarp) {
+            double unitR = 2 * Math.hypot(p.x, p.y);
+            return unitR > 1 ? Vec2.NAN : new Vec2(Math.toDegrees(PolarBasis.angle(p.x, p.y)), scale.toMapY(unitR));
+        }
+        double unitX = p.x / vp.aspect + 0.5;
+        double unitY = p.y + 0.5;
+        if (mode != MapMode.HPC && (unitX < 0 || unitX > 1 || unitY < 0 || unitY > 1))
+            return Vec2.NAN;
+        return new Vec2(scale.toMapX(unitX), scale.toMapY(unitY));
     }
 
     private Vec3 toHpcViewpointSpace(Vec3 v) {
