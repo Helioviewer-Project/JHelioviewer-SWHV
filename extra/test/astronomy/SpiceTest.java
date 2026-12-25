@@ -82,7 +82,7 @@ public class SpiceTest {
                             Position carr = Spice.getCarrington("SOLO", time);
                             double[] euler = Spice.getRotationEuler("SOLO_SRF", "SOLO_IAU_SUN_2009", time);
                             String utc = Spice.timeParse2UTC("2026-08-12T12:00:00");
-                            if (posResp == null || stateResp == null || euler == null || !refUtc.equals(utc))
+                            if (posResp == null || stateResp == null || carr == null || euler == null || !refUtc.equals(utc))
                                 throw new AssertionError("Concurrent SPICE call returned null or mismatched UTC");
                             posResp.interpolateRectangular(probe, start, end, p, out);
                             stateResp.interpolateState(probe, start, end, sp, sv, out);

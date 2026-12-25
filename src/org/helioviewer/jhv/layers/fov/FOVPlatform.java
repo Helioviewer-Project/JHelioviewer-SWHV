@@ -8,7 +8,6 @@ import javax.annotation.Nullable;
 
 import org.helioviewer.jhv.astronomy.Position;
 import org.helioviewer.jhv.astronomy.Spice;
-import org.helioviewer.jhv.astronomy.SpiceException;
 import org.helioviewer.jhv.astronomy.Sun;
 import org.helioviewer.jhv.base.Colors;
 import org.helioviewer.jhv.display.DisplayController;
@@ -99,12 +98,9 @@ public final class FOVPlatform {
             return;
 
         JHVTime time = mv.viewpoint().time;
-        Position obsPosition;
-        try {
-            obsPosition = Spice.getCarrington(observer, time);
-        } catch (SpiceException e) { // no position at this time, not logged for every frame
+        Position obsPosition = Spice.getCarrington(observer, time);
+        if (obsPosition == null)
             return;
-        }
 
         Transform.pushView();
         Transform.rotateViewInverse(obsPosition.toQuat());
