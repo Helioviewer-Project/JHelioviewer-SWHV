@@ -7,7 +7,6 @@ import java.util.concurrent.Callable;
 import javax.annotation.Nonnull;
 
 import org.helioviewer.jhv.app.Log;
-import org.helioviewer.jhv.app.Message;
 import org.helioviewer.jhv.io.APIRequest;
 import org.helioviewer.jhv.io.JSONUtils;
 import org.helioviewer.jhv.layers.ImageLayer;
@@ -29,9 +28,12 @@ class LoadRequest {
     }
 
     static void submitCDF(@Nonnull List<URI> uriList) {
-        if (uriList.isEmpty())
-            return;
-        Task.submitBackground("cdf", new LoadRequestCDF(uriList), Task::doNothing, LoadRequest::onFailureCDF);
+        for (URI uri : uriList) {
+            Task.submitBackground(uri.toString(), () -> {
+                BandImporter.loadCdf(uri);
+                return null;
+            }, Task::doNothing, Log::warn);
+        }
     }
 
     private record LoadRequestURI(URI uri) implements Callable<Void> {
@@ -51,25 +53,6 @@ class LoadRequest {
             parseRequest(new JSONObject(json));
             return null;
         }
-    }
-
-    private record LoadRequestCDF(List<URI> uriList) implements Callable<Void> {
-        @Override
-        public Void call() {
-            uriList.parallelStream().forEach(uri -> {
-                try {
-                    BandImporter.loadCdf(uri);
-                } catch (Exception e) {
-                    Log.warn(uri.toString(), e);
-                }
-            });
-            return null;
-        }
-    }
-
-    private static void onFailureCDF(String logContext, Throwable t) {
-        Log.error(logContext, t);
-        Message.err("Error getting the data", t.getMessage());
     }
 
     private static void parseRequest(JSONObject jo) throws Exception {
