@@ -16,7 +16,7 @@ import okio.Okio;
 
 public class NetFileCache {
 
-    private static final LoadingCache<URI, DataUri> cache = Caffeine.newBuilder().softValues().
+    private static final LoadingCache<URI, DataUri> cache = Caffeine.newBuilder().
             build(uri -> {
                 String scheme = uri.getScheme().toLowerCase();
                 if ("file".equals(scheme)) {
