@@ -131,14 +131,19 @@ public final class Actions {
 
     public static File[] chooseFiles(FilenameFilter filter) {
         FileDialog fileDialog = new FileDialog(MainFrame.get(), "Choose a file", FileDialog.LOAD);
-        // does not work on Windows
-        fileDialog.setFilenameFilter(filter);
-        fileDialog.setMultipleMode(true);
-        fileDialog.setDirectory(Settings.getProperty("path.local"));
-        fileDialog.setVisible(true);
-
-        String directory = fileDialog.getDirectory();
-        File[] files = fileDialog.getFiles();
+        String directory;
+        File[] files;
+        try {
+            // does not work on Windows
+            fileDialog.setFilenameFilter(filter);
+            fileDialog.setMultipleMode(true);
+            fileDialog.setDirectory(Settings.getProperty("path.local"));
+            fileDialog.setVisible(true);
+            directory = fileDialog.getDirectory();
+            files = fileDialog.getFiles();
+        } finally {
+            fileDialog.dispose();
+        }
         if (files.length > 0 && directory != null) {
             Settings.setProperty("path.local", directory); // remember the current directory for future
             return files;
@@ -173,12 +178,17 @@ public final class Actions {
         @Override
         public void actionPerformed(ActionEvent e) {
             FileDialog fileDialog = new FileDialog(MainFrame.get(), "Choose a 3D model", FileDialog.LOAD);
-            fileDialog.setFilenameFilter(ExtensionFileFilter.Model);
-            fileDialog.setDirectory(Settings.getProperty("path.local"));
-            fileDialog.setVisible(true);
-
-            String directory = fileDialog.getDirectory();
-            String fileName = fileDialog.getFile();
+            String directory;
+            String fileName;
+            try {
+                fileDialog.setFilenameFilter(ExtensionFileFilter.Model);
+                fileDialog.setDirectory(Settings.getProperty("path.local"));
+                fileDialog.setVisible(true);
+                directory = fileDialog.getDirectory();
+                fileName = fileDialog.getFile();
+            } finally {
+                fileDialog.dispose();
+            }
             if (directory == null || fileName == null)
                 return;
 
@@ -349,15 +359,20 @@ public final class Actions {
         @Override
         public void actionPerformed(ActionEvent e) {
             FileDialog fileDialog = new FileDialog(MainFrame.get(), "Save as…", FileDialog.SAVE);
-            // does not work on Windows
-            fileDialog.setFilenameFilter(ExtensionFileFilter.JHV);
-            fileDialog.setMultipleMode(false);
-            fileDialog.setDirectory(Settings.getProperty("path.state"));
-            fileDialog.setFile("state__" + TimeUtils.formatFilename(System.currentTimeMillis()) + ".jhv");
-            fileDialog.setVisible(true);
-
-            String directory = fileDialog.getDirectory();
-            String file = fileDialog.getFile();
+            String directory;
+            String file;
+            try {
+                // does not work on Windows
+                fileDialog.setFilenameFilter(ExtensionFileFilter.JHV);
+                fileDialog.setMultipleMode(false);
+                fileDialog.setDirectory(Settings.getProperty("path.state"));
+                fileDialog.setFile("state__" + TimeUtils.formatFilename(System.currentTimeMillis()) + ".jhv");
+                fileDialog.setVisible(true);
+                directory = fileDialog.getDirectory();
+                file = fileDialog.getFile();
+            } finally {
+                fileDialog.dispose();
+            }
             if (directory != null && file != null) {
                 if (!file.toLowerCase().endsWith(".jhv")) {
                     file += ".jhv";

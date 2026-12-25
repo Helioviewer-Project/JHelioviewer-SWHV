@@ -33,6 +33,15 @@ public final class LogDialog extends BaseDialog {
     }
 
     @Override
+    public void showDialog() {
+        try {
+            super.showDialog();
+        } finally {
+            dispose();
+        }
+    }
+
+    @Override
     public ButtonPanel createButtonPanel() {
         JButton copy = new JButton("Copy Log");
         copy.addActionListener(e -> TransferAccess.writeClipboard(log));

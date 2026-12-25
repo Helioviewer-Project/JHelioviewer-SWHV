@@ -44,10 +44,14 @@ final class ConnectionLayerOptions extends JPanel {
 
     private void load(ConnectionLayer layer, BiConsumer<URI, ConnectionLayer> consumer) {
         FileDialog fileDialog = new FileDialog(MainFrame.get(), "Choose a file", FileDialog.LOAD);
-        fileDialog.setMultipleMode(false);
-        fileDialog.setVisible(true);
-
-        File[] fileNames = fileDialog.getFiles();
+        File[] fileNames;
+        try {
+            fileDialog.setMultipleMode(false);
+            fileDialog.setVisible(true);
+            fileNames = fileDialog.getFiles();
+        } finally {
+            fileDialog.dispose();
+        }
         if (fileNames.length > 0 && fileNames[0].isFile())
             consumer.accept(fileNames[0].toURI(), layer);
     }

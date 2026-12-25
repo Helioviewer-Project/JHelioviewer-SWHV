@@ -75,9 +75,12 @@ public final class MessageHandler implements Message.Handler {
             JOptionPane optionPane = new JOptionPane(textArea, JOptionPane.WARNING_MESSAGE, JOptionPane.YES_NO_OPTION,
                     null, new Object[]{noLabel, yesLabel}, noLabel);
             JDialog dialog = optionPane.createDialog(MainFrame.get(), title);
-            dialog.setAlwaysOnTop(true);
-            dialog.setVisible(true);
-            dialog.dispose();
+            try {
+                dialog.setAlwaysOnTop(true);
+                dialog.setVisible(true);
+            } finally {
+                dialog.dispose();
+            }
             accepted.set(yesLabel.equals(optionPane.getValue()));
         };
         if (EventQueue.isDispatchThread()) {
@@ -121,7 +124,12 @@ public final class MessageHandler implements Message.Handler {
         optionPane.setMessage(objects);
         optionPane.setMessageType(JOptionPane.ERROR_MESSAGE);
         optionPane.setOptions(new String[]{"Quit JHelioviewer", "Continue"});
-        optionPane.createDialog("JHelioviewer: Fatal Error").setVisible(true);
+        JDialog dialog = optionPane.createDialog("JHelioviewer: Fatal Error");
+        try {
+            dialog.setVisible(true);
+        } finally {
+            dialog.dispose();
+        }
 
         if ("Quit JHelioviewer".equals(optionPane.getValue()))
             System.exit(1);
@@ -149,7 +157,12 @@ public final class MessageHandler implements Message.Handler {
             optionPane.setMessage(new Object[]{report, scrollPane});
             optionPane.setMessageType(type);
             optionPane.setOptions(new String[]{"Close"});
-            optionPane.createDialog(MainFrame.get(), title).setVisible(true);
+            JDialog dialog = optionPane.createDialog(MainFrame.get(), title);
+            try {
+                dialog.setVisible(true);
+            } finally {
+                dialog.dispose();
+            }
         });
     }
 

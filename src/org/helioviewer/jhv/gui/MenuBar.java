@@ -175,8 +175,8 @@ final class MenuBar extends JMenuBar {
 
         JMenu helpMenu = new JMenu("Help");
         helpMenu.setMnemonic(KeyEvent.VK_H);
-        helpMenu.add(new Actions.ShowDialog("Interaction Guide…", new TextDialog("Interaction Guide", AppInfo.interactionHelp(), true)::showDialog));
-        helpMenu.add(new Actions.ShowDialog("Timeline Interaction…", new TextDialog("Timeline Interaction", AppInfo.timelineHelp(), true)::showDialog));
+        helpMenu.add(new Actions.ShowDialog("Interaction Guide…", () -> new TextDialog("Interaction Guide", AppInfo.interactionHelp(), true).showDialog()));
+        helpMenu.add(new Actions.ShowDialog("Timeline Interaction…", () -> new TextDialog("Timeline Interaction", AppInfo.timelineHelp(), true).showDialog()));
 
         Actions.ShowDialog aboutAction = new Actions.ShowDialog("About JHelioviewer…", new AboutDialog()::showDialog);
         if (Platform.isMacOS()) {

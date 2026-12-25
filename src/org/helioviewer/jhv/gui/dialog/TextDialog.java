@@ -21,6 +21,15 @@ public class TextDialog extends BaseDialog {
     }
 
     @Override
+    public void showDialog() {
+        try {
+            super.showDialog();
+        } finally {
+            dispose();
+        }
+    }
+
+    @Override
     public ButtonPanel createButtonPanel() {
         return new CloseButtonPanel(this);
     }
