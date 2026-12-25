@@ -10,7 +10,6 @@ import org.helioviewer.jhv.math.FastFormat;
 import org.helioviewer.jhv.math.MathUtils;
 import org.helioviewer.jhv.math.Vec2;
 import org.helioviewer.jhv.math.Vec3;
-import org.helioviewer.jhv.opengl.GLRenderer;
 
 // Shared scientific readouts; no widgets or UI subscriptions.
 public final class StatusText {
@@ -28,7 +27,7 @@ public final class StatusText {
     }
 
     public String position(int x, int y) {
-        MapView mv = GLRenderer.getMapView();
+        MapView mv = Display.getMapView();
         Viewport vp = Display.getActiveViewport();
         Vec2 coord = mv.mouseToMap(vp, x, y);
 
@@ -43,7 +42,7 @@ public final class StatusText {
         if (v == null)
             return formatOrtho(Vec2.NAN, mv.gridType(), 0, 0, 0, 0);
 
-        Position viewpoint = GLRenderer.getDisplayedViewpoint();
+        Position viewpoint = Display.getDisplayedViewpoint();
         Vec3 dragAxis = DisplayController.getViewpointUpdate().dragAxis();
         String annotation = Annotations.getAnnotationData();
         double r = Math.sqrt(v.x * v.x + v.y * v.y);

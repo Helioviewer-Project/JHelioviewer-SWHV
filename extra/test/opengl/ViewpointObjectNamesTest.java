@@ -272,7 +272,7 @@ public final class ViewpointObjectNamesTest {
     private static void checkExportScaling() throws Exception {
         List<Layer> layers = (List<Layer>) field(Layers.class, "layers").get(null);
         List<Layer> originalLayers = List.copyOf(layers);
-        MapView originalView = GLRenderer.getMapView();
+        MapView originalView = Display.getMapView();
         MapMode originalMode = Display.getMapMode();
         Viewport originalViewport = Display.fullViewport;
         double originalScaleX = Display.pixelScale[0];
@@ -286,7 +286,7 @@ public final class ViewpointObjectNamesTest {
             layers.add(fixture.layer);
             Display.setMapMode(MapMode.Orthographic);
             GLRenderer.reshape(640, 360);
-            field(GLRenderer.class, "screenView").set(null, fixture.view);
+            field(Display.class, "screenView").set(null, fixture.view);
             Position viewpoint = fixture.view.viewpoint();
             UiThread.postAndWait(() -> {
                 DisplayController.setViewpointUpdate(_ -> viewpoint, DisplayController.ViewpointApplyMode.KEEP_TRANSFORM);
@@ -307,7 +307,7 @@ public final class ViewpointObjectNamesTest {
             int largeStamp = timestampWidth(largeFrame, 2048, 2048);
             check(normalStamp > 100 && Math.abs(2 * normalStamp - largeStamp) <= 4,
                     "Timestamp width did not scale with export resolution");
-            check(GLRenderer.getMapView() == fixture.view && Display.fullViewport.height == 360
+            check(Display.getMapView() == fixture.view && Display.fullViewport.height == 360
                             && Display.getRenderPixelsPerPoint() == 1,
                     "Export scaling changed the screen view");
             TextWidths screen = fixture.textWidths(timestamp);
@@ -356,7 +356,7 @@ public final class ViewpointObjectNamesTest {
             layers.addAll(originalLayers);
             Display.setMapMode(originalMode);
             GLRenderer.reshape(originalViewport.width, originalViewport.height);
-            field(GLRenderer.class, "screenView").set(null, originalView);
+            field(Display.class, "screenView").set(null, originalView);
             UiThread.postAndWait(() -> {
                 DisplayController.setViewpointUpdate(originalUpdate, DisplayController.ViewpointApplyMode.KEEP_TRANSFORM);
                 DisplayController.cameraFromJson(originalCamera);

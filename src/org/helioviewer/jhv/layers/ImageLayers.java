@@ -11,7 +11,6 @@ import org.helioviewer.jhv.math.Region;
 import org.helioviewer.jhv.metadata.MetaData;
 import org.helioviewer.jhv.movie.ExportMovie;
 import org.helioviewer.jhv.movie.Player;
-import org.helioviewer.jhv.opengl.GLRenderer;
 import org.helioviewer.jhv.thread.UiTimer;
 import org.helioviewer.jhv.time.TimeUtils;
 import org.helioviewer.jhv.wcs.ImageBounds;
@@ -99,7 +98,7 @@ public final class ImageLayers {
                 layer.setVisible(-1);
         }
         Display.reshapeAll();
-        GLRenderer.syncScreenView();
+        Display.syncScreenView();
         DisplayController.render();
         Layers.fireImageLayersArranged();
     }

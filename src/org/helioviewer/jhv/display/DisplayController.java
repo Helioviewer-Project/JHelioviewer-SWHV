@@ -14,7 +14,6 @@ import org.helioviewer.jhv.layers.Layers;
 import org.helioviewer.jhv.math.Quat;
 import org.helioviewer.jhv.metadata.MetaData;
 import org.helioviewer.jhv.movie.Player;
-import org.helioviewer.jhv.opengl.GLRenderer;
 import org.helioviewer.jhv.time.JHVTime;
 import org.helioviewer.jhv.wcs.ImageGeometry;
 
@@ -125,7 +124,7 @@ public final class DisplayController {
 
     public static void zoomFit() {
         Display.resetViewportZoom();
-        Display.getCamera().fit(ImageLayers.getLargestPhysicalHeight(), GLRenderer.getDisplayedViewpoint());
+        Display.getCamera().fit(ImageLayers.getLargestPhysicalHeight(), Display.getDisplayedViewpoint());
         render();
     }
 
@@ -138,7 +137,7 @@ public final class DisplayController {
         Camera camera = Display.getCamera();
         camera.setTranslation(-centerX, -centerY);
         camera.resetDragRotation();
-        camera.setWidth(2 * halfSize, GLRenderer.getDisplayedViewpoint());
+        camera.setWidth(2 * halfSize, Display.getDisplayedViewpoint());
     }
 
     public static void zoomIn() {
@@ -166,7 +165,7 @@ public final class DisplayController {
         ImageData imageData = Layers.getActiveImageLayer().getImageData();
         if (imageData != null) {
             Viewport vp = Display.getActiveViewport();
-            Position viewpoint = GLRenderer.getDisplayedViewpoint();
+            Position viewpoint = Display.getDisplayedViewpoint();
             double cameraWidth = vp.height * imagePixelSize(imageData.metaData(), vp, viewpoint);
             Display.resetViewportZoom();
             Display.getCamera().setWidth(cameraWidth, viewpoint);

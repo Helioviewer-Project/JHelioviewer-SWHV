@@ -36,7 +36,6 @@ import org.helioviewer.jhv.movie.Player;
 import org.helioviewer.jhv.opengl.BufCoord;
 import org.helioviewer.jhv.opengl.BufVertex;
 import org.helioviewer.jhv.opengl.GL;
-import org.helioviewer.jhv.opengl.GLRenderer;
 import org.helioviewer.jhv.opengl.GLSLLine;
 import org.helioviewer.jhv.opengl.GLSLTexture;
 import org.helioviewer.jhv.opengl.GLText;
@@ -509,7 +508,7 @@ public final class SWEKLayer extends AbstractLayer implements SWEKSession.Listen
             clearHover();
             return;
         }
-        long time = GLRenderer.getDisplayedViewpoint().time.milli;
+        long time = Display.getDisplayedViewpoint().time.milli;
         List<ActiveEvent> active = activeEvents(time);
         if (active.isEmpty()) {
             clearHover();
@@ -519,7 +518,7 @@ public final class SWEKLayer extends AbstractLayer implements SWEKSession.Listen
         int x = e.x();
         int y = e.y();
         Viewport vp = Display.getActiveViewport();
-        MapView mv = GLRenderer.getMapView();
+        MapView mv = Display.getMapView();
         RelatedEvents found = mv.isOrthographic()
                 ? findOrthographicEvent(active, time, mv, vp, x, y)
                 : findProjectedEvent(active, time, mv, vp, mv.mouseToScreen(vp, x, y));

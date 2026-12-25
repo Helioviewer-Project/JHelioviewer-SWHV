@@ -30,7 +30,6 @@ import org.helioviewer.jhv.math.Vec3;
 import org.helioviewer.jhv.movie.Player;
 import org.helioviewer.jhv.opengl.BufVertex;
 import org.helioviewer.jhv.opengl.GL;
-import org.helioviewer.jhv.opengl.GLRenderer;
 import org.helioviewer.jhv.opengl.GLSLEclipseShader;
 import org.helioviewer.jhv.opengl.GLSLPoint;
 import org.helioviewer.jhv.opengl.GLText;
@@ -158,7 +157,7 @@ public final class ViewpointSky implements InputMouseListener {
     // Orthographic points are shared; HPC points use each viewport's angular scale.
     public void compute(MapView mv, Viewport vp) {
         // Preserve screen hover positions while rendering captures.
-        if (mv == GLRenderer.getMapView() && vp.idx == 0)
+        if (mv == Display.getMapView() && vp.idx == 0)
             hoverPoints.clear();
         starCount = 0;
         bodies.clear();
@@ -291,7 +290,7 @@ public final class ViewpointSky implements InputMouseListener {
             y = point[1];
         }
         pointBuffer.putVertex((float) x, (float) y, 0, size, color);
-        if (mv == GLRenderer.getMapView())
+        if (mv == Display.getMapView())
             hoverPoints.add(new HoverPoint(x, y, object, vp.idx));
     }
 
@@ -354,7 +353,7 @@ public final class ViewpointSky implements InputMouseListener {
     public void mouseMoved(PointerEvent e) {
         mouseX = e.x();
         mouseY = e.y();
-        MapView mv = GLRenderer.getMapView();
+        MapView mv = Display.getMapView();
         setHoverText(mv == null ? null : hover(mv, Display.getActiveViewport(), mouseX, mouseY));
     }
 

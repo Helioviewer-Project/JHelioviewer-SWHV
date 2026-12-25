@@ -233,7 +233,7 @@ public final class AnnotationRenderingTest {
                         .put("width", mapMode == MapMode.RadialWarp ? 1.1 : 1)
                         .put("dragRotation", Quat.createXY(0.4, 0.7).toJson()));
                 GLRenderer.display(displayed);
-                MapView view = GLRenderer.getMapView();
+                MapView view = Display.getMapView();
 
                 DisplayController.setRenderRequestHandler(_ -> displayRequests[0]++);
                 for (Interaction.Mode interactionMode : new Interaction.Mode[]{Interaction.Mode.ROTATE, Interaction.Mode.AXIS}) {
@@ -269,7 +269,7 @@ public final class AnnotationRenderingTest {
                     if (annotationMode == AnnotationMode.FOV) {
                         Annotations.zoom();
                         GLRenderer.display(displayed);
-                        MapView zoomed = GLRenderer.getMapView();
+                        MapView zoomed = Display.getMapView();
                         double expectedCenterX = 0.5 * (expectedStart.x + expectedEnd.x);
                         double expectedCenterY = 0.5 * (expectedStart.y + expectedEnd.y);
                         double expectedHalf = 1.1 * Math.max(Math.abs(0.5 * (expectedEnd.y - expectedStart.y)),
@@ -284,12 +284,12 @@ public final class AnnotationRenderingTest {
                         Position closer = new Position(displayed.time, 50, 0, 0);
                         DisplayController.setViewpointUpdate(_ -> closer, DisplayController.ViewpointApplyMode.KEEP_TRANSFORM);
                         GLRenderer.display(closer);
-                        check(Math.abs(GLRenderer.getMapView().cameraWidth(vp) - 2 * expectedHalf) < 1e-6,
+                        check(Math.abs(Display.getMapView().cameraWidth(vp) - 2 * expectedHalf) < 1e-6,
                                 mapMode + " width drifted when observer distance changed");
                         DisplayController.zoomFit();
                         DisplayController.cameraFromJson(savedCamera);
                         GLRenderer.display(closer);
-                        check(Math.abs(GLRenderer.getMapView().cameraWidth(vp) - 2 * expectedHalf) < 1e-6,
+                        check(Math.abs(Display.getMapView().cameraWidth(vp) - 2 * expectedHalf) < 1e-6,
                                 mapMode + " FOV zoom width did not survive cross-distance JSON restore");
                         DisplayController.setViewpointUpdate(_ -> displayed, DisplayController.ViewpointApplyMode.KEEP_TRANSFORM);
                         Display.resetViewportZoom();

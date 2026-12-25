@@ -1,9 +1,9 @@
 package org.helioviewer.jhv.gui;
 
+import org.helioviewer.jhv.display.Display;
 import org.helioviewer.jhv.display.StatusText;
 import org.helioviewer.jhv.input.InputMouseListener;
 import org.helioviewer.jhv.input.PointerEvent;
-import org.helioviewer.jhv.opengl.GLRenderer;
 
 @SuppressWarnings("serial")
 final class PositionStatusPanel extends StatusPanel.StatusPlugin implements InputMouseListener {
@@ -40,7 +40,7 @@ final class PositionStatusPanel extends StatusPanel.StatusPlugin implements Inpu
 
     private void maybeCopyToClipboard(PointerEvent e) {
         if (e.popupTrigger())
-            TransferAccess.writeClipboard(GLRenderer.getDisplayedViewpoint().time.toString() + getText());
+            TransferAccess.writeClipboard(Display.getDisplayedViewpoint().time.toString() + getText());
     }
 
 }

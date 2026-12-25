@@ -3,7 +3,7 @@ package org.helioviewer.jhv.timelines.band;
 import java.util.function.LongUnaryOperator;
 
 import org.helioviewer.jhv.astronomy.Sun;
-import org.helioviewer.jhv.opengl.GLRenderer;
+import org.helioviewer.jhv.display.Display;
 import org.helioviewer.jhv.time.TimeUtils;
 
 interface PropagationModel {
@@ -92,7 +92,7 @@ interface PropagationModel {
         }
 
         private static double getRSShift() {
-            return Sun.RadiusMilli * GLRenderer.getDisplayedViewpoint().distance;
+            return Sun.RadiusMilli * Display.getDisplayedViewpoint().distance;
         }
 
     }

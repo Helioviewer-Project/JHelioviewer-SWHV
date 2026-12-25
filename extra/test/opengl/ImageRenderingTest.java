@@ -566,7 +566,7 @@ public final class ImageRenderingTest {
                             double halfAngle = mixed ? Math.max(surfaceAngle, observerAngle) : surfaceAngle;
                             double halfHeight = Math.max(halfAngle, halfAngle / vp.aspect);
                             renderer.render(displayed, false);
-                            MapView view = GLRenderer.getMapView();
+                            MapView view = Display.getMapView();
                             scaleNear(view.scale(vp).toMapY(1), halfHeight, "HPC vertical scale");
                             scaleNear(view.scale(vp).toMapX(1), halfHeight * vp.aspect, "HPC horizontal scale");
                             Layers.setActiveImageLayer(surface);
@@ -582,7 +582,7 @@ public final class ImageRenderingTest {
                                 // The observer's fixed source distance is 4, independent of the display distance.
                                 double outer = mixed ? Math.max(limbRadius, 4 * Math.sqrt(.5)) : limbRadius;
                                 renderer.render(displayed, false);
-                                view = GLRenderer.getMapView();
+                                view = Display.getMapView();
                                 scaleNear(view.scale(vp).toMapY(1), outer, mode + " outer scale");
                                 if (!mixed && distance == 2) {
                                     // A visible point with z=.75 projects outside radius 1 at D=2.
@@ -682,7 +682,7 @@ public final class ImageRenderingTest {
                                         else
                                             DisplayController.zoomFit();
                                         renderer.render(displayed, false);
-                                        MapView view = GLRenderer.getMapView();
+                                        MapView view = Display.getMapView();
                                         String context = projection + " coverage=" + coverage + " enabled=" + enabled + " reset=" + reset;
                                         double expectedHeight = height == 0 ? 2 * distance * Math.tan(Math.toRadians(.5)) : height;
                                         scaleNear(vp.zoom, 1, context + " viewport zoom");
@@ -1641,7 +1641,7 @@ public final class ImageRenderingTest {
             if (displays[0] != 1)
                 throw new AssertionError("Track mode did not display once both layers delivered the new viewpoint");
 
-            // 1. Growing viewports via arrangeMultiView alone (no reshape) must immediately sync GLRenderer.screenView.
+            // 1. Growing viewports via arrangeMultiView alone (no reshape) must immediately sync Display.screenView.
             DisplayController.setRenderRequestHandler(_ -> {});
             Display.multiview = false;
             GLRenderer.reshape(400, 200);
@@ -1654,7 +1654,7 @@ public final class ImageRenderingTest {
                 if (Display.getViewports().length != 2)
                     throw new AssertionError("Expected 2 multiview viewports, got " + Display.getViewports().length);
                 Viewport vpSecond = Display.getViewport(1);
-                MapView screen = GLRenderer.getMapView();
+                MapView screen = Display.getMapView();
                 if (screen.mode() != mode)
                     throw new AssertionError("arrangeMultiView did not sync screenView mode: " + screen.mode() + " vs " + mode);
                 screen.scale(vpSecond);
@@ -1666,9 +1666,9 @@ public final class ImageRenderingTest {
             ImageLayers.arrangeMultiView();
             Display.setMapMode(MapMode.HPC);
             GLRenderer.reshape(400, 200);
-            double wideX = GLRenderer.getMapView().scale(Display.getViewport(0)).toMapX(1);
+            double wideX = Display.getMapView().scale(Display.getViewport(0)).toMapX(1);
             GLRenderer.reshape(200, 400);
-            double tallX = GLRenderer.getMapView().scale(Display.getViewport(0)).toMapX(1);
+            double tallX = Display.getMapView().scale(Display.getViewport(0)).toMapX(1);
             if (!(Math.abs(wideX - tallX) > 1e-6))
                 throw new AssertionError("GLRenderer.reshape did not sync HPC screenView scales: " + wideX + " vs " + tallX);
 

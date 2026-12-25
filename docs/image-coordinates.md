@@ -86,7 +86,7 @@ use the projected boundary for observer images. These sampled fitting extents ar
 WCS samples are omitted; if no perimeter sample is valid, HPC fitting uses the full celestial angular
 domain rather than failing on an image whose valid region may lie inside its perimeter.
 CAR/CEA maps instead contribute the solar disk's angular
-extent, `asin(1 / D)`, with that same displayed distance. `GLRenderer` passes the displayed distance through
+extent, `asin(1 / D)`, with that same displayed distance. `Display` passes the displayed distance through
 `ImageLayers` for HPC/warp scales, and `DisplayController.zoomOneToOne()` uses it for the surface angular
 height. Observer-image bounds retain each source's metadata distance. Surface longitude and latitude coverage
 is not an observer-image field of view.

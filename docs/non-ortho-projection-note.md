@@ -22,7 +22,8 @@ Java display geometry is organized as follows:
   `RadialWarp`, and `RectWarp`.
 - `MapScale` converts between map coordinates and normalized display coordinates. Linear scales are used for `HPC`
   and `Latitudinal`; the two warp modes share a limb-anchored Box-Cox radial scale.
-- `GLRenderer` constructs the per-viewport scales and chooses between 3D scene rendering and flat projected rendering.
+- `Display` holds the on-screen `MapView` and constructs the per-viewport scales.
+- `GLRenderer` chooses between 3D scene rendering and flat projected rendering.
 - `ImageBounds` derives image-side HPC and radial bounds through the parsed WCS.
 - `WcsInterpreter` adapts Helioviewer metadata defaults and legacy units to FITS cards.
 - `WcsSolution` owns a native WCSLIB solution and exposes the same prepared native frame to Java and GLSL.

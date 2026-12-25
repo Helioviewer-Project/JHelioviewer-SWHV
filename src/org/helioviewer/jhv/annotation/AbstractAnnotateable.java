@@ -7,12 +7,12 @@ import javax.annotation.Nullable;
 
 import org.helioviewer.jhv.astronomy.Sun;
 import org.helioviewer.jhv.base.Colors;
+import org.helioviewer.jhv.display.Display;
 import org.helioviewer.jhv.display.MapView;
 import org.helioviewer.jhv.display.Viewport;
 import org.helioviewer.jhv.math.SphericalCoords;
 import org.helioviewer.jhv.math.Vec3;
 import org.helioviewer.jhv.opengl.BufVertex;
-import org.helioviewer.jhv.opengl.GLRenderer;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -71,12 +71,12 @@ abstract class AbstractAnnotateable implements Annotateable {
 
     @Nullable
     static Vec3 mouseToSurface(Viewport vp, int x, int y) {
-        return GLRenderer.getMapView().mouseToSurface(vp, x, y);
+        return Display.getMapView().mouseToSurface(vp, x, y);
     }
 
     @Nullable
     static Vec3 mouseToSky(Viewport vp, int x, int y) {
-        return GLRenderer.getMapView().mouseToSky(vp, x, y);
+        return Display.getMapView().mouseToSky(vp, x, y);
     }
 
     @Nullable

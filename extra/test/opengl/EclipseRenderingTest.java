@@ -603,7 +603,7 @@ public final class EclipseRenderingTest {
     private static void hpcMarkersAndHover() throws Exception {
         Viewport[] originalViewports = Display.getViewports();
         boolean originalMultiview = Display.multiview;
-        MapView originalView = GLRenderer.getMapView();
+        MapView originalView = Display.getMapView();
         try (Fixture fixture = new Fixture(new double[]{0, 0, 215}, new double[]{0, 0, .55}, "Earth")) {
             double[] direction = fixture.angularVector(10, 5, 1);
             Stars.Star star = new Stars.Star(Math.atan2(direction[1], direction[0]), Math.asin(direction[2]),
@@ -620,7 +620,7 @@ public final class EclipseRenderingTest {
             Display.multiview = true;
             MapScale[] scales = {MapScale.hpc(20, 10), MapScale.hpc(40, 20)};
             MapView view = fixture.hpcView(scales, 1, 0, 0);
-            field(GLRenderer.class, "screenView").set(null, view);
+            field(Display.class, "screenView").set(null, view);
             for (Viewport vp : viewports) {
                 ByteBuffer pixels = fixture.drawHpc(view, vp);
                 int col = (int) Math.round(scales[vp.idx].toUnitX(10) * vp.width - .5);
@@ -681,7 +681,7 @@ public final class EclipseRenderingTest {
             field(Display.class, "viewports").set(null, originalViewports);
             Display.multiview = originalMultiview;
             Display.setActiveViewport(0, 0);
-            field(GLRenderer.class, "screenView").set(null, originalView);
+            field(Display.class, "screenView").set(null, originalView);
             GL.glViewport(0, 0, SIZE, SIZE);
         }
     }
@@ -690,7 +690,7 @@ public final class EclipseRenderingTest {
     private static void capturePreservesHover() throws Exception {
         List<Layer> layers = (List<Layer>) field(Layers.class, "layers").get(null);
         List<Layer> originalLayers = List.copyOf(layers);
-        MapView originalView = GLRenderer.getMapView();
+        MapView originalView = Display.getMapView();
         MapMode originalMode = Display.getMapMode();
         try (Fixture fixture = new Fixture(new double[]{0, 0, 215}, new double[]{0, 0, .55}, "Earth")) {
             layers.clear();
@@ -700,7 +700,7 @@ public final class EclipseRenderingTest {
             fixture.apparentPlanets.clear();
             fixture.apparentPlanets.add(load(MOON, fixture.angularVector(2, 1, 430), TIME));
             MapView screen = fixture.hpcView(new MapScale[]{MapScale.hpc(5, 10)}, 1, 0, 0);
-            field(GLRenderer.class, "screenView").set(null, screen);
+            field(Display.class, "screenView").set(null, screen);
             GLRenderer.renderScene(screen);
             InputController.addListener(fixture.sky);
             try {
@@ -723,7 +723,7 @@ public final class EclipseRenderingTest {
                 } finally {
                     capture.dispose();
                 }
-                check(GLRenderer.getMapView() == screen && Display.fullViewport.width == 160 && Display.fullViewport.height == SIZE,
+                check(Display.getMapView() == screen && Display.fullViewport.width == 160 && Display.fullViewport.height == SIZE,
                         "Capture did not restore the interactive view");
                 InputController.mouseMoved(atMoon);
                 check(hover.equals(List.of("Moon")), "Capture replaced screen hover coordinates");
@@ -735,7 +735,7 @@ public final class EclipseRenderingTest {
             layers.addAll(originalLayers);
             Display.setMapMode(originalMode);
             GLRenderer.reshape(SIZE, SIZE);
-            field(GLRenderer.class, "screenView").set(null, originalView);
+            field(Display.class, "screenView").set(null, originalView);
         }
     }
 

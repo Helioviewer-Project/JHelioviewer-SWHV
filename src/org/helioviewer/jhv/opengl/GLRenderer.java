@@ -1,67 +1,19 @@
 package org.helioviewer.jhv.opengl;
 
-import java.util.Arrays;
-
 import org.helioviewer.jhv.annotation.Annotations;
 import org.helioviewer.jhv.astronomy.Position;
-import org.helioviewer.jhv.astronomy.Sun;
 import org.helioviewer.jhv.display.Display;
 import org.helioviewer.jhv.display.GridType;
 import org.helioviewer.jhv.display.MapMode;
 import org.helioviewer.jhv.display.MapScale;
 import org.helioviewer.jhv.display.MapView;
 import org.helioviewer.jhv.display.Viewport;
-import org.helioviewer.jhv.layers.ImageLayers;
 import org.helioviewer.jhv.layers.Layers;
 import org.helioviewer.jhv.layers.MiniviewLayer;
 import org.helioviewer.jhv.movie.ExportMovie;
 import org.helioviewer.jhv.timelines.image.ImageSlice;
 
 public final class GLRenderer {
-
-    private static MapView screenView = createMapView(Sun.StartEarth);
-
-    static MapView createMapView(Position viewpoint) {
-        MapMode mode = Display.getMapMode();
-        return MapView.create(Display.getCamera(), viewpoint, mode, Display.getGridType(), createScales(mode, Display.getViewports(), viewpoint));
-    }
-
-    public static void syncScreenView() {
-        screenView = createMapView(screenView.viewpoint());
-    }
-
-    private static MapScale[] createScales(MapMode mode, Viewport[] viewports, Position viewpoint) {
-        return switch (mode) {
-            case Orthographic -> createConstantScales(viewports, MapScale.ortho);
-            case HPC -> createHpcScales(viewports, viewpoint);
-            case Latitudinal -> createConstantScales(viewports, MapScale.lati);
-            case RadialWarp, RectWarp ->
-                    createConstantScales(viewports, MapScale.boxCoxRadial(ImageLayers.getLargestRadialSize(viewpoint), Display.getWarpLambda()));
-        };
-    }
-
-    private static MapScale[] createHpcScales(Viewport[] viewports, Position viewpoint) {
-        MapScale[] scales = new MapScale[viewports.length];
-        for (Viewport vp : viewports) {
-            double halfHeight = 0.5 * ImageLayers.getHpcHeight(viewpoint, vp.aspect);
-            scales[vp.idx] = MapScale.hpc(halfHeight * vp.aspect, halfHeight);
-        }
-        return scales;
-    }
-
-    private static MapScale[] createConstantScales(Viewport[] viewports, MapScale scale) {
-        MapScale[] scales = new MapScale[viewports.length];
-        Arrays.fill(scales, scale);
-        return scales;
-    }
-
-    public static Position getDisplayedViewpoint() {
-        return screenView.viewpoint();
-    }
-
-    public static MapView getMapView() {
-        return screenView;
-    }
 
     private static GLRenderTarget scene;
 
@@ -133,7 +85,7 @@ public final class GLRenderer {
     public static void reshape(int glWidth, int glHeight) {
         Display.setGLSize(0, 0, glWidth, glHeight, (float) Display.pixelScale[1]);
         Display.reshapeAll();
-        syncScreenView();
+        Display.syncScreenView();
         MiniviewLayer miniview = Layers.getMiniviewLayer();
         if (miniview != null)
             miniview.reshapeViewport();
@@ -166,10 +118,10 @@ public final class GLRenderer {
 
         Layers.prerender();
 
-        screenView = createMapView(viewpoint);
+        MapView screenView = Display.setDisplayedViewpoint(viewpoint);
         renderScene(screenView);
         if (screenView.isOrthographic())
-            renderMiniview();
+            renderMiniview(viewpoint);
         renderFullFloatScene();
 
         ExportMovie.renderedFrame();
@@ -235,13 +187,13 @@ public final class GLRenderer {
 
     private static final MapScale[] MINI_SCALES = {MapScale.ortho};
 
-    private static void renderMiniview() {
+    private static void renderMiniview(Position viewpoint) {
         MiniviewLayer miniview = Layers.getMiniviewLayer();
         if (miniview == null || !miniview.isEnabled())
             return;
 
         Viewport vp = miniview.getViewport();
-        MapView miniView = MapView.create(Display.getMiniCamera(), screenView.viewpoint(), MapMode.Orthographic, GridType.Viewpoint, MINI_SCALES);
+        MapView miniView = MapView.create(Display.getMiniCamera(), viewpoint, MapMode.Orthographic, GridType.Viewpoint, MINI_SCALES);
 
         GL.glViewport(vp.x, vp.yGL, vp.width, vp.height);
         Transform.ortho2D(vp.aspect, miniView.cameraWidth(vp), miniView.cameraTranslationX(), miniView.cameraTranslationY());

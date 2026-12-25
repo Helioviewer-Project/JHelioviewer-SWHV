@@ -124,7 +124,7 @@ public final class GLGrab {
         try {
             Display.setGLSize(0, 0, w, sceneHeight, pixelsPerPoint);
             Display.reshapeAll();
-            MapView exportView = GLRenderer.createMapView(GLRenderer.getDisplayedViewpoint());
+            MapView exportView = Display.createMapView(Display.getDisplayedViewpoint());
             bindForRender();
             GL.glClear(GL.COLOR_BUFFER_BIT | GL.DEPTH_BUFFER_BIT);
             GLRenderer.renderScene(exportView);

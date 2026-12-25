@@ -2,8 +2,8 @@ package org.helioviewer.jhv.gui;
 
 import org.helioviewer.jhv.astronomy.Position;
 import org.helioviewer.jhv.astronomy.Sun;
+import org.helioviewer.jhv.display.Display;
 import org.helioviewer.jhv.display.StatusText;
-import org.helioviewer.jhv.opengl.GLRenderer;
 import org.helioviewer.jhv.time.JHVTime;
 
 @SuppressWarnings("serial")
@@ -19,7 +19,7 @@ final class ViewpointStatusPanel extends StatusPanel.StatusPlugin implements UIT
 
     @Override
     public void lazyRepaint() {
-        Position viewpoint = GLRenderer.getDisplayedViewpoint();
+        Position viewpoint = Display.getDisplayedViewpoint();
         if (distance == viewpoint.distance && time.milli == viewpoint.time.milli)
             return;
 

@@ -46,7 +46,7 @@ public final class TimelineCanvasTest {
             step(TimelineCanvasTest::crossBoundary);
             step(TimelineCanvasTest::zoom);
             step(() -> {
-                check(GLRenderer.getMapView() == original, "Chart interaction rerendered the scene");
+                check(Display.getMapView() == original, "Chart interaction rerendered the scene");
                 plot.moveDivider(190);
             });
             step(() -> {
@@ -142,7 +142,7 @@ public final class TimelineCanvasTest {
     private static void zoom() {
         check(GLRenderer.sceneFramebuffer() != 0, "Missing retained scene");
         checkViewport();
-        original = GLRenderer.getMapView();
+        original = Display.getMapView();
         DrawController.setSelectedInterval(1700000000000L, 1700086400000L);
         long start = DrawController.selectedAxis.start();
         canvas.dispatchEvent(new MouseWheelEvent(canvas, MouseEvent.MOUSE_WHEEL, 1, 0,

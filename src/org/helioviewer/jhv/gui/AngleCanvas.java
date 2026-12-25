@@ -178,7 +178,7 @@ public final class AngleCanvas extends Canvas {
                 if (sceneHeight > 0) {
                     boolean retain = plot.isVisible();
                     if (!retain || resized || viewpoint != null || !GLRenderer.hasScene()) {
-                        GLRenderer.display(viewpoint == null ? GLRenderer.getDisplayedViewpoint() : viewpoint, retain);
+                        GLRenderer.display(viewpoint == null ? Display.getDisplayedViewpoint() : viewpoint, retain);
                         fpsCount++;
                     }
                     if (retain)
@@ -198,7 +198,7 @@ public final class AngleCanvas extends Canvas {
                 angleRenderer = null;
                 invalidateGlSize();
                 if (pendingViewpoint == null)
-                    pendingViewpoint = viewpoint == null ? GLRenderer.getDisplayedViewpoint() : viewpoint;
+                    pendingViewpoint = viewpoint == null ? Display.getDisplayedViewpoint() : viewpoint;
             }
             scheduleRecovery(e);
         }
@@ -274,7 +274,7 @@ public final class AngleCanvas extends Canvas {
         syncHostScale();
         if (renderNeeded || pixelScaleChanged || lastGlWidth < 0 || lastGlHeight < 0) {
             if (pendingViewpoint == null)
-                pendingViewpoint = GLRenderer.getDisplayedViewpoint();
+                pendingViewpoint = Display.getDisplayedViewpoint();
             queueRender();
         }
     }

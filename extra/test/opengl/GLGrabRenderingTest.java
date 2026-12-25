@@ -45,7 +45,7 @@ public final class GLGrabRenderingTest {
             for (MapMode mode : MapMode.values()) {
                 Display.setMapMode(mode);
                 renderer.render(Sun.StartEarth, false);
-                MapView screenView = GLRenderer.getMapView();
+                MapView screenView = Display.getMapView();
                 for (int[] size : new int[][]{{256, 256}, {180, 320}, {320, 180}}) {
                     GLGrab grabber = new GLGrab(size[0], size[1]);
                     probe.captured = false;
@@ -55,7 +55,7 @@ public final class GLGrabRenderingTest {
                         grabber.renderFrame(pixels);
                         check(probe.captured, "Export did not render the probe layer");
                         check(pixels.remaining() == pixels.capacity(), "Incomplete pixel readback");
-                        check(GLRenderer.getMapView() == screenView, "Export replaced the screen MapView");
+                        check(Display.getMapView() == screenView, "Export replaced the screen MapView");
                         check(Display.fullViewport.width == 320 && Display.fullViewport.height == 180, "Screen dimensions were not restored");
                         GLException.checkErrors("GLGrabRenderingTest " + mode);
                     } finally {
@@ -122,7 +122,7 @@ public final class GLGrabRenderingTest {
             if (!exporting)
                 return;
             captured = true;
-            check(mv.viewpoint() == GLRenderer.getDisplayedViewpoint(), "Export changed the displayed viewpoint");
+            check(mv.viewpoint() == Display.getDisplayedViewpoint(), "Export changed the displayed viewpoint");
             if (mv.mode() == MapMode.HPC) {
                 MapScale scale = mv.scale(vp);
                 double width = scale.toMapX(1) - scale.toMapX(0);

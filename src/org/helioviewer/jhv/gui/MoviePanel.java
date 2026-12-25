@@ -26,13 +26,13 @@ import javax.swing.text.DefaultCaret;
 
 import org.helioviewer.jhv.app.Settings;
 import org.helioviewer.jhv.app.state.ViewState;
+import org.helioviewer.jhv.display.Display;
 import org.helioviewer.jhv.gui.component.Buttons;
 import org.helioviewer.jhv.gui.component.FormPanel;
 import org.helioviewer.jhv.gui.component.JHVSpinner;
 import org.helioviewer.jhv.movie.ExportFormat;
 import org.helioviewer.jhv.movie.ExportMovie;
 import org.helioviewer.jhv.movie.Player;
-import org.helioviewer.jhv.opengl.GLRenderer;
 import org.helioviewer.jhv.time.JHVTime;
 
 import com.jidesoft.popup.JidePopup;
@@ -244,7 +244,7 @@ public final class MoviePanel extends JPanel implements Player.StatusListener, E
 
     @Override
     public void lazyRepaint() {
-        JHVTime time = GLRenderer.getDisplayedViewpoint().time;
+        JHVTime time = Display.getDisplayedViewpoint().time;
         if (displayedTime != time.milli) {
             displayedTime = time.milli;
             int selectionStart = programTime.getSelectionStart();

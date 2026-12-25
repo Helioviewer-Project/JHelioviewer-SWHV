@@ -1,6 +1,11 @@
 package org.helioviewer.jhv.display;
 
+import java.util.Arrays;
+
+import org.helioviewer.jhv.astronomy.Position;
+import org.helioviewer.jhv.astronomy.Sun;
 import org.helioviewer.jhv.layers.ImageLayer;
+import org.helioviewer.jhv.layers.ImageLayers;
 import org.helioviewer.jhv.layers.Layers;
 
 public final class Display {
@@ -155,6 +160,56 @@ public final class Display {
 
     public static boolean getShowCorona() {
         return showCorona;
+    }
+
+    // The view on screen; its scales are indexed by viewport. Must be initialized after the fields it reads.
+    private static MapView screenView = createMapView(Sun.StartEarth);
+
+    public static MapView getMapView() {
+        return screenView;
+    }
+
+    public static Position getDisplayedViewpoint() {
+        return screenView.viewpoint();
+    }
+
+    public static MapView setDisplayedViewpoint(Position viewpoint) {
+        screenView = createMapView(viewpoint);
+        return screenView;
+    }
+
+    public static void syncScreenView() {
+        setDisplayedViewpoint(screenView.viewpoint());
+    }
+
+    // A view of the current state; does not replace the one on screen.
+    public static MapView createMapView(Position viewpoint) {
+        return MapView.create(camera, viewpoint, mode, gridType, createScales(viewpoint));
+    }
+
+    private static MapScale[] createScales(Position viewpoint) {
+        return switch (mode) {
+            case Orthographic -> createConstantScales(MapScale.ortho);
+            case HPC -> createHpcScales(viewpoint);
+            case Latitudinal -> createConstantScales(MapScale.lati);
+            case RadialWarp, RectWarp ->
+                    createConstantScales(MapScale.boxCoxRadial(ImageLayers.getLargestRadialSize(viewpoint), warpLambda));
+        };
+    }
+
+    private static MapScale[] createHpcScales(Position viewpoint) {
+        MapScale[] scales = new MapScale[viewports.length];
+        for (Viewport vp : viewports) {
+            double halfHeight = 0.5 * ImageLayers.getHpcHeight(viewpoint, vp.aspect);
+            scales[vp.idx] = MapScale.hpc(halfHeight * vp.aspect, halfHeight);
+        }
+        return scales;
+    }
+
+    private static MapScale[] createConstantScales(MapScale scale) {
+        MapScale[] scales = new MapScale[viewports.length];
+        Arrays.fill(scales, scale);
+        return scales;
     }
 
     private Display() {}
