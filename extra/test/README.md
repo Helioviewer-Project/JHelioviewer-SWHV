@@ -64,7 +64,7 @@ Tests are named after what they check; read their assertions before taking a pas
 | `timelines/`, `time/RequestCache` | `timelines`, `opengl`, `sidebar` | [Mouse interaction](manual-checks.md#canvas-timelines-and-recording) |
 | `event/`, `layers/SWEKLayer`, `layers/swek/`, `timelines/EventTimelineLayer`, `io/JSONUtils`, `lib/jhv/settings/SWEK.json` | `event`, `sidebar` | Live HEK: `event/check_hek_server.py` |
 | `layers/PfssLayer`, `layers/pfss/` | `loading`, `sidebar` | List download and cache |
-| `astronomy/`, `layers/viewpoint/`, `layers/ViewpointLayer`, `layers/TimestampLayer`, `math/`, `lib/jhv/data/stars.bin` | `astronomy`, `opengl`, `commands` | Live position server |
+| `astronomy/`, `layers/viewpoint/`, `layers/ViewpointLayer`, `layers/TimestampLayer`, `math/`, `lib/jhv/data/stars.bin`, `extra/carrington/` | `astronomy`, `opengl`, `commands` | Live position server |
 | `io/samp/`, `app/state/`, `app/Completion` | `app`, `commands`, `loading` | Restoring a saved session with timelines and annotations |
 | `io/catalog/`, `io/PunchClient`, `io/SoarClient`, `io/SynopticClient` | `loading` | The clients' queries and the [dialogs](manual-checks.md#dialogs-and-status-bar) |
 | `io/DataSources*`, `gui/dialog/DataSourcesTree`, `gui/dialog/ImageDialog` | `sidebar`, `app` | Live catalogs |

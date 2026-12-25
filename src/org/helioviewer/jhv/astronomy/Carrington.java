@@ -1,11 +1,7 @@
 package org.helioviewer.jhv.astronomy;
 
-import java.math.BigDecimal;
-import java.math.RoundingMode;
-
 import org.helioviewer.jhv.time.JHVTime;
 import org.helioviewer.jhv.time.JulianDay;
-import org.helioviewer.jhv.time.TimeUtils;
 
 public class Carrington {
 
@@ -32,23 +28,6 @@ public class Carrington {
                 icr--;
         }
         return flon + icr;
-    }
-
-    private static void computeTable() {
-        JHVTime next = TimeUtils.MINIMAL_TIME;
-
-        while (next.milli < TimeUtils.MAXIMAL_TIME.milli) {
-            double cr = time2CR(next);
-            long delta_next = (long) ((CR_SYNODIC_MEAN - 0.25) * TimeUtils.DAY_IN_MILLIS);
-
-            BigDecimal bd = new BigDecimal(cr).setScale(6, RoundingMode.HALF_EVEN);
-            double rcr = bd.doubleValue();
-            if (rcr == (int) rcr) {
-                System.out.println("        /* " + ((int) rcr) + " */ " + next.milli + "L, /* " + next + " */");
-                next = new JHVTime(next.milli + delta_next);
-            } else
-                next = new JHVTime(next.milli + 500);
-        }
     }
 
 }

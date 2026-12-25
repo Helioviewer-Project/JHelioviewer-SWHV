@@ -33,6 +33,7 @@ public class SpiceTest {
         errorRecovery();
         batchContexts();
         concurrent();
+        carringtonStarts();
 
         double worst = 0;
         long start = TimeUtils.parse("1960-01-01T00:00:00"), end = TimeUtils.parse("2060-01-01T00:00:00");
@@ -46,7 +47,18 @@ public class SpiceTest {
         }
         if (worst > Math.ulp(2e9))
             throw new AssertionError("milli2et differs from deltet by " + worst + " s");
-        System.out.println("PASS: position/state range and multi-chunk coverage, error and cancellation recovery, concurrent platform/virtual FFM access, and UTC to ET against deltet, hourly 1960-2060 and around " + table.length / 2 + " leap seconds, worst " + worst + " s");
+        System.out.println("PASS: position/state range and multi-chunk coverage, error and cancellation recovery, concurrent platform/virtual FFM access, Carrington rotation starts, and UTC to ET against deltet, hourly 1960-2060 and around " + table.length / 2 + " leap seconds, worst " + worst + " s");
+    }
+
+    // The table comes from SunPy, which takes the light time from the solar surface and not from the center: 2.3 s.
+    private static void carringtonStarts() throws Exception {
+        double[] sun = new double[3];
+        for (int i = 0; i < Carrington.CR_start.length; i++) {
+            CSPICE.spkpos("SUN", Spice.milli2et(Carrington.CR_start[i]), "SOLO_IAU_SUN_2009", "LT", "EARTH", sun, null);
+            double seconds = Math.atan2(-sun[1], -sun[0]) / Math.TAU * Carrington.CR_SYNODIC_MEAN * 86400;
+            if (Math.abs(seconds) > 5)
+                throw new AssertionError("Start of Carrington rotation " + (Carrington.CR_MINIMAL + i) + " is off by " + seconds + " s");
+        }
     }
 
     private static void concurrent() throws Exception {
