@@ -217,13 +217,18 @@ public final class AngleRenderer {
         try {
             // A failed swap leaves this context current, including after device loss.
             // Do not try to bind it again: ANGLE rejects binding a lost context.
+            RuntimeException bindFailure = null;
             if (EGL15.eglGetCurrentContext() != context && !EGL15.eglMakeCurrent(display, surface, surface, context)) {
                 RuntimeException failure = eglError("eglMakeCurrent");
-                if (!(failure instanceof ContextLostException))
-                    throw failure;
-                Log.warn("Disposing GL state after unbound context loss: " + failure.getMessage());
+                if (failure instanceof ContextLostException)
+                    Log.warn("Disposing GL state after unbound context loss: " + failure.getMessage());
+                else
+                    bindFailure = failure;
             }
+            // Still release native memory and static state; GL deletes are no-ops without a context.
             GLRenderer.dispose();
+            if (bindFailure != null)
+                throw bindFailure;
         } finally {
             try {
                 GLES.setCapabilities(null);

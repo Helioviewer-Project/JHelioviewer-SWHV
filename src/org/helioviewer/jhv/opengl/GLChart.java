@@ -83,15 +83,23 @@ public final class GLChart extends GLSLShader implements ChartGraphics {
 
     public void dispose() {
         fonts.values().forEach(ChartFont::dispose);
+        fonts.clear();
+        font = null;
+        MemoryUtil.memFree(buffer);
+        buffer = null;
+        MemoryUtil.memFree(upload);
+        upload = null;
         atlas.delete();
         releaseCrops();
         GL.glDeleteTexture(lookup);
         GL.glDeleteTexture(shades);
+        lookup = 0;
+        shades = 0;
         lastLut = null;
         GL.glDeleteBuffer(vbo);
         GL.glDeleteVertexArray(vao);
-        MemoryUtil.memFree(buffer);
-        MemoryUtil.memFree(upload);
+        vbo = 0;
+        vao = 0;
         _dispose();
     }
 

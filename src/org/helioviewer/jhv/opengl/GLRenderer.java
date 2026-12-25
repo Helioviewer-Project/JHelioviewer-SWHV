@@ -71,9 +71,10 @@ public final class GLRenderer {
     }
 
     private static void disposeScene() {
-        if (scene != null) {
-            scene.dispose();
+        GLRenderTarget current = scene;
+        if (current != null) {
             scene = null;
+            current.dispose();
         }
     }
 

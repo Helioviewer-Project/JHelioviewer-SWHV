@@ -28,8 +28,8 @@ final class ChartFont {
 
     private static final long LANGUAGE = HarfBuzz.hb_language_from_string("en");
 
-    private final ByteBuffer data;
-    private final FT_Face face;
+    private ByteBuffer data;
+    private FT_Face face;
     private long library;
     private long font;
     private long buffer;
@@ -83,14 +83,26 @@ final class ChartFont {
     }
 
     void dispose() {
-        if (buffer != 0)
+        if (buffer != 0) {
             HarfBuzz.hb_buffer_destroy(buffer);
-        if (font != 0)
+            buffer = 0;
+        }
+        if (font != 0) {
             HarfBuzz.hb_font_destroy(font);
-        if (library != 0)
+            font = 0;
+        }
+        if (library != 0) {
             FreeType.FT_Done_FreeType(library);
+            library = 0;
+        }
+        face = null;
+        previous = null;
+        glyphs = null;
+        positions = null;
         MemoryUtil.memFree(data);
+        data = null;
         MemoryUtil.memFree(input);
+        input = null;
     }
 
     private static void check(int error) {

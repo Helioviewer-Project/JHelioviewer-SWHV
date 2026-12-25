@@ -22,9 +22,10 @@ public final class GLText {
     }
 
     static void dispose() {
-        if (renderer != null) {
-            renderer.dispose();
+        SdfTextRenderer current = renderer;
+        if (current != null) {
             renderer = null;
+            current.dispose();
         }
     }
 

@@ -23,8 +23,8 @@ final class ChartAtlas {
     }
 
     void delete() {
-        GL.glDeleteTexture(glyphs.texture);
-        GL.glDeleteTexture(icons.texture);
+        glyphs.delete();
+        icons.delete();
     }
 
     void glyph(ChartFont font, int id, int w, int h, int phase, boolean vertical, boolean outline, int px, int py) {
@@ -91,6 +91,13 @@ final class ChartAtlas {
         private Page(int limit, boolean _mask) {
             size = Math.min(limit, GL.maxTextureSize);
             mask = _mask;
+        }
+
+        private void delete() {
+            GL.glDeleteTexture(texture);
+            texture = 0;
+            regions.clear();
+            x = y = rowHeight = 0;
         }
 
         private Region add(K key, int w, int h, int left, int top, ByteBuffer data) {

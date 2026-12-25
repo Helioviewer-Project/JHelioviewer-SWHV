@@ -41,12 +41,15 @@ public final class GLTimeline {
     }
 
     private static void clearTiles() {
-        for (Tile tile : tiles)
-            tile.target.dispose();
-        tiles.clear();
-        owner = null;
-        width = height = 0;
-        revision = -1;
+        try {
+            for (Tile tile : tiles)
+                tile.target.dispose();
+        } finally {
+            tiles.clear();
+            owner = null;
+            width = height = 0;
+            revision = -1;
+        }
     }
 
     public static void releaseTiles() {
@@ -56,10 +59,13 @@ public final class GLTimeline {
     }
 
     public static void dispose() {
-        releaseTiles();
-        if (painter != null) {
-            painter.dispose();
-            painter = null;
+        GLChart current = painter;
+        painter = null;
+        try {
+            clearTiles();
+        } finally {
+            if (current != null)
+                current.dispose();
         }
     }
 
