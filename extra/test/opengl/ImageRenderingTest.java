@@ -19,6 +19,7 @@ import org.helioviewer.jhv.astronomy.Position;
 import org.helioviewer.jhv.astronomy.Sun;
 import org.helioviewer.jhv.astronomy.UpdateViewpoint;
 import org.helioviewer.jhv.base.BufferUtils;
+import org.helioviewer.jhv.display.Camera;
 import org.helioviewer.jhv.display.Display;
 import org.helioviewer.jhv.display.DisplayController;
 import org.helioviewer.jhv.display.GridType;
@@ -1687,8 +1688,8 @@ public final class ImageRenderingTest {
             // Separate multiview zoom saves the active viewport's (viewport 1's) effective width, distinct from viewport 0.
             Display.setSeparateViewportZoom(true);
             DisplayController.cameraFromJson(new JSONObject().put("width", 0.5));
-            DisplayController.zoomViewport(Display.getViewport(0), -40);
-            DisplayController.zoomViewport(Display.getViewport(1), -120);
+            DisplayController.zoom(Display.getViewport(0), Camera.zoomFactor(-40));
+            DisplayController.zoom(Display.getViewport(1), Camera.zoomFactor(-120));
             double expectedSeparateWidth = 0.5 * Display.getViewport(1).zoom;
             double savedSeparateWidth = DisplayController.cameraToJson().getDouble("width");
             scaleNear(savedSeparateWidth, expectedSeparateWidth, "Separate multiview zoom did not save active viewport 1 zoom");

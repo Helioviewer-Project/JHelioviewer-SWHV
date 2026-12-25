@@ -21,6 +21,7 @@ import org.helioviewer.jhv.app.state.State;
 import org.helioviewer.jhv.app.state.ViewState;
 import org.helioviewer.jhv.astronomy.Position;
 import org.helioviewer.jhv.astronomy.Sun;
+import org.helioviewer.jhv.display.Camera;
 import org.helioviewer.jhv.display.Display;
 import org.helioviewer.jhv.display.DisplayController;
 import org.helioviewer.jhv.display.MapMode;
@@ -259,7 +260,7 @@ public final class CommandStateTest {
                 DisplayController.setViewpointUpdate(_ -> new Position(Sun.StartEarth.time, 65, 0, 0),
                         DisplayController.ViewpointApplyMode.KEEP_TRANSFORM);
                 DisplayController.cameraFromJson(new JSONObject().put("width", 0.42));
-                DisplayController.zoomViewports(-120);
+                DisplayController.zoom(Display.getActiveViewport(), Camera.zoomFactor(-120));
                 expectedProjectedWidth[0] = 0.42 * Display.getActiveViewport().zoom;
                 State.save(dir.toString(), file.getFileName().toString());
             });
@@ -286,7 +287,7 @@ public final class CommandStateTest {
             UiThread.postAndWait(() -> {
                 ViewState.setProjection(MapMode.Orthographic);
                 DisplayController.cameraFromJson(new JSONObject().put("fov", 0.03));
-                DisplayController.zoomViewports(-120);
+                DisplayController.zoom(Display.getActiveViewport(), Camera.zoomFactor(-120));
                 expectedOrthoFov[0] = 2 * Math.atan(Display.getActiveViewport().zoom * Math.tan(0.015));
                 State.save(dir.toString(), orthoFile.getFileName().toString());
             });

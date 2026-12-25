@@ -141,22 +141,26 @@ public final class DisplayController {
     }
 
     public static void zoomIn() {
-        zoomViewports(-Camera.ZOOM_MULTIPLIER_BUTTON);
-        render();
+        zoom(Display.getViewports(), Camera.zoomFactor(-Camera.ZOOM_MULTIPLIER_BUTTON));
     }
 
     public static void zoomOut() {
-        zoomViewports(+Camera.ZOOM_MULTIPLIER_BUTTON);
-        display();
+        zoom(Display.getViewports(), Camera.zoomFactor(+Camera.ZOOM_MULTIPLIER_BUTTON));
     }
 
-    public static void zoomViewports(double wr) {
-        for (Viewport viewport : Display.getViewports())
-            zoomViewport(viewport, wr);
+    // Multiplies the visible width by the factor, in every viewport unless their zooms are separate.
+    public static void zoom(Viewport vp, double factor) {
+        zoom(Display.getSeparateViewportZoom() ? new Viewport[]{vp} : Display.getViewports(), factor);
     }
 
-    public static void zoomViewport(Viewport vp, double wr) {
-        vp.zoom = Display.getCamera().clampZoom(vp.zoom * Camera.zoomFactor(wr));
+    private static void zoom(Viewport[] viewports, double factor) {
+        Camera camera = Display.getCamera();
+        for (Viewport viewport : viewports)
+            viewport.zoom = camera.clampZoom(viewport.zoom * factor);
+        if (factor < 1) // zooming in may need a finer image level
+            render();
+        else
+            display();
     }
 
     public static void zoomOneToOne() {
@@ -219,18 +223,7 @@ public final class DisplayController {
         if (!Double.isFinite(magnification) || magnification <= 0 || magnification == 1)
             return;
 
-        Viewport vp = Display.setActiveViewport(x, y);
-        Camera camera = Display.getCamera();
-        if (Display.getSeparateViewportZoom()) {
-            vp.zoom = camera.clampZoom(vp.zoom / magnification);
-        } else {
-            for (Viewport viewport : Display.getViewports())
-                viewport.zoom = camera.clampZoom(viewport.zoom / magnification);
-        }
-        if (magnification > 1)
-            render();
-        else
-            display();
+        zoom(Display.setActiveViewport(x, y), 1 / magnification);
     }
 
     // Rolls the view by an angle in radians, counterclockwise positive.

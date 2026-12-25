@@ -1,6 +1,6 @@
 package org.helioviewer.jhv.input;
 
-import org.helioviewer.jhv.display.Display;
+import org.helioviewer.jhv.display.Camera;
 import org.helioviewer.jhv.display.DisplayController;
 import org.helioviewer.jhv.display.Viewport;
 
@@ -22,14 +22,7 @@ final class Zoom {
         }
         if (applyWheel(wheelDelta)) return;
 
-        if (Display.getSeparateViewportZoom())
-            DisplayController.zoomViewport(vp, velocity);
-        else
-            DisplayController.zoomViewports(velocity);
-        if (velocity < 0)
-            DisplayController.render();
-        else
-            DisplayController.display();
+        DisplayController.zoom(vp, Camera.zoomFactor(velocity));
     }
 
     // Returns true when velocity is reset and no zoom should be applied.

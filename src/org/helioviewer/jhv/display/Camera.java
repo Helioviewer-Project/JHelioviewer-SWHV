@@ -75,8 +75,8 @@ public abstract sealed class Camera permits Camera.Orthographic, Camera.Projecte
     // viewport zoom keeping the effective field of view or projected map width within camera limits
     abstract double clampZoom(double zoom);
 
-    static double zoomFactor(double wr) {
-        return Math.exp(ZOOM_STEP * wr); // smoother, direction-symmetric zooming via exponential scaling
+    public static double zoomFactor(double steps) {
+        return Math.exp(ZOOM_STEP * steps); // smoother, direction-symmetric zooming via exponential scaling
     }
 
     JSONObject toJson(double zoom) {
