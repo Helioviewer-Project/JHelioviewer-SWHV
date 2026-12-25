@@ -11,8 +11,6 @@ public interface UpdateViewpoint {
         return Vec3.YAxis;
     }
 
-    UpdateViewpoint earthAt1au = time -> new Position(time, Sun.MeanEarthDistance, Sun.getEarth(time).lon, 0);
-
     final class Location implements UpdateViewpoint {
         private final PositionLoad positionLoad;
         private final long start;

@@ -16,7 +16,7 @@ public final class Display {
     public static void setMapMode(MapMode _mode) {
         mode = _mode;
         camera = Camera.forMode(_mode);
-        DisplayController.resetCameras();
+        DisplayController.resetCamera();
     }
 
     public static GridType gridType = GridType.Viewpoint;

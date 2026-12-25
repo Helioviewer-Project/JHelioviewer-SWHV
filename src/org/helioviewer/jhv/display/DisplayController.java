@@ -33,7 +33,7 @@ public final class DisplayController {
     private static UpdateViewpoint viewpointUpdate = observer;
     private static Position mainViewpoint = Sun.StartEarth;
     private static boolean tracking;
-    private static Position miniViewpoint = Sun.StartEarth;
+    private static final Position miniViewpoint = Position.toFixedDistance(Sun.StartEarth, Sun.MeanEarthDistance);
 
     @Nullable
     private static Consumer<Position> renderRequestHandler;
@@ -113,19 +113,10 @@ public final class DisplayController {
     public static void resetCamera() {
         Display.resetViewportZoom();
         mainViewpoint = viewpointUpdate.update(Player.getTime());
-        resetCamera(Display.getCamera(), mainViewpoint);
-        render();
-    }
-
-    static void resetCameras() {
-        miniViewpoint = UpdateViewpoint.earthAt1au.update(Player.getTime());
-        resetCamera(Display.getMiniCamera(), miniViewpoint);
-        resetCamera();
-    }
-
-    private static void resetCamera(Camera camera, Position viewpoint) {
+        Camera camera = Display.getCamera();
         camera.reset();
-        camera.fit(ImageLayers.getLargestPhysicalHeight(), viewpoint);
+        camera.fit(ImageLayers.getLargestPhysicalHeight(), mainViewpoint);
+        render();
     }
 
     public static void zoomFit() {

@@ -148,7 +148,6 @@ Drawing, in `SWEKLayer`:
 `UpdateViewpoint` gives the viewpoint for each camera mode:
 - `observer` is the active image's metadata viewpoint. `observerAt1au` is the same at
   1 AU.
-- `earthAt1au` is Earth's longitude at latitude 0 and 1 AU.
 - `Location` interpolates the chosen `PositionLoad` with `interpolateCarrington`, or uses
   Earth when there is no response.
 - `Equatorial` is the Heliosphere view. Its latitude is pi/2. Its time is the playback

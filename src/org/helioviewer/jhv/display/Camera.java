@@ -1,6 +1,7 @@
 package org.helioviewer.jhv.display;
 
 import org.helioviewer.jhv.astronomy.Position;
+import org.helioviewer.jhv.astronomy.Sun;
 import org.helioviewer.jhv.math.Quat;
 import org.helioviewer.jhv.math.Vec2;
 import org.helioviewer.jhv.math.Vec3;
@@ -98,6 +99,10 @@ public abstract sealed class Camera permits Camera.Orthographic, Camera.Projecte
 
         private double fov = INITFOV;
         private Quat dragRotation = Quat.ZERO;
+
+        private Orthographic() {
+            cameraWidth = 2 * Sun.MeanEarthDistance * Math.tan(0.5 * INITFOV);
+        }
 
         @Override
         void updateViewpoint(Position viewpoint) {
