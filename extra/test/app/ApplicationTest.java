@@ -16,6 +16,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import java.util.zip.ZipEntry;
@@ -53,6 +55,7 @@ public final class ApplicationTest {
 
     private static final LinkedBlockingQueue<Message> completions = new LinkedBlockingQueue<>();
     private static final LinkedBlockingQueue<String> imageRequests = new LinkedBlockingQueue<>();
+    private static final CountDownLatch stateRestored = new CountDownLatch(1); // its images were requested
     private static final Set<String> programs = new HashSet<>(); // on the hub
 
     private interface Check {
@@ -63,10 +66,21 @@ public final class ApplicationTest {
         Path home = Path.of(System.getProperty("user.home"));
         byte[] archive = archive();
         HttpServer server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+        server.setExecutor(Executors.newCachedThreadPool());
         String address = "http://127.0.0.1:" + server.getAddress().getPort() + "/";
         server.createContext("/getDataSources/", exchange -> answer(exchange, catalog().toString().getBytes(StandardCharsets.UTF_8)));
+        // The state does not wait for a server that is slow to answer.
+        server.createContext("/slow/", exchange -> {
+            try {
+                stateRestored.await(30, TimeUnit.SECONDS);
+            } catch (InterruptedException e) {
+                throw new IOException(e);
+            }
+            answer(exchange, catalog().toString().getBytes(StandardCharsets.UTF_8));
+        });
         server.createContext("/getJPX/", exchange -> {
             imageRequests.add(exchange.getRequestURI().getQuery());
+            stateRestored.countDown();
             answer(exchange, new JSONObject().put("uri", address + "images.zip").toString().getBytes(StandardCharsets.UTF_8));
         });
         server.createContext("/images.zip", exchange -> answer(exchange, archive));
@@ -118,7 +132,8 @@ public final class ApplicationTest {
     private static void configure(Path home, String address) throws Exception {
         Path settings = Files.createDirectories(home.resolve("JHelioviewer-SWHV/Settings"));
         Files.writeString(settings.resolve("sources.json"), new JSONObject().put("org.helioviewer.jhv.source.image", new JSONArray()
-                .put(new JSONObject().put("name", "TEST").put("label", "Test").put("api", address))).toString());
+                .put(new JSONObject().put("name", "TEST").put("label", "Test").put("api", address))
+                .put(new JSONObject().put("name", "SLOW").put("label", "Slow").put("api", address + "slow/"))).toString());
         // Its own hub would use the fixed port of web clients, which a program of the user may have.
         Files.writeString(settings.resolve("user.properties"), "startup.sampHub=false\n");
         // Names missing from this file are unknown to the program, so it cannot reach the live servers.

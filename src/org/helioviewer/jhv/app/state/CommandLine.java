@@ -45,16 +45,17 @@ public class CommandLine {
     }
 
     public static void load() {
+        DataSources.loadSources();
         List<URI> states = getURIOptionValues("-state");
-        if (states.isEmpty()) {
-            DataSources.loadSources(CommandLine::loadRequests);
-            loadImages();
-        } else { // restoring a state replaces all layers, so the others come after it
-            DataSources.loadSources(() -> Load.state((success, message, output) -> {
-                loadImages();
-                loadRequests();
-            }, states.getFirst()));
-        }
+        if (states.isEmpty())
+            loadLayers();
+        else // restoring a state replaces all layers, so the others come after it
+            Load.state((success, message, output) -> loadLayers(), states.getFirst());
+    }
+
+    private static void loadLayers() {
+        loadImages();
+        DataSources.whenLoaded(CommandLine::loadRequests);
     }
 
     private static void loadImages() {

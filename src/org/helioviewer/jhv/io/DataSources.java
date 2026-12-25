@@ -141,15 +141,22 @@ public class DataSources {
         listener = _listener;
     }
 
-    private static int toLoad;
+    private static int toLoad; // servers still to answer, also those of an earlier load
     @Nullable
     private static Runnable afterLoad;
 
-    public static void loadSources(@Nullable Runnable _afterLoad) {
+    public static void loadSources() {
         datasetMap.clear(); // clear stale datasets on reload of DataSources
-        toLoad = imageServers.size();
-        afterLoad = _afterLoad;
+        toLoad += imageServers.size();
         imageServers.forEach(LoadSources::submit);
+    }
+
+    // Runs once every server has answered or failed.
+    public static void whenLoaded(@Nonnull Runnable _afterLoad) {
+        if (toLoad == 0)
+            _afterLoad.run();
+        else
+            afterLoad = _afterLoad;
     }
 
     static void setupSources(@Nullable DataSourcesParser parser) {

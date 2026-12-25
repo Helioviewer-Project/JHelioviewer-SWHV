@@ -246,7 +246,7 @@ public final class Actions {
 
         @Override
         public void actionPerformed(ActionEvent e) {
-            DataSources.loadSources(null);
+            DataSources.loadSources();
             Timelines.requestCatalog();
         }
     }
