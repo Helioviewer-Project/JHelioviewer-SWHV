@@ -1,8 +1,10 @@
 package org.helioviewer.jhv.gui.time;
 
 import java.awt.Dimension;
+import java.awt.GraphicsConfiguration;
 import java.awt.Insets;
-import java.awt.Toolkit;
+import java.awt.Point;
+import java.awt.Rectangle;
 import java.awt.event.FocusAdapter;
 import java.awt.event.FocusEvent;
 
@@ -69,33 +71,27 @@ class TimeField extends JTextField {
 
     // Opens a new popup window where the user can select a date
     private void showPopup() {
-        // set up the popup content
         calendarPicker.setTime(getTime());
 
-        // get position for popup
-        int x = getLocationOnScreen().x;
-        int y = getLocationOnScreen().y + getSize().height;
+        Point location = getLocationOnScreen();
+        Dimension pickerSize = calendarPicker.getPreferredSize();
+        GraphicsConfiguration config = getGraphicsConfiguration();
+        Rectangle screen = config.getBounds();
+        Insets insets = getToolkit().getScreenInsets(config);
+        int left = screen.x + insets.left;
+        int right = screen.x + screen.width - insets.right;
+        int top = screen.y + insets.top;
+        int bottom = screen.y + screen.height - insets.bottom;
 
-        // create popup
-        PopupFactory factory = PopupFactory.getSharedInstance();
-        calPopup = factory.getPopup(calendarButton, calendarPicker, x, y);
+        int x = Math.clamp(location.x, left, Math.max(left, right - pickerSize.width));
+        int y = location.y + getHeight();
+        if (y + pickerSize.height > bottom)
+            y = location.y - pickerSize.height;
+        y = Math.clamp(y, top, Math.max(top, bottom - pickerSize.height));
+
+        calPopup = PopupFactory.getSharedInstance().getPopup(calendarButton, calendarPicker, x, y);
         calPopup.show();
-
         calendarPicker.resizeSelectionPanel();
-
-        // correct position of popup when it does not fit into screen area
-        Dimension screenSize = Toolkit.getDefaultToolkit().getScreenSize();
-        Dimension pickerSize = calendarPicker.getSize();
-        x = x + pickerSize.width > screenSize.width ? screenSize.width - pickerSize.width : x;
-        x = Math.max(x, 0);
-        y = y + pickerSize.height > screenSize.height ? getLocationOnScreen().y - pickerSize.height : y;
-        y = Math.max(y, 0);
-
-        calPopup.hide();
-
-        // show popup
-        calPopup = factory.getPopup(calendarButton, calendarPicker, x, y);
-        calPopup.show();
     }
 
     private void hidePopup() {
