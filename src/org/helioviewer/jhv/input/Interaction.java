@@ -8,6 +8,7 @@ import org.helioviewer.jhv.app.Settings;
 import org.helioviewer.jhv.display.Camera;
 import org.helioviewer.jhv.display.Display;
 import org.helioviewer.jhv.display.DisplayController;
+import org.helioviewer.jhv.display.MapMode;
 import org.helioviewer.jhv.display.Viewport;
 import org.helioviewer.jhv.math.Vec3;
 
@@ -55,11 +56,12 @@ public final class Interaction {
         return mode;
     }
 
+    @Nullable
     private Type getType() {
         return switch (mode) {
             case PAN -> interactionPan;
-            case ROTATE -> interactionRotate;
-            case AXIS -> interactionAxis;
+            case ROTATE -> Display.mode == MapMode.Orthographic ? interactionRotate : null;
+            case AXIS -> Display.mode == MapMode.Orthographic ? interactionAxis : null;
         };
     }
 
@@ -87,9 +89,12 @@ public final class Interaction {
 
     public void mousePressed(PointerEvent e, Viewport vp) {
         mouseReleased();
-        dragViewport = vp;
-        activeDrag = e.shiftDown() ? interactionAnnotate : getType();
-        activeDrag.mousePressed(e, vp);
+        Type drag = e.shiftDown() ? interactionAnnotate : getType();
+        if (drag != null) {
+            dragViewport = vp;
+            activeDrag = drag;
+            drag.mousePressed(e, vp);
+        }
     }
 
     public void keyPressed(KeyInputEvent e) {

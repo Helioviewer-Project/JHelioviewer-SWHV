@@ -24,6 +24,7 @@ import org.helioviewer.jhv.display.MapView;
 import org.helioviewer.jhv.display.Viewport;
 import org.helioviewer.jhv.gui.AwtUiThread;
 import org.helioviewer.jhv.input.InputController;
+import org.helioviewer.jhv.input.Interaction;
 import org.helioviewer.jhv.input.PointerEvent;
 import org.helioviewer.jhv.io.Directories;
 import org.helioviewer.jhv.layers.ConnectionLayer;
@@ -32,6 +33,7 @@ import org.helioviewer.jhv.layers.Layers;
 import org.helioviewer.jhv.layers.connect.LoadConnectivity;
 import org.helioviewer.jhv.layers.connect.SunJSONTypes;
 import org.helioviewer.jhv.math.Quat;
+import org.helioviewer.jhv.math.SphericalCoords;
 import org.helioviewer.jhv.math.Vec2;
 import org.helioviewer.jhv.math.Vec3;
 import org.helioviewer.jhv.opengl.angle.AngleRenderer;
@@ -212,6 +214,64 @@ public final class AnnotationRenderingTest {
         } finally {
             connections.clear();
         }
+        projectedGestureChecks(displayed, vp);
+    }
+
+    private static void projectedGestureChecks(Position displayed, Viewport vp) {
+        int x = vp.x + vp.width / 2, y = vp.yAWT + vp.height / 2;
+        PointerEvent press = pointer(x - 24, y - 16), drag = pointer(x + 24, y + 16);
+        PointerEvent plainPress = new PointerEvent(x - 24, y - 16, 1, 1, false, false, false, false, false);
+        PointerEvent plainDrag = new PointerEvent(x + 24, y + 16, 1, 1, false, false, false, false, false);
+        int[] displayRequests = {0};
+        Interaction.Mode savedInteraction = InputController.getMode();
+        try {
+            for (MapMode mapMode : new MapMode[]{MapMode.HPC, MapMode.Latitudinal, MapMode.RadialWarp, MapMode.RectWarp}) {
+                Display.mode = mapMode;
+                DisplayController.cameraFromJson(new JSONObject()
+                        .put("fov", 2 * Math.atan(2. / displayed.distance))
+                        .put("dragRotation", Quat.createXY(0.4, 0.7).toJson()));
+                GLRenderer.display(displayed);
+                MapView view = GLRenderer.getMapView();
+
+                DisplayController.setRenderRequestHandler(_ -> displayRequests[0]++);
+                for (Interaction.Mode interactionMode : new Interaction.Mode[]{Interaction.Mode.ROTATE, Interaction.Mode.AXIS}) {
+                    InputController.setMode(interactionMode);
+                    JSONObject before = DisplayController.cameraToJson();
+                    displayRequests[0] = 0;
+                    InputController.mousePressed(plainPress);
+                    InputController.mouseDragged(plainDrag);
+                    InputController.mouseReleased(plainDrag);
+                    check(before.similar(DisplayController.cameraToJson()), mapMode + " " + interactionMode + " mutated camera");
+                    check(displayRequests[0] == 0, mapMode + " " + interactionMode + " requested display");
+                }
+                DisplayController.setRenderRequestHandler(_ -> {});
+
+                Vec2 expectedStart = view.mouseToScreen(vp, press.x(), press.y());
+                Vec2 expectedEnd = view.mouseToScreen(vp, drag.x(), drag.y());
+                for (AnnotationMode annotationMode : new AnnotationMode[]{AnnotationMode.Line, AnnotationMode.FOV}) {
+                    Annotations.clear();
+                    ViewState.setAnnotationMode(annotationMode);
+                    InputController.mousePressed(press);
+                    InputController.mouseDragged(drag);
+                    InputController.mouseReleased(drag);
+                    JSONObject item = Annotations.toJson().getJSONArray("annotateables").getJSONObject(0);
+                    checkFlatPoint(item.getJSONObject("startPoint"), expectedStart, mapMode + " " + annotationMode + " startPoint");
+                    checkFlatPoint(item.getJSONObject("endPoint"), expectedEnd, mapMode + " " + annotationMode + " endPoint");
+                }
+            }
+        } finally {
+            Annotations.clear();
+            InputController.setMode(savedInteraction);
+            Display.mode = MapMode.Orthographic;
+            DisplayController.setRenderRequestHandler(_ -> {});
+        }
+    }
+
+    private static void checkFlatPoint(JSONObject point, Vec2 expected, String label) {
+        Vec3 actual = SphericalCoords.vec3(point.getDouble("r"),
+                Math.toRadians(point.getDouble("lon")), Math.toRadians(point.getDouble("lat")));
+        check(Math.abs(actual.x - expected.x) < 1e-9 && Math.abs(actual.y - expected.y) < 1e-9 && Math.abs(actual.z) < 1e-9,
+                label + " expected (" + expected.x + ", " + expected.y + ", 0), got " + actual);
     }
 
     private static PointerEvent pointer(int x, int y) {

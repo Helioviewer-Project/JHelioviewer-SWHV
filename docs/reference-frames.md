@@ -51,8 +51,10 @@ Mouse positions:
 - `mouseToSurface` hits the sphere and returns a world point. The orthographic mode
   removes the drag rotation and `viewpoint.toQuat()`.
 - In the projected modes, `mouseToSurface` inverts the map projection.
-- `mouseToSky` hits the near side of the sphere, else the viewpoint's plane of the sky,
-  and returns a point in view coordinates, with only the drag rotation removed.
+- In the orthographic mode, `mouseToSky` hits the near side of the sphere, else the
+  viewpoint's plane of the sky, and returns a point in view coordinates, with only the
+  drag rotation removed. In the projected modes, `mouseToSky` returns flat map-plane
+  coordinates (`z = 0`) matching `mouseToScreen`.
 - `ViewportMath.computeUpX` and `computeUpY` give the mouse on the screen plane, in the
   coordinates of `MapView.viewRotation`, with the camera translation and zoom removed.
 
@@ -175,9 +177,10 @@ the drawing, and `Transform.popView`.
   Solar Orbiter it adds a rotation about z from
   `Spice.getRotationEuler("SOLO_SRF", "SOLO_IAU_SUN_2009", time)`.
 - Annotations. Circle, cross, loop and rectangle store world points from
-  `mouseToSurface` and are drawn in the world. Line and FOV store view points from
-  `mouseToSky` and are drawn by `drawTransformed` under
-  `rotateViewInverse(viewpoint.toQuat())` in the orthographic view, so they stay with the
+  `mouseToSurface` and are drawn in the world. Line and FOV store points from
+  `mouseToSky` (view coordinates in orthographic mode, flat map-plane coordinates with
+  `z = 0` in projected modes) and are drawn by `drawTransformed`, under
+  `rotateViewInverse(viewpoint.toQuat())` in the orthographic view so they stay with the
   viewpoint. Saved states write both kinds as r, lon and lat with `SphericalCoords`.
 
 ## Rotation over time

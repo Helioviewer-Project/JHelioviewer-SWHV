@@ -25,6 +25,12 @@ final class ProjectedView extends MapView {
     }
 
     @Override
+    public Vec3 mouseToSky(Viewport vp, int x, int y) {
+        Vec2 p = mouseToScreen(vp, x, y);
+        return new Vec3(p.x, p.y, 0);
+    }
+
+    @Override
     public Vec2 mouseToScreen(Viewport vp, int x, int y) {
         double width = cameraWidth(vp);
         return new Vec2(

@@ -2,6 +2,8 @@ package org.helioviewer.jhv.display;
 
 import java.util.List;
 
+import javax.annotation.Nullable;
+
 import org.helioviewer.jhv.astronomy.Position;
 import org.helioviewer.jhv.math.Quat;
 import org.helioviewer.jhv.math.SphericalCoords;
@@ -38,6 +40,12 @@ final class OrthographicView extends MapView {
     @Override
     public Vec3 mouseToSurface(Viewport vp, int x, int y) {
         return ViewportMath.unprojectToOutputSphere(camera, vp, cameraWidth(vp), x, y, viewpoint.toQuat());
+    }
+
+    @Nullable
+    @Override
+    public Vec3 mouseToSky(Viewport vp, int x, int y) {
+        return ViewportMath.unprojectToCurrentViewSphereOrPlane(camera, vp, cameraWidth(vp), x, y);
     }
 
     @Override

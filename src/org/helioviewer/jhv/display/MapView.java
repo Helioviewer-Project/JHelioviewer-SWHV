@@ -105,9 +105,8 @@ public abstract class MapView {
         return mode == MapMode.RectWarp;
     }
 
-    public Vec3 mouseToSky(Viewport vp, int x, int y) {
-        return ViewportMath.unprojectToCurrentViewSphereOrPlane(camera, vp, cameraWidth(vp), x, y);
-    }
+    @Nullable
+    public abstract Vec3 mouseToSky(Viewport vp, int x, int y);
 
     @Nullable
     public abstract Vec2 projectToScreen(Viewport vp, Vec3 v);
