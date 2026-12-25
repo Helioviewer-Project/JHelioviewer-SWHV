@@ -4,6 +4,7 @@ import java.util.List;
 
 import org.helioviewer.jhv.display.MapView;
 import org.helioviewer.jhv.display.Viewport;
+import org.helioviewer.jhv.math.MathUtils;
 import org.helioviewer.jhv.math.SphericalPoint;
 import org.helioviewer.jhv.math.Vec3;
 import org.helioviewer.jhv.opengl.BufVertex;
@@ -27,14 +28,9 @@ final class AnnotateRectangle extends AbstractAnnotateable {
         SphericalPoint end = SphericalPoint.fromCartesian(p1);
         double startLongitude = start.longitude();
         double startLatitude = start.latitude();
-        double endLongitude = end.longitude();
+        // The shorter way around the Sun.
+        double endLongitude = startLongitude + MathUtils.mapToMinusPiToPi(end.longitude() - startLongitude);
         double endLatitude = end.latitude();
-        if (startLongitude * endLongitude < 0) {
-            if (endLongitude < startLongitude && startLongitude > Math.PI / 2)
-                endLongitude += 2 * Math.PI;
-            else if (endLongitude > startLongitude && startLongitude < -Math.PI / 2)
-                startLongitude += 2 * Math.PI;
-        }
 
         int vertexIndex = 0;
         for (int i = 0; i <= SUBDIVISIONS; i++) {

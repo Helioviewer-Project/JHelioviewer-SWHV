@@ -86,7 +86,7 @@ public final class Interaction {
     }
 
     public void mouseClicked(PointerEvent e) {
-        if (e.clickCount() == 2)
+        if (e.clickCount() == 2 && !e.shiftDown()) // shift-clicks annotate
             DisplayController.resetCamera();
     }
 

@@ -209,6 +209,12 @@ public final class AnnotationRenderingTest {
             }
         }
         Annotations.clear();
+        JSONObject camera = DisplayController.cameraToJson();
+        InputController.mouseClicked(new PointerEvent(x, y, 1, 2, true, false, false, false, false));
+        check(camera.similar(DisplayController.cameraToJson()), "Shift double click reset the camera");
+        InputController.mouseClicked(new PointerEvent(x, y, 1, 2, false, false, false, false, false));
+        check(!camera.similar(DisplayController.cameraToJson()), "Double click did not reset the camera");
+        DisplayController.cameraFromJson(camera);
         try {
             connections.setGeometry(List.of(parseSunJson()));
             check(count(gesturePixels(displayed, vp)) > 0, "SunJSON did not render in Orthographic mode");
@@ -357,6 +363,22 @@ public final class AnnotationRenderingTest {
             check(near(pixels, vp, new Vec2(-.5 * vp.aspect, location.y)) > 0, context + " left seam");
             check(near(pixels, vp, new Vec2(.5 * vp.aspect, location.y)) > 0, context + " right seam");
             check(near(pixels, vp, new Vec2(0, location.y)) == 0, context + " seam bridge");
+        }
+
+        if (mode == MapMode.Latitudinal) {
+            for (double[] longitudes : new double[][]{{85, 190}, {190, 85}, {-85, -190}, {-190, -85}, {100, -60}, {-60, 100}, {20, 60}}) {
+                double middle = Math.toRadians(.5 * (longitudes[0] + longitudes[1])), top = Math.PI / 6;
+                JSONObject state = annotation("Rectangle",
+                        SphericalCoords.unit(Math.toRadians(longitudes[0]), top), SphericalCoords.unit(Math.toRadians(longitudes[1]), -top));
+                Vec3 inside = SphericalCoords.unit(middle, top), farSide = SphericalCoords.unit(middle + Math.PI, top);
+                String rectangle = context + " rectangle from " + longitudes[0] + " to " + longitudes[1];
+                for (String stage : new String[]{" drawn", " restored"}) {
+                    pixels = draw(view, vp, connections, List.of(), List.of(), state);
+                    check(near(pixels, vp, screen(mode, inside, inside, distance, vp)) > 0, rectangle + stage + " misses its top edge");
+                    check(near(pixels, vp, screen(mode, farSide, farSide, distance, vp)) == 0, rectangle + stage + " goes around the far side");
+                    state = Annotations.toJson();
+                }
+            }
         }
 
         for (String type : new String[]{"Line", "FOV"}) {

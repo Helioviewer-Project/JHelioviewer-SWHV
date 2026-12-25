@@ -22,6 +22,15 @@ public class MathUtils {
         return x;
     }
 
+    public static double mapToMinusPiToPi(double x) {
+        x %= 2 * Math.PI;
+        if (x > Math.PI)
+            x -= 2 * Math.PI;
+        else if (x < -Math.PI)
+            x += 2 * Math.PI;
+        return x;
+    }
+
     public static DecimalFormat numberFormatter(String pattern, int maxDigits) {
         DecimalFormat f = new DecimalFormat(pattern /*, DecimalFormatSymbols.getInstance(Locale.ENGLISH)*/);
         f.setMaximumFractionDigits(maxDigits);
