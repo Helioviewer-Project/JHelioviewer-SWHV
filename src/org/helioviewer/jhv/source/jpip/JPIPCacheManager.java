@@ -217,7 +217,7 @@ public class JPIPCacheManager {
         }
     }
 
-    public static synchronized void close() {
+    static synchronized void close() {
         available = false;
         stopSweep();
         releaseLock(dirLock, lockChannel);
