@@ -1,6 +1,7 @@
 package org.helioviewer.jhv.movie;
 
 import java.util.ArrayList;
+import java.util.function.BooleanSupplier;
 import java.util.function.Function;
 
 import javax.annotation.Nullable;
@@ -131,8 +132,16 @@ public class Player {
     }
 
     private static int deltaT;
+    private static BooleanSupplier mayAdvance = () -> true;
+
+    // Playback holds its time while the condition is false; setting the time is always possible.
+    static void setAdvanceCondition(BooleanSupplier condition) {
+        mayAdvance = condition;
+    }
 
     private static void relativeTimeAdvance() {
+        if (!mayAdvance.getAsBoolean())
+            return;
         Frames frames = Layers.getActiveImageLayer().frames();
         JHVTime next = nextTime(advanceMode, lastTimestamp,
                 time -> JHVTime.clamp(frames.previousTime(time), playbackFirstTime, playbackLastTime),
@@ -145,6 +154,8 @@ public class Player {
     }
 
     private static void absoluteTimeAdvance() {
+        if (!mayAdvance.getAsBoolean())
+            return;
         JHVTime next = nextTime(advanceMode, lastTimestamp,
                 time -> new JHVTime(Math.clamp(time.milli - deltaT, playbackFirstTime.milli, playbackLastTime.milli)),
                 time -> new JHVTime(Math.clamp(time.milli + deltaT, playbackFirstTime.milli, playbackLastTime.milli)));
@@ -209,6 +220,10 @@ public class Player {
         return lastTimestamp;
     }
 
+    static boolean isAtEnd() {
+        return lastTimestamp.equals(playbackLastTime);
+    }
+
     private static boolean isAvailable() {
         return Layers.getActiveImageLayer().frames().size() > 1;
     }
@@ -222,9 +237,6 @@ public class Player {
     }
 
     private static void syncTime(JHVTime dateTime) {
-        if (!ExportMovie.beginPlaybackFrame())
-            return;
-
         lastTimestamp = dateTime;
         DisplayController.timeChanged(dateTime);
 
@@ -233,12 +245,8 @@ public class Player {
 
         timeListeners.forEach(listener -> listener.timeChanged(lastTimestamp.milli));
 
-        Frames frames = Layers.getActiveImageLayer().frames();
-        int activeFrame = frames.current();
-        boolean last = dateTime.equals(playbackLastTime) && frames.timeAt(activeFrame).equals(playbackLastTime);
-
+        int activeFrame = Layers.getActiveImageLayer().frames().current();
         frameListeners.forEach(listener -> listener.frameChanged(activeFrame));
-        ExportMovie.playbackFrameReady(last);
     }
 
     private static final ArrayList<PlaybackRangeListener> playbackRangeListeners = new ArrayList<>();

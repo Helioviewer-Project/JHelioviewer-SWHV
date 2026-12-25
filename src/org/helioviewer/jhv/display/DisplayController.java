@@ -54,6 +54,11 @@ public final class DisplayController {
         display(mainViewpoint);
     }
 
+    // The scene last drawn is that of the current time, with its images.
+    public static boolean isCurrentShown() {
+        return Display.getDisplayedViewpoint() == mainViewpoint && ImageLayers.isSynced(mainViewpoint);
+    }
+
     public static void display(Position viewpoint) {
         if (renderRequestHandler == null)
             pendingViewpoint = viewpoint;
@@ -94,12 +99,10 @@ public final class DisplayController {
     }
 
     public static void timeChanged(JHVTime time) {
-        Position previous = mainViewpoint;
         if (!tracking)
             updateViewpoint(time);
-        // ImageLayers.displaySynced coalesces by viewpoint identity, so each time step needs a fresh reference.
-        if (mainViewpoint == previous)
-            mainViewpoint = new Position(mainViewpoint.time, mainViewpoint.distance, mainViewpoint.lon, mainViewpoint.lat);
+        // ImageLayers.isSynced goes by viewpoint identity, and several time steps can have the viewpoint of one frame.
+        mainViewpoint = new Position(mainViewpoint.time, mainViewpoint.distance, mainViewpoint.lon, mainViewpoint.lat);
     }
 
     public static void refreshCamera() {

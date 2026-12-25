@@ -228,7 +228,7 @@ public final class ApplicationTest {
         return Path.of(completion.getParam("output").toString());
     }
 
-    // Seeks only once the image is there: the program ignores a new time while it takes a screenshot.
+    // Seeks only once the image is there: the program sets the saved time when it has restored the state.
     private static void checkState(HubConnector client, String jhv) throws Exception {
         String request = imageRequests.poll(20, TimeUnit.SECONDS);
         check(request != null && request.contains("sourceId=7&startTime=2026-01-15T12:00:00Z&endTime=2026-01-15T13:00:00Z&cadence=1800"),

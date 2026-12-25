@@ -30,7 +30,7 @@ JAVA_TESTS = {
     "timelines": ["timelines.band.TimelineDataTest", "timelines.band.HapiCatalogTest", "timelines.band.BandReaderCdfTest", "timelines.image.ImageSliceTest"],
     "loading": ["io.samp.SampLoadTest", "io.catalog.CatalogTest", "layers.pfss.PfssTest"],
     "wcs": ["metadata.WcsInterpreterTest", "wcs.WcsLibraryTest"],
-    "opengl": ["opengl.ImageRenderingTest", "opengl.EclipseRenderingTest", "opengl.ViewpointObjectNamesTest", "opengl.ColoredVertexRenderingTest", "opengl.ModelRenderingTest", "opengl.GLGrabRenderingTest", "opengl.TimelineRenderingTest", "movie.MovieCaptureTest", "opengl.GridRenderingTest", "opengl.SdfTextRenderingTest", "opengl.AnnotationRenderingTest", "opengl.ContextRecoveryTest"],
+    "opengl": ["opengl.ImageRenderingTest", "opengl.EclipseRenderingTest", "opengl.ViewpointObjectNamesTest", "opengl.ColoredVertexRenderingTest", "opengl.ModelRenderingTest", "opengl.GLGrabRenderingTest", "opengl.TimelineRenderingTest", "movie.MovieCaptureTest", "layers.RecordingTest", "opengl.GridRenderingTest", "opengl.SdfTextRenderingTest", "opengl.AnnotationRenderingTest", "opengl.ContextRecoveryTest"],
 }
 MAG_CDF = TESTS / "data/solo_L2_mag-rtn-normal-1-minute_20201006_V03.cdf"
 ARGUMENTS = {

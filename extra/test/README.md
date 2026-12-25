@@ -23,7 +23,7 @@ python3 extra/test/run_tests.py --coverage               # report in tmp/coverag
 | Suite | What it checks | Default |
 | --- | --- | --- |
 | `app` | The program itself: start with a saved state and a file, image request, screenshot, movie and exit | Yes |
-| `opengl` | Image, grid, model, text, chart and eclipse rendering, movie capture and context loss, on production ANGLE | Yes |
+| `opengl` | Image, grid, model, text, chart and eclipse rendering, movie capture and recording, and context loss, on production ANGLE | Yes |
 | `event` | HEK parsing, event database, filters, downloads and SWEK configuration | Yes |
 | `j2k` | Image memory, filters, frame loading, JPIP cache, HTTP and proxies, and JPEG 2000 decoding | Yes |
 | `commands` | State and SAMP parameters, time parsing, recording and timers | Yes |

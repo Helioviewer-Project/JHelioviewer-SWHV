@@ -33,6 +33,15 @@ public final class ExportMovie {
     private static @Nullable TimelineChart timeline;
     private static boolean mainCanvasVisible = true;
 
+    static {
+        // Playback waits until its current time is recorded.
+        Player.setAdvanceCondition(() -> recordingSession == null || !recordingSession.frameWanted);
+        Player.addTimeListener(milli -> {
+            if (recordingSession != null)
+                recordingSession.timeChanged();
+        });
+    }
+
     public static void start(Completion completion, @Nullable JSONObject input) {
         if (isRecording()) {
             completion.finished(false, "Recording already in progress.", null);
@@ -67,15 +76,6 @@ public final class ExportMovie {
         return recordingSession != null;
     }
 
-    static boolean beginPlaybackFrame() {
-        return recordingSession == null || recordingSession.beginPlaybackFrame();
-    }
-
-    static void playbackFrameReady(boolean last) {
-        if (recordingSession != null)
-            recordingSession.playbackFrameReady(last);
-    }
-
     public static void renderedFrame() {
         if (recordingSession != null)
             recordingSession.renderedFrame();
@@ -83,7 +83,7 @@ public final class ExportMovie {
 
     // Called with the host context current, including when the scene is maximized away.
     public static void timelineFrameReady() {
-        if (!mainCanvasVisible && recordingSession != null && recordingSession.canvasFramePending)
+        if (!mainCanvasVisible && recordingSession != null && recordingSession.frameWanted)
             recordingSession.captureFrame();
     }
 
@@ -141,13 +141,15 @@ public final class ExportMovie {
         private final ExportWriter writer;
 
         private @Nullable GLGrab grabber;
-        private boolean canvasFramePending;
-        private boolean stopAfterFrame;
+        private boolean frameWanted = true; // of the current time
+        private boolean lastFrame; // the wanted frame ends the recording
+        private boolean stopping;
 
         RecordingSession(Completion _completion,
                          ViewState.RecordingData recordingData, int fps) throws IOException {
             completion = _completion;
             mode = recordingData.mode();
+            lastFrame = mode == ViewState.RecordingMode.SHOT;
             ViewState.Size size = recordingData.size().getSize();
             if (!mainCanvasVisible && timeline == null)
                 throw new IllegalStateException("The timeline is not available.");
@@ -168,44 +170,40 @@ public final class ExportMovie {
         }
 
         void start() {
-            if (mode == ViewState.RecordingMode.SHOT) {
-                stopAfterFrame = true;
-                canvasFramePending = true;
-                requestCapture();
-            } else if (mode == ViewState.RecordingMode.LOOP) {
+            if (mode == ViewState.RecordingMode.LOOP) {
                 Player.setFrame(0);
                 Player.play();
+            } else {
+                requestCapture();
             }
         }
 
-        boolean beginPlaybackFrame() {
-            if (canvasFramePending)
-                return false;
-            canvasFramePending = true;
-            return true;
-        }
-
-        void playbackFrameReady(boolean last) {
-            if (mode == ViewState.RecordingMode.LOOP && last)
-                stopAfterFrame = true;
-            if (!mainCanvasVisible)
+        void timeChanged() {
+            frameWanted = true;
+            if (mode == ViewState.RecordingMode.LOOP && Player.isAtEnd())
+                lastFrame = true;
+            if (!mainCanvasVisible) // else the scene is redrawn
                 requestCapture();
         }
 
         void renderedFrame() {
-            if (!mainCanvasVisible || (mode != ViewState.RecordingMode.FREE && !canvasFramePending))
+            if (!mainCanvasVisible)
                 return;
-            captureFrame();
+            if (frameWanted && (stopping || DisplayController.isCurrentShown()))
+                captureFrame();
+            else if (mode == ViewState.RecordingMode.FREE) // also takes the redraws
+                writeFrame();
         }
 
         void canvasVisibilityChanged() {
-            if (canvasFramePending || stopAfterFrame)
+            if (frameWanted)
                 requestCapture();
         }
 
         void requestStop() {
-            stopAfterFrame = true;
-            canvasFramePending = true;
+            stopping = true;
+            frameWanted = true;
+            lastFrame = true;
             // Finish with the displayed image even if a pending decode never delivers.
             if (mainCanvasVisible)
                 DisplayController.display();
@@ -223,10 +221,14 @@ public final class ExportMovie {
         }
 
         private void captureFrame() {
-            if (recordingSession != this)
-                return;
+            frameWanted = false;
+            if (writeFrame() && lastFrame) {
+                finish();
+                encodeExecutor.execute(new EncodeMovie(writer, completion));
+            }
+        }
 
-            canvasFramePending = false;
+        private boolean writeFrame() {
             try {
                 if (!mainCanvasVisible && timeline == null)
                     throw new IllegalStateException("The timeline is not available.");
@@ -239,14 +241,10 @@ public final class ExportMovie {
                 }
                 grabber.renderFrame(frameBuffer, timeline);
                 writer.writeFrame(frameBuffer);
+                return true;
             } catch (Exception e) {
                 fail(e);
-                return;
-            }
-
-            if (stopAfterFrame) {
-                finish();
-                encodeExecutor.execute(new EncodeMovie(writer, completion));
+                return false;
             }
         }
 

@@ -79,14 +79,20 @@ public final class ImageLayers {
     }
 
     static void displaySynced(Position viewpoint) { // coalesce layers
+        if (isSynced(viewpoint))
+            DisplayController.display(viewpoint);
+    }
+
+    // No visible layer shows an image of another viewpoint.
+    public static boolean isSynced(Position viewpoint) {
         for (ImageLayer layer : Layers.getImageLayers()) {
             if (layer.isVisibleIdx() == -1)
                 continue;
             ImageData data = layer.getImageData();
             if (data != null && viewpoint != data.viewpoint() /* deliberate on reference */)
-                return;
+                return false;
         }
-        DisplayController.display(viewpoint);
+        return true;
     }
 
     public static void arrangeMultiView() {

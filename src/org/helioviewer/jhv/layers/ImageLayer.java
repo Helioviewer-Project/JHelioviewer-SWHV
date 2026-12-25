@@ -352,7 +352,8 @@ public class ImageLayer extends AbstractLayer implements FrameDecoder.Target, Fr
         Layers.fireTimeUpdated(this);
         ImageSlice.instance().add(this, newImageData);
 
-        ImageLayers.displaySynced(newImageData.viewpoint());
+        if (isVisibleIdx() != -1) // a hidden layer's image can be for an earlier viewpoint
+            ImageLayers.displaySynced(newImageData.viewpoint());
     }
 
     // A frame arrived: catch up with the requested time, or refine the frame already shown.
