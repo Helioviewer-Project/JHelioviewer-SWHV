@@ -84,11 +84,12 @@ public final class SoarClient {
         Task.submitBackground(uri.toString(), () -> SoarTable.get(uri), onResult, "An error occurred querying the server");
     }
 
+    // Every item that overlaps the interval; those of MAG and SWA are whole days.
     private static String adqlSearchTime(List<String> descriptors, String level, long start, long end) {
         String desc = String.join("' OR descriptor='", descriptors);
         return "SELECT data_item_id,file_format,filesize FROM v_sc_data_item WHERE " +
                 "(descriptor='" + desc + "') AND " +
-                "begin_time >= '" + TimeUtils.format(start) + "' AND end_time <= '" + TimeUtils.format(end) + "' AND " +
+                "begin_time < '" + TimeUtils.format(end) + "' AND end_time > '" + TimeUtils.format(start) + "' AND " +
                 "level='" + level + "' ORDER BY begin_time";
     }
 
