@@ -195,14 +195,7 @@ final class ProjectedView extends MapView {
     }
 
     private static void emitHorizontalWrap(double aspect, Vec2 current, Vec2 previous, byte[] color, BufVertex vexBuf) {
-        double edge;
-        if (current.x <= 0 && previous.x >= 0)
-            edge = 0.5;
-        else if (current.x >= 0 && previous.x <= 0)
-            edge = -0.5;
-        else
-            return;
-
+        double edge = previous.x > 0 ? 0.5 : -0.5; // more than half a map apart, the points lie on opposite sides
         double dx = current.x + 2 * edge - previous.x;
         // Opposite seam endpoints have the same unwrapped X coordinate.
         float y = (float) (dx == 0 ? current.y : previous.y + (edge - previous.x) / dx * (current.y - previous.y));
