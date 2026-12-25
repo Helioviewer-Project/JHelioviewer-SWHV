@@ -1,19 +1,15 @@
 package org.helioviewer.jhv.input;
 
 import org.helioviewer.jhv.display.Camera;
+import org.helioviewer.jhv.display.Display;
 import org.helioviewer.jhv.display.DisplayController;
 import org.helioviewer.jhv.display.Viewport;
 import org.helioviewer.jhv.display.ViewportMath;
 
 final class InteractionPan extends Interaction.Type {
 
-    private final Camera camera;
     private int lastX;
     private int lastY;
-
-    InteractionPan(Camera _camera) {
-        camera = _camera;
-    }
 
     @Override
     void mousePressed(PointerEvent e, Viewport vp) {
@@ -28,6 +24,7 @@ final class InteractionPan extends Interaction.Type {
         lastX = e.x();
         lastY = e.y();
 
+        Camera camera = Display.getCamera();
         double m = 1 / ViewportMath.getImagePixelFactor(camera, vp);
         camera.setTranslation(camera.getTranslationX() + x * m, camera.getTranslationY() - y * m);
         DisplayController.display();

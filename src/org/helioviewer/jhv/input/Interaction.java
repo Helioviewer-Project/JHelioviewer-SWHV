@@ -5,10 +5,8 @@ import java.util.LinkedHashSet;
 import javax.annotation.Nullable;
 
 import org.helioviewer.jhv.app.Settings;
-import org.helioviewer.jhv.display.Camera;
 import org.helioviewer.jhv.display.Display;
 import org.helioviewer.jhv.display.DisplayController;
-import org.helioviewer.jhv.display.MapMode;
 import org.helioviewer.jhv.display.Viewport;
 import org.helioviewer.jhv.math.Vec3;
 
@@ -39,11 +37,10 @@ public final class Interaction {
     private Viewport dragViewport;
 
     public Interaction() {
-        Camera camera = Display.getCamera();
         interactionAnnotate = new InteractionAnnotate();
-        interactionAxis = InteractionTrackball.axis(camera);
-        interactionPan = new InteractionPan(camera);
-        interactionRotate = InteractionTrackball.rotate(camera);
+        interactionAxis = InteractionTrackball.axis();
+        interactionPan = new InteractionPan();
+        interactionRotate = InteractionTrackball.rotate();
         zoom = new Zoom();
     }
 
@@ -60,8 +57,8 @@ public final class Interaction {
     private Type getType() {
         return switch (mode) {
             case PAN -> interactionPan;
-            case ROTATE -> Display.mode == MapMode.Orthographic ? interactionRotate : null;
-            case AXIS -> Display.mode == MapMode.Orthographic ? interactionAxis : null;
+            case ROTATE -> Display.getCamera().supportsRotation() ? interactionRotate : null;
+            case AXIS -> Display.getCamera().supportsRotation() ? interactionAxis : null;
         };
     }
 

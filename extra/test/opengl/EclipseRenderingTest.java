@@ -22,6 +22,7 @@ import org.helioviewer.jhv.astronomy.Stars;
 import org.helioviewer.jhv.astronomy.Sun;
 import org.helioviewer.jhv.astronomy.UpdateViewpoint;
 import org.helioviewer.jhv.base.BufferUtils;
+import org.helioviewer.jhv.display.Camera;
 import org.helioviewer.jhv.display.Display;
 import org.helioviewer.jhv.display.DisplayController;
 import org.helioviewer.jhv.display.DisplayLayout;
@@ -213,7 +214,7 @@ public final class EclipseRenderingTest {
                         overlay = fixture.draw(drag, 6, 0, 0, false);
                     else {
                         double angleBound = Math.toDegrees(Math.atan(3 / 215.));
-                        MapView view = fixture.hpcView(new MapScale[]{MapScale.hpc(angleBound, angleBound)}, 1, 0, 0, drag);
+                        MapView view = fixture.hpcView(new MapScale[]{MapScale.hpc(angleBound, angleBound)}, 1, 0, 0);
                         overlay = fixture.drawHpc(view, Display.getViewport(0));
                     }
                     GL.glClear(GL.COLOR_BUFFER_BIT | GL.DEPTH_BUFFER_BIT);
@@ -524,18 +525,16 @@ public final class EclipseRenderingTest {
                     fixture.apparentPlanets.clear();
                     fixture.apparentPlanets.add(load(target, body, TIME));
                     MapScale scale = longitude == 0 ? MapScale.hpc(2, 1.5) : MapScale.hpc(180, 70);
-                    for (Quat drag : new Quat[]{Quat.ZERO, Quat.createXY(.6, .9)}) {
-                        MapView view = fixture.hpcView(new MapScale[]{scale}, 1.2, .02, -.03, drag);
-                        ByteBuffer pixels = fixture.drawHpc(view, Display.getViewport(0));
-                        int checked = compareHpc(fixture, pixels, view, Display.getViewport(0), body, target, longitude, latitude);
-                        check(checked > 20, "HPC " + target + " disk missing at " + longitude);
-                    }
+                    MapView view = fixture.hpcView(new MapScale[]{scale}, 1.2, .02, -.03);
+                    ByteBuffer pixels = fixture.drawHpc(view, Display.getViewport(0));
+                    int checked = compareHpc(fixture, pixels, view, Display.getViewport(0), body, target, longitude, latitude);
+                    check(checked > 20, "HPC " + target + " disk missing at " + longitude);
                 }
             }
             fixture.apparentPlanets.clear();
             fixture.apparentPlanets.add(load(MOON, new double[]{0, 0, .55}, TIME));
             fixture.apparentPlanets.add(load(earth, new double[]{0, 0, .3}, TIME));
-            MapView overlap = fixture.hpcView(new MapScale[]{MapScale.hpc(2, 2)}, 1, 0, 0, Quat.ZERO);
+            MapView overlap = fixture.hpcView(new MapScale[]{MapScale.hpc(2, 2)}, 1, 0, 0);
             ByteBuffer ordered = fixture.drawHpc(overlap, Display.getViewport(0));
             for (int channel = 0; channel < 3; channel++) {
                 double expected = .5 * (earth.getTrajectoryColor(false)[channel] & 255) + .25 * (MOON.getTrajectoryColor(false)[channel] & 255);
@@ -545,7 +544,7 @@ public final class EclipseRenderingTest {
             check(ordered.equals(fixture.drawHpc(overlap, Display.getViewport(0))), "HPC planet input order changed rendered pixels");
             fixture.apparentPlanets.clear();
             fixture.apparentPlanets.add(load(MOON, new double[]{0, 0, 430}, TIME));
-            MapView view = fixture.hpcView(new MapScale[]{MapScale.hpc(2, 2)}, 1, 0, 0, Quat.ZERO);
+            MapView view = fixture.hpcView(new MapScale[]{MapScale.hpc(2, 2)}, 1, 0, 0);
             ByteBuffer hidden = fixture.drawHpc(view, Display.getViewport(0));
             for (int i = 0; i < SIZE * SIZE; i++)
                 check(hidden.get(4 * i) == 0, "HPC background Moon visible through the Sun");
@@ -620,7 +619,7 @@ public final class EclipseRenderingTest {
             field(Display.class, "viewports").set(null, viewports);
             Display.multiview = true;
             MapScale[] scales = {MapScale.hpc(20, 10), MapScale.hpc(40, 20)};
-            MapView view = fixture.hpcView(scales, 1, 0, 0, Quat.createXY(.6, .9));
+            MapView view = fixture.hpcView(scales, 1, 0, 0);
             field(GLRenderer.class, "screenView").set(null, view);
             for (Viewport vp : viewports) {
                 ByteBuffer pixels = fixture.drawHpc(view, vp);
@@ -657,13 +656,13 @@ public final class EclipseRenderingTest {
                     CompletableFuture.completedFuture(new Stars.Catalog(Stars.julianYear(TIME.milli), new Stars.Star[]{rearStar})));
             MapScale wide = MapScale.hpc(180, 90);
             MapView panned = fixture.hpcView(new MapScale[]{wide, wide}, .2, (wide.toUnitX(120) - .5) * viewports[0].aspect,
-                    wide.toUnitY(35) - .5, Quat.createXY(.6, .9));
+                    wide.toUnitY(35) - .5);
             for (Viewport vp : viewports) {
                 ByteBuffer pixels = fixture.drawHpc(panned, vp);
                 check((pixels.get(4 * (vp.height / 2 * vp.width + vp.width / 2)) & 255) == 255,
                         "HPC panned star beyond 90 degrees was culled");
             }
-            MapView clipped = fixture.hpcView(scales, 1, 0, 0, Quat.ZERO);
+            MapView clipped = fixture.hpcView(scales, 1, 0, 0);
             for (Viewport vp : viewports) {
                 ByteBuffer pixels = fixture.drawHpc(clipped, vp);
                 for (int i = 0; i < vp.width * vp.height; i++)
@@ -671,7 +670,7 @@ public final class EclipseRenderingTest {
             }
             field(fixture.sky.getClass(), "starCatalog").set(fixture.sky,
                     CompletableFuture.completedFuture(new Stars.Catalog(Stars.julianYear(TIME.milli), new Stars.Star[]{star})));
-            MapView zoomedOut = fixture.hpcView(scales, 4, 0, 0, Quat.ZERO);
+            MapView zoomedOut = fixture.hpcView(scales, 4, 0, 0);
             for (Viewport vp : viewports) {
                 ByteBuffer pixels = fixture.drawHpc(zoomedOut, vp);
                 int col = (int) Math.round((.5 + (scales[vp.idx].toUnitX(10) - .5) / 4) * vp.width - .5);
@@ -692,15 +691,15 @@ public final class EclipseRenderingTest {
         List<Layer> layers = (List<Layer>) field(Layers.class, "layers").get(null);
         List<Layer> originalLayers = List.copyOf(layers);
         MapView originalView = GLRenderer.getMapView();
-        MapMode originalMode = Display.mode;
+        MapMode originalMode = Display.getMapMode();
         try (Fixture fixture = new Fixture(new double[]{0, 0, 215}, new double[]{0, 0, .55}, "Earth")) {
             layers.clear();
             layers.add(fixture.layer);
-            Display.mode = MapMode.HPC;
+            Display.setMapMode(MapMode.HPC);
             GLRenderer.reshape(160, SIZE);
             fixture.apparentPlanets.clear();
             fixture.apparentPlanets.add(load(MOON, fixture.angularVector(2, 1, 430), TIME));
-            MapView screen = fixture.hpcView(new MapScale[]{MapScale.hpc(5, 10)}, 1, 0, 0, Quat.ZERO);
+            MapView screen = fixture.hpcView(new MapScale[]{MapScale.hpc(5, 10)}, 1, 0, 0);
             field(GLRenderer.class, "screenView").set(null, screen);
             GLRenderer.renderScene(screen);
             InputController.addListener(fixture.sky);
@@ -734,7 +733,7 @@ public final class EclipseRenderingTest {
         } finally {
             layers.clear();
             layers.addAll(originalLayers);
-            Display.mode = originalMode;
+            Display.setMapMode(originalMode);
             GLRenderer.reshape(SIZE, SIZE);
             field(GLRenderer.class, "screenView").set(null, originalView);
         }
@@ -831,13 +830,23 @@ public final class EclipseRenderingTest {
             return pixels;
         }
 
-        private MapView hpcView(MapScale[] scales, double width, double x, double y, Quat drag) {
+        private MapView hpcView(MapScale[] scales, double width, double x, double y) {
             Display.whiteBackground = false;
             Position viewpoint = new Position(time, distance, 0, 0);
             DisplayController.setViewpointUpdate(_ -> viewpoint, DisplayController.ViewpointApplyMode.KEEP_TRANSFORM);
-            DisplayController.cameraFromJson(new JSONObject().put("fov", 2 * Math.atan(width / (2 * distance))).put("dragRotation", drag.toJson()));
-            Display.getCamera().setTranslation(-x, -y);
-            return MapView.create(Display.getCamera(), viewpoint, MapMode.HPC, GridType.Viewpoint, scales);
+            MapMode previous = Display.getMapMode();
+            if (previous != MapMode.HPC)
+                Display.setMapMode(MapMode.HPC);
+            Camera camera;
+            try {
+                DisplayController.cameraFromJson(new JSONObject().put("width", width));
+                camera = Display.getCamera();
+                camera.setTranslation(-x, -y);
+            } finally {
+                if (previous != MapMode.HPC)
+                    Display.setMapMode(previous);
+            }
+            return MapView.create(camera, viewpoint, MapMode.HPC, GridType.Viewpoint, scales);
         }
 
         private ByteBuffer drawHpc(MapView view, Viewport vp) {

@@ -124,35 +124,26 @@ public final class DisplayController {
     }
 
     private static void resetCamera(Camera camera, Position viewpoint) {
-        camera.reset(viewpoint);
-        fitCameraToImageLayers(camera, viewpoint);
+        camera.reset();
+        camera.fit(ImageLayers.getLargestPhysicalHeight(), viewpoint);
     }
 
     public static void zoomFit() {
         Display.resetViewportZoom();
-        fitCameraToImageLayers(Display.getCamera(), GLRenderer.getDisplayedViewpoint());
+        Display.getCamera().fit(ImageLayers.getLargestPhysicalHeight(), GLRenderer.getDisplayedViewpoint());
         render();
     }
 
     public static void zoomMiniToFit() {
-        fitCameraToImageLayers(Display.getMiniCamera(), miniViewpoint);
+        Display.getMiniCamera().fit(ImageLayers.getLargestPhysicalHeight(), miniViewpoint);
     }
 
     public static void zoomToFovAnnotation(double centerX, double centerY, double halfSize) {
         Display.resetViewportZoom();
         Camera camera = Display.getCamera();
-        Position viewpoint = GLRenderer.getDisplayedViewpoint();
         camera.setTranslation(-centerX, -centerY);
         camera.resetDragRotation();
-        camera.setFOV(2 * Math.atan2(halfSize, viewpoint.distance), viewpoint);
-    }
-
-    private static void fitCameraToImageLayers(Camera camera, Position viewpoint) {
-        double size = Display.mode == MapMode.Orthographic ? ImageLayers.getLargestPhysicalHeight() : 1;
-        double newFOV = Camera.INITFOV;
-        if (size != 0)
-            newFOV = 2. * Math.atan2(0.5 * size, viewpoint.distance);
-        camera.setFOV(newFOV, viewpoint);
+        camera.setWidth(2 * halfSize, GLRenderer.getDisplayedViewpoint());
     }
 
     public static void zoomIn() {
@@ -171,17 +162,19 @@ public final class DisplayController {
     }
 
     public static void zoomViewport(Viewport vp, double wr) {
-        vp.zoom = Display.mode.clampZoom(Display.getCamera(), vp.zoom * Camera.zoomFactor(wr));
+        vp.zoom = Display.getCamera().clampZoom(vp.zoom * Camera.zoomFactor(wr));
     }
 
     public static void zoomOneToOne() {
+        if (!Display.getMapMode().supportsOneToOne())
+            return;
         ImageData imageData = Layers.getActiveImageLayer().getImageData();
         if (imageData != null) {
             Viewport vp = Display.getActiveViewport();
             Position viewpoint = GLRenderer.getDisplayedViewpoint();
             double cameraWidth = vp.height * imagePixelSize(imageData.metaData(), vp, viewpoint);
             Display.resetViewportZoom();
-            Display.getCamera().setFOV(2 * Math.atan2(0.5 * cameraWidth, viewpoint.distance), viewpoint);
+            Display.getCamera().setWidth(cameraWidth, viewpoint);
         }
         render();
     }
@@ -189,7 +182,7 @@ public final class DisplayController {
     // In solar radii, or in HPC as a fraction of the map height.
     private static double imagePixelSize(MetaData metaData, Viewport vp, Position viewpoint) {
         ImageGeometry geometry = metaData.getGeometry();
-        if (Display.mode != MapMode.HPC)
+        if (Display.getMapMode() != MapMode.HPC)
             return geometry.pixelSizeY;
         return ImageLayers.getHpcBounds(metaData, viewpoint).height / (geometry.grid.height() * ImageLayers.getHpcHeight(viewpoint, vp.aspect));
     }
@@ -199,8 +192,8 @@ public final class DisplayController {
     }
 
     public static void resetViewAxis() {
-        Display.getCamera().resetDragRotationAxis(getViewpointUpdate().dragAxis());
-        display();
+        if (Display.getCamera().resetDragRotationAxis(getViewpointUpdate().dragAxis()))
+            display();
     }
 
     public static void rotateView90(String axis) {
@@ -216,8 +209,8 @@ public final class DisplayController {
     }
 
     private static void rotateView(Quat rotation) {
-        Display.getCamera().rotateDragRotation(rotation);
-        display();
+        if (Display.getCamera().rotateDragRotation(rotation))
+            display();
     }
 
     // A magnification greater than one enlarges the scene, independently of wheel acceleration.
@@ -228,10 +221,10 @@ public final class DisplayController {
         Viewport vp = Display.setActiveViewport(x, y);
         Camera camera = Display.getCamera();
         if (Display.separateViewportZoom) {
-            vp.zoom = Display.mode.clampZoom(camera, vp.zoom / magnification);
+            vp.zoom = camera.clampZoom(vp.zoom / magnification);
         } else {
             for (Viewport viewport : Display.getViewports())
-                viewport.zoom = Display.mode.clampZoom(camera, viewport.zoom / magnification);
+                viewport.zoom = camera.clampZoom(viewport.zoom / magnification);
         }
         if (magnification > 1)
             render();

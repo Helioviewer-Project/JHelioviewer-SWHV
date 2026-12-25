@@ -58,7 +58,7 @@ public final class GridRenderingTest {
                     Display.pixelScale[1] = scale;
                     GLRenderer.reshape(width, height);
                     for (MapMode mode : MapMode.values()) {
-                        Display.mode = mode;
+                        Display.setMapMode(mode);
                         for (boolean labels : new boolean[]{false, true}) {
                             grid.setLabelAlpha(labels ? 1 : 0);
                             renderer.render(viewpoint, false);
@@ -105,7 +105,7 @@ public final class GridRenderingTest {
         ByteBuffer retina = ByteBuffer.allocate(normal.capacity());
         try {
             for (MapMode mode : MapMode.values()) {
-                Display.mode = mode;
+                Display.setMapMode(mode);
                 Display.pixelScale[0] = Display.pixelScale[1] = 1;
                 GLRenderer.reshape(640, 360);
                 grid.setLabelAlpha(1);
@@ -128,7 +128,7 @@ public final class GridRenderingTest {
 
     private static void checkRadialWarpCache(GridLayer grid, Position viewpoint) {
         int size = 256;
-        Display.mode = MapMode.RadialWarp;
+        Display.setMapMode(MapMode.RadialWarp);
         Display.pixelScale[0] = Display.pixelScale[1] = 1;
         GLRenderer.reshape(size, size);
         Viewport vp = Display.getViewport(0);

@@ -69,10 +69,11 @@ public final class AnnotationRenderingTest {
                     for (double tilt : new double[]{0, .35}) {
                         Position displayed = new Position(time, distance, tilt, tilt / 2);
                         DisplayController.setViewpointUpdate(_ -> displayed, DisplayController.ViewpointApplyMode.KEEP_TRANSFORM);
-                        DisplayController.cameraFromJson(new JSONObject().put("fov", 2 * Math.atan(.5 / distance))
-                                .put("dragRotation", Quat.createAxisY(.6).toJson()));
                         for (MapMode mode : new MapMode[]{MapMode.HPC, MapMode.RadialWarp, MapMode.RectWarp, MapMode.Latitudinal}) {
-                            Display.mode = mode;
+                            Display.setMapMode(mode);
+                            DisplayController.cameraFromJson(new JSONObject()
+                                    .put("width", mode == MapMode.RadialWarp ? 1.1 : 1)
+                                    .put("dragRotation", Quat.createAxisY(.6).toJson()));
                             double angle = 1.5 * Math.toDegrees(Math.asin(1 / distance));
                             MapScale scale = switch (mode) {
                                 case HPC -> MapScale.hpc(angle, angle);
@@ -132,7 +133,7 @@ public final class AnnotationRenderingTest {
     private static void gestureChecks(ConnectionLayer connections, JHVTime time) {
         connections.setConnectivity(new LoadConnectivity.Connectivity(time, List.of(), List.of(), List.of()));
         connections.setHCS(List.of());
-        Display.mode = MapMode.Orthographic;
+        Display.setMapMode(MapMode.Orthographic);
         Position displayed = new Position(time, 215, 0, 0);
         DisplayController.setViewpointUpdate(_ -> displayed, DisplayController.ViewpointApplyMode.KEEP_TRANSFORM);
         DisplayController.cameraFromJson(new JSONObject().put("fov", 2 * Math.atan(2. / displayed.distance))
@@ -219,16 +220,17 @@ public final class AnnotationRenderingTest {
 
     private static void projectedGestureChecks(Position displayed, Viewport vp) {
         int x = vp.x + vp.width / 2, y = vp.yAWT + vp.height / 2;
-        PointerEvent press = pointer(x - 24, y - 16), drag = pointer(x + 24, y + 16);
+        PointerEvent press = pointer(x - 24, y - 16), drag = pointer(x + 40, y + 28);
         PointerEvent plainPress = new PointerEvent(x - 24, y - 16, 1, 1, false, false, false, false, false);
-        PointerEvent plainDrag = new PointerEvent(x + 24, y + 16, 1, 1, false, false, false, false, false);
+        PointerEvent plainDrag = new PointerEvent(x + 40, y + 28, 1, 1, false, false, false, false, false);
         int[] displayRequests = {0};
         Interaction.Mode savedInteraction = InputController.getMode();
         try {
             for (MapMode mapMode : new MapMode[]{MapMode.HPC, MapMode.Latitudinal, MapMode.RadialWarp, MapMode.RectWarp}) {
-                Display.mode = mapMode;
+                Display.setMapMode(mapMode);
                 DisplayController.cameraFromJson(new JSONObject()
-                        .put("fov", 2 * Math.atan(2. / displayed.distance))
+                        .put("translation", Vec2.ZERO.toJson())
+                        .put("width", mapMode == MapMode.RadialWarp ? 1.1 : 1)
                         .put("dragRotation", Quat.createXY(0.4, 0.7).toJson()));
                 GLRenderer.display(displayed);
                 MapView view = GLRenderer.getMapView();
@@ -244,6 +246,13 @@ public final class AnnotationRenderingTest {
                     check(before.similar(DisplayController.cameraToJson()), mapMode + " " + interactionMode + " mutated camera");
                     check(displayRequests[0] == 0, mapMode + " " + interactionMode + " requested display");
                 }
+                JSONObject beforeActions = DisplayController.cameraToJson();
+                displayRequests[0] = 0;
+                DisplayController.resetViewAxis();
+                DisplayController.rotateView90("X");
+                DisplayController.rollView(0.5);
+                check(beforeActions.similar(DisplayController.cameraToJson()), mapMode + " rotation actions mutated camera");
+                check(displayRequests[0] == 0, mapMode + " rotation actions requested display");
                 DisplayController.setRenderRequestHandler(_ -> {});
 
                 Vec2 expectedStart = view.mouseToScreen(vp, press.x(), press.y());
@@ -257,12 +266,40 @@ public final class AnnotationRenderingTest {
                     JSONObject item = Annotations.toJson().getJSONArray("annotateables").getJSONObject(0);
                     checkFlatPoint(item.getJSONObject("startPoint"), expectedStart, mapMode + " " + annotationMode + " startPoint");
                     checkFlatPoint(item.getJSONObject("endPoint"), expectedEnd, mapMode + " " + annotationMode + " endPoint");
+                    if (annotationMode == AnnotationMode.FOV) {
+                        Annotations.zoom();
+                        GLRenderer.display(displayed);
+                        MapView zoomed = GLRenderer.getMapView();
+                        double expectedCenterX = 0.5 * (expectedStart.x + expectedEnd.x);
+                        double expectedCenterY = 0.5 * (expectedStart.y + expectedEnd.y);
+                        double expectedHalf = 1.1 * Math.max(Math.abs(0.5 * (expectedEnd.y - expectedStart.y)),
+                                Math.abs(0.5 * (expectedEnd.x - expectedStart.x)) / vp.aspect);
+                        check(Math.abs(zoomed.cameraTranslationX() + expectedCenterX) < 1e-6
+                                        && Math.abs(zoomed.cameraTranslationY() + expectedCenterY) < 1e-6,
+                                mapMode + " FOV zoom translation mismatch");
+                        check(Math.abs(zoomed.cameraWidth(vp) - 2 * expectedHalf) < 1e-6,
+                                mapMode + " FOV zoom width expected " + (2 * expectedHalf) + ", got " + zoomed.cameraWidth(vp));
+                        // Projected width must stay invariant under observer distance changes and restore at a different distance.
+                        JSONObject savedCamera = DisplayController.cameraToJson();
+                        Position closer = new Position(displayed.time, 50, 0, 0);
+                        DisplayController.setViewpointUpdate(_ -> closer, DisplayController.ViewpointApplyMode.KEEP_TRANSFORM);
+                        GLRenderer.display(closer);
+                        check(Math.abs(GLRenderer.getMapView().cameraWidth(vp) - 2 * expectedHalf) < 1e-6,
+                                mapMode + " width drifted when observer distance changed");
+                        DisplayController.zoomFit();
+                        DisplayController.cameraFromJson(savedCamera);
+                        GLRenderer.display(closer);
+                        check(Math.abs(GLRenderer.getMapView().cameraWidth(vp) - 2 * expectedHalf) < 1e-6,
+                                mapMode + " FOV zoom width did not survive cross-distance JSON restore");
+                        DisplayController.setViewpointUpdate(_ -> displayed, DisplayController.ViewpointApplyMode.KEEP_TRANSFORM);
+                        Display.resetViewportZoom();
+                    }
                 }
             }
         } finally {
             Annotations.clear();
             InputController.setMode(savedInteraction);
-            Display.mode = MapMode.Orthographic;
+            Display.setMapMode(MapMode.Orthographic);
             DisplayController.setRenderRequestHandler(_ -> {});
         }
     }
@@ -420,7 +457,7 @@ public final class AnnotationRenderingTest {
     }
 
     private static int near(ByteBuffer pixels, Viewport vp, Vec2 point) {
-        double width = Display.mode == MapMode.RadialWarp ? 1.1 : 1;
+        double width = Display.getMapMode() == MapMode.RadialWarp ? 1.1 : 1;
         int cx = (int) Math.round(vp.width / 2. + point.x * vp.height / width - .5);
         int cy = (int) Math.round(vp.height / 2. + point.y * vp.height / width - .5);
         int count = 0;

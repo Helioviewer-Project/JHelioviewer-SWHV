@@ -9,22 +9,11 @@ public enum MapMode {
     RadialWarp,
     RectWarp;
 
-    public double baseCameraWidth(Camera camera) {
-        return switch (this) {
-            case RadialWarp -> 1.1;
-            case RectWarp -> 1.0;
-            case Orthographic, HPC, Latitudinal -> camera.baseCameraWidth();
-        };
-    }
-
-    public double clampZoom(Camera camera, double zoom) {
-        return switch (this) {
-            case RadialWarp, RectWarp -> zoom;
-            case Orthographic, HPC, Latitudinal -> camera.clampZoom(zoom);
-        };
-    }
-
     public boolean usesWarpLambda() {
         return this == RadialWarp || this == RectWarp;
+    }
+
+    boolean supportsOneToOne() {
+        return this == Orthographic || this == HPC;
     }
 }

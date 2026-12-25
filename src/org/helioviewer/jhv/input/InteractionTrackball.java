@@ -3,6 +3,7 @@ package org.helioviewer.jhv.input;
 import javax.annotation.Nullable;
 
 import org.helioviewer.jhv.display.Camera;
+import org.helioviewer.jhv.display.Display;
 import org.helioviewer.jhv.display.DisplayController;
 import org.helioviewer.jhv.display.Viewport;
 import org.helioviewer.jhv.display.ViewportMath;
@@ -13,7 +14,6 @@ final class InteractionTrackball extends Interaction.Type {
 
     private enum Constraint {NONE, AXIS}
 
-    private final Camera camera;
     private final Constraint constraint;
     @Nullable
     private Vec3 axisOverride;
@@ -22,17 +22,16 @@ final class InteractionTrackball extends Interaction.Type {
     private int lastMouseX;
     private int lastMouseY;
 
-    private InteractionTrackball(Camera _camera, Constraint _constraint) {
-        camera = _camera;
+    private InteractionTrackball(Constraint _constraint) {
         constraint = _constraint;
     }
 
-    static InteractionTrackball rotate(Camera camera) {
-        return new InteractionTrackball(camera, Constraint.NONE);
+    static InteractionTrackball rotate() {
+        return new InteractionTrackball(Constraint.NONE);
     }
 
-    static InteractionTrackball axis(Camera camera) {
-        return new InteractionTrackball(camera, Constraint.AXIS);
+    static InteractionTrackball axis() {
+        return new InteractionTrackball(Constraint.AXIS);
     }
 
     void setAxisOverride(@Nullable Vec3 axis) {
@@ -41,7 +40,7 @@ final class InteractionTrackball extends Interaction.Type {
 
     @Override
     void mousePressed(PointerEvent e, Viewport vp) {
-        trackballRadius2 = ViewportMath.selectTrackballRadius2(camera, vp, e.x(), e.y());
+        trackballRadius2 = ViewportMath.selectTrackballRadius2(Display.getCamera(), vp, e.x(), e.y());
         if (constraint == Constraint.AXIS)
             defaultAxis = DisplayController.getViewpointUpdate().dragAxis();
         lastMouseX = e.x();
@@ -53,13 +52,14 @@ final class InteractionTrackball extends Interaction.Type {
         if (e.x() == lastMouseX && e.y() == lastMouseY)
             return;
 
+        Camera camera = Display.getCamera();
         Quat delta = ViewportMath.calcTrackballDelta(camera, vp, lastMouseX, lastMouseY, e.x(), e.y(), trackballRadius2);
         if (constraint == Constraint.AXIS)
             delta = delta.twist(axisOverride == null ? defaultAxis : axisOverride);
-        camera.rotateDragRotation(delta);
         lastMouseX = e.x();
         lastMouseY = e.y();
-        DisplayController.display();
+        if (camera.rotateDragRotation(delta))
+            DisplayController.display();
     }
 
 }

@@ -43,7 +43,7 @@ public final class GLGrabRenderingTest {
             Layers.add(probe);
             GLRenderer.reshape(320, 180);
             for (MapMode mode : MapMode.values()) {
-                Display.mode = mode;
+                Display.setMapMode(mode);
                 renderer.render(Sun.StartEarth, false);
                 MapView screenView = GLRenderer.getMapView();
                 for (int[] size : new int[][]{{256, 256}, {180, 320}, {320, 180}}) {

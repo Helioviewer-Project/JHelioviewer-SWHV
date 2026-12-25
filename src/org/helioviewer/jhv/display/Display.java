@@ -5,12 +5,17 @@ import org.helioviewer.jhv.layers.Layers;
 
 public final class Display {
 
-    public static MapMode mode = MapMode.Orthographic;
+    private static MapMode mode = MapMode.Orthographic;
     public static boolean multiview = false;
     public static boolean whiteBackground = false;
 
+    public static MapMode getMapMode() {
+        return mode;
+    }
+
     public static void setMapMode(MapMode _mode) {
         mode = _mode;
+        camera = Camera.forMode(_mode);
         DisplayController.resetCameras();
     }
 
@@ -46,8 +51,8 @@ public final class Display {
         fullViewport = DisplayLayout.fullViewport(x, y, w, h, glHeight);
     }
 
-    private static final Camera camera = new Camera();
-    private static final Camera miniCamera = new Camera();
+    private static Camera camera = Camera.orthographic();
+    private static final Camera miniCamera = Camera.orthographic();
 
     public static Camera getCamera() {
         return camera;

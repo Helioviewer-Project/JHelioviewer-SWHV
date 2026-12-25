@@ -452,11 +452,14 @@ public final class ImageRenderingTest {
                     DisplayController.setViewpointUpdate(_ -> displayed, DisplayController.ViewpointApplyMode.KEEP_TRANSFORM);
                     for (double drag : new double[]{0, .6}) {
                         for (MapMode mode : MapMode.values()) {
-                            Display.mode = mode;
-                            double width = mode == MapMode.Orthographic ? 2.4 : 1;
-                            DisplayController.cameraFromJson(new JSONObject()
-                                    .put("fov", 2 * Math.atan(width / (2 * distance)))
-                                    .put("dragRotation", Quat.createAxisY(drag).toJson()));
+                            Display.setMapMode(mode);
+                            double width = mode == MapMode.Orthographic ? 2.4 : mode == MapMode.RadialWarp ? 1.1 : 1;
+                            JSONObject camera = new JSONObject().put("dragRotation", Quat.createAxisY(drag).toJson());
+                            if (mode == MapMode.Orthographic)
+                                camera.put("fov", 2 * Math.atan(width / (2 * distance)));
+                            else
+                                camera.put("width", width);
+                            DisplayController.cameraFromJson(camera);
                             double halfAngle = Math.toDegrees(Math.asin(1 / distance)) * 1.25;
                             MapScale scale = switch (mode) {
                                 case Orthographic -> MapScale.ortho;
@@ -545,8 +548,8 @@ public final class ImageRenderingTest {
                         for (double distance : new double[]{2, 10, 215}) {
                             Position displayed = new Position(time, distance, .35, .2);
                             DisplayController.setViewpointUpdate(_ -> displayed, DisplayController.ViewpointApplyMode.KEEP_TRANSFORM);
-                            Display.resetViewportZoom();
-                            DisplayController.cameraFromJson(new JSONObject().put("fov", 2 * Math.atan(1 / (2 * distance)))
+                            Display.setMapMode(MapMode.HPC);
+                            DisplayController.cameraFromJson(new JSONObject().put("width", 1)
                                     .put("dragRotation", Quat.ZERO.toJson()));
                             // A unit-sphere tangent point satisfies v·(observer-v)=0.
                             double tangentZ = 1 / distance, tangentX = Math.sqrt(1 - tangentZ * tangentZ);
@@ -556,7 +559,6 @@ public final class ImageRenderingTest {
                             double observerAngle = Math.toDegrees(Math.atan(.5));
                             double halfAngle = mixed ? Math.max(surfaceAngle, observerAngle) : surfaceAngle;
                             double halfHeight = Math.max(halfAngle, halfAngle / vp.aspect);
-                            Display.mode = MapMode.HPC;
                             renderer.render(displayed, false);
                             MapView view = GLRenderer.getMapView();
                             scaleNear(view.scale(vp).toMapY(1), halfHeight, "HPC vertical scale");
@@ -570,7 +572,7 @@ public final class ImageRenderingTest {
                                 scaleNear(view.cameraWidth(vp), vp.height * observerAngle / (128 * halfHeight), "observer one-to-one zoom");
                             }
                             for (MapMode mode : new MapMode[]{MapMode.RadialWarp, MapMode.RectWarp}) {
-                                Display.mode = mode;
+                                Display.setMapMode(mode);
                                 // The observer's fixed source distance is 4, independent of the display distance.
                                 double outer = mixed ? Math.max(limbRadius, 4 * Math.sqrt(.5)) : limbRadius;
                                 renderer.render(displayed, false);
@@ -634,7 +636,7 @@ public final class ImageRenderingTest {
     private static void layerFit(AngleRenderer renderer, JHVTime time) throws Exception {
         for (Layer layer : Layers.getLayers())
             layer.setEnabled(false);
-        Display.mode = MapMode.Orthographic;
+        Display.setMapMode(MapMode.Orthographic);
         for (String projection : new String[]{"CAR", "CEA"}) {
             for (double coverage : new double[]{1, .25}) {
                 FitsMetaData surfaceMeta = poseMetadata(projection, 215, -.1, .15, "2026-01-15T12:00:00", coverage);
@@ -1164,7 +1166,8 @@ public final class ImageRenderingTest {
     private static void warpPicking(JHVTime time) {
         Viewport vp = Display.getViewport(0);
         int x = vp.x + vp.width / 2, y = vp.yAWT + vp.height / 2;
-        double oldX = Display.getCamera().getTranslationX(), oldY = Display.getCamera().getTranslationY();
+        MapMode previousMode = Display.getMapMode();
+        JSONObject previousCamera = DisplayController.cameraToJson();
         try {
             for (double distance : new double[]{10, 215}) {
                 Position observer = new Position(time, distance, .7, .2);
@@ -1172,6 +1175,7 @@ public final class ImageRenderingTest {
                 Vec3 expected = observer.toQuat().rotateInverseVector(point);
                 double px = distance * point.x / (distance - point.z), py = distance * point.y / (distance - point.z);
                 for (MapMode mode : new MapMode[]{MapMode.RadialWarp, MapMode.RectWarp}) {
+                    Display.setMapMode(mode);
                     MapView view = MapView.create(Display.getCamera(), observer, mode, GridType.Viewpoint,
                             new MapScale[]{MapScale.boxCoxRadial(3, 0)});
                     // The inner disk is linear. Place this known perspective ray under the mouse.
@@ -1186,7 +1190,8 @@ public final class ImageRenderingTest {
                 }
             }
         } finally {
-            Display.getCamera().setTranslation(oldX, oldY);
+            Display.setMapMode(previousMode);
+            DisplayController.cameraFromJson(previousCamera);
         }
         System.out.println("PASS: both warped-view mouse paths recover an independently constructed sphere point for tilted observers");
     }

@@ -3,6 +3,7 @@ package org.helioviewer.jhv.opengl;
 import java.awt.image.BufferedImage;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.nio.ByteBuffer;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -272,7 +273,7 @@ public final class ViewpointObjectNamesTest {
         List<Layer> layers = (List<Layer>) field(Layers.class, "layers").get(null);
         List<Layer> originalLayers = List.copyOf(layers);
         MapView originalView = GLRenderer.getMapView();
-        MapMode originalMode = Display.mode;
+        MapMode originalMode = Display.getMapMode();
         Viewport originalViewport = Display.fullViewport;
         double originalScaleX = Display.pixelScale[0];
         double originalScaleY = Display.pixelScale[1];
@@ -283,7 +284,7 @@ public final class ViewpointObjectNamesTest {
             fixture.scene();
             layers.clear();
             layers.add(fixture.layer);
-            Display.mode = MapMode.Orthographic;
+            Display.setMapMode(MapMode.Orthographic);
             GLRenderer.reshape(640, 360);
             field(GLRenderer.class, "screenView").set(null, fixture.view);
             Position viewpoint = fixture.view.viewpoint();
@@ -353,7 +354,7 @@ public final class ViewpointObjectNamesTest {
             Display.pixelScale[1] = originalScaleY;
             layers.clear();
             layers.addAll(originalLayers);
-            Display.mode = originalMode;
+            Display.setMapMode(originalMode);
             GLRenderer.reshape(originalViewport.width, originalViewport.height);
             field(GLRenderer.class, "screenView").set(null, originalView);
             UiThread.postAndWait(() -> {
@@ -504,9 +505,9 @@ public final class ViewpointObjectNamesTest {
         @SuppressWarnings("unchecked")
         Fixture(List<Target> targets, double width, boolean rotated, boolean relative) throws Exception {
             viewport = DisplayLayout.viewport(0, 17, 13, 640, 360, 386);
-            Constructor<Camera> cameraConstructor = Camera.class.getDeclaredConstructor();
-            cameraConstructor.setAccessible(true);
-            Camera camera = cameraConstructor.newInstance();
+            Method orthographic = Camera.class.getDeclaredMethod("orthographic");
+            orthographic.setAccessible(true);
+            Camera camera = (Camera) orthographic.invoke(null);
             field(Camera.class, "cameraWidth").setDouble(camera, width);
             if (rotated) {
                 camera.rotateDragRotation(Quat.createXY(0.3, -0.4));

@@ -5,7 +5,6 @@ import java.util.Arrays;
 import org.helioviewer.jhv.annotation.Annotations;
 import org.helioviewer.jhv.astronomy.Position;
 import org.helioviewer.jhv.astronomy.Sun;
-import org.helioviewer.jhv.display.Camera;
 import org.helioviewer.jhv.display.Display;
 import org.helioviewer.jhv.display.GridType;
 import org.helioviewer.jhv.display.MapMode;
@@ -20,11 +19,11 @@ import org.helioviewer.jhv.timelines.image.ImageSlice;
 
 public final class GLRenderer {
 
-    private static MapView screenView = createMapView(Display.getCamera(), Sun.StartEarth);
+    private static MapView screenView = createMapView(Sun.StartEarth);
 
-    static MapView createMapView(Camera camera, Position viewpoint) {
-        MapMode mode = Display.mode;
-        return MapView.create(camera, viewpoint, mode, Display.gridType, createScales(mode, Display.getViewports(), viewpoint));
+    static MapView createMapView(Position viewpoint) {
+        MapMode mode = Display.getMapMode();
+        return MapView.create(Display.getCamera(), viewpoint, mode, Display.gridType, createScales(mode, Display.getViewports(), viewpoint));
     }
 
     private static MapScale[] createScales(MapMode mode, Viewport[] viewports, Position viewpoint) {
@@ -162,7 +161,7 @@ public final class GLRenderer {
 
         Layers.prerender();
 
-        screenView = createMapView(Display.getCamera(), viewpoint);
+        screenView = createMapView(viewpoint);
         renderScene(screenView);
         if (screenView.isOrthographic())
             renderMiniview();

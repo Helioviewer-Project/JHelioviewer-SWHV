@@ -195,7 +195,7 @@ public final class ViewState {
     }
 
     public static MapMode getProjection() {
-        return Display.mode;
+        return Display.getMapMode();
     }
 
     public static void setProjection(MapMode newProjection) {

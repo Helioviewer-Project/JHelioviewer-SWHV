@@ -2,9 +2,12 @@ package org.helioviewer.jhv.io.samp;
 
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 import java.util.logging.Handler;
 import java.util.logging.Level;
 import java.util.logging.LogRecord;
@@ -16,6 +19,9 @@ import org.helioviewer.jhv.app.Platform;
 import org.helioviewer.jhv.app.Settings;
 import org.helioviewer.jhv.app.state.State;
 import org.helioviewer.jhv.app.state.ViewState;
+import org.helioviewer.jhv.astronomy.Position;
+import org.helioviewer.jhv.astronomy.Sun;
+import org.helioviewer.jhv.display.Display;
 import org.helioviewer.jhv.display.DisplayController;
 import org.helioviewer.jhv.display.MapMode;
 import org.helioviewer.jhv.gui.AwtUiThread;
@@ -67,6 +73,7 @@ public final class CommandStateTest {
                 checkRecording(warnings);
                 checkExportFormats();
             });
+            checkProjectedStateRestore();
             checkRemoteModel();
         } finally {
             UiThread.postAndWait(() -> {
@@ -239,6 +246,41 @@ public final class CommandStateTest {
         ExportMovie.start(Completion.NONE, null);
         check(ExportMovie.isRecording() && outcomes.size() == 3, "Unobserved recording refusal changed the active operation");
         System.out.println("PASS: recording partial updates, combined start settings, failure completion and already-recording guard");
+    }
+
+    private static void checkProjectedStateRestore() throws Exception {
+        Path dir = Files.createTempDirectory("jhv-state");
+        Path file = dir.resolve("projected.jhv");
+        try {
+            UiThread.postAndWait(() -> {
+                ViewState.setProjection(MapMode.RadialWarp);
+                DisplayController.setViewpointUpdate(_ -> new Position(Sun.StartEarth.time, 65, 0, 0),
+                        DisplayController.ViewpointApplyMode.KEEP_TRANSFORM);
+                DisplayController.cameraFromJson(new JSONObject().put("width", 0.42));
+                State.save(dir.toString(), file.getFileName().toString());
+            });
+            for (int i = 0; i < 200 && !Files.isRegularFile(file); i++)
+                Thread.sleep(10);
+            check(Files.isRegularFile(file), "State.save did not write projected.jhv");
+            JSONObject saved = new JSONObject(Files.readString(file));
+            CompletableFuture<Boolean> loaded = new CompletableFuture<>();
+            UiThread.postAndWait(() -> {
+                ViewState.setProjection(MapMode.Orthographic);
+                DisplayController.setViewpointUpdate(_ -> Sun.StartEarth, DisplayController.ViewpointApplyMode.KEEP_TRANSFORM);
+                State.load((success, message, output) -> loaded.complete(success), saved.getJSONObject("org.helioviewer.jhv.state"));
+            });
+            check(Boolean.TRUE.equals(loaded.get(5, TimeUnit.SECONDS)), "State.load failed for projected state");
+            UiThread.postAndWait(() -> {
+                check(Display.getMapMode() == MapMode.RadialWarp, "State.load did not restore RadialWarp projection");
+                double width = DisplayController.cameraToJson().getDouble("width");
+                check(Math.abs(width - 0.42) < 1e-9, "State.load corrupted projected width across distances: " + width);
+                ViewState.setProjection(MapMode.Orthographic);
+            });
+        } finally {
+            Files.deleteIfExists(file);
+            Files.deleteIfExists(dir);
+        }
+        System.out.println("PASS: projected camera width survives State.save/State.load across observer distances");
     }
 
     private static void checkWarning(List<String> warnings, String text) {

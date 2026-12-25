@@ -469,7 +469,8 @@ Accepted parameters:
 - `axis`
 
 `axis` accepts `X`, `Y`, or `Z` case-insensitively. Invalid values are warned
-about and ignored.
+about and ignored. Applies only in `Orthographic` mode; ignored in projected
+modes.
 
 Example:
 
@@ -486,9 +487,9 @@ These messages read no parameters:
 - `jhv.view.zoom-in`
 - `jhv.view.zoom-out`
 - `jhv.view.zoom-fit`
-- `jhv.view.zoom-1-to-1`
+- `jhv.view.zoom-1-to-1` (applies only in `Orthographic` and `HPC` modes)
 - `jhv.view.reset`
-- `jhv.view.reset-axis`
+- `jhv.view.reset-axis` (applies only in `Orthographic` mode; ignored in projected modes)
 
 ## `jhv.load.state` Client Contract
 

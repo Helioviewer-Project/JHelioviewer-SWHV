@@ -19,7 +19,7 @@ public final class ViewportMath {
     }
 
     private static double zoomedCameraWidth(Camera camera, Viewport vp) {
-        return Display.mode.baseCameraWidth(camera) * vp.zoom;
+        return camera.baseCameraWidth() * vp.zoom;
     }
 
     private static double computeUpX(Camera camera, Viewport vp, double screenX) {

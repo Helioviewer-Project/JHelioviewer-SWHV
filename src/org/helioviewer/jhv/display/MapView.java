@@ -42,7 +42,7 @@ public abstract class MapView {
     }
 
     public double cameraWidth(Viewport vp) {
-        return mode.baseCameraWidth(camera) * vp.zoom;
+        return camera.baseCameraWidth() * vp.zoom;
     }
 
     public double cameraTranslationX() {
