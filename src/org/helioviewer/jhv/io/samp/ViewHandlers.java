@@ -8,7 +8,7 @@ import org.json.JSONObject;
 final class ViewHandlers {
 
     static void register(SampClient client) {
-        client.addMessageHandler(SampHandlers.create("jhv.view.set", (senderId, sender, msg) -> {
+        client.addMessageHandler(SampHandlers.create("jhv.view.set", (hub, senderId, msg) -> {
             JSONObject parameters = SampHandlers.parameters(msg, "projection", "annotationMode", "multiview", "tracking",
                     "refresh", "showCorona", "differentialRotation");
             UiThread.post(() -> ViewState.setViewState(parameters));

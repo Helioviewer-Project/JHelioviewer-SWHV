@@ -20,13 +20,13 @@ final class PlaybackHandlers {
         client.addMessageHandler(SampHandlers.command("jhv.playback.next-frame", Player::nextFrame));
         client.addMessageHandler(SampHandlers.command("jhv.playback.previous-frame", Player::previousFrame));
         client.addMessageHandler(SampHandlers.create("jhv.playback.seek-frame",
-                (senderId, sender, msg) -> playbackSeekFrame(msg)));
+                (hub, senderId, msg) -> playbackSeekFrame(msg)));
         client.addMessageHandler(SampHandlers.create("jhv.playback.seek-time",
-                (senderId, sender, msg) -> playbackSeekTime(msg)));
+                (hub, senderId, msg) -> playbackSeekTime(msg)));
     }
 
     private static AbstractMessageHandler playbackSetHandler() {
-        return SampHandlers.create("jhv.playback.set", (senderId, sender, msg) -> {
+        return SampHandlers.create("jhv.playback.set", (hub, senderId, msg) -> {
             JSONObject parameters = SampHandlers.parameters(msg, "advanceMode", "speed", "speedUnit", "firstFrame", "lastFrame");
             UiThread.post(() -> ViewState.applyPlayback(parameters));
         });

@@ -13,7 +13,7 @@ final class CameraHandlers {
         client.addMessageHandler(SampHandlers.command("jhv.view.reset", DisplayController::resetCamera));
         client.addMessageHandler(SampHandlers.command("jhv.view.reset-axis", DisplayController::resetViewAxis));
         client.addMessageHandler(SampHandlers.create("jhv.view.rotate90",
-                (senderId, sender, msg) -> UiThread.post(() -> DisplayController.rotateView90(SampHandlers.optionalString(msg, "axis")))));
+                (hub, senderId, msg) -> UiThread.post(() -> DisplayController.rotateView90(SampHandlers.optionalString(msg, "axis")))));
     }
 
     private CameraHandlers() {}

@@ -19,17 +19,16 @@ final class SampHandlers {
 
     @FunctionalInterface
     interface CheckedHandler {
-        void accept(String senderId, String senderName, Message msg) throws Exception;
+        void accept(HubConnection hub, String senderId, Message msg) throws Exception;
     }
 
     static AbstractMessageHandler create(String type, CheckedHandler consumer) {
         return new AbstractMessageHandler(Collections.singletonMap(type, harmless)) {
             @Nullable
             @Override
-            public Map<?, ?> processCall(HubConnection c, String senderId, Message msg) {
-                try {
-                    String sender = c.getMetadata(senderId).getName();
-                    consumer.accept(senderId, sender, msg);
+            public Map<?, ?> processCall(HubConnection hub, String senderId, Message msg) {
+                try { // the sender may have left the hub already
+                    consumer.accept(hub, senderId, msg);
                 } catch (Exception e) {
                     Log.warn(type, e);
                 }
@@ -39,7 +38,7 @@ final class SampHandlers {
     }
 
     static AbstractMessageHandler command(String type, Runnable command) {
-        return create(type, (senderId, sender, msg) -> UiThread.post(command));
+        return create(type, (hub, senderId, msg) -> UiThread.post(command));
     }
 
     // Copy only the command's supported parameters before dispatching to the UI thread.

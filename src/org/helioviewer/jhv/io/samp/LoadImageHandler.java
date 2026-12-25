@@ -15,7 +15,7 @@ import org.json.JSONObject;
 final class LoadImageHandler {
 
     static AbstractMessageHandler create() {
-        return SampHandlers.create("jhv.load.image", (senderId, sender, msg) -> {
+        return SampHandlers.create("jhv.load.image", (hub, senderId, msg) -> {
             Completion completion = SampClient.completion(senderId, msg, "jhv.load.image", "jhv.load.image.completed");
             try {
                 JSONObject imageParams = imageParams(msg);

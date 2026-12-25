@@ -76,6 +76,15 @@ public final class SampLoadTest {
             check(images() == 2, "A message without an address loaded something");
             System.out.println("PASS: FITS images, and FITS tables of known senders");
 
+            // A script may leave the hub right after it has sent its command.
+            for (int i = 0; i < 10; i++) {
+                HubConnection script = DefaultClientProfile.getProfile().register();
+                script.notify(jhv, new Message("image.load.fits").addParam("url", fits));
+                script.unregister();
+            }
+            await("images of programs that have left", () -> images() == 12 ? true : null);
+            System.out.println("PASS: commands of programs that have left the hub");
+
             send(other, jhv, new Message("jhv.load.state").addParam("requestId", "first"));
             checkCompletion("first", "failure", "Missing jhv.load.state url or value.");
             send(other, jhv, new Message("jhv.load.state").addParam("requestId", "second").addParam("url", "not a uri"));

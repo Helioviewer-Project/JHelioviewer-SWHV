@@ -11,14 +11,14 @@ import org.json.JSONObject;
 final class RecordHandlers {
 
     static void register(SampClient client) {
-        client.addMessageHandler(SampHandlers.create("jhv.record.set", (senderId, sender, msg) -> {
+        client.addMessageHandler(SampHandlers.create("jhv.record.set", (hub, senderId, msg) -> {
             JSONObject parameters = SampHandlers.parameters(msg, "mode", "size");
             UiThread.post(() -> ViewState.applyRecording(parameters));
         }));
         client.addMessageHandler(SampHandlers.create("jhv.record.start",
-                (senderId, sender, msg) -> recordStart(msg, senderId)));
+                (hub, senderId, msg) -> recordStart(msg, senderId)));
         client.addMessageHandler(SampHandlers.create("jhv.record.stop",
-                (senderId, sender, msg) -> UiThread.post(ExportMovie::shallStop)));
+                (hub, senderId, msg) -> UiThread.post(ExportMovie::shallStop)));
     }
 
     private static void recordStart(Message msg, String senderId) {

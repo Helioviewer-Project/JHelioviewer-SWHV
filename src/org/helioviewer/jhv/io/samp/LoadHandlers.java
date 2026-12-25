@@ -19,12 +19,13 @@ final class LoadHandlers {
     static void register(SampClient client) {
         client.addMessageHandler(singleURIHandler("image.load.fits", Load::image));
         // load VOTable only from SOAR
-        client.addMessageHandler(SampHandlers.create("table.load.votable", (senderId, sender, msg) -> {
-            if ("SolarOrbiterARchive".equals(sender))
+        client.addMessageHandler(SampHandlers.create("table.load.votable", (hub, senderId, msg) -> {
+            if ("SolarOrbiterARchive".equals(hub.getMetadata(senderId).getName()))
                 loadURI(msg, Load::votable);
         }));
         // lie about support for FITS tables to get SOAR and SSA to send us (compressed) FITS
-        client.addMessageHandler(SampHandlers.create("table.load.fits", (senderId, sender, msg) -> {
+        client.addMessageHandler(SampHandlers.create("table.load.fits", (hub, senderId, msg) -> {
+            String sender = hub.getMetadata(senderId).getName();
             if ("SolarOrbiterARchive".equals(sender) || "SSA".equals(sender))
                 loadURI(msg, Load::image);
         }));
@@ -36,19 +37,19 @@ final class LoadHandlers {
         client.addMessageHandler(uriListHandler("jhv.load.hapi", Load::hapi));
         client.addMessageHandler(uriOrValueHandler("jhv.load.request", Load::request, Load::request));
         client.addMessageHandler(uriOrValueHandler("jhv.load.sunjson", Load::sunJSON, Load::sunJSON));
-        client.addMessageHandler(SampHandlers.create("jhv.load.state", (senderId, sender, msg) -> loadState(msg, senderId)));
+        client.addMessageHandler(SampHandlers.create("jhv.load.state", (hub, senderId, msg) -> loadState(msg, senderId)));
     }
 
     private static AbstractMessageHandler singleURIHandler(String type, Consumer<URI> consumer) {
-        return SampHandlers.create(type, (senderId, sender, msg) -> loadURI(msg, consumer));
+        return SampHandlers.create(type, (hub, senderId, msg) -> loadURI(msg, consumer));
     }
 
     private static AbstractMessageHandler uriListHandler(String type, Consumer<List<URI>> consumer) {
-        return SampHandlers.create(type, (senderId, sender, msg) -> loadURIList(msg, consumer));
+        return SampHandlers.create(type, (hub, senderId, msg) -> loadURIList(msg, consumer));
     }
 
     private static AbstractMessageHandler uriOrValueHandler(String type, Consumer<URI> uriConsumer, Consumer<String> valueConsumer) {
-        return SampHandlers.create(type, (senderId, sender, msg) -> {
+        return SampHandlers.create(type, (hub, senderId, msg) -> {
             Object url = msg.getParam("url");
             if (url != null) {
                 URI uri = toURI(url.toString());
