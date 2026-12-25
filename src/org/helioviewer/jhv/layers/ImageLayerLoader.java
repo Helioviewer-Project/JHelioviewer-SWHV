@@ -239,7 +239,7 @@ final class ImageLayerLoader {
     private static List<Opened> openUri(@Nullable APIRequest request, URI uri, List<String> warnings, @Nullable ImageProcessingSettings.FITSSelection selection) throws Exception {
         DataUri dataUri = NetFileCache.get(uri);
         if (dataUri.format() == DataUri.Format.ZIP)
-            return openMany(null, FileUtils.unZip(dataUri.uri()), warnings, selection);
+            return openMany(null, FileUtils.unZip(dataUri.file()), warnings, selection);
 
         Source source = null;
         try {

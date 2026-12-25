@@ -87,6 +87,8 @@ def j2k_jobs(java):
     with zipfile.ZipFile(archive, "w") as zip_file:
         for path in inputs[:2]:
             zip_file.write(path, path.name)
+            zip_file.writestr("__MACOSX/._" + path.name, "The attributes of the file on macOS\n")
+    (fits / ".DS_Store").write_text("The view of the folder on macOS\n")
 
     jobs = [
         job("source.jpip.JPIPSocketTest", options=small),

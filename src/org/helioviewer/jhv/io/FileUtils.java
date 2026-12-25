@@ -19,7 +19,6 @@ import java.nio.file.SimpleFileVisitor;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
 import java.util.stream.Stream;
@@ -75,16 +74,23 @@ public final class FileUtils {
         return size[0];
     }
 
-    public static List<URI> unZip(URI uri) throws IOException {
-        List<URI> uriList = new ArrayList<>();
-        String uriPath = uri.getPath();
-        Path targetDir = tempDir(Directories.fileCacheDir, uriPath.substring(Math.max(0, uriPath.lastIndexOf('/') + 1)) + ".x").toPath();
+    // As .DS_Store in folders, and the ._ files in zips made on macOS.
+    private static boolean isHidden(Path file) {
+        return file.getFileName().toString().startsWith(".");
+    }
 
-        try (FileSystem zipfs = FileSystems.newFileSystem(URI.create("jar:" + uri), Collections.emptyMap())) {
+    public static List<URI> unZip(File file) throws IOException {
+        List<URI> uriList = new ArrayList<>();
+        Path targetDir = Files.createTempDirectory(Directories.fileCacheDir.toPath(), file.getName() + ".x");
+
+        // By path, as a file can be open only once by URI
+        try (FileSystem zipfs = FileSystems.newFileSystem(file.toPath())) {
             for (Path root : zipfs.getRootDirectories()) {
                 Files.walkFileTree(root, new SimpleFileVisitor<>() {
                     @Override
                     public FileVisitResult visitFile(Path filePath, BasicFileAttributes attrs) throws IOException {
+                        if (isHidden(filePath))
+                            return FileVisitResult.CONTINUE;
                         // Make sure that we conserve the hierachy of files and folders inside the zip
                         Path relativePathInZip = root.relativize(filePath);
                         Path targetPath = targetDir.resolve(relativePathInZip.toString()).normalize();
@@ -158,7 +164,7 @@ public final class FileUtils {
     // Stops between entries when the thread is interrupted.
     public static List<URI> listDir(Path path) throws IOException {
         List<URI> uris = new ArrayList<>();
-        try (Stream<Path> stream = Files.find(path, Integer.MAX_VALUE, (filePath, fileAttr) -> fileAttr.isRegularFile())) {
+        try (Stream<Path> stream = Files.find(path, Integer.MAX_VALUE, (filePath, fileAttr) -> fileAttr.isRegularFile() && !isHidden(filePath))) {
             for (Iterator<Path> files = stream.iterator(); files.hasNext(); ) {
                 if (Thread.currentThread().isInterrupted())
                     throw new InterruptedIOException("Directory listing interrupted: " + path);

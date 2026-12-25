@@ -17,6 +17,7 @@ import org.helioviewer.jhv.app.Platform;
 import org.helioviewer.jhv.gui.AwtUiThread;
 import org.helioviewer.jhv.image.ImageProcessingSettings;
 import org.helioviewer.jhv.io.Directories;
+import org.helioviewer.jhv.io.FileUtils;
 import org.helioviewer.jhv.thread.UiThread;
 import org.helioviewer.jhv.wcs.ImageGrid;
 
@@ -72,7 +73,21 @@ public final class FramesLoadTest {
         } finally {
             EventQueue.invokeAndWait(frames::close);
         }
-        System.out.println("PASS: zip expanded alongside a file");
+        if (FileUtils.resolveURIList(List.of(Path.of(arguments[0]).getParent().toUri())).size() != 4)
+            throw new AssertionError("A folder did not give its three images and text file");
+        System.out.println("PASS: zip expanded alongside a file, without the hidden files of macOS in zips and folders");
+
+        for (int i = 0; i < 10; i++) {
+            result = ImageLayerLoader.open(null, List.of(zip, zip));
+            frames = result.frames();
+            try {
+                if (frames.size() != 2 || result.warnings().size() != 1 || !result.warnings().getFirst().startsWith("Skipped 2 frame"))
+                    throw new AssertionError("Zip opened twice at once: " + frames.size() + " " + result.warnings());
+            } finally {
+                EventQueue.invokeAndWait(frames::close);
+            }
+        }
+        System.out.println("PASS: zip opened twice at the same time");
 
         result = ImageLayerLoader.open(null, List.of(a, bogus, b, a));
         frames = result.frames();

@@ -376,7 +376,7 @@ public final class BandReaderHapi {
     }
 
     private static List<BandData> readZip(DataUri dataUri) throws Exception {
-        List<URI> uriList = FileUtils.unZip(dataUri.uri());
+        List<URI> uriList = FileUtils.unZip(dataUri.file());
         if (uriList.size() != 1)
             throw new Exception("Only one CSV file per zip supported");
         return readUri(uriList.getFirst());

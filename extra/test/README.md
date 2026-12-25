@@ -49,7 +49,7 @@ Tests are named after what they check; read their assertions before taking a pas
 | --- | --- | --- |
 | `source/RasterSource`, `image/`, `layers/FrameDecoder`, `layers/Frames`, `time/TimeMap`, `thread/LatestWorker` | `j2k`, `opengl` | |
 | `JHelioviewer`, `app/state/CommandLine`, `app/AppInit`, `opengl/AnglePbuffer`, `thread/QueueUiThread`, `io/LoadSources`, `io/APIRequest` | `app` | Start with windows, and `-request` |
-| `app/state/Load`, `layers/ImageLayerLoader`, `layers/ImageLayer`, `layers/Layers`, `io/ImageRequestSettings` | `j2k`, `uri`, `loading` | |
+| `app/state/Load`, `layers/ImageLayerLoader`, `layers/ImageLayer`, `layers/Layers`, `io/ImageRequestSettings`, `io/FileUtils` | `j2k`, `uri`, `loading` | |
 | `source/jpip/`, `source/J2KReader`, `io/NetClientRemote`, `io/ProxySettings` | `j2k` | TLS, and [live retrieval](j2k/README.md) |
 | `source/J2KSource`, `source/J2KNative`, `timelines/radio/`, `native/jpeg2000/`, `extra/jpeg2000/` | `j2k` | JPX movies, tiles and overrides: [native checks](j2k/README.md#native-validation) and `run_j2k_tests.py --live` |
 | `source/FITS*`, `metadata/DetectorMask`, `native/fits/`, `extra/cfitsio/` | `uri`, `opengl` | Other platforms: [native checks](../cfitsio/README.md) |
