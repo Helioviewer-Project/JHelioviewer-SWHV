@@ -89,6 +89,12 @@ public final class Annotations {
         return pending != null;
     }
 
+    // activeIndex is -1 only when there are no annotations
+    @Nullable
+    private static Annotateable active() {
+        return activeIndex < 0 ? null : annotations.get(activeIndex);
+    }
+
     public static void finishPending() {
         if (pending != null && pending.isComplete()) {
             annotations.add(pending);
@@ -98,14 +104,14 @@ public final class Annotations {
     }
 
     public static void removeActive() {
-        if (activeIndex >= 0 && activeIndex < annotations.size()) {
+        if (activeIndex >= 0) {
             annotations.remove(activeIndex);
             activeIndex = annotations.size() - 1;
         }
     }
 
     public static boolean selectNext() {
-        if (activeIndex < 0 || annotations.isEmpty())
+        if (activeIndex < 0)
             return false;
 
         activeIndex++;
@@ -114,7 +120,7 @@ public final class Annotations {
     }
 
     public static boolean selectPrevious() {
-        if (activeIndex < 0 || annotations.isEmpty())
+        if (activeIndex < 0)
             return false;
 
         activeIndex--;
@@ -127,7 +133,7 @@ public final class Annotations {
         if (!visible || (pending == null && annotations.isEmpty()))
             return;
 
-        Annotateable activeAnnotation = activeIndex >= 0 && activeIndex < annotations.size() ? annotations.get(activeIndex) : null;
+        Annotateable activeAnnotation = active();
 
         annotations.forEach(annotation -> renderAnnotation(mv, vp, annotation, annotation == activeAnnotation));
         if (pending != null)
@@ -172,15 +178,12 @@ public final class Annotations {
 
     @Nullable
     public static String getAnnotationData() {
-        if (pending == null)
-            return activeIndex >= 0 && activeIndex < annotations.size() ? annotations.get(activeIndex).getData() : null;
-        else
-            return pending.getData();
+        Annotateable annotation = pending == null ? active() : pending;
+        return annotation == null ? null : annotation.getData();
     }
 
     public static void zoom() {
-        Annotateable activeAnnotation = activeIndex >= 0 && activeIndex < annotations.size() ? annotations.get(activeIndex) : null;
-        if (activeAnnotation instanceof AnnotateFOV annotationFOV)
+        if (active() instanceof AnnotateFOV annotationFOV)
             annotationFOV.zoom(Display.getActiveViewport());
     }
 

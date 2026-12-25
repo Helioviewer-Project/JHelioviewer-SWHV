@@ -98,9 +98,6 @@ public abstract class Annotateable {
     }
 
     public void mouseDragged(Viewport vp, int x, int y) {
-        if (!isDraggable())
-            return;
-
         Vec3 pt = computeDragPoint(vp, x, y);
         if (pt != null)
             endPoint = pt;
