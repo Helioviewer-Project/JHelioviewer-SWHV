@@ -26,9 +26,10 @@ public final class ViewportMath {
         return vp.height / cameraWidth(camera, vp);
     }
 
+    // Drags starting far from disk center use a trackball filling the view, but never smaller than the Sun.
     public static double selectTrackballRadius2(Camera camera, Viewport vp, double x, double y) {
         if (radius2(mouseToScreen(camera, vp, x, y)) > 0.5 * Sun.Radius2) {
-            double r = 0.5 * cameraWidth(camera, vp);
+            double r = Math.max(Sun.Radius, 0.5 * cameraWidth(camera, vp));
             return r * r;
         }
         return Sun.Radius2;

@@ -18,11 +18,17 @@ import org.helioviewer.jhv.astronomy.Sun;
 import org.helioviewer.jhv.astronomy.UpdateViewpoint;
 import org.helioviewer.jhv.display.Display;
 import org.helioviewer.jhv.display.DisplayController;
+import org.helioviewer.jhv.display.Viewport;
+import org.helioviewer.jhv.display.ViewportMath;
 import org.helioviewer.jhv.gui.AwtUiThread;
+import org.helioviewer.jhv.input.InputController;
+import org.helioviewer.jhv.input.PointerEvent;
 import org.helioviewer.jhv.io.Directories;
 import org.helioviewer.jhv.io.ImageRequestSettings;
 import org.helioviewer.jhv.layers.viewpoint.ViewpointLayerOptions;
 import org.helioviewer.jhv.layers.viewpoint.ViewpointLayerOptionsExpert;
+import org.helioviewer.jhv.math.Quat;
+import org.helioviewer.jhv.math.Vec2;
 import org.helioviewer.jhv.movie.Player;
 import org.helioviewer.jhv.thread.UiThread;
 import org.helioviewer.jhv.time.JHVTime;
@@ -54,6 +60,7 @@ public final class ViewpointBehaviorTest {
             UiThread.postAndWait(ViewpointBehaviorTest::checkModeSwitching);
             UiThread.postAndWait(ViewpointBehaviorTest::checkIntervalSources);
             UiThread.postAndWait(ViewpointBehaviorTest::checkTracking);
+            UiThread.postAndWait(ViewpointBehaviorTest::checkTrackball);
             UiThread.postAndWait(ViewpointBehaviorTest::checkSkyAndSpiralSettings);
         } finally {
             UiThread.postAndWait(() -> {
@@ -198,6 +205,40 @@ public final class ViewpointBehaviorTest {
             DisplayController.cameraFromJson(originalCamera);
             DisplayController.setRenderRequestHandler(_ -> {});
         }
+    }
+
+    // Dragging right by a tenth of the view, centered at x solar radii from disk center.
+    private static void checkTrackball() {
+        JSONObject originalCamera = DisplayController.cameraToJson();
+        Viewport originalSize = Display.fullViewport;
+        float originalPixelsPerPoint = Display.getRenderPixelsPerPoint();
+        try {
+            Display.setGLSize(1000, 1000, 1);
+            for (double x : new double[]{.9, 1.1}) {
+                for (double fov : new double[]{.0005, .0015, .005, .01, .02}) { // about 0.1 to 4 solar radii high
+                    DisplayController.cameraFromJson(new JSONObject().put("dragRotation", Quat.ZERO.toJson())
+                            .put("translation", new Vec2(-x, 0).toJson()).put("fov", fov));
+                    double height = 1000 / ViewportMath.getImagePixelFactor(Display.getCamera(), Display.getViewport(0));
+                    double x0 = x - .05 * height, x1 = x + .05 * height;
+                    InputController.mousePressed(new PointerEvent(450, 500, 1, 1, false, false, false, false, false));
+                    InputController.mouseDragged(new PointerEvent(550, 500, 1, 1, false, false, false, false, false));
+                    InputController.mouseReleased(new PointerEvent(550, 500, 1, 1, false, false, false, false, false));
+                    // The trackball has the Sun's radius, or half the view height when that is larger and the drag
+                    // starts beyond 1 / sqrt(2) solar radii. It is a sphere of radius r out to r / sqrt(2), then the sheet z = r * r / (2 * x).
+                    double r = x0 * x0 > .5 ? Math.max(1, .5 * height) : 1;
+                    double expected = trackballAngle(x1, r) - trackballAngle(x0, r);
+                    double actual = 2 * Math.asin(DisplayController.cameraToJson().getJSONArray("dragRotation").getDouble(2)); // about Y
+                    check(Math.abs(actual - expected) < 1e-3 * expected, "Trackball at " + x + ", view height " + height + ": " + actual + " vs " + expected);
+                }
+            }
+        } finally {
+            Display.setGLSize(originalSize.width, originalSize.height, originalPixelsPerPoint);
+            DisplayController.cameraFromJson(originalCamera);
+        }
+    }
+
+    private static double trackballAngle(double x, double r) {
+        return x <= r / Math.sqrt(2) ? Math.asin(x / r) : Math.atan(2 * x * x / (r * r));
     }
 
     private static void checkSkyAndSpiralSettings() {

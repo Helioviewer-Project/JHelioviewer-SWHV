@@ -14,7 +14,7 @@ public interface MapScale {
         return 1;
     }
 
-    MapScale ortho = new LinearMapScale(0, 0, 0, 0);
+    MapScale ortho = new LinearMapScale(0, 1, 0, 1);
     MapScale lati = new LinearMapScale(-180, 180, -90, 90);
 
     static MapScale hpc(double halfWidth, double halfHeight) {
@@ -47,13 +47,9 @@ public interface MapScale {
 
         LinearMapScale(double _xStart, double _xStop, double _yStart, double _yStop) {
             xStart = _xStart;
-            double effectiveXStop = _xStart == _xStop ? Math.nextUp(_xStart) : _xStop;
-
             yStart = _yStart;
-            double effectiveYStop = _yStart == _yStop ? Math.nextUp(_yStart) : _yStop;
-
-            xRange = effectiveXStop - xStart;
-            yRange = effectiveYStop - yStart;
+            xRange = _xStop - _xStart;
+            yRange = _yStop - _yStart;
             invXRange = 1.0 / xRange;
             invYRange = 1.0 / yRange;
         }
