@@ -55,8 +55,12 @@ public final class SdfTextRenderingTest {
                 JSONObject glyph = glyphs.getJSONObject(i);
                 advances.put(glyph.getInt("unicode"), glyph.getFloat("advance") * size);
             }
-            if (!"AIA & HMI".codePoints().allMatch(advances::containsKey))
-                throw new AssertionError("FoV label needs a fallback glyph");
+            for (int codePoint = ' '; codePoint <= '~'; codePoint++) {
+                if (!advances.containsKey(codePoint))
+                    throw new AssertionError("Atlas lacks the ASCII character " + Character.toString(codePoint));
+            }
+            if (!advances.containsKey((int) '\u2026'))
+                throw new AssertionError("Atlas lacks the ellipsis of layer names");
             // String keys and JSON values form a reference independent of glyph/table indices.
             Map<String, Float> pairs = new HashMap<>();
             JSONArray kerning = atlas.getJSONArray("kerning");
