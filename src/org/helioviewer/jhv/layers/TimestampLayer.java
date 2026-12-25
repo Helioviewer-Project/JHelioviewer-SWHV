@@ -62,7 +62,10 @@ public class TimestampLayer extends AbstractLayer {
         if (extra) {
             text += String.format(" | D☉: %7.4fau", viewpoint.distance * Sun.MeanEarthDistanceInv);
             if (!Display.multiview) {
-                text += " | FOV: " + formatFOV(mv, vp);
+                if (mv.isHpc())
+                    text += " | FOV: " + formatHpcFOV(mv, vp);
+                else if (mv.isOrthographic())
+                    text += " | FOV: " + formatOrthoFOV(mv.cameraWidth(vp));
             }
         }
 
@@ -91,12 +94,6 @@ public class TimestampLayer extends AbstractLayer {
         renderer.setColor(Colors.LightGrayFloat);
         renderer.draw(text, deltaX, deltaY, 0, textScaleFactor);
         renderer.endRendering();
-    }
-
-    private static String formatFOV(MapView mv, Viewport vp) {
-        if (mv.isHpc())
-            return formatHpcFOV(mv, vp);
-        return formatOrthoFOV(mv.cameraWidth(vp));
     }
 
     private static String formatOrthoFOV(double r) {
