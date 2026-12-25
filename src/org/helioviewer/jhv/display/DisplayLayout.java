@@ -2,14 +2,6 @@ package org.helioviewer.jhv.display;
 
 public final class DisplayLayout {
 
-    static Viewport fullViewport(int x, int y, int width, int height, int fullHeight) {
-        return viewport(-1, x, y, width, height, fullHeight);
-    }
-
-    public static Viewport viewport(int idx, int x, int y, int width, int height, int fullHeight) {
-        return new Viewport(idx, x, y, width, height, fullHeight);
-    }
-
     private static final int[][] ROW_LAYOUTS = {
             {}, // 0
             {1}, // 1
@@ -24,7 +16,7 @@ public final class DisplayLayout {
 
     static Viewport[] viewports(int width, int height, int count) {
         if (count < 1 || count >= ROW_LAYOUTS.length) {
-            return new Viewport[]{viewport(0, 0, 0, width, height, height)};
+            return new Viewport[]{new Viewport(0, 0, 0, width, height, height)};
         }
 
         Viewport[] vps = new Viewport[count];
@@ -41,7 +33,7 @@ public final class DisplayLayout {
 
             for (int c = 0; c < numCols; c++) {
                 int nextX = ((c + 1) * width) / numCols;
-                vps[idx] = viewport(idx, x, y, nextX - x, rowHeight, height);
+                vps[idx] = new Viewport(idx, x, y, nextX - x, rowHeight, height);
                 x = nextX;
                 idx++;
             }

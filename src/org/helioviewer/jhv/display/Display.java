@@ -44,8 +44,6 @@ public final class Display {
         warpLambda = Math.clamp(lambda, -1, 1);
     }
 
-    static int glWidth = 100;
-    static int glHeight = 100;
     private static float renderPixelsPerPoint = 1;
     public static final double[] pixelScale = {1, 1};
 
@@ -53,11 +51,10 @@ public final class Display {
         return renderPixelsPerPoint;
     }
 
-    public static void setGLSize(int x, int y, int w, int h, float pixelsPerPoint) {
-        glWidth = w;
-        glHeight = h;
+    public static void setGLSize(int w, int h, float pixelsPerPoint) {
         renderPixelsPerPoint = pixelsPerPoint;
-        fullViewport = DisplayLayout.fullViewport(x, y, w, h, glHeight);
+        fullViewport = new Viewport(-1, 0, 0, w, h, h);
+        reshapeAll();
     }
 
     private static Camera camera = Camera.orthographic();
@@ -71,10 +68,10 @@ public final class Display {
         return miniCamera;
     }
 
-    private static Viewport[] viewports = {DisplayLayout.viewport(0, 0, 0, 100, 100, glHeight)};
+    private static Viewport[] viewports = {new Viewport(0, 0, 0, 100, 100, 100)};
     private static int activeViewport = 0;
 
-    public static Viewport fullViewport = DisplayLayout.fullViewport(0, 0, 100, 100, glHeight);
+    public static Viewport fullViewport = new Viewport(-1, 0, 0, 100, 100, 100);
 
     private static Viewport findViewport(int x, int y) {
         if (!multiview)
@@ -127,7 +124,7 @@ public final class Display {
 
     public static void reshapeAll() {
         Viewport[] oldViewports = viewports;
-        viewports = DisplayLayout.viewports(glWidth, glHeight, countEnabledLayers());
+        viewports = DisplayLayout.viewports(fullViewport.width, fullViewport.height, countEnabledLayers());
         activeViewport = Math.min(activeViewport, viewports.length - 1);
         if (separateViewportZoom) {
             int count = Math.min(oldViewports.length, viewports.length);

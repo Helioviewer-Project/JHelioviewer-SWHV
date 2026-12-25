@@ -25,7 +25,6 @@ import org.helioviewer.jhv.base.BufferUtils;
 import org.helioviewer.jhv.display.Camera;
 import org.helioviewer.jhv.display.Display;
 import org.helioviewer.jhv.display.DisplayController;
-import org.helioviewer.jhv.display.DisplayLayout;
 import org.helioviewer.jhv.display.GridType;
 import org.helioviewer.jhv.display.MapMode;
 import org.helioviewer.jhv.display.MapScale;
@@ -385,12 +384,12 @@ public final class EclipseRenderingTest {
             // An export scales the markers by its own pixels per point, not by the scale of the screen.
             int planetWidth = litPixels(pixels);
             try {
-                Display.setGLSize(0, 0, SIZE, SIZE, 4);
+                Display.setGLSize(SIZE, SIZE, 4);
                 check(Math.abs(litPixels(fixture.draw(Quat.ZERO, 8, 0, 0, false)) - 4 * planetWidth) <= 2, "Planet marker ignores the export scale");
                 fixture.apparentPlanets.clear();
                 check(Math.abs(litPixels(fixture.draw(Quat.ZERO, 8, 0, 0, false)) - 4 * litPixels(stars)) <= 4, "Star ignores the export scale");
             } finally {
-                Display.setGLSize(0, 0, SIZE, SIZE, 1);
+                Display.setGLSize(SIZE, SIZE, 1);
             }
             fixture.apparentPlanets.clear();
             fixture.apparentPlanets.add(load(MOON, fixture.vector(2.15, 0, 1), TIME));
@@ -615,7 +614,7 @@ public final class EclipseRenderingTest {
             field(fixture.sky.getClass(), "observerState").set(fixture.sky,
                     load(SpaceObject.get("Earth"), new double[]{0, 0, 0}, TIME, true));
             fixture.apparentPlanets.clear();
-            Viewport[] viewports = {DisplayLayout.viewport(0, 0, 0, 160, SIZE, SIZE), DisplayLayout.viewport(1, 160, 0, 160, SIZE, SIZE)};
+            Viewport[] viewports = {new Viewport(0, 0, 0, 160, SIZE, SIZE), new Viewport(1, 160, 0, 160, SIZE, SIZE)};
             field(Display.class, "viewports").set(null, viewports);
             Display.multiview = true;
             MapScale[] scales = {MapScale.hpc(20, 10), MapScale.hpc(40, 20)};

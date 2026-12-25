@@ -96,8 +96,7 @@ public final class SdfTextRenderingTest {
     }
 
     private static void checkTopEdgeFloatClamping() {
-        Display.setGLSize(0, 0, SIZE, SIZE, 2f);
-        Display.reshapeAll();
+        Display.setGLSize(SIZE, SIZE, 2f);
         Viewport vp = Display.getViewport(0);
         GL.glViewport(vp.x, vp.yGL, vp.width, vp.height);
         GL.glClearColor(0, 0, 0, 0);

@@ -3,7 +3,6 @@ package org.helioviewer.jhv.layers;
 import org.helioviewer.jhv.base.Colors;
 import org.helioviewer.jhv.display.Display;
 import org.helioviewer.jhv.display.DisplayController;
-import org.helioviewer.jhv.display.DisplayLayout;
 import org.helioviewer.jhv.display.Viewport;
 import org.helioviewer.jhv.opengl.GL;
 import org.helioviewer.jhv.opengl.GLHelper;
@@ -22,7 +21,7 @@ public final class MiniviewLayer extends AbstractLayer {
     private final GLSLShape circle = new GLSLShape(false);
     private final GLSLShape rectangle = new GLSLShape(false);
 
-    private Viewport miniViewport = DisplayLayout.viewport(0, 0, 0, 100, 100, 100);
+    private Viewport miniViewport = new Viewport(0, 0, 0, 100, 100, 100);
 
     @Override
     public void serialize(JSONObject jo) {
@@ -41,7 +40,7 @@ public final class MiniviewLayer extends AbstractLayer {
         int vpw = Display.fullViewport.width;
         int offset = (int) (vpw * 0.01);
         int size = (int) (vpw * 0.01 * scale);
-        miniViewport = DisplayLayout.viewport(0, offset, offset, size, size, Display.fullViewport.height);
+        miniViewport = new Viewport(0, offset, offset, size, size, Display.fullViewport.height);
     }
 
     public void renderBackground() {

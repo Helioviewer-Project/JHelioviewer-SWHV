@@ -122,15 +122,13 @@ public final class GLGrab {
         Viewport screen = Display.fullViewport;
         float screenPixelsPerPoint = Display.getRenderPixelsPerPoint();
         try {
-            Display.setGLSize(0, 0, w, sceneHeight, pixelsPerPoint);
-            Display.reshapeAll();
+            Display.setGLSize(w, sceneHeight, pixelsPerPoint);
             MapView exportView = Display.createMapView(Display.getDisplayedViewpoint());
             bindForRender();
             GL.glClear(GL.COLOR_BUFFER_BIT | GL.DEPTH_BUFFER_BIT);
             GLRenderer.renderScene(exportView);
         } finally {
-            Display.setGLSize(screen.x, screen.yAWT, screen.width, screen.height, screenPixelsPerPoint);
-            Display.reshapeAll();
+            Display.setGLSize(screen.width, screen.height, screenPixelsPerPoint);
         }
     }
 

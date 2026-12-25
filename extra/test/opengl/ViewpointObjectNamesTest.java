@@ -26,7 +26,6 @@ import org.helioviewer.jhv.base.BufferUtils;
 import org.helioviewer.jhv.display.Camera;
 import org.helioviewer.jhv.display.Display;
 import org.helioviewer.jhv.display.DisplayController;
-import org.helioviewer.jhv.display.DisplayLayout;
 import org.helioviewer.jhv.display.MapMode;
 import org.helioviewer.jhv.display.MapScale;
 import org.helioviewer.jhv.display.MapView;
@@ -504,7 +503,7 @@ public final class ViewpointObjectNamesTest {
 
         @SuppressWarnings("unchecked")
         Fixture(List<Target> targets, double width, boolean rotated, boolean relative) throws Exception {
-            viewport = DisplayLayout.viewport(0, 17, 13, 640, 360, 386);
+            viewport = new Viewport(0, 17, 13, 640, 360, 386);
             Method orthographic = Camera.class.getDeclaredMethod("orthographic");
             orthographic.setAccessible(true);
             Camera camera = (Camera) orthographic.invoke(null);
