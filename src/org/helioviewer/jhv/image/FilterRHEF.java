@@ -44,52 +44,91 @@ class FilterRHEF implements ImageFilter.Algorithm {
             double dx = llx + (x + .5) * pixX;
             dx2[x] = dx * dx;
         }
-        ParallelRange.run(height, (from, to) -> {
-            for (int y = from; y < to; y++) {
-                double dy = lly + (y + .5) * pixY;
-                double dy2 = dy * dy;
-                int rowBase = y * width;
-                for (int x = 0; x < width; x++) {
-                    binOf[rowBase + x] = (int) (Math.sqrt(dx2[x] + dy2) * invBinWidth);
+        int processors = Runtime.getRuntime().availableProcessors();
+        // Cap total per-chunk histogram memory at 16 MiB (1 << 22 ints).
+        int chunks = Math.min(height, Math.min(processors, (1 << 22) / numBins));
+        int[][] chunkCounts = new int[chunks][numBins];
+        ParallelRange.run(chunks, (cFrom, cTo) -> {
+            for (int c = cFrom; c < cTo; c++) {
+                int y0 = (int) ((long) c * height / chunks);
+                int y1 = (int) ((long) (c + 1) * height / chunks);
+                int[] counts = chunkCounts[c];
+                for (int y = y0; y < y1; y++) {
+                    double dy = lly + (y + .5) * pixY;
+                    double dy2 = dy * dy;
+                    int rowBase = y * width;
+                    for (int x = 0; x < width; x++) {
+                        int idx = rowBase + x;
+                        // Non-positive and NaN pixels (detector padding, occulters) are excluded and left unchanged.
+                        if (data[idx] > 0) {
+                            int b = (int) (Math.sqrt(dx2[x] + dy2) * invBinWidth);
+                            binOf[idx] = b;
+                            counts[b]++;
+                        } else {
+                            binOf[idx] = -1;
+                        }
+                    }
                 }
             }
         });
 
-        // Counting sort of pixel indices by annulus
+        // Prefix-sum per-chunk histograms into global bin offsets and per-chunk scatter cursors
         int[] offset = new int[numBins + 1];
-        for (int i = 0; i < length; i++)
-            offset[binOf[i] + 1]++;
-        for (int b = 0; b < numBins; b++)
-            offset[b + 1] += offset[b];
+        for (int b = 0; b < numBins; b++) {
+            int pos = offset[b];
+            for (int c = 0; c < chunks; c++) {
+                int n = chunkCounts[c][b];
+                chunkCounts[c][b] = pos;
+                pos += n;
+            }
+            offset[b + 1] = pos;
+        }
 
-        int[] order = new int[length];
-        int[] cursor = Arrays.copyOf(offset, numBins);
-        for (int i = 0; i < length; i++)
-            order[cursor[binOf[i]]++] = i;
+        int total = offset[numBins];
+        if (total < MIN_BIN_COUNT)
+            return data;
 
-        ParallelRange.run(numBins, (from, to) -> {
+        // Parallel counting-sort scatter of positive pixels by annulus
+        int[] order = new int[total];
+        ParallelRange.run(chunks, (cFrom, cTo) -> {
+            for (int c = cFrom; c < cTo; c++) {
+                int i0 = (int) ((long) c * height / chunks) * width;
+                int i1 = (int) ((long) (c + 1) * height / chunks) * width;
+                int[] cursor = chunkCounts[c];
+                for (int i = i0; i < i1; i++) {
+                    int b = binOf[i];
+                    if (b >= 0)
+                        order[cursor[b]++] = i;
+                }
+            }
+        });
+
+        // Balance annulus sorting by cumulative pixel count instead of raw bin index
+        int sortTasks = Math.min(numBins, processors);
+        int[] binBounds = new int[sortTasks + 1];
+        binBounds[sortTasks] = numBins;
+        for (int t = 1; t < sortTasks; t++) {
+            int target = (int) ((long) t * total / sortTasks);
+            int idx = Arrays.binarySearch(offset, 0, numBins + 1, target);
+            binBounds[t] = idx >= 0 ? idx : -idx - 1;
+        }
+
+        ParallelRange.run(sortTasks, (tFrom, tTo) -> {
             long[] packed = new long[0];
-            for (int b = from; b < to; b++) {
+            for (int b = binBounds[tFrom]; b < binBounds[tTo]; b++) {
                 int lo = offset[b];
                 int hi = offset[b + 1];
-                if (hi - lo < MIN_BIN_COUNT)
-                    continue;
-
-                // Pack value bits with the pixel index; non-negative float bits sort numerically.
-                // Zero pixels (detector padding, occulters) are excluded and stay zero.
-                int binSize = hi - lo;
-                if (packed.length < binSize) {
-                    packed = new long[binSize];
-                }
-                int n = 0;
-                for (int j = lo; j < hi; j++) {
-                    int idx = order[j];
-                    float v = data[idx];
-                    if (v > 0)
-                        packed[n++] = (long) Float.floatToRawIntBits(v) << 32 | idx;
-                }
+                int n = hi - lo;
                 if (n < MIN_BIN_COUNT)
                     continue;
+
+                // Pack value bits with the pixel index; positive float bits sort numerically.
+                if (packed.length < n)
+                    packed = new long[n];
+                for (int j = 0; j < n; j++) {
+                    int idx = order[lo + j];
+                    packed[j] = (long) Float.floatToRawIntBits(data[idx]) << 32 | idx;
+                }
 
                 Arrays.sort(packed, 0, n);
 
