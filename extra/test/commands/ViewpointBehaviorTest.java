@@ -168,7 +168,8 @@ public final class ViewpointBehaviorTest {
             Position frozen = result.get();
             DisplayController.timeChanged(next);
             DisplayController.display();
-            check(updates.get() == 3 && rendered.get() == frozen, "Tracking did not freeze the logical viewpoint");
+            check(updates.get() == 3 && rendered.get().equals(frozen) && rendered.get() != frozen,
+                    "Tracking must freeze viewpoint coordinates while minting a fresh identity");
             DisplayController.setTrackingMode(true);
             check(updates.get() == 3, "Unchanged tracking mode refreshed the viewpoint");
             DisplayController.refreshCamera();
@@ -185,6 +186,12 @@ public final class ViewpointBehaviorTest {
             check(updates.get() == 6, "Disabling tracking did not refresh the viewpoint");
             DisplayController.setTrackingMode(false);
             check(updates.get() == 6, "Unchanged untracked mode refreshed the viewpoint");
+            Position repeated = new Position(next, Sun.MeanEarthDistance, 0.2, 0.1);
+            DisplayController.setViewpointUpdate(_ -> repeated, DisplayController.ViewpointApplyMode.KEEP_TRANSFORM);
+            DisplayController.timeChanged(next);
+            DisplayController.display();
+            check(rendered.get().equals(repeated) && rendered.get() != repeated,
+                    "Repeated untracked viewpoint must mint a fresh identity on timeChanged");
         } finally {
             DisplayController.setViewpointUpdate(originalUpdate, DisplayController.ViewpointApplyMode.KEEP_TRANSFORM);
             DisplayController.setTrackingMode(originalTracking);

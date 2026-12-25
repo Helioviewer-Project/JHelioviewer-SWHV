@@ -92,7 +92,7 @@ public final class GridLayer extends AbstractLayer {
         jo.put("latStep", latStep);
         jo.put("showAxis", showAxis);
         jo.put("showRadial", showRadial);
-        jo.put("type", Display.gridType);
+        jo.put("type", Display.getGridType());
         jo.put("color", gridColor.name());
         jo.put("alpha", gridAlpha);
         jo.put("labelAlpha", labelAlpha);
@@ -116,7 +116,7 @@ public final class GridLayer extends AbstractLayer {
         gridLabelSize = Math.clamp(jo.optDouble("labelSize", gridLabelSize), GRID_LABEL_SIZE_MIN, GRID_LABEL_SIZE_MAX);
         gridLabelAngle = Math.clamp(jo.optDouble("labelAngle", gridLabelAngle), GRID_LABEL_ANGLE_MIN, GRID_LABEL_ANGLE_MAX);
 
-        String strGridType = jo.optString("type", Display.gridType.toString());
+        String strGridType = jo.optString("type", Display.getGridType().toString());
         try {
             Display.setGridType(GridType.valueOf(strGridType));
         } catch (Exception ignore) {}
@@ -129,7 +129,7 @@ public final class GridLayer extends AbstractLayer {
             enabled = true;
 
         latLabels = GridLabel.makeLatLabels(latStep);
-        lonLabels = GridLabel.makeLonLabels(Display.gridType, lonStep);
+        lonLabels = GridLabel.makeLonLabels(Display.getGridType(), lonStep);
         radialLabels = GridLabel.makeRadialLabels(0, RADIAL_STEP);
         radialLabelsFar = GridLabel.makeRadialLabels(Math.PI / 2, RADIAL_STEP_FAR);
     }
@@ -316,7 +316,7 @@ public final class GridLayer extends AbstractLayer {
 
     public void setLonStep(int _lonStep) {
         lonStep = _lonStep;
-        lonLabels = GridLabel.makeLonLabels(Display.gridType, lonStep);
+        lonLabels = GridLabel.makeLonLabels(Display.getGridType(), lonStep);
         gridNeedsInit = true;
         Layers.fireOptionsChanged(this);
         DisplayController.display();

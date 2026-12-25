@@ -96,8 +96,12 @@ public final class DisplayController {
     }
 
     public static void timeChanged(JHVTime time) {
+        Position previous = mainViewpoint;
         if (!tracking)
             updateViewpoint(time);
+        // ImageLayers.displaySynced coalesces by viewpoint identity, so each time step needs a fresh reference.
+        if (mainViewpoint == previous)
+            mainViewpoint = new Position(mainViewpoint.time, mainViewpoint.distance, mainViewpoint.lon, mainViewpoint.lat);
     }
 
     public static void refreshCamera() {
@@ -170,16 +174,23 @@ public final class DisplayController {
         render();
     }
 
-    // In solar radii, or in HPC as a fraction of the map height.
+    // Image pixel size in camera-width units (solar radii in Orthographic, map-height fraction in projected modes).
     private static double imagePixelSize(MetaData metaData, Viewport vp, Position viewpoint) {
         ImageGeometry geometry = metaData.getGeometry();
-        if (Display.getMapMode() != MapMode.HPC)
-            return geometry.pixelSizeY;
-        return ImageLayers.getHpcBounds(metaData, viewpoint).height / (geometry.grid.height() * ImageLayers.getHpcHeight(viewpoint, vp.aspect));
-    }
-
-    public static void resetView() {
-        resetCamera();
+        return switch (Display.getMapMode()) {
+            case Orthographic -> geometry.pixelSizeY;
+            case HPC -> ImageLayers.getHpcBounds(metaData, viewpoint).height
+                    / (geometry.grid.height() * ImageLayers.getHpcHeight(viewpoint, vp.aspect));
+            case Latitudinal -> {
+                double scale = geometry.wcs.projection.isSurfaceMap() ? 1 : 2;
+                yield scale * Math.max(geometry.pixelSizeY / Math.PI, geometry.pixelSizeX * vp.aspect / (2 * Math.PI));
+            }
+            case RadialWarp -> Math.max(geometry.pixelSizeX, geometry.pixelSizeY) * 0.5
+                    * MapScale.maxBoxCoxRadialSlope(ImageLayers.getLargestRadialSize(viewpoint), Display.getWarpLambda());
+            case RectWarp -> Math.max(geometry.pixelSizeX, geometry.pixelSizeY)
+                    * Math.max(MapScale.maxBoxCoxRadialSlope(ImageLayers.getLargestRadialSize(viewpoint), Display.getWarpLambda()),
+                            vp.aspect / (2 * Math.PI));
+        };
     }
 
     public static void resetViewAxis() {
@@ -211,7 +222,7 @@ public final class DisplayController {
 
         Viewport vp = Display.setActiveViewport(x, y);
         Camera camera = Display.getCamera();
-        if (Display.separateViewportZoom) {
+        if (Display.getSeparateViewportZoom()) {
             vp.zoom = camera.clampZoom(vp.zoom / magnification);
         } else {
             for (Viewport viewport : Display.getViewports())
@@ -231,7 +242,7 @@ public final class DisplayController {
     }
 
     public static JSONObject cameraToJson() {
-        return Display.getCamera().toJson();
+        return Display.getCamera().toJson(Display.getActiveViewport().zoom);
     }
 
     public static void cameraFromJson(JSONObject json) {

@@ -234,7 +234,7 @@ public final class Actions {
 
         @Override
         public void actionPerformed(ActionEvent e) {
-            DisplayController.resetView();
+            DisplayController.resetCamera();
         }
     }
 
@@ -264,13 +264,13 @@ public final class Actions {
 
     public static class SeparateMultiviewZoom extends AbstractAction {
         public SeparateMultiviewZoom() {
-            super(Display.separateViewportZoom ? "Link Multiview Zoom" : "Separate Multiview Zoom");
+            super(Display.getSeparateViewportZoom() ? "Link Multiview Zoom" : "Separate Multiview Zoom");
         }
 
         @Override
         public void actionPerformed(ActionEvent e) {
-            Display.setSeparateViewportZoom(!Display.separateViewportZoom);
-            putValue(NAME, Display.separateViewportZoom ? "Link Multiview Zoom" : "Separate Multiview Zoom");
+            Display.setSeparateViewportZoom(!Display.getSeparateViewportZoom());
+            putValue(NAME, Display.getSeparateViewportZoom() ? "Link Multiview Zoom" : "Separate Multiview Zoom");
             DisplayController.render();
         }
     }

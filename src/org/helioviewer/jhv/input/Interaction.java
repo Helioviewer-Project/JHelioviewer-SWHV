@@ -67,8 +67,14 @@ public final class Interaction {
     }
 
     public void mouseDragged(PointerEvent e) {
-        if (activeDrag != null)
-            activeDrag.mouseDragged(e, dragViewport);
+        if (activeDrag != null) {
+            if (dragViewport.idx < Display.getViewports().length) {
+                dragViewport = Display.getViewport(dragViewport.idx);
+                activeDrag.mouseDragged(e, dragViewport);
+            } else {
+                mouseReleased();
+            }
+        }
     }
 
     public void mouseReleased() {
@@ -81,7 +87,7 @@ public final class Interaction {
 
     public void mouseClicked(PointerEvent e) {
         if (e.clickCount() == 2)
-            DisplayController.resetView();
+            DisplayController.resetCamera();
     }
 
     public void mousePressed(PointerEvent e, Viewport vp) {

@@ -17,6 +17,7 @@ import org.helioviewer.jhv.app.Log;
 import org.helioviewer.jhv.app.Platform;
 import org.helioviewer.jhv.astronomy.Position;
 import org.helioviewer.jhv.astronomy.Sun;
+import org.helioviewer.jhv.astronomy.UpdateViewpoint;
 import org.helioviewer.jhv.base.BufferUtils;
 import org.helioviewer.jhv.display.Display;
 import org.helioviewer.jhv.display.DisplayController;
@@ -31,10 +32,14 @@ import org.helioviewer.jhv.image.ImageBuffer;
 import org.helioviewer.jhv.image.ImageDisplaySettings;
 import org.helioviewer.jhv.image.ImageFilter;
 import org.helioviewer.jhv.image.lut.LUT;
+import org.helioviewer.jhv.input.InputController;
+import org.helioviewer.jhv.input.Interaction;
+import org.helioviewer.jhv.input.PointerEvent;
 import org.helioviewer.jhv.io.Directories;
 import org.helioviewer.jhv.layers.Frames;
 import org.helioviewer.jhv.layers.ImageData;
 import org.helioviewer.jhv.layers.ImageLayer;
+import org.helioviewer.jhv.layers.ImageLayers;
 import org.helioviewer.jhv.layers.Layer;
 import org.helioviewer.jhv.layers.Layers;
 import org.helioviewer.jhv.math.Mat2;
@@ -180,6 +185,7 @@ public final class ImageRenderingTest {
             layerPose(viewpoint.time);
             layerScales(renderer, viewpoint.time);
             layerFit(renderer, viewpoint.time);
+            syncAndProjectedScales(viewpoint.time);
         } finally {
             mask.delete();
             lut.delete();
@@ -1590,6 +1596,162 @@ public final class ImageRenderingTest {
         if (GLException.checkErrors("ImageRenderingTest sampling"))
             throw new AssertionError("Sampling render failed");
         return pixels;
+    }
+
+    private static void syncAndProjectedScales(JHVTime time) throws Exception {
+        for (Layer layer : Layers.getLayers())
+            layer.setEnabled(false);
+        FitsMetaData meta = poseMetadata("TAN", 215, 0, 0, "2026-01-15T12:00:00", 1);
+        FitsMetaData carMeta = poseMetadata("CAR", 215, 0, 0, "2026-01-15T12:00:00", 1);
+        DecodedImage img1 = ramp(meta.getGeometry(), 0, 0, 0);
+        DecodedImage img2 = ramp(meta.getGeometry(), 0, 0, 0);
+        ImageLayer layer1 = ImageLayer.create();
+        ImageLayer layer2 = ImageLayer.create();
+        boolean savedMultiview = Display.multiview;
+        boolean savedTracking = DisplayController.getTrackingMode();
+        double savedLambda = Display.getWarpLambda();
+        UpdateViewpoint savedUpdate = DisplayController.getViewpointUpdate();
+        Interaction.Mode savedInteraction = InputController.getMode();
+        try {
+            layer1.setEnabled(true);
+            layer2.setEnabled(true);
+            Position vp0 = new Position(time, 215, 0, 0);
+            DisplayController.setViewpointUpdate(_ -> vp0, DisplayController.ViewpointApplyMode.KEEP_TRANSFORM);
+            DisplayController.setTrackingMode(true);
+            int[] displays = {0};
+            Position[] lastDisplayed = {null};
+            DisplayController.setRenderRequestHandler(p -> {
+                displays[0]++;
+                lastDisplayed[0] = p;
+            });
+            Frames.Frame frame = new Frames.Frame(time, meta, Frames.EMPTY_METAXML, null, 0);
+            layer1.handleData(new ImageData(img1, frame, vp0));
+            layer2.handleData(new ImageData(img2, frame, vp0));
+
+            DisplayController.timeChanged(new JHVTime(time.milli + 1000));
+            DisplayController.display();
+            Position vp1 = lastDisplayed[0];
+            if (!vp1.equals(vp0) || vp1 == vp0)
+                throw new AssertionError("Track timeChanged must mint a fresh equal viewpoint");
+            displays[0] = 0;
+            layer1.handleData(new ImageData(img1, frame, vp1));
+            if (displays[0] != 0)
+                throw new AssertionError("Track mode displayed before second layer delivered the new viewpoint");
+            layer2.handleData(new ImageData(img2, frame, vp1));
+            if (displays[0] != 1)
+                throw new AssertionError("Track mode did not display once both layers delivered the new viewpoint");
+
+            // 1. Growing viewports via arrangeMultiView alone (no reshape) must immediately sync GLRenderer.screenView.
+            DisplayController.setRenderRequestHandler(_ -> {});
+            Display.multiview = false;
+            GLRenderer.reshape(400, 200);
+            for (MapMode mode : new MapMode[]{MapMode.HPC, MapMode.Latitudinal, MapMode.RadialWarp, MapMode.RectWarp}) {
+                Display.multiview = false;
+                ImageLayers.arrangeMultiView();
+                Display.setMapMode(mode);
+                Display.multiview = true;
+                ImageLayers.arrangeMultiView();
+                if (Display.getViewports().length != 2)
+                    throw new AssertionError("Expected 2 multiview viewports, got " + Display.getViewports().length);
+                Viewport vpSecond = Display.getViewport(1);
+                MapView screen = GLRenderer.getMapView();
+                if (screen.mode() != mode)
+                    throw new AssertionError("arrangeMultiView did not sync screenView mode: " + screen.mode() + " vs " + mode);
+                screen.scale(vpSecond);
+                screen.mouseToMap(vpSecond, vpSecond.x + vpSecond.width / 2, vpSecond.yAWT + vpSecond.height / 2);
+            }
+
+            // 2. Calling GLRenderer.reshape alone (no arrangeMultiView/display) must update screenView scales.
+            Display.multiview = false;
+            ImageLayers.arrangeMultiView();
+            Display.setMapMode(MapMode.HPC);
+            GLRenderer.reshape(400, 200);
+            double wideX = GLRenderer.getMapView().scale(Display.getViewport(0)).toMapX(1);
+            GLRenderer.reshape(200, 400);
+            double tallX = GLRenderer.getMapView().scale(Display.getViewport(0)).toMapX(1);
+            if (!(Math.abs(wideX - tallX) > 1e-6))
+                throw new AssertionError("GLRenderer.reshape did not sync HPC screenView scales: " + wideX + " vs " + tallX);
+
+            // 3. Interaction.mouseDragged must refresh the viewport after reshapeAll and cancel if the viewport disappears.
+            Display.multiview = true;
+            ImageLayers.arrangeMultiView();
+            Display.setMapMode(MapMode.HPC);
+            GLRenderer.reshape(400, 200);
+            InputController.setMode(Interaction.Mode.PAN);
+            Viewport vp1Start = Display.getViewport(1);
+            int px = vp1Start.x + vp1Start.width / 2, py = vp1Start.yAWT + vp1Start.height / 2;
+            InputController.mousePressed(new PointerEvent(px, py, 1, 1, false, false, false, false, false));
+            GLRenderer.reshape(400, 400); // replaces Viewport objects and doubles viewport height
+            InputController.mouseDragged(new PointerEvent(px, py - 40, 1, 1, false, false, false, false, false));
+            scaleNear(Display.getCamera().getTranslationY(), 40. / 400, "PAN drag did not use refreshed viewport height");
+            // Separate multiview zoom saves the active viewport's (viewport 1's) effective width, distinct from viewport 0.
+            Display.setSeparateViewportZoom(true);
+            DisplayController.cameraFromJson(new JSONObject().put("width", 0.5));
+            DisplayController.zoomViewport(Display.getViewport(0), -40);
+            DisplayController.zoomViewport(Display.getViewport(1), -120);
+            double expectedSeparateWidth = 0.5 * Display.getViewport(1).zoom;
+            double savedSeparateWidth = DisplayController.cameraToJson().getDouble("width");
+            scaleNear(savedSeparateWidth, expectedSeparateWidth, "Separate multiview zoom did not save active viewport 1 zoom");
+            if (Math.abs(savedSeparateWidth - 0.5 * Display.getViewport(0).zoom) < 1e-3)
+                throw new AssertionError("Separate multiview zoom test did not distinguish viewport 0 and viewport 1");
+            Display.setSeparateViewportZoom(false);
+            Display.multiview = false;
+            ImageLayers.arrangeMultiView(); // viewport 1 disappears mid-drag
+            double tyBefore = Display.getCamera().getTranslationY();
+            InputController.mouseDragged(new PointerEvent(px, py - 80, 1, 1, false, false, false, false, false));
+            InputController.mouseReleased(new PointerEvent(px, py - 80, 1, 1, false, false, false, false, false));
+            scaleNear(Display.getCamera().getTranslationY(), tyBefore, "PAN drag continued after its viewport disappeared");
+
+            // 4. Projected magnification across observer vs CAR map, square vs wide viewport, and lambda in {-1, 0, 1}.
+            double observerPixel = Math.max(meta.getGeometry().pixelSizeX, meta.getGeometry().pixelSizeY);
+            double carPixelX = carMeta.getGeometry().pixelSizeX, carPixelY = carMeta.getGeometry().pixelSizeY;
+            for (int[] size : new int[][]{{1000, 1000}, {3000, 1000}}) {
+                GLRenderer.reshape(size[0], size[1]);
+                Viewport vp = Display.getViewport(0);
+                double aspect = (double) size[0] / size[1];
+                Display.setMapMode(MapMode.Latitudinal);
+                scaleNear(DisplayController.getMagnification(meta, vp, vp0),
+                        size[1] * 2 * Math.max(meta.getGeometry().pixelSizeY / Math.PI, meta.getGeometry().pixelSizeX * aspect / (2 * Math.PI)),
+                        "Latitudinal observer magnification " + size[0] + "x" + size[1]);
+                scaleNear(DisplayController.getMagnification(carMeta, vp, vp0),
+                        size[1] * Math.max(carPixelY / Math.PI, carPixelX * aspect / (2 * Math.PI)),
+                        "Latitudinal CAR magnification " + size[0] + "x" + size[1]);
+                double radialSize = Math.max(ImageLayers.getLargestRadialSize(vp0), 1);
+                for (double lambda : new double[]{-1, 0, 1}) {
+                    Display.setWarpLambda(lambda);
+                    MapScale boxCox = MapScale.boxCoxRadial(radialSize, lambda);
+                    double eps = 1e-6;
+                    double fdSlope = (boxCox.toUnitY(1 + eps) - boxCox.toUnitY(1)) / eps;
+                    Display.setMapMode(MapMode.RadialWarp);
+                    double radialMag = DisplayController.getMagnification(meta, vp, vp0);
+                    double expectedRadial = size[1] / 1.1 * observerPixel * 0.5 * fdSlope;
+                    if (Math.abs(radialMag - expectedRadial) > 1e-4 * expectedRadial)
+                        throw new AssertionError("RadialWarp magnification lambda=" + lambda + ": " + radialMag + " vs " + expectedRadial);
+                    Display.setMapMode(MapMode.RectWarp);
+                    double rectMag = DisplayController.getMagnification(meta, vp, vp0);
+                    double expectedRect = size[1] * observerPixel * Math.max(fdSlope, aspect / (2 * Math.PI));
+                    if (Math.abs(rectMag - expectedRect) > 1e-4 * expectedRect)
+                        throw new AssertionError("RectWarp magnification lambda=" + lambda + ": " + rectMag + " vs " + expectedRect);
+                }
+            }
+        } finally {
+            Display.setSeparateViewportZoom(false);
+            InputController.setMode(savedInteraction);
+            Display.setWarpLambda(savedLambda);
+            Display.multiview = savedMultiview;
+            Display.setMapMode(MapMode.Orthographic);
+            DisplayController.setTrackingMode(savedTracking);
+            DisplayController.setViewpointUpdate(savedUpdate, DisplayController.ViewpointApplyMode.KEEP_TRANSFORM);
+            DisplayController.setRenderRequestHandler(_ -> {});
+            Layers.remove(layer2);
+            Layers.remove(layer1);
+            layer2.dispose();
+            layer1.dispose();
+            img2.release();
+            img1.release();
+            ImageLayers.arrangeMultiView();
+        }
+        System.out.println("PASS: Track multi-layer sync, projected multiview screenView sync, drag guard, and projected magnification");
     }
 
     private static Position centered(double distance) {

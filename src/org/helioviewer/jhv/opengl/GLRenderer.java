@@ -23,7 +23,11 @@ public final class GLRenderer {
 
     static MapView createMapView(Position viewpoint) {
         MapMode mode = Display.getMapMode();
-        return MapView.create(Display.getCamera(), viewpoint, mode, Display.gridType, createScales(mode, Display.getViewports(), viewpoint));
+        return MapView.create(Display.getCamera(), viewpoint, mode, Display.getGridType(), createScales(mode, Display.getViewports(), viewpoint));
+    }
+
+    public static void syncScreenView() {
+        screenView = createMapView(screenView.viewpoint());
     }
 
     private static MapScale[] createScales(MapMode mode, Viewport[] viewports, Position viewpoint) {
@@ -129,6 +133,7 @@ public final class GLRenderer {
     public static void reshape(int glWidth, int glHeight) {
         Display.setGLSize(0, 0, glWidth, glHeight, (float) Display.pixelScale[1]);
         Display.reshapeAll();
+        syncScreenView();
         MiniviewLayer miniview = Layers.getMiniviewLayer();
         if (miniview != null)
             miniview.reshapeViewport();

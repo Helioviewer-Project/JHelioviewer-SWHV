@@ -25,6 +25,16 @@ public interface MapScale {
         return new BoxCoxRadialScale(Math.max(radialSize, 1), lambda);
     }
 
+    // Steepest d(unitY)/dr for lambda in [-1, 1], reached just outside the limb (r = 1+).
+    static double maxBoxCoxRadialSlope(double radialSize, double lambda) {
+        double r = Math.max(radialSize, 1);
+        if (r <= 1)
+            return 1;
+        double span = 1 - 1 / r;
+        double logR = Math.log(r);
+        return lambda == 0 ? span / logR : span * lambda / Math.expm1(lambda * logR);
+    }
+
     final class LinearMapScale implements MapScale {
 
         private final double xStart;
@@ -77,11 +87,13 @@ public interface MapScale {
         private final double radialSize;
         private final double limb;
         private final double lambda;
+        private final double powRange;
 
         BoxCoxRadialScale(double _radialSize, double _lambda) {
             radialSize = _radialSize;
             limb = 1 / _radialSize;
             lambda = _lambda;
+            powRange = _lambda == 0 ? 0 : Math.pow(_radialSize, _lambda) - 1;
         }
 
         @Override
@@ -109,7 +121,7 @@ public interface MapScale {
             double u = (unitY - limb) / (1 - limb);
             return lambda == 0
                     ? Math.pow(radialSize, u)
-                    : Math.pow(1 + u * (Math.pow(radialSize, lambda) - 1), 1 / lambda);
+                    : Math.pow(1 + u * powRange, 1 / lambda);
         }
 
         @Override
@@ -119,7 +131,7 @@ public interface MapScale {
 
             double u = lambda == 0
                     ? Math.log(mapY) / Math.log(radialSize)
-                    : (Math.pow(mapY, lambda) - 1) / (Math.pow(radialSize, lambda) - 1);
+                    : (Math.pow(mapY, lambda) - 1) / powRange;
             return limb + u * (1 - limb);
         }
 

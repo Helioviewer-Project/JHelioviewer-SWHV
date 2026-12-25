@@ -514,7 +514,7 @@ public final class ViewpointObjectNamesTest {
                 camera.setTranslation(5, -3);
             }
             Position viewpoint = new Position(TIME, 215, rotated ? 0.7 : 0, Math.PI / 2);
-            view = MapView.create(camera, viewpoint, MapMode.Orthographic, Display.gridType, new MapScale[]{MapScale.ortho});
+            view = MapView.create(camera, viewpoint, MapMode.Orthographic, Display.getGridType(), new MapScale[]{MapScale.ortho});
             JSONObject empty = new JSONObject().put("objects", new JSONArray());
             layer = new ViewpointLayer(new JSONObject().put("mode", "Heliosphere").put("location", empty)
                     .put("equatorial", new JSONObject(empty.toString()).put("relativeLongitude", relative)));

@@ -22,7 +22,7 @@ final class Zoom {
         }
         if (applyWheel(wheelDelta)) return;
 
-        if (Display.separateViewportZoom)
+        if (Display.getSeparateViewportZoom())
             DisplayController.zoomViewport(vp, velocity);
         else
             DisplayController.zoomViewports(velocity);

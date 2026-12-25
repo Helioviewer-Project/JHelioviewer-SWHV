@@ -216,7 +216,7 @@ public final class ViewState {
             return;
 
         Display.setWarpLambda(newWarpLambda);
-        DisplayController.display();
+        DisplayController.render();
         notifyModeListeners();
     }
 

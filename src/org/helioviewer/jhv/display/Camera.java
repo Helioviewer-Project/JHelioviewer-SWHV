@@ -79,7 +79,7 @@ public abstract sealed class Camera permits Camera.Orthographic, Camera.Projecte
         return Math.exp(ZOOM_STEP * wr); // smoother, direction-symmetric zooming via exponential scaling
     }
 
-    JSONObject toJson() {
+    JSONObject toJson(double zoom) {
         JSONObject jo = new JSONObject();
         jo.put("translation", translation.toJson());
         return jo;
@@ -162,10 +162,10 @@ public abstract sealed class Camera permits Camera.Orthographic, Camera.Projecte
         }
 
         @Override
-        JSONObject toJson() {
-            JSONObject jo = super.toJson();
+        JSONObject toJson(double zoom) {
+            JSONObject jo = super.toJson(zoom);
             jo.put("dragRotation", dragRotation.toJson());
-            jo.put("fov", fov);
+            jo.put("fov", zoom == 1 ? fov : 2 * Math.atan(zoom * Math.tan(0.5 * fov)));
             return jo;
         }
 
@@ -209,9 +209,9 @@ public abstract sealed class Camera permits Camera.Orthographic, Camera.Projecte
         }
 
         @Override
-        JSONObject toJson() {
-            JSONObject jo = super.toJson();
-            jo.put("width", cameraWidth);
+        JSONObject toJson(double zoom) {
+            JSONObject jo = super.toJson(zoom);
+            jo.put("width", cameraWidth * zoom);
             return jo;
         }
 

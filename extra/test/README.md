@@ -55,7 +55,7 @@ Tests are named after what they check; read their assertions before taking a pas
 | `source/FITS*`, `metadata/DetectorMask`, `native/fits/`, `extra/cfitsio/` | `uri`, `opengl` | Other platforms: [native checks](../cfitsio/README.md) |
 | `metadata/`, `wcs/`, `native/wcs/`, `extra/wcs/` | `wcs`, `wcs-metadata`, `opengl` | Other platforms: [native checks](../wcs/README.md) |
 | `lib/jhv/glsl/image*.frag`, `opengl/GLSLImageShader` | `shaders`, `opengl`, `fragments` | [WCS checks](wcs/README.md) |
-| `opengl/`, `layers/grid/`, `display/`, `annotation/`, `layers/ConnectionLayer`, other `lib/jhv/glsl/` | `shaders`, `opengl`, `commands` | [Canvas](manual-checks.md#canvas-timelines-and-recording) |
+| `opengl/`, `layers/grid/`, `display/`, `input/Interaction`, `layers/ImageLayers`, `annotation/`, `layers/ConnectionLayer`, other `lib/jhv/glsl/` | `shaders`, `opengl`, `commands` | [Canvas](manual-checks.md#canvas-timelines-and-recording) |
 | `opengl/SdfTextRenderer`, `opengl/GLText`, `lib/jhv/sdf/`, `extra/font/` | `opengl` | |
 | `opengl/model/`, `layers/ModelLayer`, `io/DataUri` | `model`, `opengl` | |
 | `layers/connect/` | `model`, `opengl` | |

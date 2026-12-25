@@ -251,12 +251,16 @@ public final class CommandStateTest {
     private static void checkProjectedStateRestore() throws Exception {
         Path dir = Files.createTempDirectory("jhv-state");
         Path file = dir.resolve("projected.jhv");
+        Path orthoFile = dir.resolve("ortho-zoom.jhv");
         try {
+            double[] expectedProjectedWidth = {0};
             UiThread.postAndWait(() -> {
                 ViewState.setProjection(MapMode.RadialWarp);
                 DisplayController.setViewpointUpdate(_ -> new Position(Sun.StartEarth.time, 65, 0, 0),
                         DisplayController.ViewpointApplyMode.KEEP_TRANSFORM);
                 DisplayController.cameraFromJson(new JSONObject().put("width", 0.42));
+                DisplayController.zoomViewports(-120);
+                expectedProjectedWidth[0] = 0.42 * Display.getActiveViewport().zoom;
                 State.save(dir.toString(), file.getFileName().toString());
             });
             for (int i = 0; i < 200 && !Files.isRegularFile(file); i++)
@@ -273,14 +277,40 @@ public final class CommandStateTest {
             UiThread.postAndWait(() -> {
                 check(Display.getMapMode() == MapMode.RadialWarp, "State.load did not restore RadialWarp projection");
                 double width = DisplayController.cameraToJson().getDouble("width");
-                check(Math.abs(width - 0.42) < 1e-9, "State.load corrupted projected width across distances: " + width);
+                check(Math.abs(width - expectedProjectedWidth[0]) < 1e-9,
+                        "State.load corrupted zoomed projected width across distances: " + width + " vs " + expectedProjectedWidth[0]);
                 ViewState.setProjection(MapMode.Orthographic);
+            });
+
+            double[] expectedOrthoFov = {0};
+            UiThread.postAndWait(() -> {
+                ViewState.setProjection(MapMode.Orthographic);
+                DisplayController.cameraFromJson(new JSONObject().put("fov", 0.03));
+                DisplayController.zoomViewports(-120);
+                expectedOrthoFov[0] = 2 * Math.atan(Display.getActiveViewport().zoom * Math.tan(0.015));
+                State.save(dir.toString(), orthoFile.getFileName().toString());
+            });
+            for (int i = 0; i < 200 && !Files.isRegularFile(orthoFile); i++)
+                Thread.sleep(10);
+            check(Files.isRegularFile(orthoFile), "State.save did not write ortho-zoom.jhv");
+            JSONObject savedOrtho = new JSONObject(Files.readString(orthoFile));
+            CompletableFuture<Boolean> loadedOrtho = new CompletableFuture<>();
+            UiThread.postAndWait(() -> {
+                DisplayController.resetCamera();
+                State.load((success, message, output) -> loadedOrtho.complete(success), savedOrtho.getJSONObject("org.helioviewer.jhv.state"));
+            });
+            check(Boolean.TRUE.equals(loadedOrtho.get(5, TimeUnit.SECONDS)), "State.load failed for zoomed orthographic state");
+            UiThread.postAndWait(() -> {
+                double fov = DisplayController.cameraToJson().getDouble("fov");
+                check(Math.abs(fov - expectedOrthoFov[0]) < 1e-9,
+                        "State.load lost orthographic viewport zoom: " + fov + " vs " + expectedOrthoFov[0]);
             });
         } finally {
             Files.deleteIfExists(file);
+            Files.deleteIfExists(orthoFile);
             Files.deleteIfExists(dir);
         }
-        System.out.println("PASS: projected camera width survives State.save/State.load across observer distances");
+        System.out.println("PASS: projected and orthographic camera zoom survives State.save/State.load across observer distances");
     }
 
     private static void checkWarning(List<String> warnings, String text) {

@@ -19,7 +19,11 @@ public final class Display {
         DisplayController.resetCamera();
     }
 
-    public static GridType gridType = GridType.Viewpoint;
+    private static GridType gridType = GridType.Viewpoint;
+
+    public static GridType getGridType() {
+        return gridType;
+    }
 
     public static void setGridType(GridType _gridType) {
         gridType = _gridType;
@@ -131,7 +135,11 @@ public final class Display {
         }
     }
 
-    public static boolean separateViewportZoom = false;
+    private static boolean separateViewportZoom = false;
+
+    public static boolean getSeparateViewportZoom() {
+        return separateViewportZoom;
+    }
 
     public static void setSeparateViewportZoom(boolean separate) {
         separateViewportZoom = separate;

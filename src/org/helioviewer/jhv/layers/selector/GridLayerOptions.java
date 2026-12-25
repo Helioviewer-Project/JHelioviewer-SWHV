@@ -90,7 +90,7 @@ final class GridLayerOptions extends FormPanel {
 
     private static JComboBox<GridType> createGridTypeBox(GridLayer layer) {
         JComboBox<GridType> comboBox = new JComboBox<>(GridType.values());
-        comboBox.setSelectedItem(Display.gridType);
+        comboBox.setSelectedItem(Display.getGridType());
         comboBox.addActionListener(e -> {
             GridType gridType = (GridType) Objects.requireNonNull(comboBox.getSelectedItem());
             layer.setGridType(gridType);
