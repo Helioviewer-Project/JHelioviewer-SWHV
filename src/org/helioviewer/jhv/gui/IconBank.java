@@ -5,7 +5,6 @@ import java.awt.Transparency;
 import java.io.IOException;
 import java.io.InputStream;
 
-import javax.annotation.Nonnull;
 import javax.swing.ImageIcon;
 
 import org.helioviewer.jhv.app.Log;
@@ -36,11 +35,6 @@ public final class IconBank {
             Log.error("Cannot load icon " + icon.fname, e);
             return blank;
         }
-    }
-
-    @Nonnull
-    static ImageIcon getBlank() {
-        return blank;
     }
 
     private IconBank() {}

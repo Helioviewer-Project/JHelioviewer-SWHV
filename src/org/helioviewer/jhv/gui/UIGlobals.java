@@ -52,11 +52,9 @@ public final class UIGlobals {
         if (Platform.isMacOS()) {
             UIManager.getLookAndFeelDefaults().put("defaultFont", UIManager.getFont("medium.font")); // smaller, FlatLaf 2
             ImageIcon cursor = IconBank.getIcon(IconBank.JHVIcon.CLOSED_HAND_MAC);
-            cursor = cursor == null ? IconBank.getBlank() : cursor;
             closedHandCursor = Toolkit.getDefaultToolkit().createCustomCursor(cursor.getImage(), new Point(5, 1), cursor.toString());
         } else {
             ImageIcon cursor = IconBank.getIcon(IconBank.JHVIcon.CLOSED_HAND);
-            cursor = cursor == null ? IconBank.getBlank() : cursor;
             closedHandCursor = Toolkit.getDefaultToolkit().createCustomCursor(cursor.getImage(), new Point(16, 8), cursor.toString());
         }
         openHandCursor = Cursor.getPredefinedCursor(Cursor.HAND_CURSOR);
@@ -69,7 +67,7 @@ public final class UIGlobals {
         uiFontSmall = uiFont.deriveFont(defaultSize - 2);
         uiFontSmallBold = uiFontSmall.deriveFont(Font.BOLD);
 
-        uiFontMono = UIManager.getFont("monospaced.font");
+        Font uiFontMono = UIManager.getFont("monospaced.font");
         uiFontMono = uiFontMono == null ? new Font("Monospaced", Font.PLAIN, (int) defaultSize) : uiFontMono; // when not FlatLaf
         uiFontMonoSmall = uiFontMono.deriveFont(defaultSize - 2);
 
@@ -82,14 +80,12 @@ public final class UIGlobals {
         UIManager.put("TextComponent.arc", arc);
         // UIManager.put("Component.arrowType", "triangle");
 
-        sansFont = new Font("SansSerif", Font.PLAIN, (int) defaultSize);
-
         try (InputStream is = FileUtils.getResource("/fonts/materialdesignicons-webfont.ttf")) {
             uiFontMDI = Font.createFont(Font.TRUETYPE_FONT, is);
             GraphicsEnvironment.getLocalGraphicsEnvironment().registerFont(uiFontMDI);
         } catch (Exception e) {
             Log.warn("Font not loaded correctly, fallback to default", e);
-            uiFontMDI = sansFont;
+            uiFontMDI = new Font("SansSerif", Font.PLAIN, (int) defaultSize);
         }
 
         timelineTheme = switch (DisplaySettings.getUITheme()) {
@@ -133,15 +129,12 @@ public final class UIGlobals {
     }
 */
 
-    static Font sansFont;
-
     public static Font uiFont;
     public static Font uiFontBold;
 
     public static Font uiFontSmall;
     public static Font uiFontSmallBold;
 
-    static Font uiFontMono;
     public static Font uiFontMonoSmall;
 
     public static Font uiFontMDI;

@@ -13,7 +13,6 @@ import org.helioviewer.jhv.app.Settings;
 // Class used for displaying information and statuses in a panel at the very bottom of JHV.
 // The class manages two different areas in the panel, one at the lower left and one at the
 // lower right corner. New plugins can be placed at one of the two areas.
-// In addition, a status text can be displayed in the lower left corner.
 @SuppressWarnings("serial")
 final class StatusPanel extends JPanel {
 
