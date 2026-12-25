@@ -50,7 +50,7 @@ public final class ImageProcessingSettings {
             return maxStep;
         }
 
-        public int clampStep(int step) {
+        private int clampStep(int step) {
             return Math.clamp(step, minStep, maxStep);
         }
 
@@ -61,14 +61,6 @@ public final class ImageProcessingSettings {
                 case Alpha -> (int) Math.round(Math.log10(value));
             };
             return clampStep(raw);
-        }
-
-        public int stepOf(FITSParameters parameters) {
-            return switch (this) {
-                case Gamma -> stepOf(parameters.gamma());
-                case Beta -> stepOf(parameters.beta());
-                case Alpha -> stepOf(parameters.alpha());
-            };
         }
 
         public double valueOf(int step) {
@@ -241,10 +233,6 @@ public final class ImageProcessingSettings {
 
     public void addFITSListener(FITSListener listener) {
         listeners.add(listener);
-    }
-
-    public void removeFITSListener(FITSListener listener) {
-        listeners.remove(listener);
     }
 
     private void notifyFITSListeners() {
