@@ -21,7 +21,7 @@ public final class MiniviewLayer extends AbstractLayer {
     private final GLSLShape circle = new GLSLShape(false);
     private final GLSLShape rectangle = new GLSLShape(false);
 
-    private Viewport miniViewport = new Viewport(0, 0, 0, 100, 100, 100);
+    private Viewport miniViewport;
 
     @Override
     public void serialize(JSONObject jo) {

@@ -96,8 +96,8 @@ public final class GLRenderer {
 
     public static void display(Position viewpoint, boolean retain) {
         if (retain) {
-            int width = Math.max(1, Display.fullViewport.width);
-            int height = Math.max(1, Display.fullViewport.height);
+            int width = Display.fullViewport.width;
+            int height = Display.fullViewport.height;
             if (scene == null || width != scene.width || height != scene.height) {
                 disposeScene();
                 scene = new GLRenderTarget(width, height, 0, true);
