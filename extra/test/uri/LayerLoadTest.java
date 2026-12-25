@@ -45,6 +45,18 @@ public final class LayerLoadTest {
             throw new AssertionError("Finished layer did not complete at once");
         System.out.println("PASS: a successful load completes true, a finished layer at once");
 
+        // A hidden layer decodes nothing, but a reload still gives it its name.
+        finished = UiThread.postAndWait(() -> {
+            layer.setEnabled(false);
+            layer.load(List.of(fits));
+            return layer.whenLoadFinished();
+        });
+        finished.get(60, TimeUnit.SECONDS);
+        String name = UiThread.postAndWait(layer::getName), instrument = UiThread.postAndWait(() -> layer.getMetaData().getDisplayName());
+        if (instrument.isEmpty() || !name.equals(instrument))
+            throw new AssertionError("Hidden reloaded layer is named " + name + ", expected " + instrument);
+        System.out.println("PASS: a hidden layer has its name after a reload");
+
         // A failed first load removes the layer and completes false.
         ImageLayer failing = UiThread.postAndWait(ImageLayer::create);
         finished = UiThread.postAndWait(() -> {
