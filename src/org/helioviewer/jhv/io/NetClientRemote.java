@@ -1,5 +1,6 @@
 package org.helioviewer.jhv.io;
 
+import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.net.URI;
 import java.util.concurrent.TimeUnit;
@@ -65,7 +66,7 @@ class NetClientRemote implements NetClient {
         if (!allowError && !isSuccessful) {
             String msg = response.toString();
             response.close();
-            throw new IOException(msg);
+            throw response.code() == 404 ? new FileNotFoundException(msg) : new IOException(msg);
         }
 
         responseBody = response.body();

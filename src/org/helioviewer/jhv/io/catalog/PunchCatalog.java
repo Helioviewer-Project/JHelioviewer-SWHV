@@ -14,8 +14,8 @@ import org.helioviewer.jhv.time.TimeUtils;
 public final class PunchCatalog extends CatalogModel<PunchClient.DataItem> {
 
     public interface Archive {
-        void products(Consumer<List<String>> onResult, String level);
-        void coverage(LongConsumer onResult, String level, String product);
+        void products(Consumer<List<String>> onResult, Consumer<Throwable> onFailure, String level);
+        void coverage(LongConsumer onResult, Consumer<Throwable> onFailure, String level, String product);
         void search(Consumer<List<PunchClient.DataItem>> onResult, Consumer<Throwable> onFailure, String level, String product, long start, long end, long cadence);
         void load(List<PunchClient.DataItem> items);
     }
@@ -35,8 +35,8 @@ public final class PunchCatalog extends CatalogModel<PunchClient.DataItem> {
     public static PunchCatalog instance() {
         if (instance == null)
             instance = new PunchCatalog(new Archive() {
-                public void products(Consumer<List<String>> onResult, String level) { PunchClient.submitGetProducts(onResult, level); }
-                public void coverage(LongConsumer onResult, String level, String product) { PunchClient.submitGetCoverage(onResult, level, product); }
+                public void products(Consumer<List<String>> onResult, Consumer<Throwable> onFailure, String level) { PunchClient.submitGetProducts(onResult, onFailure, level); }
+                public void coverage(LongConsumer onResult, Consumer<Throwable> onFailure, String level, String product) { PunchClient.submitGetCoverage(onResult, onFailure, level, product); }
                 public void search(Consumer<List<PunchClient.DataItem>> onResult, Consumer<Throwable> onFailure, String level, String product, long start, long end, long cadence) {
                     PunchClient.submitSearchTime(onResult, onFailure, level, product, start, end, cadence);
                 }
@@ -152,7 +152,10 @@ public final class PunchCatalog extends CatalogModel<PunchClient.DataItem> {
         product = -1;
         clearResults();
         setStatus("Checking products…");
-        archive.products(found -> setProducts(request, found), PunchClient.LEVELS[level]);
+        archive.products(found -> setProducts(request, found), t -> {
+            if (request == productsRequest)
+                setStatus("Listing failed: " + t.getMessage());
+        }, PunchClient.LEVELS[level]);
     }
 
     private void setProducts(int request, List<String> found) {
@@ -174,7 +177,10 @@ public final class PunchCatalog extends CatalogModel<PunchClient.DataItem> {
                 clearResults();
                 setStatus("Checking archive coverage…");
             }
-            archive.coverage(latest -> setCoverage(request, latest), PunchClient.LEVELS[level], products.get(product));
+            archive.coverage(latest -> setCoverage(request, latest), t -> {
+                if (request == coverageRequest && !rangeUserChanged) // else the search has the status
+                    setStatus("Listing failed: " + t.getMessage());
+            }, PunchClient.LEVELS[level], products.get(product));
         } else {
             clearResults();
             setStatus("No products at this level");

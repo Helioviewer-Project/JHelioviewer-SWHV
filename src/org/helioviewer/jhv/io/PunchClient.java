@@ -1,5 +1,6 @@
 package org.helioviewer.jhv.io;
 
+import java.io.FileNotFoundException;
 import java.net.URI;
 import java.time.OffsetDateTime;
 import java.time.format.DateTimeFormatter;
@@ -14,6 +15,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
 
 import org.helioviewer.jhv.app.Log;
 import org.helioviewer.jhv.thread.Task;
@@ -79,30 +81,33 @@ public final class PunchClient {
 
     public static void submitSearchTime(@Nonnull Consumer<List<DataItem>> onResult, @Nonnull Consumer<Throwable> onFailure,
                                         @Nonnull String level, @Nonnull String product, long start, long end, long cadence) {
-        Task.submitBackground("punch", new QueryItems(level, product, start, end, cadence), onResult, (logContext, t) -> {
+        submit(new QueryItems(level, product, start, end, cadence), onResult, onFailure);
+    }
+
+    public static void submitGetProducts(@Nonnull Consumer<List<String>> onResult, @Nonnull Consumer<Throwable> onFailure, @Nonnull String level) {
+        submit(new QueryProducts(level), onResult, onFailure);
+    }
+
+    // Latest day with data, in UTC epoch ms; 0 if the archive has nothing for this product.
+    public static void submitGetCoverage(@Nonnull LongConsumer onResult, @Nonnull Consumer<Throwable> onFailure, @Nonnull String level, @Nonnull String product) {
+        submit(new QueryCoverage(level, product), onResult::accept, onFailure);
+    }
+
+    private static <T> void submit(Callable<T> query, Consumer<T> onResult, Consumer<Throwable> onFailure) {
+        Task.submitBackground("punch", query, onResult, (logContext, t) -> {
             Log.error(logContext, t);
             onFailure.accept(t);
         });
     }
 
-    public static void submitGetProducts(@Nonnull Consumer<List<String>> onResult, @Nonnull String level) {
-        Task.submitBackground("punch", new QueryProducts(level), onResult, "Error listing the PUNCH archive");
-    }
-
-    // Latest day with data, in UTC epoch ms; 0 if the archive has nothing for this product.
-    public static void submitGetCoverage(@Nonnull LongConsumer onResult, @Nonnull String level, @Nonnull String product) {
-        Task.submitBackground("punch", new QueryCoverage(level, product), onResult::accept, "Error listing the PUNCH archive");
-    }
-
+    // Null if the archive has no such directory, as for a day without data.
+    @Nullable
     private static String readIndex(String url) throws Exception {
-        try (NetClient nc = NetClient.of(new URI(url), true, NetClient.NetCache.NETWORK)) {
-            boolean ok = nc.isSuccessful();
-            String body = ok ? nc.getSource().readUtf8() : null;
-            // Log.info("PUNCH " + url + " -> " + (ok ? body.length() + " bytes" : "not ok"));
-            if (!ok)
-                Log.info("PUNCH " + url + " -> not ok");
-
-            return body;
+        try (NetClient nc = NetClient.of(new URI(url), false, NetClient.NetCache.NETWORK)) {
+            return nc.getSource().readUtf8();
+        } catch (FileNotFoundException e) {
+            Log.info("PUNCH " + url + " -> not found");
+            return null;
         }
     }
 

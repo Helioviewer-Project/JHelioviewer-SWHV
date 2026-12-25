@@ -37,8 +37,9 @@ public final class CatalogTest {
         });
         checkPunchReplies();
         checkPunchRange();
+        checkPunchFailures();
         checkPunchDownload();
-        System.out.println("PASS: PUNCH products, coverage, late replies, range and download limits");
+        System.out.println("PASS: PUNCH products, coverage, late replies, range, failures and download limits");
         checkSoarSearch();
         checkSoarSoops();
         System.out.println("PASS: SOAR searches, failure, size limit and SOOP lists");
@@ -118,6 +119,29 @@ public final class CatalogTest {
         archive.coverage.getFirst().accept(0);
         check("No data for this product".equals(catalog.status()), catalog.status());
         checkNoSearch(archive.searches);
+    }
+
+    private static void checkPunchFailures() throws Exception {
+        PunchArchive archive = new PunchArchive();
+        PunchCatalog catalog = quick(new PunchCatalog(archive));
+        catalog.show();
+        catalog.choose(0, 2);
+        archive.failures.getFirst().accept(new Exception("late"));
+        check("Checking products…".equals(catalog.status()), "Late failure shown: " + catalog.status());
+        archive.failures.getLast().accept(new Exception("no route"));
+        check("Listing failed: no route".equals(catalog.status()), catalog.status());
+
+        catalog.show(); // tries again
+        check(archive.products.size() == 3, "Products not requested again");
+        archive.products.getLast().accept(List.of("PTM"));
+        archive.failures.getLast().accept(new Exception("no route"));
+        check("Listing failed: no route".equals(catalog.status()), catalog.status());
+
+        // The user can still search a range, and its results stay.
+        catalog.times().setTime(DAY, DAY + TimeUtils.DAY_IN_MILLIS);
+        next(archive.searches).onResult.accept(punchItems(2));
+        archive.failures.getLast().accept(new Exception("late"));
+        check("2 found, all selected".equals(catalog.status()), catalog.status());
     }
 
     private static void checkPunchDownload() throws Exception {
@@ -200,17 +224,20 @@ public final class CatalogTest {
     private static final class PunchArchive implements PunchCatalog.Archive {
         final List<Consumer<List<String>>> products = new ArrayList<>();
         final List<LongConsumer> coverage = new ArrayList<>();
+        final List<Consumer<Throwable>> failures = new ArrayList<>(); // of the products and the coverage
         final List<PunchSearch> searches = new ArrayList<>();
         final List<PunchClient.DataItem> loaded = new ArrayList<>();
 
         @Override
-        public void products(Consumer<List<String>> onResult, String level) {
+        public void products(Consumer<List<String>> onResult, Consumer<Throwable> onFailure, String level) {
             products.add(onResult);
+            failures.add(onFailure);
         }
 
         @Override
-        public void coverage(LongConsumer onResult, String level, String product) {
+        public void coverage(LongConsumer onResult, Consumer<Throwable> onFailure, String level, String product) {
             coverage.add(onResult);
+            failures.add(onFailure);
         }
 
         @Override
