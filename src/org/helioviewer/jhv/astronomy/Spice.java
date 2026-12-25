@@ -91,17 +91,11 @@ public class Spice {
         return null;
     }
 
-    @Nullable
-    public static Position getCarrington(String target, JHVTime time) {
-        try {
-            double[] v = new double[3];
-            position("SUN", target, "SOLO_IAU_SUN_2009", "NONE", time.milli, v);
-            v = SpiceMath.recrad(v);
-            return new Position(time, v[0], -v[1], v[2]);
-        } catch (Exception e) {
-            Log.error(e);
-        }
-        return null;
+    public static Position getCarrington(String target, JHVTime time) throws SpiceException {
+        double[] v = new double[3];
+        position("SUN", target, "SOLO_IAU_SUN_2009", "NONE", time.milli, v);
+        v = SpiceMath.recrad(v);
+        return new Position(time, v[0], -v[1], v[2]);
     }
 
     @Nullable

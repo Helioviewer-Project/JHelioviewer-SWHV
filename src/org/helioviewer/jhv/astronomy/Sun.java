@@ -1,5 +1,6 @@
 package org.helioviewer.jhv.astronomy;
 
+import org.helioviewer.jhv.app.Log;
 import org.helioviewer.jhv.time.JHVTime;
 import org.helioviewer.jhv.time.JulianDay;
 import org.helioviewer.jhv.time.TimeUtils;
@@ -59,12 +60,14 @@ public class Sun {
         return hciCache.get(time);
     }
 
-    // in case SPICE returns null
+    // in case SPICE fails
     private static Position loadEarthCarrington(JHVTime time) {
-        Position position = Spice.getCarrington("EARTH", time);
-        if (position == null)
-            position = new Position(time, getEarthDistance(time.milli), 0, 0);
-        return position;
+        try {
+            return Spice.getCarrington("EARTH", time);
+        } catch (Exception e) {
+            Log.error(e);
+            return new Position(time, getEarthDistance(time.milli), 0, 0);
+        }
     }
 
     // in case SPICE returns null
