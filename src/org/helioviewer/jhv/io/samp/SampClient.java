@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.Executor;
 import java.util.logging.Level;
 
 import javax.annotation.Nullable;
@@ -20,7 +21,6 @@ import org.helioviewer.jhv.math.Region;
 import org.helioviewer.jhv.metadata.FitsMetaData;
 import org.helioviewer.jhv.movie.Player;
 import org.helioviewer.jhv.thread.AppThread;
-import org.helioviewer.jhv.thread.UiThread;
 import org.helioviewer.jhv.time.TimeUtils;
 import org.helioviewer.jhv.wcs.ImageBounds;
 
@@ -50,10 +50,11 @@ public final class SampClient extends HubConnector {
         Log.setLoggerLevel("org.astrogrid.samp", Level.WARNING); // shut-up SAMP info logs
     }
 
-    private static SampClient instance; // keep instance built at startup
+    private static final Executor executor = AppThread.createIdleExecutor("SAMP", 1);
+    private static final SampClient instance = new SampClient(DefaultClientProfile.getProfile());
 
     public static void init() {
-        AppThread.create(() -> {
+        executor.execute(() -> {
             if (Boolean.parseBoolean(Settings.getProperty("startup.sampHub"))) {
                 try {
                     if (Hub.getRunningHubs().length == 0) {
@@ -63,8 +64,8 @@ public final class SampClient extends HubConnector {
                     Log.warn(e);
                 }
             }
-            instance = new SampClient(DefaultClientProfile.getProfile());
-        }, "JHV-StartSamp").start();
+            instance.setAutoconnect(10);
+        });
     }
 
     private static HubProfile[] hubProfiles() throws IOException, SampException {
@@ -122,20 +123,22 @@ public final class SampClient extends HubConnector {
         CameraHandlers.register(this);
 
         declareSubscriptions(computeSubscriptions());
+    }
 
-        setAutoconnect(10);
+    // The autoconnect timer and the SAMP executor both connect on demand; register only once.
+    @Override
+    public synchronized HubConnection getConnection() throws SampException {
+        return super.getConnection();
     }
 
     static Completion completion(String senderId, Message msg, String mtype, String completionMType) {
         String requestId = SampHandlers.optionalString(msg, "requestId");
-        return (success, message, output) -> UiThread.post(() ->
+        return (success, message, output) -> executor.execute(() ->
                 notifyCompletion(senderId, requestId, mtype, completionMType, success, message, output));
     }
 
     private static void notifyCompletion(String clientId, @Nullable String requestId, String mtype, String completionMType,
                                          boolean success, String message, @Nullable String output) {
-        if (instance == null)
-            return;
         Message msg = new Message(completionMType);
         if (clientId != null)
             msg.addParam("clientId", clientId);
@@ -197,19 +200,18 @@ public final class SampClient extends HubConnector {
     }
 
     public static void notifyRequestData() {
-        if (instance == null) {
-            Log.warn("SAMP client not initialized yet");
-            return;
-        }
-
         Message msg = vsoLoadMessage();
-        try {
-            HubConnection c = instance.getConnection();
-            if (c != null)
-                c.notifyAll(msg);
-        } catch (Exception e) {
-            Log.warn(e);
-        }
+        executor.execute(() -> {
+            try {
+                HubConnection c = instance.getConnection();
+                if (c != null)
+                    c.notifyAll(msg);
+                else
+                    Log.warn("No SAMP hub available");
+            } catch (Exception e) {
+                Log.warn(e);
+            }
+        });
     }
 
 }
