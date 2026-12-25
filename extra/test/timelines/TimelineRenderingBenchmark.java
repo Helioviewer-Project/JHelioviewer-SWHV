@@ -550,34 +550,36 @@ public final class TimelineRenderingBenchmark {
         Class<?> formatType = Class.forName("org.helioviewer.jhv.movie.ExportFormat");
         Constructor<?> constructor = writerType.getDeclaredConstructor(formatType, int.class, int.class, int.class);
         constructor.setAccessible(true);
-        Method mapFrame = method(writerType, "mapFrame", Arena.class);
+        Method writeFrame = method(writerType, "writeFrame", ByteBuffer.class);
         Method encode = method(writerType, "encode");
-        for (boolean redraw : new boolean[]{false, true}) {
-            Object writer = constructor.newInstance(formatType.getField("H264").get(null), WIDTH, 696, 30);
-            double captured = 0;
-            long before = System.nanoTime();
-            for (int i = 0; i < 60; i++) {
-                long frameStart = System.nanoTime();
-                if (redraw) {
-                    long start = START + 100_000 * i;
-                    SET_AXIS.invoke(DrawController.selectedAxis, start, start + 50_000_000);
-                    prepare(bands, geometry, scale);
-                    chart.drawRequest();
+        try (Arena arena = Arena.ofConfined()) {
+            ByteBuffer frame = arena.allocate((long) WIDTH * 696 * 3).asByteBuffer();
+            for (boolean redraw : new boolean[]{false, true}) {
+                Object writer = constructor.newInstance(formatType.getField("H264").get(null), WIDTH, 696, 30);
+                double captured = 0;
+                long before = System.nanoTime();
+                for (int i = 0; i < 60; i++) {
+                    long frameStart = System.nanoTime();
+                    if (redraw) {
+                        long start = START + 100_000 * i;
+                        SET_AXIS.invoke(DrawController.selectedAxis, start, start + 50_000_000);
+                        prepare(bands, geometry, scale);
+                        chart.drawRequest();
+                    }
+                    DrawController.timeChanged(DrawController.selectedAxis.start() + 800_000 * i);
+                    present(chart);
+                    grab.renderFrame(frame, chart);
+                    writeFrame.invoke(writer, frame);
+                    captured += System.nanoTime() - frameStart;
                 }
-                DrawController.timeChanged(DrawController.selectedAxis.start() + 800_000 * i);
-                present(chart);
-                try (Arena arena = Arena.ofConfined()) {
-                    grab.renderFrame((ByteBuffer) mapFrame.invoke(writer, arena), chart);
-                }
-                captured += System.nanoTime() - frameStart;
+                long encodeStart = System.nanoTime();
+                Path movie = Path.of((String) encode.invoke(writer));
+                double encodeMillis = (System.nanoTime() - encodeStart) / 1e6;
+                Files.move(movie, output.resolve(name + (redraw ? "-redraw.mp4" : "-cached.mp4")), StandardCopyOption.REPLACE_EXISTING);
+                System.out.printf("MOVIE %s %s capture=%.3f ms/frame ffmpeg=%.1f total=%.1f ms frames=60%n",
+                        name, redraw ? "redraw" : "cached", captured / 1e6 / 60,
+                        encodeMillis, (System.nanoTime() - before) / 1e6);
             }
-            long encodeStart = System.nanoTime();
-            Path movie = Path.of((String) encode.invoke(writer));
-            double encodeMillis = (System.nanoTime() - encodeStart) / 1e6;
-            Files.move(movie, output.resolve(name + (redraw ? "-redraw.mp4" : "-cached.mp4")), StandardCopyOption.REPLACE_EXISTING);
-            System.out.printf("MOVIE %s %s capture=%.3f ms/frame ffmpeg=%.1f total=%.1f ms frames=60%n",
-                    name, redraw ? "redraw" : "cached", captured / 1e6 / 60,
-                    encodeMillis, (System.nanoTime() - before) / 1e6);
         }
     }
 

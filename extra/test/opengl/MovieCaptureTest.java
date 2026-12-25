@@ -1,7 +1,6 @@
 package org.helioviewer.jhv.movie;
 
 import java.awt.Color;
-import java.lang.foreign.Arena;
 import java.nio.ByteBuffer;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -55,9 +54,9 @@ public final class MovieCaptureTest {
 
     private static void checkEncoder() throws Exception {
         ExportWriter writer = new ExportWriter(ExportFormat.PNG, WIDTH, HEIGHT, 30);
-        try (Arena frame = Arena.ofConfined()) {
-            writer.mapFrame(frame).put((byte) 255).put((byte) 0).put((byte) 0);
-        }
+        ByteBuffer frame = ByteBuffer.allocate(WIDTH * HEIGHT * 3);
+        frame.put((byte) 255).put((byte) 0).put((byte) 0).rewind();
+        writer.writeFrame(frame);
         Path image = Path.of(writer.encode().replace("%04d", "0001"));
         if (ImageIO.read(image.toFile()).getRGB(0, 0) != Color.RED.getRGB())
             throw new AssertionError("FFmpeg did not encode the recorded pixel");
@@ -78,13 +77,13 @@ public final class MovieCaptureTest {
             ByteBuffer plot = ByteBuffer.allocate(WIDTH * GRAPH * 3);
             scene.renderFrame(sun);
             ByteBuffer expected = ByteBuffer.allocate(WIDTH * HEIGHT * 3 * 2);
+            ByteBuffer frame = ByteBuffer.allocate(WIDTH * HEIGHT * 3);
             for (int i = 1; i <= 2; i++) {
                 DrawController.timeChanged(START + i * 1200000);
                 graph.renderFrame(plot, chart);
                 expected.put(sun.rewind()).put(plot);
-                try (Arena frame = Arena.ofConfined()) {
-                    combined.renderFrame(writer.mapFrame(frame), chart);
-                }
+                combined.renderFrame(frame, chart);
+                writer.writeFrame(frame);
             }
             try (Stream<Path> files = Files.list(Directories.exportCacheDir.toPath())) {
                 dump = files.filter(path -> path.getFileName().toString().startsWith("dump")).findFirst().orElseThrow();
@@ -98,6 +97,6 @@ public final class MovieCaptureTest {
             scene.dispose();
         }
         if (Files.exists(dump))
-            throw new AssertionError("Discard left a mapped recording on disk");
+            throw new AssertionError("Discard left a recording on disk");
     }
 }

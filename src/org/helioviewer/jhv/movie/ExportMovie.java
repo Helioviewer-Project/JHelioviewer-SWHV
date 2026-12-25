@@ -1,6 +1,7 @@
 package org.helioviewer.jhv.movie;
 
-import java.lang.foreign.Arena;
+import java.io.IOException;
+import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.concurrent.ExecutorService;
 
@@ -9,6 +10,7 @@ import javax.annotation.Nullable;
 import org.helioviewer.jhv.app.Completion;
 import org.helioviewer.jhv.app.Log;
 import org.helioviewer.jhv.app.state.ViewState;
+import org.helioviewer.jhv.base.BufferUtils;
 import org.helioviewer.jhv.display.Display;
 import org.helioviewer.jhv.display.DisplayController;
 import org.helioviewer.jhv.opengl.GLGrab;
@@ -27,7 +29,7 @@ public final class ExportMovie {
     private static final ExecutorService encodeExecutor = AppThread.createIdleExecutor("JHV-EncodeMovie", 1);
     private static final ArrayList<StatusListener> statusListeners = new ArrayList<>();
 
-    private static @Nullable RecordingSession recordingSession;
+    private static volatile @Nullable RecordingSession recordingSession;
     private static @Nullable TimelineChart timeline;
     private static boolean mainCanvasVisible = true;
 
@@ -118,9 +120,10 @@ public final class ExportMovie {
     }
 
     public static void shutdown() {
-        if (recordingSession != null) {
-            recordingSession.writer.discard();
+        RecordingSession session = recordingSession;
+        if (session != null) {
             recordingSession = null;
+            session.writer.discard();
         }
         for (Runnable runnable : encodeExecutor.shutdownNow()) {
             if (runnable instanceof EncodeMovie movie)
@@ -134,6 +137,7 @@ public final class ExportMovie {
         private final int width;
         private final int height;
         private final float pixelsPerPoint;
+        private final ByteBuffer frameBuffer;
         private final ExportWriter writer;
 
         private @Nullable GLGrab grabber;
@@ -141,7 +145,7 @@ public final class ExportMovie {
         private boolean stopAfterFrame;
 
         RecordingSession(Completion _completion,
-                         ViewState.RecordingData recordingData, int fps) {
+                         ViewState.RecordingData recordingData, int fps) throws IOException {
             completion = _completion;
             mode = recordingData.mode();
             ViewState.Size size = recordingData.size().getSize();
@@ -158,6 +162,7 @@ public final class ExportMovie {
             height = outputHeight;
             pixelsPerPoint = size.internal() ? GLGrab.fixedSizePixelsPerPoint(width, height) : Display.getRenderPixelsPerPoint();
 
+            frameBuffer = BufferUtils.newByteBuffer(Math.multiplyExact(Math.multiplyExact(width, height), 3));
             writer = new ExportWriter(mode == ViewState.RecordingMode.SHOT ?
                     ExportFormat.PNG : ExportFormat.fromSettings(), width, height, fps);
         }
@@ -222,7 +227,7 @@ public final class ExportMovie {
                 return;
 
             canvasFramePending = false;
-            try (Arena frame = Arena.ofConfined()) {
+            try {
                 if (!mainCanvasVisible && timeline == null)
                     throw new IllegalStateException("The timeline is not available.");
                 int graphHeight = timeline == null ? 0 : mainCanvasVisible ?
@@ -232,7 +237,8 @@ public final class ExportMovie {
                     disposeGrabber();
                     grabber = new GLGrab(width, height, pixelsPerPoint, sceneHeight);
                 }
-                grabber.renderFrame(writer.mapFrame(frame), timeline);
+                grabber.renderFrame(frameBuffer, timeline);
+                writer.writeFrame(frameBuffer);
             } catch (Exception e) {
                 fail(e);
                 return;

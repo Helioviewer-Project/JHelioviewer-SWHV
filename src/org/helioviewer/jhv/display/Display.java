@@ -30,8 +30,8 @@ public final class Display {
         warpLambda = Math.clamp(lambda, -1, 1);
     }
 
-    static int glWidth = 1;
-    static int glHeight = 1;
+    static int glWidth = 100;
+    static int glHeight = 100;
     private static float renderPixelsPerPoint = 1;
     public static final double[] pixelScale = {1, 1};
 
@@ -113,8 +113,8 @@ public final class Display {
 
     public static void reshapeAll() {
         Viewport[] oldViewports = viewports;
-        activeViewport = 0;
         viewports = DisplayLayout.viewports(glWidth, glHeight, countEnabledLayers());
+        activeViewport = Math.min(activeViewport, viewports.length - 1);
         if (separateViewportZoom) {
             int count = Math.min(oldViewports.length, viewports.length);
             for (int i = 0; i < count; i++)

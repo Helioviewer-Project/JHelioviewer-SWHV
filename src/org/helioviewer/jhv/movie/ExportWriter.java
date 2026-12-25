@@ -2,7 +2,6 @@ package org.helioviewer.jhv.movie;
 
 import java.io.File;
 import java.io.IOException;
-import java.lang.foreign.Arena;
 import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
 import java.nio.file.DirectoryStream;
@@ -12,8 +11,6 @@ import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
-
-import javax.annotation.Nullable;
 
 import org.helioviewer.jhv.app.Log;
 import org.helioviewer.jhv.app.Platform;
@@ -30,38 +27,50 @@ final class ExportWriter {
     private final int w;
     private final int h;
     private final int fps;
+    private final Path dump;
+    private final FileChannel channel;
 
-    private @Nullable Path dump;
+    private boolean hasFrames;
 
-    ExportWriter(ExportFormat _format, int _w, int _h, int _fps) {
+    ExportWriter(ExportFormat _format, int _w, int _h, int _fps) throws IOException {
         prefix = Directories.EXPORTS.getPath() + "JHV_" + TimeUtils.formatFilename(System.currentTimeMillis());
         format = _format;
         w = _w;
         h = _h;
         fps = _fps;
+        dump = Files.createTempFile(Directories.exportCacheDir.toPath(), "dump", null);
+        try {
+            channel = FileChannel.open(dump, StandardOpenOption.WRITE);
+        } catch (IOException | RuntimeException | Error e) {
+            try {
+                Files.deleteIfExists(dump);
+            } catch (IOException cleanup) {
+                e.addSuppressed(cleanup);
+            }
+            throw e;
+        }
     }
 
-    // Each frame owns a disjoint range of the FFmpeg input. Closing the caller's arena
-    // unmaps just that range before the next capture, including on failure.
-    ByteBuffer mapFrame(Arena arena) throws IOException {
+    void writeFrame(ByteBuffer frame) throws IOException {
         long bytes = (long) w * h * 3;
-        if (dump == null) {
-            dump = Files.createTempFile(Directories.exportCacheDir.toPath(), "dump", null);
-        }
-        try (FileChannel channel = FileChannel.open(dump, StandardOpenOption.READ, StandardOpenOption.WRITE)) {
-            return channel.map(FileChannel.MapMode.READ_WRITE, channel.size(), bytes, arena).asByteBuffer();
-        }
+        if (frame.remaining() != bytes)
+            throw new IllegalArgumentException("Expected " + bytes + " bytes, got " + frame.remaining());
+        while (frame.hasRemaining())
+            channel.write(frame);
+        hasFrames = true;
     }
 
     void discard() {
-        if (dump != null) {
-            try {
-                Files.deleteIfExists(dump);
-            } catch (IOException e) {
-                Log.warn("Cannot remove recording " + dump, e);
-                dump.toFile().deleteOnExit();
-            }
-            dump = null;
+        try {
+            channel.close();
+        } catch (IOException e) {
+            Log.warn("Cannot close recording " + dump, e);
+        }
+        try {
+            Files.deleteIfExists(dump);
+        } catch (IOException e) {
+            Log.warn("Cannot remove recording " + dump, e);
+            dump.toFile().deleteOnExit();
         }
     }
 
@@ -74,10 +83,13 @@ final class ExportWriter {
     );
 
     String encode() throws Exception {
-        if (dump == null)
+        if (!hasFrames) {
+            discard();
             throw new IllegalStateException("No frames were recorded.");
+        }
 
         try {
+            channel.close();
             String outPath = prefix + format.extension;
             runFFmpeg(buildCommand(outPath));
             return outPath;
