@@ -40,9 +40,6 @@ python3 extra/test/run_tests.py --coverage               # report in tmp/coverag
 | `wcs-metadata` | Metadata read by Java against a Python implementation. Needs NumPy, Astropy and Pillow | No |
 | `wcs-reference` | That Python implementation against Astropy. No production code | No |
 
-GitHub runs all that need neither a GPU nor a desktop on Linux ([tests.yml](../../.github/workflows/tests.yml)).
-The others run only locally.
-
 ## Production areas to tests
 
 Paths are relative to `src/org/helioviewer/jhv/` unless they start at the repository root. Run the suites of every area that a change touches.
