@@ -496,9 +496,24 @@ public final class EventDatabaseTest {
             EventBatch updated = database.loadEvents(0, 100, supplier, List.of());
             check(updated.sequence() > batch.sequence(), "snapshot sequence follows database read order");
             check(updated.events().size() == 3 && updated.associations().size() == 1, "subsequent snapshot sees both new observation and link");
+            checkSharedFile(supplier, updated.events().getFirst().getUniqueID());
         } finally {
             handler.release.countDown();
             callers.shutdownNow();
+        }
+    }
+
+    // Another running JHV uses the same file, and cannot write to it while a query's transaction is open here.
+    private static void checkSharedFile(SWEKSupplier supplier, int id) throws Exception {
+        try (Connection other = DriverManager.getConnection("jdbc:sqlite:" + Path.of(Directories.CACHE.getPath(), "events.db"));
+             Statement statement = other.createStatement()) {
+            statement.execute("PRAGMA busy_timeout=0");
+            database.loadEvents(0, 100, supplier, List.of());
+            statement.executeUpdate("UPDATE events SET archiv=0");
+            database.isStored(0, 100, supplier);
+            statement.executeUpdate("UPDATE events SET archiv=0");
+            database.getEventDetails(id);
+            statement.executeUpdate("UPDATE events SET archiv=0");
         }
     }
 

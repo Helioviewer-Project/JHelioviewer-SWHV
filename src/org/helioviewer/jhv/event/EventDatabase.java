@@ -11,8 +11,10 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.zip.GZIPInputStream;
 
 import org.helioviewer.jhv.app.Log;
@@ -71,23 +73,29 @@ final class EventDatabase {
 
     private record StoredBatch(long sequence, List<StoredEvent> events, List<SolarEvent.Link> associations) {}
 
+    // Ends the transaction after every job: one left open, even by a query, locks out another JHV using the same file.
+    private <T> Future<T> submit(Callable<T> job) {
+        return executor.submit(() -> {
+            Connection database = connection.getConnection();
+            try {
+                return job.call();
+            } finally {
+                database.rollback(); // nothing left to undo after a commit
+            }
+        });
+    }
+
     void storeRemotePage(SWEKHandler.RemotePage remotePage, SWEKSupplier supplier) throws Exception {
-        executor.submit(() -> {
+        submit(() -> {
             storePage(remotePage, supplier);
             return null;
         }).get();
     }
 
     private void storePage(SWEKHandler.RemotePage remotePage, SWEKSupplier supplier) throws Exception {
-        Connection database = connection.getConnection();
-        try {
-            storeEvents(remotePage.events(), supplier);
-            storeAssociations(remotePage.associations());
-            database.commit();
-        } catch (Exception e) {
-            database.rollback();
-            throw e;
-        }
+        storeEvents(remotePage.events(), supplier);
+        storeAssociations(remotePage.associations());
+        connection.getConnection().commit();
     }
 
     private void storeEvents(List<SWEKHandler.RemoteEvent> remoteEvents, SWEKSupplier supplier) throws Exception {
@@ -150,7 +158,7 @@ final class EventDatabase {
     }
 
     EventBatch loadEvents(long start, long end, SWEKSupplier type, List<SWEK.Param> params) throws Exception {
-        StoredBatch batch = executor.submit(() -> new StoredBatch(++batchSequence,
+        StoredBatch batch = submit(() -> new StoredBatch(++batchSequence,
                 queryEvents(start, end, type, params), queryAssociations(start, end, type))).get();
         return new EventBatch(batch.sequence(), parseEvents(batch.events(), false), batch.associations());
     }
@@ -239,7 +247,7 @@ final class EventDatabase {
     }
 
     SWEKSession.EventDetails getEventDetails(int id) throws Exception {
-        StoredDetails details = executor.submit(() -> {
+        StoredDetails details = submit(() -> {
             StoredEvent event = queryEvent(id);
             return new StoredDetails(event, collectRelationEvents(id, event.type()));
         }).get();
@@ -321,7 +329,7 @@ final class EventDatabase {
     }
 
     void addStoredInterval(long start, long end, SWEKSupplier type) throws Exception {
-        executor.submit(() -> {
+        submit(() -> {
             storeInterval(start, end, type);
             return null;
         }).get();
@@ -330,7 +338,6 @@ final class EventDatabase {
     private void storeInterval(long start, long end, SWEKSupplier type) throws Exception {
         RequestCache typedCache = getStoredIntervals(type);
         int typeId = findOrInsertEventTypeId(type);
-        Connection database = connection.getConnection();
         typedCache.adaptRequestCache(start, end);
         try {
             PreparedStatement delete = getPreparedStatement(DELETE_DATERANGES);
@@ -346,9 +353,8 @@ final class EventDatabase {
                 pstatement.setLong(3, Math.min(interval.end(), settled));
                 pstatement.executeUpdate();
             }
-            database.commit();
+            connection.getConnection().commit();
         } catch (Exception e) {
-            database.rollback();
             storedIntervals.remove(type);
             throw e;
         }
@@ -360,7 +366,7 @@ final class EventDatabase {
     }
 
     boolean isStored(long start, long end, SWEKSupplier type) throws Exception {
-        return executor.submit(() -> containsInterval(start, end, type)).get();
+        return submit(() -> containsInterval(start, end, type)).get();
     }
 
     private boolean containsInterval(long start, long end, SWEKSupplier type) throws Exception {
