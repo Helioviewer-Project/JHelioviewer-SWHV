@@ -445,7 +445,13 @@ public final class Band extends TimelineLayer {
     };
 
     public String getStringValue(long ts) {
-        float val = bandCache.getValue(getObservationTime(ts));
+        long time = getObservationTime(ts);
+        float val = bandCache.getValue(time);
+        // The minute cache holds a bar only at the minute it ends.
+        if (!fullResolution) {
+            for (long ahead = TimeUtils.MINUTE_IN_MILLIS; val == YAxis.BLANK && ahead < bandType.getBarWidthMillis(); ahead += TimeUtils.MINUTE_IN_MILLIS)
+                val = bandCache.getValue(time + ahead);
+        }
         if (val == YAxis.BLANK) {
             return "--";
         }

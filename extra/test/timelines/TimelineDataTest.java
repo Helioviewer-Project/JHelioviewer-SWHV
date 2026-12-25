@@ -102,6 +102,7 @@ public final class TimelineDataTest {
         checkMinuteCache();
         checkReplacing();
         checkMinuteGraphClearing();
+        checkPointerValues();
         checkRemap();
         checkFullSampleCount();
         checkLayerCreation();
@@ -1363,6 +1364,18 @@ public final class TimelineDataTest {
                 new long[]{start, start + 10 * 1024 * minute}, new float[]{10, 20});
         checkSamples(uneven.getValues(6, start, end).stream().flatMap(List::stream).toList(),
                 new long[]{start, start + 4 * 2048 * minute}, new float[]{10, 20});
+    }
+
+    private static void checkPointerValues() {
+        long minute = TimeUtils.MINUTE_IN_MILLIS;
+        long start = Math.floorDiv(START, TimeUtils.DAY_IN_MILLIS) * TimeUtils.DAY_IN_MILLIS;
+        Band bars = new Band(new BandType(new JSONObject().put("name", "bars").put("plotType", "bar").put("barWidth", 10800)));
+        bars.addToCache(new float[]{1, 2, 3}, new long[]{start + 180 * minute, start + 360 * minute, start + 720 * minute});
+        check("1".equals(bars.getStringValue(start + minute)) && "1".equals(bars.getStringValue(start + 180 * minute)), "No value over a bar");
+        check("2".equals(bars.getStringValue(start + 181 * minute)), "Wrong value over the next bar");
+        check("--".equals(bars.getStringValue(start + 361 * minute)) && "--".equals(bars.getStringValue(start + 539 * minute)), "Value over a missing bar");
+        check("3".equals(bars.getStringValue(start + 541 * minute)), "No value after a missing bar");
+        check("--".equals(bars.getStringValue(start + 721 * minute)), "Value after the last bar");
     }
 
     private static void checkRemap() throws Exception {
