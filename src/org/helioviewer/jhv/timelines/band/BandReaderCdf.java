@@ -22,6 +22,7 @@ import uk.ac.bristol.star.cdf.CdfContent;
 import uk.ac.bristol.star.cdf.CdfReader;
 import uk.ac.bristol.star.cdf.DataType;
 import uk.ac.bristol.star.cdf.GlobalAttribute;
+import uk.ac.bristol.star.cdf.TtScaler;
 import uk.ac.bristol.star.cdf.Variable;
 import uk.ac.bristol.star.cdf.VariableAttribute;
 
@@ -29,6 +30,8 @@ class BandReaderCdf {
 
     private static final double EV_TO_KELVIN = 11604.5250061657;
     private static final Set<String> SWA_INCLUDED = Set.of("N", "V_RTN", "T");
+    private static final String TT2000_FILL = "9999-12-31T23:59:59.999999999";
+    private static final String TT2000_PAD = "0000-01-01T00:00:00.000000000";
 
     private record DecodedVariable(DatesValues datesValues, float scaleMin, float scaleMax, String scaleType,
                                    String units, String[] labels) {}
@@ -109,11 +112,16 @@ class BandReaderCdf {
         if (epoch == null)
             throw new IOException("Epoch not found: " + uri);
 
+        Variable v = epoch.variable;
         String fillVal = epoch.attributes.get("FILLVAL");
+        if (DataType.TIME_TT2000.getName().equals(v.getDataType().getName())
+                && (fillVal == null || TT2000_FILL.equals(fillVal) || TT2000_PAD.equals(fillVal)))
+            return readEpochTt2000(v, uri);
+
         List<String> timeFillVal = fillVal == null ?
-                List.of("9999-12-31T23:59:59.999999999", "0000-01-01T00:00:00.000000000") :
-                List.of("9999-12-31T23:59:59.999999999", "0000-01-01T00:00:00.000000000", fillVal); // FILLVAL may be duplicate
-        String[][] epochVals = readCDFVariableString(epoch.variable);
+                List.of(TT2000_FILL, TT2000_PAD) :
+                List.of(TT2000_FILL, TT2000_PAD, fillVal); // FILLVAL may be duplicate
+        String[][] epochVals = readCDFVariableString(v);
 
         // Refuse to fill timestamps
         long[] dates = new long[epochVals.length];
@@ -126,6 +134,34 @@ class BandReaderCdf {
                 throw new IOException("Filled timestamp (" + epochStr + "): " + uri);
             }
             dates[i] = TimeUtils.parse(epochStr);
+        }
+        return dates;
+    }
+
+    private static long[] readEpochTt2000(Variable v, URI uri) throws IOException {
+        long[] abuf = (long[]) v.createRawValueArray();
+        int count = v.getRecordCount();
+        long[] dates = new long[count];
+        if (count == 0)
+            return dates;
+        if (abuf.length == 0)
+            throw new IOException("Empty epoch entry at index 0: " + uri);
+
+        DataType dataType = v.getDataType();
+        TtScaler[] scalers = TtScaler.getTtScalers();
+        int scalerIndex = -1;
+        for (int i = 0; i < count; i++) {
+            v.readRawRecord(i, abuf);
+            long tt2k = abuf[0];
+            if (tt2k == Long.MIN_VALUE || tt2k == Long.MIN_VALUE + 1)
+                throw new IOException("Filled timestamp (" + dataType.formatArrayValue(abuf, 0) + "): " + uri);
+            long ttMillis = Math.floorDiv(tt2k, 1_000_000L);
+            int next = TtScaler.getScalerIndex(ttMillis, scalers, scalerIndex);
+            if (next != scalerIndex) {
+                dataType.formatArrayValue(abuf, 0); // preserve jcdf's leapSecondLastUpdated check
+                scalerIndex = next;
+            }
+            dates[i] = (long) scalers[scalerIndex].tt2kToUnixMillis(ttMillis);
         }
         return dates;
     }
@@ -308,10 +344,6 @@ class BandReaderCdf {
         float[][] ret = new float[numAxes][numPoints];
         for (int j = 0; j < numPoints; j++) {
             v.readRawRecord(j, abuf);
-            int len = Array.getLength(abuf);
-            if (len != numAxes)
-                throw new IOException("Inconsistent number of elements: expected " + numAxes + ", got " + len);
-
             try {
                 for (int i = 0; i < numAxes; i++)
                     ret[i][j] = fill(dataType.getScalar(abuf, i), fillVal);
