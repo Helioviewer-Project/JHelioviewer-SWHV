@@ -12,11 +12,11 @@ public enum GridType {
         return this == Viewpoint ? viewpoint.toQuat() : Quat.createAxisY(toLongitude(viewpoint)); // shortcircuit allocation
     }
 
-    public double toLatitude(Position viewpoint) {
+    double toLatitude(Position viewpoint) {
         return this == Viewpoint ? viewpoint.lat : 0;
     }
 
-    public double toLongitude(Position viewpoint) {
+    double toLongitude(Position viewpoint) {
         return switch (this) {
             case Viewpoint -> viewpoint.lon;
             case Stonyhurst -> Sun.getEarth(viewpoint.time).lon;

@@ -110,8 +110,6 @@ public final class Layers {
     static void imageLayerLoaded(ImageLayer layer, boolean firstLoad, boolean preserveSettings) {
         if (firstLoad)
             layer.setEnabled(true);
-        if (!preserveSettings)
-            DisplayController.zoomMiniToFit();
         if (!preserveSettings && (firstLoad || activeLayer == layer)) {
             setActiveImageLayer(layer);
         } else if (activeLayer == layer) {
@@ -192,7 +190,6 @@ public final class Layers {
         if (layer instanceof ImageLayer) {
             imageLayersCount--;
             ImageLayers.arrangeMultiView();
-            DisplayController.zoomMiniToFit();
         }
         detach(layer);
 
@@ -385,7 +382,6 @@ public final class Layers {
 
         listeners.forEach(Listener::layersCleared);
         ImageLayers.arrangeMultiView();
-        DisplayController.zoomMiniToFit();
     }
 
     private Layers() {}

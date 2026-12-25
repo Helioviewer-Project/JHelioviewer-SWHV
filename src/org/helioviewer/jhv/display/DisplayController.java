@@ -32,7 +32,6 @@ public final class DisplayController {
     private static UpdateViewpoint viewpointUpdate = observer;
     private static Position mainViewpoint = Sun.StartEarth;
     private static boolean tracking;
-    private static final Position miniViewpoint = Position.toFixedDistance(Sun.StartEarth, Sun.MeanEarthDistance);
 
     @Nullable
     private static Consumer<Position> renderRequestHandler;
@@ -126,10 +125,6 @@ public final class DisplayController {
         Display.resetViewportZoom();
         Display.getCamera().fit(ImageLayers.getLargestPhysicalHeight(), Display.getDisplayedViewpoint());
         render();
-    }
-
-    public static void zoomMiniToFit() {
-        Display.getMiniCamera().fit(ImageLayers.getLargestPhysicalHeight(), miniViewpoint);
     }
 
     public static void zoomToFovAnnotation(double centerX, double centerY, double halfSize) {

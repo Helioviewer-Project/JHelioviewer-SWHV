@@ -58,14 +58,9 @@ public final class Display {
     }
 
     private static Camera camera = Camera.orthographic();
-    private static final Camera miniCamera = Camera.orthographic();
 
     public static Camera getCamera() {
         return camera;
-    }
-
-    public static Camera getMiniCamera() {
-        return miniCamera;
     }
 
     private static Viewport[] viewports = {new Viewport(0, 0, 0, 100, 100, 100)};
@@ -73,22 +68,15 @@ public final class Display {
 
     public static Viewport fullViewport = new Viewport(-1, 0, 0, 100, 100, 100);
 
-    private static Viewport findViewport(int x, int y) {
-        if (!multiview)
-            return viewports[0];
-
+    // Keeps the active viewport for a point outside all of them.
+    public static Viewport setActiveViewport(int x, int y) {
         for (Viewport viewport : viewports) {
             if (viewport.contains(x, y)) {
-                return viewport;
+                activeViewport = viewport.idx;
+                break;
             }
         }
         return viewports[activeViewport];
-    }
-
-    public static Viewport setActiveViewport(int x, int y) {
-        Viewport vp = findViewport(x, y);
-        activeViewport = vp.idx;
-        return vp;
     }
 
     public static Viewport getActiveViewport() {
@@ -182,6 +170,16 @@ public final class Display {
     // A view of the current state; does not replace the one on screen.
     public static MapView createMapView(Position viewpoint) {
         return MapView.create(camera, viewpoint, mode, gridType, createScales(viewpoint));
+    }
+
+    private static final Position MINI_VIEWPOINT = Position.toFixedDistance(Sun.StartEarth, Sun.MeanEarthDistance);
+    private static final MapScale[] MINI_SCALES = {MapScale.ortho};
+
+    // As wide as the tallest enabled image. The fixed distance keeps the field-of-view limit from reducing it for near observers.
+    public static MapView createMiniView(Position viewpoint) {
+        Camera miniCamera = Camera.orthographic();
+        miniCamera.fit(ImageLayers.getLargestPhysicalHeight(), MINI_VIEWPOINT);
+        return MapView.create(miniCamera, viewpoint, MapMode.Orthographic, GridType.Viewpoint, MINI_SCALES);
     }
 
     private static MapScale[] createScales(Position viewpoint) {

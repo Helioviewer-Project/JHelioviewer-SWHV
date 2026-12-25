@@ -3,9 +3,6 @@ package org.helioviewer.jhv.opengl;
 import org.helioviewer.jhv.annotation.Annotations;
 import org.helioviewer.jhv.astronomy.Position;
 import org.helioviewer.jhv.display.Display;
-import org.helioviewer.jhv.display.GridType;
-import org.helioviewer.jhv.display.MapMode;
-import org.helioviewer.jhv.display.MapScale;
 import org.helioviewer.jhv.display.MapView;
 import org.helioviewer.jhv.display.Viewport;
 import org.helioviewer.jhv.layers.Layers;
@@ -184,15 +181,13 @@ public final class GLRenderer {
         }
     }
 
-    private static final MapScale[] MINI_SCALES = {MapScale.ortho};
-
     private static void renderMiniview(Position viewpoint) {
         MiniviewLayer miniview = Layers.getMiniviewLayer();
         if (miniview == null || !miniview.isEnabled())
             return;
 
         Viewport vp = miniview.getViewport();
-        MapView miniView = MapView.create(Display.getMiniCamera(), viewpoint, MapMode.Orthographic, GridType.Viewpoint, MINI_SCALES);
+        MapView miniView = Display.createMiniView(viewpoint);
 
         GL.glViewport(vp.x, vp.yGL, vp.width, vp.height);
         Transform.ortho2D(vp.aspect, miniView.cameraWidth(vp), miniView.cameraTranslationX(), miniView.cameraTranslationY());

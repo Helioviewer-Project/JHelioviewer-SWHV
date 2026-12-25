@@ -6,7 +6,9 @@ import java.nio.ByteBuffer;
 import java.nio.ShortBuffer;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Locale;
 import java.util.TimeZone;
 
@@ -187,6 +189,7 @@ public final class ImageRenderingTest {
             layerScales(renderer, viewpoint.time);
             layerFit(renderer, viewpoint.time);
             syncAndProjectedScales(viewpoint.time);
+            miniviewSize(viewpoint.time);
         } finally {
             mask.delete();
             lut.delete();
@@ -1807,6 +1810,50 @@ public final class ImageRenderingTest {
             ImageLayers.arrangeMultiView();
         }
         System.out.println("PASS: Track multi-layer sync, projected multiview screenView sync, drag guard, and projected magnification");
+    }
+
+    // The miniview holds the enabled layers, following each one shown, hidden or removed.
+    private static void miniviewSize(JHVTime time) throws Exception {
+        for (Layer layer : Layers.getLayers())
+            layer.setEnabled(false);
+        List<ImageLayer> layers = new ArrayList<>();
+        try {
+            for (double coverage : new double[]{.01, .05}) {
+                FitsMetaData meta = poseMetadata("TAN", 215, 0, 0, "2026-01-15T12:00:00", coverage);
+                ImageLayer layer = ImageLayer.create();
+                layers.add(layer);
+                layer.setEnabled(true);
+                DecodedImage image = ramp(meta.getGeometry(), 0, 0, 0);
+                try {
+                    layer.handleData(new ImageData(image, new Frames.Frame(time, meta, Frames.EMPTY_METAXML, null, 0), meta.getViewpoint()));
+                } finally {
+                    image.release();
+                }
+            }
+            // One radian seen from 215 solar radii, times the coverage.
+            checkMiniviewWidth(time, 10.75, "both layers");
+            layers.get(1).setEnabled(false);
+            checkMiniviewWidth(time, 2.15, "larger layer hidden");
+            layers.get(1).setEnabled(true);
+            checkMiniviewWidth(time, 10.75, "larger layer shown again");
+            Layers.remove(layers.get(1));
+            checkMiniviewWidth(time, 2.15, "larger layer removed");
+        } finally {
+            for (ImageLayer layer : layers) {
+                Layers.remove(layer);
+                layer.dispose();
+            }
+        }
+        System.out.println("PASS: miniview width follows the enabled layers at every observer distance");
+    }
+
+    private static void checkMiniviewWidth(JHVTime time, double expected, String context) {
+        Viewport vp = new Viewport(0, 0, 0, 100, 100, 100);
+        for (double distance : new double[]{2, 215}) {
+            double width = Display.createMiniView(new Position(time, distance, .3, .1)).cameraWidth(vp);
+            if (!(Math.abs(width - expected) < 1e-4 * expected))
+                throw new AssertionError("Miniview width, " + context + ", distance " + distance + ": " + width + " vs " + expected);
+        }
     }
 
     private static Position centered(double distance) {

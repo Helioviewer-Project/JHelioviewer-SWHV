@@ -174,7 +174,7 @@ public final class ViewpointBehaviorTest {
             check(updates.get() == 3, "Unchanged tracking mode refreshed the viewpoint");
             DisplayController.refreshCamera();
             check(updates.get() == 4 && rendered.get() == result.get(), "Explicit refresh must update while tracking");
-            DisplayController.zoomMiniToFit();
+            Display.createMiniView(frozen);
             check(updates.get() == 4, "Mini fitting evaluated the main viewpoint strategy");
             DisplayController.display(frozen);
             check(rendered.get() == frozen, "Explicit display lost the supplied viewpoint");
