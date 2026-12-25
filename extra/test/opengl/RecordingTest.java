@@ -41,7 +41,8 @@ import org.json.JSONObject;
 // Records a movie of gray images that decode slowly, while the scene is redrawn as when the view is dragged.
 public final class RecordingTest {
 
-    private static final int FRAMES = 6, SIZE = 16;
+    private static final int FRAMES = 6, SIZE = 2048;
+    private static final int COARSE_GRAY = 20; // of the level that the display needs, unlike any at the finest level
     private static final int DECODE_MS = 30, REDRAW_MS = 5;
     private static final long START = 1_800_000_000_000L; // 2027, inside the bundled ephemerides
 
@@ -55,9 +56,10 @@ public final class RecordingTest {
         @Override public ImageBuffer decode(int frame, int level, ImageFilter filter, @Nullable ImageProcessingSettings.FITSParameters fits,
                                             @Nullable ClipSet.Range clip) throws Exception {
             Thread.sleep(DECODE_MS);
-            byte[] pixels = new byte[SIZE * SIZE];
-            Arrays.fill(pixels, (byte) gray(frame));
-            return ImageBuffer.fromBytes(SIZE, SIZE, pixels);
+            int size = SIZE >> level;
+            byte[] pixels = new byte[size * size];
+            Arrays.fill(pixels, (byte) (level == 0 ? gray(frame) : COARSE_GRAY));
+            return ImageBuffer.fromBytes(size, size, pixels);
         }
         @Override public boolean displayable(int frame) { return lastDownloaded || frame < FRAMES - 1; }
         @Override public void close() {}
@@ -82,7 +84,7 @@ public final class RecordingTest {
         Thread test = new Thread(() -> {
             try {
                 check();
-                System.out.println("PASS: every movie frame has its own image, movie end, hidden layers, time changes during a screenshot, and screenshots while playing");
+                System.out.println("PASS: every movie frame has its own image, movie end, hidden layers, time changes during a screenshot, and sharp screenshots, also while playing");
                 System.exit(0);
             } catch (Throwable t) {
                 t.printStackTrace();
@@ -154,9 +156,16 @@ public final class RecordingTest {
         check(movie.equals(List.of(-1, -1, -1, -1, -1, -1)), "Movie of a hidden layer " + movie);
         UiThread.postAndWait(() -> Layers.getActiveImageLayer().setVisible(0));
 
+        // A screenshot has the finest level, also when the coarser image of the display is drawn again meanwhile.
+        UiThread.postAndWait(() -> Player.setFrame(2));
+        awaitImage(2);
+        check(UiThread.postAndWait(() -> Layers.getActiveImageLayer().getImageData().imageBuffer().width) == SIZE / 2, "The display needs the finest level");
+        List<Integer> screenshot = record("SHOT", true, () -> {});
+        check(screenshot.equals(List.of(2)), "Screenshot of the displayed image " + screenshot);
+
         // A layer may finish loading, and set its time, before the screenshot is taken.
         UiThread.postAndWait(() -> Player.setFrame(0));
-        List<Integer> screenshot = record("SHOT", true, () -> Player.setFrame(2));
+        screenshot = record("SHOT", true, () -> Player.setFrame(2));
         check(screenshot.equals(List.of(2)), "Screenshot of image " + screenshot);
         JHVTime time = UiThread.postAndWait(Player::getTime);
         check(time.equals(frames.timeAt(2)), "The screenshot dropped the new time");
@@ -227,10 +236,10 @@ public final class RecordingTest {
     private static Frames frames(int count) throws Exception {
         Constructor<ResolutionSet> constructor = ResolutionSet.class.getDeclaredConstructor(ImageGrid[].class, int.class);
         constructor.setAccessible(true);
-        ResolutionSet levels = constructor.newInstance(new ImageGrid[]{new ImageGrid(0, SIZE, SIZE)}, 1);
+        ResolutionSet levels = constructor.newInstance(new ImageGrid[]{new ImageGrid(0, SIZE, SIZE), new ImageGrid(1, SIZE / 2, SIZE / 2)}, 2);
         Method complete = ResolutionSet.class.getDeclaredMethod("setCompleteLevels", int.class);
         complete.setAccessible(true);
-        complete.invoke(levels, 1);
+        complete.invoke(levels, 2);
 
         Source source = new SlowSource(levels);
         BasicMetaData metaData = new BasicMetaData(SIZE, SIZE, "Recording test");

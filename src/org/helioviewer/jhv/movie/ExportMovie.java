@@ -174,6 +174,8 @@ public final class ExportMovie {
                 Player.setFrame(0);
                 Player.play();
             } else {
+                // The images shown may be coarser than the ones to record, so ask for this time anew.
+                DisplayController.timeChanged(Player.getTime());
                 requestCapture();
             }
         }
