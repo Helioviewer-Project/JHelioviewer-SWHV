@@ -9,7 +9,7 @@ public final class YAxis {
 
     private final YAxisScale scale;
 
-    private static final float DISCARD_LEVEL_LINEAR_LOW = -100;
+    private static final float DISCARD_LEVEL_LINEAR_LOW = -500; // between strong magnetic fields and fill values such as -999.9
     private static final float DISCARD_LEVEL_LOG_LOW = 1e-10f;
     private static final float DISCARD_LEVEL_HIGH = 1e7f; // solar wind temp, xray flux: 1e4;
 

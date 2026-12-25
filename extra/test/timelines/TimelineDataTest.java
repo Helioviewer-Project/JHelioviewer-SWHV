@@ -1376,6 +1376,11 @@ public final class TimelineDataTest {
         check("--".equals(bars.getStringValue(start + 361 * minute)) && "--".equals(bars.getStringValue(start + 539 * minute)), "Value over a missing bar");
         check("3".equals(bars.getStringValue(start + 541 * minute)), "No value after a missing bar");
         check("--".equals(bars.getStringValue(start + 721 * minute)), "Value after the last bar");
+
+        Band line = new Band(new BandType(new JSONObject().put("name", "field")));
+        line.addToCache(new float[]{-103.5f, -999.9f}, new long[]{start, start + minute});
+        check("-103.5".equals(line.getStringValue(start)), "Strong negative field dropped");
+        check("--".equals(line.getStringValue(start + minute)), "Fill value shown");
     }
 
     private static void checkRemap() throws Exception {
