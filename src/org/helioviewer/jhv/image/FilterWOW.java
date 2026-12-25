@@ -26,21 +26,20 @@ class FilterWOW implements ImageFilter.Algorithm {
         if (width < 128 || height < 128)
             return data;
 
-        float[] base = data.clone();
-
         int length = data.length;
+        float[] base = new float[length];
         float[] detail = new float[length];
         float[] smooth = new float[length];
-        float[] variance = new float[length];
         float[] output = new float[length];
 
         float noise = 0; // computed for scale 0
         for (int scale = 0; scale < SCALES; scale++) {
             int step = 1 << scale;
+            float[] src = scale == 0 ? data : base;
             // A trous transform
-            convolveHorizontal(base, detail, width, height, step); // Horizontal pass
+            convolveHorizontal(src, detail, width, height, step); // Horizontal pass
             convolveVertical(detail, smooth, width, height, step); // Vertical pass
-            subtractAndSquareParallel(base, smooth, detail, width, height); // Coefficients, with their squares left in base
+            subtractAndSquareParallel(src, smooth, detail, base, width, height); // Coefficients, with their squares left in base
 
             float[] swap = base;
             base = smooth;
@@ -48,21 +47,15 @@ class FilterWOW implements ImageFilter.Algorithm {
 
             // Whiten coefficients
             convolveHorizontal(smooth, smooth, width, height, step); // Horizontal pass of the squares, in place
-            convolveVertical(smooth, variance, width, height, step); // Vertical pass
-            // Denoise stage
+            float denoiseFactor = 0;
             if (scale == 0) {
                 noise = (1.4826022f / SIGMA_E0) * median(detail);
-                if (noise > NOISE_THRESH) { // avoid division by 0
-                    float denoiseFactor = 1 / (3 * SIGMA_E0 * noise);
-                    denoiseParallel(denoiseFactor, detail, width, height);
-                }
-            } else if (scale == 1) {
-                if (noise > NOISE_THRESH) { // avoid division by 0
-                    float denoiseFactor = 1 / (SIGMA_E1 * noise);
-                    denoiseParallel(denoiseFactor, detail, width, height);
-                }
+                if (noise > NOISE_THRESH) // avoid division by 0
+                    denoiseFactor = 1 / (3 * SIGMA_E0 * noise);
+            } else if (scale == 1 && noise > NOISE_THRESH) {
+                denoiseFactor = 1 / (SIGMA_E1 * noise);
             }
-            synthesisParallel(variance, detail, output, width, height); // Whitened synthesis
+            synthesizeParallel(smooth, detail, output, width, height, step, denoiseFactor); // Vertical variance, optional denoise, and synthesis
         }
         blendParallel(base, data, output, width, height); // Blend with input
         return output;
@@ -102,42 +95,43 @@ class FilterWOW implements ImageFilter.Algorithm {
         return total;
     }
 
-    private static void subtractAndSquareParallel(float[] base, float[] smooth, float[] detail, int width, int height) {
+    private static void subtractAndSquareParallel(float[] src, float[] smooth, float[] detail, float[] squares, int width, int height) {
         ParallelRange.run(height, (from, to) -> {
             for (int y = from; y < to; y++) {
                 int rowBase = y * width;
                 int rowEnd = rowBase + width;
                 for (int idx = rowBase; idx < rowEnd; idx++) {
-                    float v = base[idx] - smooth[idx];
+                    float v = src[idx] - smooth[idx];
                     detail[idx] = v;
-                    base[idx] = v * v;
+                    squares[idx] = v * v;
                 }
             }
         });
     }
 
-    private static void denoiseParallel(float factor, float[] detail, int width, int height) {
+    private static void synthesizeParallel(float[] squares, float[] detail, float[] output, int width, int height, int step, float denoiseFactor) {
         ParallelRange.run(height, (from, to) -> {
             for (int y = from; y < to; y++) {
                 int rowBase = y * width;
-                int rowEnd = rowBase + width;
-                for (int idx = rowBase; idx < rowEnd; idx++) {
-                    float w = Math.abs(detail[idx]) * factor;
-                    detail[idx] *= BOOST * w / (1 + w);
-                }
-            }
-        });
-    }
-
-    private static void synthesisParallel(float[] variance, float[] detail, float[] output, int width, int height) {
-        ParallelRange.run(height, (from, to) -> {
-            for (int y = from; y < to; y++) {
-                int rowBase = y * width;
-                int rowEnd = rowBase + width;
-                for (int idx = rowBase; idx < rowEnd; idx++) {
-                    float v = variance[idx];
-                    if (v > 0)
-                        output[idx] += detail[idx] / (float) Math.sqrt(v);
+                int rowM2 = mirroredIdx(y - 2 * step, height) * width;
+                int rowM1 = mirroredIdx(y - step, height) * width;
+                int rowP1 = mirroredIdx(y + step, height) * width;
+                int rowP2 = mirroredIdx(y + 2 * step, height) * width;
+                for (int x = 0; x < width; x++) {
+                    float v = squares[rowM2 + x] * FILTER0
+                            + squares[rowM1 + x] * FILTER1
+                            + squares[rowBase + x] * FILTER2
+                            + squares[rowP1 + x] * FILTER3
+                            + squares[rowP2 + x] * FILTER4;
+                    if (v > 0) {
+                        int idx = rowBase + x;
+                        float d = detail[idx];
+                        if (denoiseFactor != 0) {
+                            float w = Math.abs(d) * denoiseFactor;
+                            d *= BOOST * w / (1 + w);
+                        }
+                        output[idx] += d / (float) Math.sqrt(v);
+                    }
                 }
             }
         });
