@@ -108,8 +108,6 @@ public class ProxySettings {
     private static Socket connect(Proxy proxy, URI destination, int connectTimeout, int readTimeout) throws IOException {
         Socket socket = new Socket(proxy);
         try {
-            socket.setReceiveBufferSize(Math.max(262144 * 8, 2 * socket.getReceiveBufferSize()));
-            socket.setTrafficClass(0x10);
             // HTTP CONNECT needs the protocol's read timeout during connect.
             socket.setSoTimeout(readTimeout);
             socket.setKeepAlive(true);
