@@ -87,7 +87,7 @@ public abstract class MapView {
         return scales[vp.idx];
     }
 
-    public Quat dragRotation() { // only for ViewpointLayer
+    public Quat dragRotation() {
         return dragRotation;
     }
 

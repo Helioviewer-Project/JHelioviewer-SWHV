@@ -40,7 +40,7 @@ The projected modes map view or world vectors to the plane:
 - HPC rotates the world with `viewpoint.toQuat()` and takes helioprojective angles
   from the viewpoint, atan2(x, d - z) and atan2(y, sqrt(x^2 + (d - z)^2)), where d is
   the viewpoint distance. `ObserverGeometry.helioprojectiveToWorld` is the inverse.
-- The polar and log-polar views rotate the same way, scale x and y by d / (d - z), and
+- `RadialWarp` and `RectWarp` rotate the same way, scale x and y by d / (d - z), and
   take the angle with `PolarBasis.angle`. The inverse goes through
   `ObserverGeometry.observerRayToWorld`.
 - The latitudinal map takes the world longitude and latitude and shifts them by
@@ -136,9 +136,9 @@ Drawing, in `SWEKLayer`:
   `earthView.rotateInverseVector`.
 - The arc distance is `SWEKLayer.cactusDistance`, which starts at `CACTUS_START_RADIUS`
   and grows at the event speed from the event start to the viewpoint time.
-- In the polar and log-polar views, `drawCactusArcScale` uses the position angle as the
-  view's own angle, without `earthView`.
-- Picking: `findProjectedEvent` uses the same position angle in the polar views.
+- In `RectWarp`, `drawCactusArcScale` uses the position angle as the view's own angle,
+  without `earthView`.
+- Picking: `findProjectedEvent` uses the same position angle in `RectWarp`.
   `findOrthographicEvent` rotates the arc point into view coordinates with
   `MapView.viewRotation` and compares its x and y with the mouse from `mouseToScreen`.
 
