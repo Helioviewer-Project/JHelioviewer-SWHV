@@ -222,8 +222,13 @@ public final class CommandStateTest {
             messages.add(message);
             check(output == null, "Failed recording reported an output file");
         };
+        List<Boolean> states = new ArrayList<>();
+        ExportMovie.StatusListener listener = () -> states.add(ExportMovie.isRecording());
+        ExportMovie.addStatusListener(listener);
         ExportMovie.setMainCanvasVisible(false);
         ExportMovie.start(completion, new JSONObject().put("mode", "FREE").put("size", "H1024").put("speed", "37"));
+        ExportMovie.removeStatusListener(listener);
+        check(states.equals(List.of(false, false)), "Failed recording start did not release the record button");
         check(!ExportMovie.isRecording() && outcomes.equals(List.of(false)), "Failed recording start did not report failure");
         check(messages.equals(List.of("The timeline is not available.")), "Failed recording start changed its completion message");
         check(ViewState.recordingData().size() == ViewState.RecordingSize.H1024 && ViewState.playbackData().speed() == 37, "Failed start discarded applied settings");

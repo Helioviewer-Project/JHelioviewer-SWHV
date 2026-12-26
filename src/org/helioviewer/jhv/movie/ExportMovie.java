@@ -60,9 +60,10 @@ public final class ExportMovie {
             notifyStatusChanged();
             recordingSession.start();
         } catch (Exception e) {
-            if (recordingSession == null)
+            if (recordingSession == null) {
+                notifyStatusChanged(); // releases the record button
                 failed(completion, e);
-            else
+            } else
                 recordingSession.fail(e);
         }
     }
