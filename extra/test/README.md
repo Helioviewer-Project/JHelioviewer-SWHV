@@ -6,7 +6,7 @@ Run the routine regression tests from the repository root:
 python3 extra/test/run_tests.py
 ```
 
-This compiles JHV, then runs about 90 tests, eight at a time, in about 15 seconds. It needs Python 3, JDK 25, Ant, and
+This compiles JHV, then runs about 70 tests, one on each processor, in about 8 seconds. It needs Python 3, JDK 25, Ant, and
 the FFmpeg binaries of `lib/jhv/<platform>/` (`git lfs pull`). Tests render offscreen through ANGLE, open loopback sockets,
 and never contact other hosts. Each has its own home and temporary directory, so the settings and caches of JHV stay as they are.
 The runner prints the output only of tests that fail, and exits nonzero if any did.
@@ -110,6 +110,7 @@ Never part of a suite, because they depend on servers or take measurements:
 
 - A test is a class with a `main` method that throws on failure, in the package of the code it checks. Add it to
   `JAVA_TESTS` in [run_tests.py](run_tests.py), or to the function of its suite if it needs files or JVM options.
+- The process ends as soon as `main` returns ([TestMain](TestMain.java)), whatever other threads still do.
 - Tests run at the same time as others. Use the home and temporary directory given, and ports chosen by the system.
 - Check behavior, with local fixtures and expected values from an independent source. Reverse a condition in the code to see the test fail.
 - Do not keep tests of removed code.

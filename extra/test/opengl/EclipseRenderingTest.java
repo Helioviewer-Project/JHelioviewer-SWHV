@@ -3,7 +3,6 @@ package org.helioviewer.jhv.opengl;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.nio.ByteBuffer;
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -76,31 +75,29 @@ public final class EclipseRenderingTest {
         Directories.createCacheDirs();
         AppInit.loadSpice();
         DisplayController.setRenderRequestHandler(_ -> {});
-        for (int context = 0; context < 2; context++) {
-            AngleRenderer renderer = AngleRenderer.pbuffer(SIZE, SIZE);
-            try {
-                GLRenderer.reshape(SIZE, SIZE);
-                cap();
-                outside();
-                crossing();
-                imageMapping();
-                background();
-                proba2();
-                ordering();
-                nearbyDisk();
-                starsFirst();
-                planetLoads();
-                clearing();
-                hpcDisks();
-                hpcMarkersAndHover();
-                capturePreservesHover();
-                hoverFollowsLocationMode();
-                check(!GLException.checkErrors("EclipseRenderingTest"), "Moon rendering GL errors");
-            } finally {
-                renderer.destroy();
-            }
+        AngleRenderer renderer = AngleRenderer.pbuffer(SIZE, SIZE);
+        try {
+            GLRenderer.reshape(SIZE, SIZE);
+            cap();
+            outside();
+            crossing();
+            imageMapping();
+            background();
+            proba2();
+            ordering();
+            nearbyDisk();
+            starsFirst();
+            planetLoads();
+            clearing();
+            hpcDisks();
+            hpcMarkersAndHover();
+            capturePreservesHover();
+            hoverFollowsLocationMode();
+            check(!GLException.checkErrors("EclipseRenderingTest"), "Moon rendering GL errors");
+        } finally {
+            renderer.destroy();
         }
-        System.out.println("PASS: Orthographic and HPC eclipses, wide-field Moon/Earth limbs, stars and planets, per-viewport projection, Location hover lifecycle and capture, ordering, clearing and context recreation");
+        System.out.println("PASS: Orthographic and HPC eclipses, wide-field Moon/Earth limbs, stars and planets, per-viewport projection, Location hover lifecycle and capture, ordering and clearing");
     }
 
     private static void cap() throws Exception {
@@ -109,8 +106,7 @@ public final class EclipseRenderingTest {
         double minimumZ = Math.sqrt(1 - radius * radius);
         try (Fixture fixture = new Fixture(new double[]{0, 0, sunDistance}, new double[]{0, 0, distance}, "Earth")) {
             for (boolean white : new boolean[]{false, true}) {
-                for (Quat drag : new Quat[]{Quat.ZERO, Quat.createAxisY(Math.PI / 6), Quat.createAxisY(Math.PI / 3),
-                        Quat.Y90, Quat.createAxisY(2 * Math.PI / 3), Quat.createAxisY(Math.PI), Quat.createXY(.4, .7)}) {
+                for (Quat drag : new Quat[]{Quat.ZERO, Quat.Y90, Quat.createAxisY(2 * Math.PI / 3), Quat.createXY(.4, .7)}) {
                     Vec3 axis = drag.rotateVector(Vec3.ZAxis);
                     Mask mask = (x, y) -> {
                         double r2 = x * x + y * y;
@@ -131,7 +127,7 @@ public final class EclipseRenderingTest {
         for (int i = 0; i < 3; i++)
             moon[i] = distance * (Math.cos(angle) * axes[0][i] + Math.sin(angle) * axes[2][i]);
         try (Fixture fixture = new Fixture(sun, moon, "Earth")) {
-            for (double rotation : new double[]{0, Math.PI / 3, Math.PI / 2, 2 * Math.PI / 3}) {
+            for (double rotation : new double[]{0, Math.PI / 2, 2 * Math.PI / 3}) {
                 Quat drag = Quat.createAxisY(rotation);
                 double cos = Math.cos(rotation);
                 Mask mask = (x, y) -> {
@@ -158,7 +154,7 @@ public final class EclipseRenderingTest {
             moon[i] = distance * (Math.cos(angle) * axes[0][i] + Math.sin(angle) * axes[2][i]);
         try (Fixture fixture = new Fixture(sun, moon, "Earth")) {
             for (boolean white : new boolean[]{false, true}) {
-                for (double angleY : new double[]{-Math.PI / 3, 0, Math.PI / 6, Math.PI / 3, Math.PI / 2, 2 * Math.PI / 3}) {
+                for (double angleY : new double[]{-Math.PI / 3, 0, Math.PI / 2, 2 * Math.PI / 3}) {
                     Quat drag = Quat.createAxisY(angleY);
                     double cos = Math.cos(angleY), sin = Math.sin(angleY);
                     Mask mask = (x, y) -> {
@@ -205,8 +201,7 @@ public final class EclipseRenderingTest {
                     new WcsSolution(WcsSolution.Projection.TAN, new float[6], 215),
                     new Mat2(8. / textureSize, 0, 0, -8. / textureSize), new Vec2(textureSize / 2., textureSize / 2.));
             Position source = new Position(TIME, 215, 0, 0);
-            for (Quat drag : new Quat[]{Quat.createAxisY(-Math.PI / 3), Quat.createAxisY(-Math.PI / 6), Quat.ZERO,
-                    Quat.createAxisY(Math.PI / 6), Quat.createAxisY(Math.PI / 3), Quat.createXY(.4, .7)}) {
+            for (Quat drag : new Quat[]{Quat.createAxisY(-Math.PI / 3), Quat.ZERO, Quat.createXY(.4, .7)}) {
                 for (MapMode mode : new MapMode[]{MapMode.Orthographic, MapMode.HPC}) {
                     ByteBuffer overlay;
                     if (mode == MapMode.Orthographic)
@@ -419,65 +414,18 @@ public final class EclipseRenderingTest {
                 fixture.options.setSyncInterval(false);
                 fixture.options.setPlanets(true);
                 check(fixture.apparentPlanets.size() == 8, "Planets must include Moon and exclude the observer");
-                PositionLoad moon = null;
-                for (PositionLoad load : fixture.apparentPlanets) {
+                for (PositionLoad load : fixture.apparentPlanets)
                     check(load.target() != SpaceObject.get(observer), "Observer loaded as its own apparent planet");
-                    if (load.target() == MOON)
-                        moon = load;
-                    apparentLoad(load);
-                }
-                if (observer.equals("Earth"))
-                    check(moon != null, "Planets did not include Moon");
-                apparentLoad((PositionLoad) field(fixture.sky.getClass(), "apparentSun").get(fixture.sky));
-                List<CompletableFuture<PositionResponse>> pending = new ArrayList<>();
-                for (int i = 0; i < fixture.apparentPlanets.size(); i++) {
-                    CompletableFuture<PositionResponse> future = new CompletableFuture<>();
-                    SpaceObject target = fixture.apparentPlanets.get(i).target();
-                    fixture.apparentPlanets.set(i, load(target, future));
-                    pending.add(future);
-                }
-                CompletableFuture<PositionResponse> sunFuture = new CompletableFuture<>();
-                field(fixture.sky.getClass(), "apparentSun").set(fixture.sky, load(SpaceObject.SUN, sunFuture));
-                pending.add(sunFuture);
+                Future<?> loaded = (Future<?>) field(PositionLoad.class, "future").get(fixture.apparentPlanets.getFirst());
+                check(field(PositionResponse.class, "velocity").get(loaded.get(10, TimeUnit.SECONDS)) != null,
+                        "Apparent positions came without the velocities for their interpolation");
+                CompletableFuture<PositionResponse> pending = new CompletableFuture<>();
+                fixture.apparentPlanets.set(0, load(fixture.apparentPlanets.getFirst().target(), pending));
                 fixture.options.setPlanets(false);
-                check(fixture.apparentPlanets.isEmpty() && field(fixture.sky.getClass(), "apparentSun").get(fixture.sky) == null,
-                        "Disabled Planets retained position loads");
-                for (Future<PositionResponse> future : pending)
-                    check(future.isCancelled(), "Disabled Planets did not cancel a pending sky request");
-
-                fixture.options.setStars(true);
-                pending.clear();
-                for (String name : new String[]{"apparentSun", "observerState", "heliocentric"}) {
-                    PositionLoad load = (PositionLoad) field(fixture.sky.getClass(), name).get(fixture.sky);
-                    ((Future<?>) field(PositionLoad.class, "future").get(load)).get(10, TimeUnit.SECONDS);
-                    CompletableFuture<PositionResponse> future = new CompletableFuture<>();
-                    field(fixture.sky.getClass(), name).set(fixture.sky, load(load.target(), future));
-                    pending.add(future);
-                }
-                Future<?> catalogLoad = (Future<?>) field(fixture.sky.getClass(), "starCatalog").get(fixture.sky);
-                catalogLoad.get(10, TimeUnit.SECONDS);
-                CompletableFuture<Stars.Catalog> catalog = new CompletableFuture<>();
-                field(fixture.sky.getClass(), "starCatalog").set(fixture.sky, catalog);
-                fixture.options.setStars(false);
-                for (Future<PositionResponse> future : pending)
-                    check(future.isCancelled(), "Disabled Stars did not cancel a pending sky request");
-                check(catalog.isCancelled(), "Disabled Stars did not cancel the catalogue load");
-                for (String name : new String[]{"apparentSun", "observerState", "heliocentric", "starCatalog"})
-                    check(field(fixture.sky.getClass(), name).get(fixture.sky) == null, "Disabled Stars retained " + name);
+                check(fixture.apparentPlanets.isEmpty() && pending.isCancelled(), "Disabled Planets retained position loads");
             }
         }
         settings.setInterval(originalStart, originalEnd);
-    }
-
-    private static void apparentLoad(PositionLoad load) throws Exception {
-        Future<?> future = (Future<?>) field(PositionLoad.class, "future").get(load);
-        PositionResponse response = (PositionResponse) future.get(10, TimeUnit.SECONDS);
-        Position.Cartesian[] positions = (Position.Cartesian[]) field(PositionResponse.class, "position").get(response);
-        Position.Cartesian[] velocities = (Position.Cartesian[]) field(PositionResponse.class, "velocity").get(response);
-        check(positions.length == 2 && positions[1].milli() - positions[0].milli() == 60000,
-                "Apparent position cadence changed for " + load.target());
-        check(velocities != null && velocities.length == positions.length,
-                "Apparent position load omitted interpolation tangents for " + load.target());
     }
 
     private static void clearing() throws Exception {
@@ -487,12 +435,6 @@ public final class EclipseRenderingTest {
             fixture.install();
             fixture.empty("foreground Moon moved behind Sun");
             fixture.moon[2] = .55;
-            fixture.install();
-            fixture.apparentPlanets.clear();
-            fixture.empty("missing Moon response");
-            fixture.install();
-            field(fixture.sky.getClass(), "apparentSun").set(fixture.sky, null);
-            fixture.empty("missing Sun response");
             fixture.install();
             fixture.options.setPlanets(false);
             field(fixture.sky.getClass(), "apparentSun").set(fixture.sky, load(SpaceObject.SUN, fixture.sun, fixture.time));

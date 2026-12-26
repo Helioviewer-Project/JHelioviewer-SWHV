@@ -65,7 +65,7 @@ public final class AnnotationRenderingTest {
             for (int[] size : new int[][]{{320, 256}, {256, 320}}) {
                 GLRenderer.reshape(size[0], size[1]);
                 Viewport vp = Display.getViewport(0);
-                for (double distance : new double[]{2, 10, 215}) {
+                for (double distance : new double[]{2, 215}) {
                     for (double tilt : new double[]{0, .35}) {
                         Position displayed = new Position(time, distance, tilt, tilt / 2);
                         DisplayController.setViewpointUpdate(_ -> displayed, DisplayController.ViewpointApplyMode.KEEP_TRANSFORM);

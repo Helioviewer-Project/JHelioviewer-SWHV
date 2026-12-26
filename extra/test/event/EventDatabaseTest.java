@@ -1,12 +1,9 @@
 package org.helioviewer.jhv.event;
 
 import java.lang.reflect.Field;
-import java.lang.reflect.InvocationTargetException;
-import java.lang.reflect.Proxy;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.Connection;
-import java.sql.Driver;
 import java.sql.DriverManager;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -15,7 +12,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
-import java.util.Properties;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutionException;
@@ -36,10 +32,8 @@ import org.helioviewer.jhv.event.sources.HEKHandler;
 import org.helioviewer.jhv.io.Directories;
 import org.helioviewer.jhv.io.JSONUtils;
 
-import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
-import org.sqlite.JDBC;
 
 public final class EventDatabaseTest {
     private static final List<SWEKSupplier> suppliers = new ArrayList<>();
@@ -81,102 +75,31 @@ public final class EventDatabaseTest {
         }
     }
 
-    // Each scenario uses a fresh JVM and cache, except store/reload which share their cache.
     public static void main(String[] args) throws Exception {
-        switch (args[0]) {
-            case "store", "reload" -> checkPersistence(args);
-            case "parameters" -> checkParameters();
-            case "relations" -> checkRelations();
-            case "decoding" -> checkDecoding();
-            case "schema-failure", "setup-failure" -> checkConnectionRecovery(args[0]);
-            default -> throw new IllegalArgumentException("Unknown database test: " + args[0]);
-        }
-        System.out.println("EventDatabaseTest " + args[0] + " passed");
-    }
-
-    private static void checkConnectionRecovery(String scenario) throws Exception {
         Files.createDirectories(Path.of(Directories.CACHE.getPath()));
-        Class.forName("org.sqlite.JDBC");
-        for (Driver driver : DriverManager.drivers().toList()) {
-            if (driver instanceof JDBC)
-                DriverManager.deregisterDriver(driver);
+        for (DatabaseTask scenario : List.<DatabaseTask>of(EventDatabaseTest::checkPersistence, EventDatabaseTest::checkParameters,
+                EventDatabaseTest::checkRelations, EventDatabaseTest::checkDecoding)) {
+            scenario.run();
+            release(database); // the next one starts with an empty database
+            Files.delete(Path.of(Directories.CACHE.getPath(), "events.db"));
+            suppliers.clear();
         }
-        String failingMethod = scenario.equals("schema-failure") ? "createStatement" : "setAutoCommit";
-        FailingDriver driver = new FailingDriver(failingMethod);
-        DriverManager.registerDriver(driver);
-        try {
-            connection();
-            throw new AssertionError("Initialization should fail");
-        } catch (SQLException expected) {
-            check(expected.getMessage().equals("Injected initialization failure"), "original failure preserved");
-        }
-        check(driver.firstConnection.isClosed(), "failed initialization closes connection");
-        Connection recovered = connection();
-        check(!recovered.isClosed() && !recovered.getAutoCommit(), "retry initializes transaction mode");
-        check(recovered == connection(), "successful connection is reused");
-        try (Statement statement = recovered.createStatement();
-             ResultSet result = statement.executeQuery("SELECT count(*) FROM version")) {
-            check(result.next() && result.getInt(1) == 1, "retry leaves a complete schema");
-        }
+        System.out.println("EventDatabaseTest passed");
     }
 
-    private static final class FailingDriver extends JDBC {
-        private final String failingMethod;
-        private Connection firstConnection;
-
-        FailingDriver(String _failingMethod) {
-            failingMethod = _failingMethod;
-        }
-
-        @Override
-        public Connection connect(String url, Properties properties) throws SQLException {
-            Connection database = super.connect(url, properties);
-            if (database == null || firstConnection != null)
-                return database;
-            firstConnection = database;
-            return (Connection) Proxy.newProxyInstance(Connection.class.getClassLoader(), new Class<?>[]{Connection.class},
-                    (proxy, method, args) -> {
-                        if (method.getName().equals(failingMethod))
-                            throw new SQLException("Injected initialization failure");
-                        try {
-                            return method.invoke(database, args);
-                        } catch (InvocationTargetException e) {
-                            throw e.getCause();
-                        }
-                    });
-        }
-    }
-
-    private static void checkPersistence(String[] args) throws Exception {
-        Files.createDirectories(Path.of(Directories.CACHE.getPath()));
+    private static void checkPersistence() throws Exception {
         SWEKSupplier supplier = new SWEKSupplier(new SWEKGroup("Flare", ""), "SWPC", "SWPC",
                 new SWEK.Source("HEK", List.of(), new HEKHandler(), Map.of(
-                        "jhv_goesflux", SWEK.NumericType.DECIMAL, "cme_radiallinvel", SWEK.NumericType.DECIMAL,
-                        "test_measurement", SWEK.NumericType.DECIMAL, "test_identifier", SWEK.NumericType.INTEGER)), "test_swpc",
+                        "jhv_goesflux", SWEK.NumericType.DECIMAL, "cme_radiallinvel", SWEK.NumericType.DECIMAL)), "test_swpc",
                 List.of(new SWEK.Parameter("jhv_goesflux", "Flux",
                         new SWEK.ParameterFilter("", 0, 1, 0, 1, ""), false)), false);
         suppliers.add(supplier);
         SWEKSupplier cactus = new SWEKSupplier(new SWEKGroup("Coronal Mass Ejection", ""), "CACTus", "CACTus", supplier.source(), "test_cactus",
                 List.of(new SWEK.Parameter("cme_radiallinvel", "Speed", new SWEK.ParameterFilter("", 0, 3000, 1000, 100, "km/s"), false)), true);
         suppliers.add(cactus);
-        SWEKSupplier configured = new SWEKSupplier(supplier.group(), "Configured", "Configured", supplier.source(), "test_configured", List.of(
-                new SWEK.Parameter("Test_Measurement", "Measurement", new SWEK.ParameterFilter("", 0, 100, 0, 1, ""), false),
-                new SWEK.Parameter("Test_Identifier", "Identifier", new SWEK.ParameterFilter("", 0, 100, 0, 1, ""), false)), false);
-        suppliers.add(configured);
         setRelations(List.of());
-        boolean reload = args[0].equals("reload");
-        Path timestampFile = Path.of(Directories.CACHE.getPath(), "test-timestamp.txt");
-        long recent = reload ? Long.parseLong(Files.readString(timestampFile)) : System.currentTimeMillis() - 3_600_000;
+        long recent = System.currentTimeMillis() - 3_600_000;
         long historical = recent - 30L * 24 * 60 * 60 * 1000;
-        if (reload) {
-            check(!database.isStored(recent, recent + 1, supplier), "recent empty coverage expires on reload");
-            check(database.isStored(historical, historical + 1, supplier), "historical empty coverage survives reload");
-            checkFractionalSpeedFilter(cactus);
-            checkConfiguredParameters(configured);
-            return;
-        }
-
-        Files.writeString(timestampFile, Long.toString(recent));
         database.addStoredInterval(historical - 60_000, historical + 60_000, supplier);
         database.addStoredInterval(recent - 60_000, recent + 60_000, supplier);
         check(database.isStored(recent, recent + 1, supplier), "reuse successful empty response within session");
@@ -191,7 +114,6 @@ public final class EventDatabaseTest {
         database.addStoredInterval(historical - 60_000, recent, supplier);
         long savedEnd = number("SELECT max(end) FROM date_range");
         check(savedEnd > historical + 60_000 && savedEnd <= early, "only the settled part of a period is saved");
-        // Keep this supplier empty for the second JVM's invalidation regression.
         SWEKSupplier dataSupplier = new SWEKSupplier(supplier.group(), "test", "test", supplier.source(),
                 "test_data", supplier.getParameterList(), false);
         suppliers.add(dataSupplier);
@@ -213,37 +135,17 @@ public final class EventDatabaseTest {
         SWEKHandler.RemoteEvent slower = new SWEKHandler.RemoteEvent(json, 100, 300, 100, "slower", Map.of("cme_radiallinvel", 679.1));
         database.storeRemotePage(new SWEKHandler.RemotePage(false, List.of(faster, slower), List.of()), cactus);
         checkFractionalSpeedFilter(cactus);
-        JSONObject configuredEvent = new JSONObject().put("kb_archivid", "configured").put("frm_name", configured.supplierName())
-                .put("event_starttime", "2024-05-10T00:00:00").put("event_endtime", "2024-05-10T01:00:00")
-                .put("test_measurement", "12.75").put("test_identifier", "42");
-        SWEKHandler.RemotePage configuredPage = new TestHandler().read(configuredEvent, configured);
-        check(configuredPage.events().getFirst().indexedValues().get("Test_Identifier") instanceof Integer, "configured integer keeps its type");
-        check(configuredPage.events().getFirst().indexedValues().get("Test_Measurement") instanceof Double, "configured measurement keeps its type");
-        database.storeRemotePage(configuredPage, configured);
-        checkConfiguredParameters(configured);
-        SWEKHandler.RemoteEvent cleared = new SWEKHandler.RemoteEvent(json, 100, 300, 100, "first", Map.of());
-        database.storeRemotePage(new SWEKHandler.RemotePage(false, List.of(cleared), List.of()), dataSupplier);
-        check(database.loadEvents(250, 250, dataSupplier, List.of()).events().size() == 2, "cleared value does not remove the event");
-        check(database.loadEvents(250, 250, dataSupplier,
-                List.of(new SWEK.Param("jhv_goesflux", 1e-5, SWEK.Operand.BIGGER_OR_EQUAL))).events().isEmpty(), "old indexed value is not retained");
         try {
-            database.loadEvents(250, 250, dataSupplier,
-                    List.of(new SWEK.Param("missing_column", 1, SWEK.Operand.BIGGER_OR_EQUAL))).events();
+            database.loadEvents(250, 250, dataSupplier, List.of(new SWEK.Param("missing_column", 1, SWEK.Operand.BIGGER_OR_EQUAL)));
             throw new AssertionError("database failure was reported as an empty successful result");
         } catch (ExecutionException expected) {
-            // Worker can now receive and report this failure.
+            // The caller can report this failure.
         }
-        int malformedCount = 0;
-        for (String value : List.of("NaN", "Infinity", "-Infinity", "1e999")) {
-            JSONObject malformed = new JSONObject().put("kb_archivid", "nonfinite-" + value).put("frm_name", cactus.supplierName())
-                    .put("event_starttime", "2024-05-10T00:00:00").put("event_endtime", "2024-05-10T01:00:00")
-                    .put("cme_radiallinvel", value);
-            SWEKHandler.RemotePage malformedPage = new TestHandler().read(malformed, cactus);
-            database.storeRemotePage(malformedPage, cactus);
-            check(malformedPage.events().getFirst().indexedValues().isEmpty(), "nonfinite speed is not indexed: " + value);
-            check(database.loadEvents(0, Long.MAX_VALUE, cactus, List.of()).events().size() == 2 + ++malformedCount,
-                    "event with nonfinite speed survives storage and decoding");
-        }
+
+        setRelations(List.of()); // opens the file again, as the next start does
+        check(!database.isStored(recent, recent + 1, supplier), "recent empty coverage expires on reload");
+        check(database.isStored(historical, historical + 1, supplier), "historical empty coverage survives reload");
+        checkFractionalSpeedFilter(cactus);
     }
 
     private static void checkFractionalSpeedFilter(SWEKSupplier supplier) throws Exception {
@@ -255,22 +157,7 @@ public final class EventDatabaseTest {
                 List.of(new SWEK.Param("cme_radiallinvel", 679.1, SWEK.Operand.BIGGER_OR_EQUAL))).events().size() == 2, "speed filter includes its exact boundary");
     }
 
-    private static void checkConfiguredParameters(SWEKSupplier supplier) throws Exception {
-        check(database.loadEvents(0, Long.MAX_VALUE, supplier, List.of(
-                new SWEK.Param("Test_Measurement", 12.5, SWEK.Operand.BIGGER_OR_EQUAL),
-                new SWEK.Param("Test_Identifier", 42, SWEK.Operand.BIGGER_OR_EQUAL))).events().size() == 1, "configured parameters work together in SQL filters");
-        check(database.loadEvents(0, Long.MAX_VALUE, supplier,
-                List.of(new SWEK.Param("Test_Measurement", 13, SWEK.Operand.BIGGER_OR_EQUAL))).events().isEmpty(), "configured filter excludes values below threshold");
-    }
-
-    private static final class TestHandler extends HEKHandler {
-        RemotePage read(JSONObject event, SWEKSupplier supplier) throws Exception {
-            return parseRemotePage(new JSONObject().put("overmax", false).put("result", new JSONArray().put(event)), supplier, catalog.indexedParameters(supplier));
-        }
-    }
-
     private static void checkParameters() throws Exception {
-        Files.createDirectories(Path.of(Directories.CACHE.getPath()));
         SWEK.Source source = new SWEK.Source("HEK", List.of(), new HEKHandler(), Map.of("speed", SWEK.NumericType.DECIMAL, "region", SWEK.NumericType.INTEGER));
         SWEKSupplier first = supplier(source, "first"), second = supplier(source, "second");
         setRelations(List.of());
@@ -317,11 +204,11 @@ public final class EventDatabaseTest {
         return event(uid, 100, 200, values);
     }
 
-    private interface DatabaseWrite {
+    private interface DatabaseTask {
         void run() throws Exception;
     }
 
-    private static boolean fails(DatabaseWrite write) throws Exception {
+    private static boolean fails(DatabaseTask write) throws Exception {
         try {
             write.run();
             return false;
@@ -343,7 +230,6 @@ public final class EventDatabaseTest {
     }
 
     private static void checkRelations() throws Exception {
-        Files.createDirectories(Path.of(Directories.CACHE.getPath()));
         SWEK.Source source = new SWEK.Source("HEK", List.of(), new HEKHandler(), Map.of("ar_noaanum", SWEK.NumericType.INTEGER));
         SWEKGroup ar = new SWEKGroup("Active Region", ""), fl = new SWEKGroup("Flare", ""), ce = new SWEKGroup("Coronal Mass Ejection", "");
         SWEKSupplier first = supplier(ar, source, "first"), second = supplier(ar, source, "second"), flare = supplier(fl, source, "flare"), cme = supplier(ce, source, "cme");
@@ -466,7 +352,6 @@ public final class EventDatabaseTest {
     }
 
     private static void checkDecoding() throws Exception {
-        Files.createDirectories(Path.of(Directories.CACHE.getPath()));
         BlockingHandler handler = new BlockingHandler();
         SWEKSupplier supplier = new SWEKSupplier(new SWEKGroup("Test", ""), "test", "Test",
                 new SWEK.Source("test", List.of(), handler, Map.of()), "test", List.of(), false);

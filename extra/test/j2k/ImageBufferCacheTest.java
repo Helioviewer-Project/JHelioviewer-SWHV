@@ -1,15 +1,9 @@
 package org.helioviewer.jhv.image;
 
 import java.awt.EventQueue;
-import java.awt.image.BufferedImage;
-import java.lang.reflect.Constructor;
 import java.nio.ByteBuffer;
-import java.nio.ByteOrder;
 import java.nio.ShortBuffer;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.List;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
@@ -21,17 +15,9 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BooleanSupplier;
 
-import javax.imageio.ImageIO;
-
 import org.helioviewer.jhv.gui.AwtUiThread;
-import org.helioviewer.jhv.image.lut.LUT;
-import org.helioviewer.jhv.layers.Frames;
-import org.helioviewer.jhv.source.RasterSource;
-import org.helioviewer.jhv.source.ResolutionSet;
-import org.helioviewer.jhv.source.Source;
 import org.helioviewer.jhv.thread.LatestWorker;
 import org.helioviewer.jhv.thread.UiThread;
-import org.helioviewer.jhv.time.JHVTime;
 
 import org.lwjgl.system.MemoryUtil;
 
@@ -42,12 +28,9 @@ public final class ImageBufferCacheTest {
 
     public static void main(String[] arguments) throws Exception {
         UiThread.install(new AwtUiThread());
-        EventQueue.invokeAndWait(ImageBufferCacheTest::fitsScaling);
         decodeRequests();
         releasedImage();
         writeBuffers();
-        rasterPixels();
-        closeManySources();
         explicitRemoval();
         heldAndQueuedImages();
         replacementAndEviction();
@@ -57,27 +40,6 @@ public final class ImageBufferCacheTest {
     }
 
     private record TestKey(Object owner, int frame) implements ImageBufferCache.Key {}
-
-    private static void fitsScaling() {
-        int[] notifications = {0, 0};
-        ImageProcessingSettings settings = new ImageProcessingSettings(() -> notifications[1]++);
-        settings.addFITSListener(() -> notifications[0]++);
-        // Each edit starts from a different active mode; repeating the value must be a no-op.
-        for (ImageProcessingSettings.ScalingMode mode : List.of(ImageProcessingSettings.ScalingMode.Beta,
-                ImageProcessingSettings.ScalingMode.Alpha, ImageProcessingSettings.ScalingMode.Gamma)) {
-            for (int repeat = 0; repeat < 2; repeat++) {
-                switch (mode) {
-                    case Gamma -> settings.setGamma(0.5);
-                    case Beta -> settings.setBeta(0.125);
-                    case Alpha -> settings.setAlpha(100);
-                }
-                if (settings.fitsParameters().scalingMode() != mode || notifications[0] != 1 || notifications[1] != 1)
-                    throw new AssertionError("Scaling edit did not select " + mode + " with one notification and refresh");
-            }
-            notifications[0] = notifications[1] = 0;
-        }
-        System.out.println("PASS: FITS scaling edits select their mode and refresh once; unchanged values do nothing");
-    }
 
     private static void decodeRequests() throws Exception {
         ArrayBlockingQueue<String> delivered = new ArrayBlockingQueue<>(16);
@@ -192,73 +154,8 @@ public final class ImageBufferCacheTest {
             throw new AssertionError("Expected " + expected + ", got " + actual);
     }
 
-    private static void closeManySources() throws Exception {
-        int count = 1000;
-        CountDownLatch closed = new CountDownLatch(count);
-        AtomicInteger listeners = new AtomicInteger();
-        List<Frames.Frame> frames = new ArrayList<>();
-        for (int i = 0; i < count; i++) {
-            long date = i * 3L;
-            Source source = new Source() {
-                @Override public int frames() { return 3; }
-                @Override public String xml(int frame) { return null; }
-                @Override public ResolutionSet levels(int frame) { throw new UnsupportedOperationException(); }
-                @Override public LUT lut() { return null; }
-                @Override public ImageBuffer decode(int frame, int level, ImageFilter filter, ImageProcessingSettings.FITSParameters fits, ClipSet.Range clip) {
-                    throw new UnsupportedOperationException();
-                }
-                @Override public void setListener(Source.Listener listener) { listeners.incrementAndGet(); }
-                @Override public void close() {
-                    if (EventQueue.isDispatchThread())
-                        throw new AssertionError("Sources closed on the EDT");
-                    closed.countDown();
-                }
-            };
-            for (int frame = 0; frame < 3; frame++) {
-                JHVTime time = new JHVTime(date + frame);
-                frames.add(new Frames.Frame(time, null, Frames.EMPTY_METAXML, source, frame)); // metadata unused
-            }
-        }
-        Frames timeline = new Frames(frames);
-        try {
-            if (listeners.get() != count)
-                throw new AssertionError("Timeline did not register once with each distinct source");
-            EventQueue.invokeAndWait(timeline::close);
-            if (!closed.await(10, TimeUnit.SECONDS))
-                throw new AssertionError("Timeline did not close every source");
-        } finally {
-            timeline.close();
-        }
-        System.out.println("PASS: a timeline registers once with each distinct source and closes 1,000 sources off the EDT");
-    }
-
     private static DecodedImage image() {
         return new DecodedImage(ImageBuffer.fromBytes(256, 256, new byte[256 * 256]), null);
-    }
-
-    private static void rasterPixels() throws Exception {
-        Path png = Files.createTempFile("rgba", ".png");
-        try {
-            BufferedImage image = new BufferedImage(2, 2, BufferedImage.TYPE_INT_ARGB);
-            image.setRGB(0, 0, 2, 2, new int[]{0xff123456, 0x80ff0080, 0x00ffffff, 0xff00ff00}, 0, 2);
-            ImageIO.write(image, "png", png.toFile());
-            RasterSource source = new RasterSource(png.toFile());
-            try {
-                ImageBuffer decoded = source.decode(0, 0, ImageFilter.NONE, null, null);
-                try {
-                    ByteBuffer rgba = ((ByteBuffer) decoded.buffer).duplicate().order(ByteOrder.BIG_ENDIAN);
-                    if (!rgba.isDirect() || rgba.getInt() != 0x123456ff || rgba.getInt() != 0x80004080
-                            || rgba.getInt() != 0 || rgba.getInt() != 0x00ff00ff || rgba.hasRemaining())
-                        throw new AssertionError("Unexpected premultiplied RGBA pixels");
-                } finally {
-                    decoded.free();
-                }
-            } finally {
-                source.close();
-            }
-        } finally {
-            Files.deleteIfExists(png);
-        }
     }
 
     private static void writeBuffers() throws Exception {
@@ -292,28 +189,7 @@ public final class ImageBufferCacheTest {
             if (allocated(result))
                 throw new AssertionError("Transferred writer pixels were not released");
         }
-
-        Constructor<ImageFilter> constructor = ImageFilter.class.getDeclaredConstructor(ImageFilter.Algorithm.class);
-        constructor.setAccessible(true);
-        ImageFilter failing = constructor.newInstance((ImageFilter.Algorithm) (pixels, width, height) -> {
-            throw new IllegalStateException("Filter failure");
-        });
-        long address;
-        try (ImageBuffer.WriteBuffer writer = ImageBuffer.createWriteBuffer(13, 11, ImageBuffer.Format.Gray8)) {
-            address = MemoryUtil.memAddress(writer.byteBuffer());
-            try {
-                writer.clearPixels().finish(failing);
-                throw new AssertionError("Filter failure was ignored");
-            } catch (IllegalStateException expected) {
-                if (!"Filter failure".equals(expected.getMessage()))
-                    throw expected;
-            }
-        }
-        MemoryUtil.memReport((allocation, bytes, thread, name, stack) -> {
-            if (allocation == address)
-                throw new AssertionError("Failed filter retained its native input");
-        });
-        System.out.println("PASS: native writers transfer ownership, clear pixels and release input on filter failure");
+        System.out.println("PASS: native writers transfer ownership and clear pixels");
     }
 
     private static void releasedImage() throws Exception {

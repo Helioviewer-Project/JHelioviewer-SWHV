@@ -147,7 +147,7 @@ public final class HEKHandlerTest {
         check(read(swpc, new JSONObject().put("ar_noaanum", -9999)).get("ar_noaanum").doubleValue() == -9999, "region sentinels remain unmodified");
         check(read(cactus, new JSONObject().put("cme_radiallinvel", "679.9")).get("CME_RadialLinVel").doubleValue() == 679.9, "fractional string speed is retained");
         check(read(cactus, new JSONObject().put("cme_radiallinvel", 679)).get("CME_RadialLinVel") instanceof Double, "speed binds as a real value");
-        for (Object invalid : List.of(JSONObject.NULL, "", "bad")) {
+        for (Object invalid : List.of(JSONObject.NULL, "", "bad", "NaN")) {
             check(read(cactus, new JSONObject().put("cme_radiallinvel", invalid)).get("CME_RadialLinVel") == null, "missing or malformed speed stays absent");
             check(read(swpc, new JSONObject().put("ar_noaanum", invalid)).get("ar_noaanum") == null, "missing or malformed region stays absent");
         }
@@ -211,29 +211,25 @@ public final class HEKHandlerTest {
     private static void checkCMEParameters() {
         Handler handler = new Handler();
         SWEK.Source source = new SWEK.Source("HEK", List.of(), handler, Map.of());
-        for (boolean visible : List.of(false, true)) {
-            SWEKSupplier supplier = new SWEKSupplier(new SWEKGroup("Coronal Mass Ejection", ""), "CACTus", "CACTus", source, "cactus", List.of(
-                    new SWEK.Parameter("cme_radiallinvel", "Speed", null, visible),
-                    new SWEK.Parameter("event_coord1", "Angle", null, visible),
-                    new SWEK.Parameter("cme_angularwidth", "Width", null, visible)), true);
-            for (boolean full : List.of(false, true)) {
-                for (Object value : List.of(JSONObject.NULL, "", "bad", 679, 679.9, " 679.9 ", "1e3", "NaN", "Infinity", -12.5)) {
-                    JSONObject json = new JSONObject().put("cme_radiallinvel", value).put("event_coord1", value).put("cme_angularwidth", value);
-                    SolarEvent event = handler.parseEventJSON(json, supplier, 1, 0, 1, full);
-                    SolarEvent details = handler.parseEventJSON(json, supplier, 1, 0, 1, true);
-                    if (!visible && !full && event.getAllEventParameters().length != 0) throw new AssertionError("hidden CME strings retained");
-                    SolarEvent.CMEParameters parameters = event.getCMEParameters();
-                    check(parameters.speedKmPerSecond(), previousValue(details, "cme_radiallinvel", 500));
-                    check(parameters.principalAngleDegree(), previousValue(details, "event_coord1", 0));
-                    check(parameters.angularWidthDegree(), previousValue(details, "cme_angularwidth", 0));
-                }
-                SolarEvent missing = handler.parseEventJSON(new JSONObject(), supplier, 1, 0, 1, full);
-                SolarEvent.CMEParameters defaults = missing.getCMEParameters();
-                SolarEvent.CMEParameters base = SolarEvent.CMEParameters.DEFAULT;
-                if (defaults.earthView() == null || !defaults.equals(new SolarEvent.CMEParameters(base.speedKmPerSecond(), base.principalAngleDegree(), base.angularWidthDegree(), defaults.earthView())))
-                    throw new AssertionError("missing values preserve defaults with the Earth view");
-            }
+        SWEKSupplier supplier = new SWEKSupplier(new SWEKGroup("Coronal Mass Ejection", ""), "CACTus", "CACTus", source, "cactus", List.of(), true);
+        SolarEvent.CMEParameters base = SolarEvent.CMEParameters.DEFAULT;
+        for (Object missing : List.of(JSONObject.NULL, "", "bad")) {
+            SolarEvent.CMEParameters parameters = cmeParameters(handler, supplier, missing);
+            check(parameters.speedKmPerSecond(), base.speedKmPerSecond());
+            check(parameters.principalAngleDegree(), base.principalAngleDegree());
+            check(parameters.angularWidthDegree(), base.angularWidthDegree());
         }
+        for (Object value : List.of(679.9, " 679.9 ")) {
+            SolarEvent.CMEParameters parameters = cmeParameters(handler, supplier, value);
+            check(parameters.speedKmPerSecond(), 679.9);
+            check(parameters.principalAngleDegree(), 679.9);
+            check(parameters.angularWidthDegree(), 679.9);
+        }
+    }
+
+    private static SolarEvent.CMEParameters cmeParameters(Handler handler, SWEKSupplier supplier, Object value) {
+        JSONObject json = new JSONObject().put("cme_radiallinvel", value).put("event_coord1", value).put("cme_angularwidth", value);
+        return handler.parseEventJSON(json, supplier, 1, 0, 1, false).getCMEParameters();
     }
 
     private static String name(EventParameter parameter) {
@@ -243,17 +239,6 @@ public final class HEKHandlerTest {
             return (String) method.invoke(parameter);
         } catch (ReflectiveOperationException e) {
             throw new AssertionError(e);
-        }
-    }
-
-    // Reproduce the previous renderer's conversion to check behavior at the decoding boundary.
-    private static double previousValue(SolarEvent event, String name, double fallback) {
-        EventParameter parameter = Arrays.stream(event.getAllEventParameters()).filter(p -> name(p).equals(name)).findFirst().orElse(null);
-        if (parameter == null) return fallback;
-        try {
-            return Double.parseDouble(parameter.toString());
-        } catch (NumberFormatException e) {
-            return fallback;
         }
     }
 

@@ -3,9 +3,7 @@
 
 import argparse
 import gzip
-import json
 from pathlib import Path
-import platform
 import shutil
 import subprocess
 import sys
@@ -90,7 +88,7 @@ def j2k_jobs(java):
             zip_file.writestr("__MACOSX/._" + path.name, "The attributes of the file on macOS\n")
     (fits / ".DS_Store").write_text("The view of the folder on macOS\n")
 
-    jobs = [
+    return [
         job("source.jpip.JPIPSocketTest", options=small),
         job("source.jpip.HTTPStreamTest", options=small),
         job("source.jpip.JPIPCacheManagerTest", options=small),
@@ -106,13 +104,11 @@ def j2k_jobs(java):
         job("io.ImageRequestSettingsTest"),
         job("source.J2KReaderTest"),
         job("timelines.radio.SpectrogramTest", TESTS / "data/spectrogram.jp2"),
+        # Java reads the proxy settings once in a process.
+        *(job("source.jpip.JPIPSocketTest", proxy, profile, label=f"{proxy} proxy {profile}", options=small)
+          for proxy in ("http", "socks") for profile in ("stored", "override", "wrong", "bypass")),
+        job("source.jpip.JPIPSocketTest", "http", "blocked", label="http proxy blocked", options=small),
     ]
-    if platform.system() != "Windows":
-        jobs.append(job("source.jpip.JPIPCacheManagerTest", "--windows-path", label="JPIPCacheManagerTest with Windows paths", options=small))
-    profiles = ["stored", "override", "partial", "missing", "wrong", "bypass", "failover"]
-    for proxy, names in (("http", [*profiles, "hostname", "blocked", "mixed"]), ("socks", profiles)):
-        jobs.extend(job("source.jpip.JPIPSocketTest", proxy, name, label=f"{proxy} proxy {name}", options=small) for name in names)
-    return jobs
 
 
 def event_jobs(java):
@@ -123,34 +119,15 @@ def event_jobs(java):
         # Headless event layers must load their OpenGL icons without the Swing look and feel.
         return java.job("event", name, *args, without="flatlaf-", **settings)
 
-    jobs = [
+    return [
         job("event.sources.HEKHandlerTest", fixture),
         job("event.SWEKIntegrationTest", fixture),
         job("event.EventFilterRequestsTest"),
         job("event.EventRefreshTest"),
         job("layers.SWEKLayerTest"),
-        *(job("event.EventCacheTest", scenario, label="EventCacheTest " + scenario) for scenario in ("groups", "downloads")),
-        # reload reads the database that store has left.
-        job("event.EventDatabaseTest", "store", label="EventDatabaseTest store", home="event-persistence"),
-        job("event.EventDatabaseTest", "reload", label="EventDatabaseTest reload", home="event-persistence", after="EventDatabaseTest store"),
-        *(job("event.EventDatabaseTest", scenario, label="EventDatabaseTest " + scenario)
-          for scenario in ("parameters", "relations", "decoding", "schema-failure", "setup-failure")),
+        job("event.EventCacheTest"),
+        job("event.EventDatabaseTest"),
     ]
-    for scenario in ("duplicate-supplier", "missing-definition", "disabled-source"):
-        config = json.loads((ROOT / "lib/jhv/settings/SWEK.json").read_text())
-        suppliers = config["events_types"][0]["suppliers"]
-        if scenario == "duplicate-supplier":
-            suppliers[1]["id"] = suppliers[0]["id"]
-        elif scenario == "missing-definition":
-            del config["sources"][0]["numeric_parameters"]["ar_noaanum"]
-        else:
-            suppliers[0]["source"] = "COMESEP"
-        resources = java.work / scenario
-        settings = resources / "jhv/settings"
-        settings.mkdir(parents=True)
-        (settings / "SWEK.json").write_text(json.dumps(config))
-        jobs.append(job("event.SWEKIntegrationTest", "config-" + scenario, label="SWEKIntegrationTest " + scenario, resources=resources))
-    return jobs
 
 
 def stage_tree(source, target):

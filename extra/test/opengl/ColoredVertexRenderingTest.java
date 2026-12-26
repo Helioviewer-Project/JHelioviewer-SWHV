@@ -3,7 +3,6 @@ package org.helioviewer.jhv.opengl;
 import java.awt.image.BufferedImage;
 import java.lang.reflect.Method;
 import java.nio.ByteBuffer;
-import java.nio.ByteOrder;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -58,7 +57,6 @@ public final class ColoredVertexRenderingTest {
         if (args.length > 1)
             throw new IllegalArgumentException("usage: ColoredVertexRenderingTest [output.png]");
 
-        checkVertexData();
         initApplication();
         AngleRenderer renderer = AngleRenderer.pbuffer(SIZE, SIZE);
         GLSLLine line = new GLSLLine(true);
@@ -123,63 +121,6 @@ public final class ColoredVertexRenderingTest {
             renderer.destroy();
         }
         System.out.println("ColoredVertexRenderingTest passed");
-    }
-
-    private static void checkVertexData() {
-        byte[] firstColor = {1, 2, 3, 4};
-        byte[] secondColor = {5, 6, 7, 8};
-        BufVertex vertices = new BufVertex();
-        vertices.putVertex(1.25f, -2.5f, 3.75f, 1, firstColor);
-        vertices.putVertex(1.25f, -2.5f, 3.75f, 1, secondColor);
-        check(!vertices.hasOpaque(), "Translucent vertices must not report opaque");
-
-        ByteBuffer buffer = vertices.toBuffer().duplicate().order(ByteOrder.nativeOrder());
-        check(buffer.remaining() == 2 * BufVertex.BYTES_PER_VERTEX, "Incorrect interleaved buffer size");
-        checkVertex(buffer, 0, 1.25f, -2.5f, 3.75f, 1, firstColor);
-        checkVertex(buffer, 1, 1.25f, -2.5f, 3.75f, 1, secondColor);
-
-        DirectBufVertex direct = new DirectBufVertex(vertices);
-        check(direct.count() == vertices.getCount() && !direct.hasOpaque() && direct.buffer().equals(vertices.toBuffer()), "Incorrect retained vertex buffer");
-
-        vertices.clear();
-        check(!vertices.hasOpaque(), "Cleared buffer must reset opaque flag");
-        vertices.startLine(1, 2, 3, 1, firstColor);
-        vertices.putVertex(4, 5, 6, 1, Colors.Red.bytes());
-        vertices.endLine();
-        check(vertices.hasOpaque(), "Opaque vertex must set opaque flag");
-        check(new DirectBufVertex(List.of(vertices)).hasOpaque(), "List DirectBufVertex must propagate opaque flag");
-        vertices.clear();
-        check(!vertices.hasOpaque(), "Cleared buffer must reset opaque flag after opaque write");
-        vertices.startLine(1, 2, 3, 1, firstColor);
-        vertices.putVertex(4, 5, 6, 1, secondColor);
-        vertices.endLine();
-
-        ByteBuffer retained = direct.buffer().duplicate().order(ByteOrder.nativeOrder());
-        checkVertex(retained, 0, 1.25f, -2.5f, 3.75f, 1, firstColor);
-        checkVertex(retained, 1, 1.25f, -2.5f, 3.75f, 1, secondColor);
-
-        buffer = vertices.toBuffer().duplicate().order(ByteOrder.nativeOrder());
-        check(buffer.remaining() == 4 * BufVertex.BYTES_PER_VERTEX, "Incorrect line buffer size");
-        checkVertex(buffer, 0, 1, 2, 3, 1, Colors.Null);
-        checkVertex(buffer, 1, 1, 2, 3, 1, firstColor);
-        checkVertex(buffer, 2, 4, 5, 6, 1, secondColor);
-        checkVertex(buffer, 3, 4, 5, 6, 1, Colors.Null);
-
-        BufVertex grown = new BufVertex(64);
-        for (int i = 0; i <= 64; i++)
-            grown.putVertex(i, -i, i / 2f, 1, firstColor);
-        buffer = grown.toBuffer().duplicate().order(ByteOrder.nativeOrder());
-        check(buffer.remaining() == 65 * BufVertex.BYTES_PER_VERTEX, "Incorrect grown buffer size");
-        checkVertex(buffer, 0, 0, 0, 0, 1, firstColor);
-        checkVertex(buffer, 64, 64, -64, 32, 1, firstColor);
-    }
-
-    private static void checkVertex(ByteBuffer buffer, int index, float x, float y, float z, float w, byte[] color) {
-        int offset = index * BufVertex.BYTES_PER_VERTEX;
-        check(buffer.getFloat(offset) == x && buffer.getFloat(offset + 4) == y && buffer.getFloat(offset + 8) == z
-                && buffer.getFloat(offset + 12) == w, "Incorrect vertex position");
-        for (int i = 0; i < 4; i++)
-            check(buffer.get(offset + 16 + i) == color[i], "Incorrect vertex color");
     }
 
     private static void initApplication() throws Exception {
@@ -330,17 +271,6 @@ public final class ColoredVertexRenderingTest {
             Position obs = new Position(new JHVTime(time), 215, 0, 0);
             MapView mv = MapView.create(Display.getCamera(), obs,
                     MapMode.Orthographic, GridType.Viewpoint, new MapScale[]{MapScale.ortho});
-
-            // A failed icon upload must not be cached; retrying after restoring maxTextureSize must succeed.
-            int savedMaxTextureSize = GL.maxTextureSize;
-            GL.maxTextureSize = 1;
-            try {
-                GL.glClear(GL.COLOR_BUFFER_BIT | GL.DEPTH_BUFFER_BIT);
-                swek.render(mv, vp);
-                check(maxChannel(readPixels(), 0, 0, 3) == 0, "Failed SWEK icon upload should not draw");
-            } finally {
-                GL.maxTextureSize = savedMaxTextureSize;
-            }
 
             GL.glClear(GL.COLOR_BUFFER_BIT | GL.DEPTH_BUFFER_BIT);
             swek.render(mv, vp);

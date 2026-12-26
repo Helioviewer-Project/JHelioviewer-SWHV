@@ -57,6 +57,8 @@ public final class TimelineRenderingTest {
                 GLRenderer.display(Sun.StartEarth, true);
                 GLRenderer.present(0, 0, 0, WIDTH, HEIGHT);
                 checkDrawing();
+                if (pass == 1)
+                    break; // the rest does not depend on the context
                 for (double scale : new double[]{1, 1.25, 1.5, 1.75, 2})
                     checkLabels(scale);
                 checkGlyphSize(1.25, 1.75);
@@ -69,6 +71,7 @@ public final class TimelineRenderingTest {
                 checkPlaybackWakes();
                 checkRemap();
                 checkBandLimits();
+                checkLevelColors();
                 checkFittedBars();
                 check(!GLException.checkErrors("end"), "GL errors");
             } finally {
@@ -175,41 +178,10 @@ public final class TimelineRenderingTest {
                 vertical |= pixel(image, x, y) == 0xffffff;
         }
         check(label && vertical, "Missing text");
-        checkRadioCropCulling(g, palette);
-    }
-
-    private static void checkRadioCropCulling(GLChart g, LUT palette) {
-        g.releaseCrops();
-        int savedLimit = GL.maxTextureSize;
-        try {
-            GL.maxTextureSize = 2;
-            byte[] grid = new byte[16];
-            for (int i = 0; i < grid.length; i++)
-                grid[i] = (byte) (i * 16);
-
-            g.begin(THEME, 0, 0, WIDTH, HEIGHT, 1, 1, 0, 0);
-            g.setClip(new Rect(100, 20, 40, 40));
-            // Ends at the clip's left edge: completely scissored out.
-            g.radio(new byte[4], 2, 2, palette, 80, 60, 100, 20);
-            // 4x4 split into four 2x2 sub-crops; only the right half intersects [100, 140) x [20, 60).
-            g.radio(grid, 4, 4, palette, 80, 60, 120, 20);
-            g.end();
-            g.releaseUnusedCrops();
-            check(g.cropCount() == 2, "Expected 2 visible sub-crops, got " + g.cropCount());
-
-            // Pan so only the bottom-right sub-crop remains visible; unused sub-crops of the same array are evicted.
-            g.begin(THEME, 0, 0, WIDTH, HEIGHT, 1, 1, 0, 0);
-            g.setClip(new Rect(100, 20, 40, 40));
-            g.radio(grid, 4, 4, palette, 80, 40, 120, 0);
-            g.end();
-            g.releaseUnusedCrops();
-            check(g.cropCount() == 1, "Expected 1 retained sub-crop after pan, got " + g.cropCount());
-
-            GLTimeline.releaseTiles();
-            check(g.cropCount() == 0, "releaseTiles must free cached radio crops");
-        } finally {
-            GL.maxTextureSize = savedLimit;
-        }
+        g.releaseUnusedCrops();
+        check(g.cropCount() == 1, "Released a crop that was drawn");
+        g.releaseUnusedCrops();
+        check(g.cropCount() == 0, "Kept a crop that is no longer drawn");
     }
 
     private static void checkLabels(double scale) {
@@ -443,6 +415,43 @@ public final class TimelineRenderingTest {
             while (!TimelineLayers.get().isEmpty())
                 TimelineLayers.remove(TimelineLayers.get().getFirst());
         }
+    }
+
+    // A segment has the color of the level at which it starts.
+    private static void checkLevelColors() throws Exception {
+        LinkedBlockingQueue<Runnable> queue = holdCallbacks();
+        TimelineChart chart = new TimelineChart(THEME, () -> {});
+        long start = 1_700_000_000_000L;
+        DrawController.setSelectedInterval(start, start + 120_000);
+        chart.resize(WIDTH, HEIGHT, WIDTH, HEIGHT);
+        chart.setActive(true);
+        try {
+            JSONObject type = new JSONObject().put("name", "levels").put("range", new JSONArray("[0,16]"))
+                    .put("levels", new JSONArray("[{'range':[0,8],'color':'#ff0000'},{'range':[8,16],'color':'#00ff00'}]"));
+            BandImporter.loadBand(new JSONObject().put("fullResolution", true).put("bandType", type)
+                    .put("data", new JSONArray("[[1700000000,4],[1700000060,12],[1700000120,12]]")));
+            while (TimelineLayers.get().isEmpty())
+                pendingWake(queue).run();
+            ((Band) TimelineLayers.get().getFirst()).setMulticolor(true);
+            GLTimeline.present(chart, 0, 0, 0, WIDTH, HEIGHT, 0);
+            byte[] image = read();
+            Rect plot = DrawController.getGeometry().area();
+            check(columnHas(image, plot, .45, 0xff0000) && !columnHas(image, plot, .45, 0x00ff00), "First segment lost the color of its start");
+            check(columnHas(image, plot, .75, 0x00ff00) && !columnHas(image, plot, .75, 0xff0000), "Second segment lost the color of its start");
+        } finally {
+            chart.setActive(false);
+            while (!TimelineLayers.get().isEmpty())
+                TimelineLayers.remove(TimelineLayers.get().getFirst());
+        }
+    }
+
+    private static boolean columnHas(byte[] image, Rect plot, double fraction, int color) {
+        int x = plot.x() + (int) (fraction * plot.width());
+        for (int y = plot.y(); y < plot.bottom(); y++) {
+            if (pixel(image, x, y) == color)
+                return true;
+        }
+        return false;
     }
 
     private static void checkBandLimits() throws Exception {

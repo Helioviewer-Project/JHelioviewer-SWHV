@@ -3,7 +3,7 @@
 
 Run after ant compile, with a class relative to org.helioviewer.jhv and the names of tests as run_tests.py prints them:
     run_mutations.py source.RasterSource RasterSourceTest
-    run_mutations.py event.SWEKSession "EventCacheTest groups" "EventCacheTest downloads"
+    run_mutations.py event.SWEKSession EventCacheTest EventRefreshTest
 Only lines that the tests execute are changed. A listed condition is not always a gap: some reversals change nothing.
 """
 

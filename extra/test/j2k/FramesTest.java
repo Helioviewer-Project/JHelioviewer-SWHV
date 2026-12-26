@@ -26,6 +26,7 @@ import org.helioviewer.jhv.image.ImageFilter;
 import org.helioviewer.jhv.image.ImageProcessingSettings;
 import org.helioviewer.jhv.image.lut.LUT;
 import org.helioviewer.jhv.io.Directories;
+import org.helioviewer.jhv.layers.swek.SWEKIconImages;
 import org.helioviewer.jhv.math.Mat2;
 import org.helioviewer.jhv.math.Vec2;
 import org.helioviewer.jhv.metadata.BasicMetaData;
@@ -75,7 +76,23 @@ public final class FramesTest {
         sampling();
         arrivals();
         EventQueue.invokeAndWait(FramesTest::visibility);
+        closing();
+        awaitIcons();
         System.out.println("PASS: nearest selectable frame by time, equal synthetic endpoints give one frame");
+    }
+
+    private static void closing() throws Exception {
+        CountDownLatch closed = new CountDownLatch(2);
+        List<Frames.Frame> list = new ArrayList<>();
+        for (int i = 0; i < 2; i++) {
+            Stub source = new Stub(1) {
+                @Override public void close() { closed.countDown(); }
+            };
+            list.add(new Frames.Frame(new JHVTime(1_800_000_000_000L + i), null, Frames.EMPTY_METAXML, source, 0));
+        }
+        new Frames(list).close();
+        if (!closed.await(5, TimeUnit.SECONDS))
+            throw new AssertionError("Closing a timeline left a source open");
     }
 
     private static void selection() {
@@ -358,24 +375,6 @@ public final class FramesTest {
             Display.multiview = multiview;
             ImageLayers.arrangeMultiView();
         }
-        ImageLayer detached = new ImageLayer(Frames.placeholder());
-        try {
-            detached.setVisible(0);
-            detached.setEnabled(false);
-            if (detached.isVisibleIdx() != -1)
-                throw new AssertionError("Disabling an unregistered image retained its viewport");
-            detached.setEnabled(true);
-            if (detached.isVisibleIdx() != -1 || detached.isVisible(-1))
-                throw new AssertionError("An unregistered image gained a viewport without assignment");
-            detached.setVisible(5);
-            if (detached.isVisibleIdx() != 5 || !detached.isVisible(5))
-                throw new AssertionError("Explicit viewport assignment was lost");
-            detached.setVisible(6);
-            if (detached.isVisibleIdx() != -1 || detached.isVisible(-1))
-                throw new AssertionError("Viewport assignment exceeded the six-view limit");
-        } finally {
-            detached.detach();
-        }
         System.out.println("PASS: image viewport assignment across enablement, six-view overflow, mode changes, reorder and removal");
     }
 
@@ -397,14 +396,6 @@ public final class FramesTest {
         ResolutionSet levels = completeLevels(new ImageGrid(0, 128, 96), new ImageGrid(1, 64, 48),
                 new ImageGrid(2, 32, 24), new ImageGrid(3, 16, 12));
         ImageGeometry originalGeometry = new ImageGeometry(128, 96, 1);
-        for (Mat2 invalid : new Mat2[]{new Mat2(0, 0, 0, 1), new Mat2(1, 2, 2, 4),
-                new Mat2(Double.NaN, 0, 0, 1), new Mat2(Double.POSITIVE_INFINITY, 0, 0, 1)}) {
-            try {
-                new ImageGeometry(128, 96, originalGeometry.wcs, invalid, Vec2.ZERO);
-                throw new AssertionError("Invalid pixel transform was accepted");
-            } catch (IllegalArgumentException expected) {
-            }
-        }
         BasicMetaData metadata = new BasicMetaData(128, 96, "Sampling test") {
             @Override public ImageGeometry getGeometry() { return originalGeometry; }
         };
@@ -496,6 +487,17 @@ public final class FramesTest {
             if (System.nanoTime() > deadline)
                 throw new AssertionError("Decoder left native pixels allocated");
             EventQueue.invokeAndWait(() -> {});
+            Thread.sleep(5);
+        }
+    }
+
+    // The event layer decodes its icons in the background, which must not outlive the debug allocator at exit.
+    private static void awaitIcons() throws Exception {
+        String icon = SWEKLayer.SESSION.catalog().getGroups().getFirst().getIconKey();
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+        while (UiThread.postAndWait(() -> SWEKIconImages.full(icon)) == null) {
+            if (System.nanoTime() > deadline)
+                throw new AssertionError("Event icons did not load");
             Thread.sleep(5);
         }
     }

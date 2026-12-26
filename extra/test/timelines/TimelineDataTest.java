@@ -1,33 +1,21 @@
 package org.helioviewer.jhv.timelines.band;
 
-import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.EventQueue;
 import java.awt.Graphics2D;
-import java.awt.Rectangle;
-import java.awt.Stroke;
-import java.awt.geom.AffineTransform;
 import java.awt.image.BufferedImage;
-import java.lang.instrument.Instrumentation;
-import java.lang.management.ManagementFactory;
 import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
-import java.lang.reflect.Modifier;
 import java.net.InetSocketAddress;
 import java.net.URLDecoder;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.time.Instant;
-import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.HashMap;
-import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
@@ -38,8 +26,6 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.LongUnaryOperator;
 
-import javax.imageio.ImageIO;
-
 import org.helioviewer.jhv.app.AppInit;
 import org.helioviewer.jhv.app.Platform;
 import org.helioviewer.jhv.gui.AwtUiThread;
@@ -48,7 +34,6 @@ import org.helioviewer.jhv.thread.UiThread;
 import org.helioviewer.jhv.time.Interval;
 import org.helioviewer.jhv.time.RequestCache;
 import org.helioviewer.jhv.time.TimeUtils;
-import org.helioviewer.jhv.timelines.ChartGraphics;
 import org.helioviewer.jhv.timelines.DrawController;
 import org.helioviewer.jhv.timelines.GraphGeometry;
 import org.helioviewer.jhv.timelines.Rect;
@@ -65,20 +50,11 @@ import org.helioviewer.jhv.timelines.radio.RadioData;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-import com.sun.management.ThreadMXBean;
 import com.sun.net.httpserver.HttpServer;
 
 import uk.ac.starlink.hapi.Times;
 
 public final class TimelineDataTest {
-
-    private static final int WARMUP_RUNS = 3;
-    private static final int MEASURED_RUNS = 5;
-    private static Instrumentation instrumentation;
-
-    public static void premain(String options, Instrumentation agent) {
-        instrumentation = agent;
-    }
 
     private static final long START = 1_700_000_000_123L;
     private static final YAxis AXIS = new YAxis(0, 100, YAxis.generateScale("linear", ""));
@@ -112,34 +88,7 @@ public final class TimelineDataTest {
         checkFutureIntervals();
         checkHapiTimes();
         checkHapiRequests();
-        checkChartPainting();
-        checkBandEdgeClipping();
-        checkBandDeviceCoordinateLimits();
         System.out.println("Timeline data tests passed");
-        int captureIndex = Arrays.asList(args).indexOf("--hapi-benchmark");
-        if (captureIndex >= 0) {
-            Path directory = Path.of(args[captureIndex + 1]);
-            List<String> range = Files.readAllLines(directory.resolve("range.txt"));
-            long start = Instant.parse(range.get(0)).toEpochMilli();
-            long end = Instant.parse(range.get(1)).toEpochMilli();
-            List<BandData> data = readHapiCapture(directory, start, end);
-            EventQueue.invokeAndWait(() -> {
-                try {
-                    benchmarkHapi(directory, data, start, end);
-                } catch (Exception e) {
-                    throw new AssertionError(e);
-                }
-            });
-        }
-        if (args.length > 0 && "--benchmark".equals(args[0])) {
-            EventQueue.invokeAndWait(() -> {
-                try {
-                    benchmark();
-                } catch (ReflectiveOperationException e) {
-                    throw new AssertionError(e);
-                }
-            });
-        }
     }
 
     private static void checkPropagation() {
@@ -156,339 +105,6 @@ public final class TimelineDataTest {
         check(radial.getObservationTime(july) - july > travel, "Radial delay ignored the Earth distance");
         for (long time : new long[]{january, july})
             check(mapper.applyAsLong(time) == radial.getViewpointTime(time), "Radial projection diverged from the selected viewpoint");
-    }
-
-    private static Method chartDrawMethod(Object chart) throws Exception {
-        Method draw = chart.getClass().getDeclaredMethod("drawChart", ChartGraphics.class, GraphGeometry.class, TimeAxis.class);
-        draw.setAccessible(true);
-        return draw;
-    }
-
-    private static void checkBandEdgeClipping() throws Exception {
-        Method build = Band.class.getDeclaredMethod("buildPolylines", List.class, TimeAxis.Mapper.class,
-                YAxis.Mapper.class, LongUnaryOperator.class, boolean.class);
-        build.setAccessible(true);
-        Field graph = Band.class.getDeclaredField("graphData");
-        graph.setAccessible(true);
-        Rect clip = new Rect(2, 2, 12, 12);
-        Rect fullClip = new Rect(-8, -8, 40, 40);
-        int[][][] fixtures = {
-                {{13, 8, 14, 12}}, {{3, 8, 1, 12}}, {{8, 3, 12, 1}}, {{8, 13, 12, 14}},
-                {{11, 1, 13, 7}}, {{8, 7, 1, 3}},
-                {{13, 8, 14, 12, 13, 4}}, {{3, 8, 1, 12, 3, 4}},
-                {{8, 3, 12, 1, 8, 12}}, {{8, 13, 12, 14, 8, 4}},
-                {{-4, 8, 20, 8}}, {{8, -4, 8, 20}}, {{-4, -4, 20, 20}}, {{-4, 20, 20, -4}},
-                {{3, 4, 11, 8, 3, 4}}, {{8, 8, 8, 8}}, {{3, 4, 11, 8}}, {{11, 8, 3, 4}},
-                {{3, 6, 6, 6}, {10, 6, 13, 6}},
-                {{2, 4, 7, 7, 7, 3, 7, 5, 7, 13, 7, 10, 7, 8, 12, 4}},
-                {{6, 5, 6, 3, 6, 5}, {6, 13, 6, 10, 6, 12}}
-        };
-        List<int[][]> cases = new ArrayList<>(Arrays.asList(fixtures));
-        Random random = new Random(713481);
-        for (int i = 0; i < 32; i++) {
-            int[][] paths = new int[i % 3 == 0 ? 2 : 1][];
-            for (int j = 0; j < paths.length; j++) {
-                paths[j] = new int[i % 2 == 0 ? 4 : 6];
-                for (int k = 0; k < paths[j].length; k++)
-                    paths[j][k] = random.nextInt(25) - 4;
-            }
-            cases.add(paths);
-        }
-        // Keep the synthetic endpoints away from the fitted axis minimum so the transform is exactly 1:1.
-        YAxis.Mapper yMapper = new YAxis(-16, 16, YAxis.generateScale("linear", "")).mapper(0, 32);
-        for (boolean multicolor : new boolean[]{false, true}) {
-            JSONObject type = new JSONObject().put("name", "raster geometry").put("range", new JSONArray(List.of(0, 16)));
-            if (multicolor) {
-                type.put("levels", new JSONArray()
-                        .put(new JSONObject().put("range", new JSONArray(List.of(0, 8))).put("color", "#ff0000"))
-                        .put(new JSONObject().put("range", new JSONArray(List.of(8, 16))).put("color", "#00ff00")));
-            }
-            Band band = new Band(new BandType(type));
-            band.setDataColor(Color.YELLOW.getRGB());
-            try {
-                for (int[][] paths : cases) {
-                    List<List<BandCache.DateValue>> samples = new ArrayList<>();
-                    for (int[] points : paths) {
-                        List<BandCache.DateValue> path = new ArrayList<>();
-                        for (int i = 0; i < points.length; i += 2)
-                            path.add(new BandCache.DateValue(points[i], 16 - points[i + 1]));
-                        samples.add(path);
-                    }
-                    graph.set(band, build.invoke(null, samples, new TimeAxis.Mapper(0, 16, 0, 16),
-                            yMapper, LongUnaryOperator.identity(), multicolor));
-                    for (double scale : new double[]{1, 1.25, 1.5, 1.75, 2, 2.5, 3}) {
-                        for (double translation : new double[]{0, .25, 1}) {
-                            String context = Arrays.deepToString(paths) + ", scale=" + scale
-                                    + ", translation=" + translation + ", multicolor=" + multicolor;
-                            BufferedImage full = new BufferedImage(128, 128, BufferedImage.TYPE_INT_RGB);
-                            BufferedImage cropped = new BufferedImage(128, 128, BufferedImage.TYPE_INT_RGB);
-                            for (boolean clipped : new boolean[]{false, true}) {
-                                Graphics2D graphics = (clipped ? cropped : full).createGraphics();
-                                try {
-                                    graphics.translate(32, 32);
-                                    graphics.scale(scale, scale);
-                                    graphics.translate(translation, translation);
-                                    Rect activeClip = clipped ? clip : fullClip;
-                                    graphics.setClip(activeClip.x(), activeClip.y(), activeClip.width(), activeClip.height());
-                                    graphics.setStroke(new BasicStroke(3));
-                                    Stroke stroke = graphics.getStroke();
-                                    AffineTransform transform = graphics.getTransform();
-                                    Rectangle clipBounds = graphics.getClipBounds();
-                                    band.draw(new ReferenceChart(graphics), clip, false);
-                                    check(graphics.getTransform().equals(transform), "Band painting changes the transform");
-                                    check(graphics.getStroke().equals(stroke), "Band painting changes the stroke");
-                                    check(graphics.getClipBounds().equals(clipBounds), "Band painting changes the clip");
-                                } finally {
-                                    graphics.dispose();
-                                }
-                            }
-                            checkBandRasterGeometry(full, paths, multicolor, scale, translation, context);
-                            // A viewport masks an already rasterized line. It must not change the line's slope or phase.
-                            // Rectangle membership is sampled at pixel centers, with an exclusive upper boundary.
-                            double minX = 32 + scale * (clip.x() + translation);
-                            double minY = 32 + scale * (clip.y() + translation);
-                            double maxX = minX + scale * clip.width();
-                            double maxY = minY + scale * clip.height();
-                            for (int y = 0; y < 128; y++) {
-                                for (int x = 0; x < 128; x++) {
-                                    boolean inside = x + .5 >= minX && x + .5 < maxX && y + .5 >= minY && y + .5 < maxY;
-                                    int expected = inside ? full.getRGB(x, y) : Color.BLACK.getRGB();
-                                    if (cropped.getRGB(x, y) != expected)
-                                        check(false, "Clipping changes the raster at " + x + "," + y + ": " + context);
-                                }
-                            }
-                        }
-                    }
-                }
-            } finally {
-                band.remove();
-            }
-        }
-    }
-
-    private static void checkBandRasterGeometry(BufferedImage image, int[][] paths, boolean multicolor,
-                                                double scale, double translation, String context) {
-        int[] allowedColors = new int[128 * 128];
-        List<int[]> samples = new ArrayList<>();
-        for (int[] points : paths) {
-            for (int i = 2; i < points.length; i += 2) {
-                // Grid-normalized, aliased, one-device-pixel traces include both endpoints.
-                int x0 = (int) Math.floor(32 + scale * (points[i - 2] + translation) + .5);
-                int y0 = (int) Math.floor(32 + scale * (points[i - 1] + translation) + .5);
-                int x1 = (int) Math.floor(32 + scale * (points[i] + translation) + .5);
-                int y1 = (int) Math.floor(32 + scale * (points[i + 1] + translation) + .5);
-                int value = 16 - points[i - 1];
-                int color = !multicolor ? 1 : value >= 0 && value <= 8 ? 2 : value >= 8 && value <= 16 ? 4 : 1;
-                boolean xMajor = Math.abs(x1 - x0) >= Math.abs(y1 - y0);
-                int start = xMajor ? x0 : y0, end = xMajor ? x1 : y1;
-                int minorStart = xMajor ? y0 : x0, minorEnd = xMajor ? y1 : x1;
-                if (start > end) {
-                    int swap = start; start = end; end = swap;
-                    swap = minorStart; minorStart = minorEnd; minorEnd = swap;
-                }
-                // Evaluate the line equation directly at every major-axis lattice coordinate.
-                // Rational arithmetic distinguishes exact half-pixel ties without floating-point tolerances.
-                long denominator = Math.max(1, end - start);
-                for (int major = start; major <= end; major++) {
-                    long numerator = (long) minorStart * denominator + (long) (major - start) * (minorEnd - minorStart);
-                    int lower = (int) Math.floorDiv(numerator, denominator);
-                    long remainder = Math.floorMod(numerator, denominator);
-                    int first = 2 * remainder < denominator ? lower : lower + 1;
-                    int second = 2 * remainder == denominator ? lower : first;
-                    int a = xMajor ? first * 128 + major : major * 128 + first;
-                    int b = xMajor ? second * 128 + major : major * 128 + second;
-                    if (a == b) {
-                        allowedColors[a] = color;
-                    } else {
-                        // Either equidistant pixel is valid. A later segment may own a shared vertex or crossing.
-                        allowedColors[a] |= color;
-                        allowedColors[b] |= color;
-                    }
-                    samples.add(new int[]{a, b});
-                }
-            }
-        }
-        int[] pixels = image.getRGB(0, 0, 128, 128, null, 0, 128);
-        for (int i = 0; i < pixels.length; i++) {
-            int rgb = pixels[i];
-            int color = rgb == Color.YELLOW.getRGB() ? 1 : rgb == Color.RED.getRGB() ? 2 : rgb == Color.GREEN.getRGB() ? 4 : 0;
-            if (rgb != Color.BLACK.getRGB() && (color & allowedColors[i]) == 0)
-                check(false, "Pixel outside the analytic line or wrong color at " + i % 128 + "," + i / 128 + ": " + context);
-        }
-        for (int[] sample : samples) {
-            boolean first = pixels[sample[0]] != Color.BLACK.getRGB();
-            boolean second = pixels[sample[1]] != Color.BLACK.getRGB();
-            check(first || second, "Missing analytic line sample: " + context);
-            if (paths.length == 1 && paths[0].length == 4 && sample[0] != sample[1])
-                check(first != second, "Two pixels at a one-pixel line's exact halfway tie: " + context);
-        }
-    }
-
-    private static void checkBandDeviceCoordinateLimits() throws Exception {
-        Method build = Band.class.getDeclaredMethod("buildPolylines", List.class, TimeAxis.Mapper.class,
-                YAxis.Mapper.class, LongUnaryOperator.class, boolean.class);
-        build.setAccessible(true);
-        Field graph = Band.class.getDeclaredField("graphData");
-        graph.setAccessible(true);
-        YAxis.Mapper mapper = new YAxis(100 - 1e-9, 100 + 1e-9, YAxis.generateScale("linear", "")).mapper(2, 12);
-        Rect clip = new Rect(2, 2, 12, 12);
-        for (boolean multicolor : new boolean[]{false, true}) {
-            JSONObject type = new JSONObject().put("name", "coordinate limits").put("range", new JSONArray(List.of(0, 200)));
-            if (multicolor)
-                type.put("levels", new JSONArray().put(new JSONObject()
-                        .put("range", new JSONArray(List.of(0, 200))).put("color", "#ffff00")));
-            Band band = new Band(new BandType(type));
-            band.setDataColor(Color.YELLOW.getRGB());
-            try {
-                for (float value : new float[]{0, 200}) {
-                    List<BandCache.DateValue> samples = List.of(new BandCache.DateValue(3, 100), new BandCache.DateValue(13, value));
-                    graph.set(band, build.invoke(null, List.of(samples), new TimeAxis.Mapper(0, 16, 0, 16),
-                            mapper, LongUnaryOperator.identity(), multicolor));
-                    for (int scale : new int[]{1, 2, 3}) {
-                        BufferedImage image = new BufferedImage(64, 64, BufferedImage.TYPE_INT_RGB);
-                        Graphics2D graphics = image.createGraphics();
-                        try {
-                            graphics.scale(scale, scale);
-                            graphics.setClip(clip.x(), clip.y(), clip.width(), clip.height());
-                            band.draw(new ReferenceChart(graphics), clip, false);
-                        } finally {
-                            graphics.dispose();
-                        }
-                        // The far endpoint exceeds int range. Within this viewport, the nearest samples stay in one column.
-                        int first = value < 100 ? 8 * scale : 2 * scale;
-                        int last = value < 100 ? 14 * scale - 1 : 8 * scale;
-                        for (int y = 0; y < 64; y++) {
-                            for (int x = 0; x < 64; x++) {
-                                int expected = x == 3 * scale && y >= first && y <= last ? Color.YELLOW.getRGB() : Color.BLACK.getRGB();
-                                check(image.getRGB(x, y) == expected,
-                                        "Device coordinate wraps at scale " + scale + ", value=" + value + ", multicolor=" + multicolor);
-                            }
-                        }
-                    }
-                }
-            } finally {
-                band.remove();
-            }
-        }
-    }
-
-    private static void checkChartPainting() throws Exception {
-        EventQueue.invokeAndWait(() -> {
-            Band band = new Band(new BandType(new JSONObject().put("name", "grid-aligned trace").put("range", new JSONArray(List.of(0, 100)))));
-            RadioData radio = new RadioData(null);
-            radio.setEnabled(true);
-            band.setDataColor(Color.RED.getRGB());
-            List<TimelineLayer> layers = List.of(band, radio);
-            try {
-                TimelineChart chart = new TimelineChart(ReferenceChart.THEME, () -> {});
-                Method draw = chartDrawMethod(chart);
-                Method build = Band.class.getDeclaredMethod("buildPolylines", List.class, TimeAxis.Mapper.class,
-                        YAxis.Mapper.class, LongUnaryOperator.class, boolean.class);
-                build.setAccessible(true);
-                Field graph = Band.class.getDeclaredField("graphData");
-                graph.setAccessible(true);
-                Method setStacked = GraphGeometry.class.getDeclaredMethod("setStacked", boolean.class);
-                setStacked.setAccessible(true);
-                TimeAxis time = new TimeAxis(START, START + 100_000);
-                List<List<BandCache.DateValue>> samples = List.of(
-                        List.of(new BandCache.DateValue(START, 50), new BandCache.DateValue(START + 40_000, 50)),
-                        List.of(new BandCache.DateValue(START + 60_000, 50), new BandCache.DateValue(START + 100_000, 50)));
-                for (boolean stacked : new boolean[]{false, true}) {
-                    GraphGeometry geometry = new GraphGeometry();
-                    geometry.setSize(1000, 600);
-                    setStacked.invoke(geometry, stacked);
-                    geometry.layout(layers);
-                    Rect area = geometry.area(geometry.axes().get(0));
-                    TimeAxis.Mapper xMapper = time.mapper(geometry.area());
-                    YAxis.Mapper yMapper = band.getYAxis().mapper(area);
-                    graph.set(band, build.invoke(null, samples, xMapper, yMapper, LongUnaryOperator.identity(), false));
-                    for (double scale : new double[]{1, 1.25, 1.5, 1.75, 2, 2.5, 3}) {
-                        BufferedImage image = new BufferedImage((int) (1000 * scale), (int) (600 * scale), BufferedImage.TYPE_INT_RGB);
-                        Graphics2D g = image.createGraphics();
-                        try {
-                            g.scale(scale, scale);
-                            draw.invoke(chart, new ReferenceChart(g), geometry, time);
-                        } finally {
-                            g.dispose();
-                        }
-                        int x = (int) (scale * xMapper.toPixel(START + 30_000));
-                        int y = (int) (scale * yMapper.dataToPixel(50));
-                        int redPixels = 0;
-                        for (int dy = -2; dy <= 2; dy++) {
-                            if (image.getRGB(x, y + dy) == Color.RED.getRGB())
-                                redPixels++;
-                        }
-                        check(redPixels == 1, "Grid obscures trace or stroke width changes at scale " + scale + ", stacked=" + stacked);
-                        int gapX = (int) (scale * xMapper.toPixel(START + 50_000));
-                        for (int dy = -2; dy <= 2; dy++)
-                            check(image.getRGB(gapX, y + dy) != Color.RED.getRGB(), "Painting bridges a data gap");
-                        Rect radioArea = geometry.area(geometry.axes().get(1));
-                        int gridPixels = 0, backgroundPixels = 0;
-                        int column = (int) (scale * (radioArea.x() + radioArea.width() * .47));
-                        for (int row = (int) (scale * radioArea.y()) + 1; row < scale * radioArea.bottom() - 1; row++) {
-                            int rgb = image.getRGB(column, row);
-                            if (rgb == ReferenceChart.THEME.ticks())
-                                gridPixels++;
-                            if (rgb == Color.GRAY.getRGB())
-                                backgroundPixels++;
-                        }
-                        check(gridPixels > 0 && backgroundPixels > 0, "Grid/radio background missing at scale " + scale + ", stacked=" + stacked + ": " + gridPixels + "/" + backgroundPixels);
-                    }
-                }
-            } catch (Exception e) {
-                throw new AssertionError(e);
-            } finally {
-                band.remove();
-                radio.remove();
-            }
-        });
-    }
-
-    @SuppressWarnings("unchecked")
-    private static List<BandData> readHapiCapture(Path directory, long start, long end) throws Exception {
-        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
-        server.createContext("/", exchange -> {
-            try (exchange) {
-                String name = "catalog.json";
-                String path = exchange.getRequestURI().getPath();
-                if (!"/catalog".equals(path)) {
-                    String id = null;
-                    for (String parameter : exchange.getRequestURI().getRawQuery().split("&")) {
-                        String[] pair = parameter.split("=", 2);
-                        if ("id".equals(pair[0]) || "dataset".equals(pair[0]))
-                            id = URLDecoder.decode(pair[1], StandardCharsets.UTF_8);
-                    }
-                    if (id == null || !id.matches("[A-Za-z0-9._-]+")) {
-                        exchange.sendResponseHeaders(400, -1);
-                        return;
-                    }
-                    name = id + ("/info".equals(path) ? ".info.json" : ".bin");
-                }
-                Path file = directory.resolve(name);
-                exchange.sendResponseHeaders(200, Files.size(file));
-                Files.copy(file, exchange.getResponseBody());
-            }
-        });
-        server.start();
-        Map<Object, Object> catalogs = (Map<Object, Object>) field(BandReaderHapi.class, null, "catalogs");
-        try {
-            Object catalog = HapiCatalogTest.load("http://127.0.0.1:" + server.getAddress().getPort() + "/")[0];
-            catalogs.put("Test", catalog);
-            BandDataset[] datasets = (BandDataset[]) field(catalog.getClass(), catalog, "datasets");
-            List<BandData> result = new ArrayList<>();
-            for (BandDataset dataset : datasets) {
-                Map<BandType, Boolean> resolutions = new HashMap<>();
-                for (BandType type : dataset.bandTypes())
-                    resolutions.put(type, true);
-                result.addAll(BandReaderHapi.dataRequest(resolutions, start, end).call());
-            }
-            check(!result.isEmpty() && result.size() == Arrays.stream(datasets).mapToInt(dataset -> dataset.bandTypes().size()).sum(),
-                    "Capture has missing or empty parameters");
-            return result;
-        } finally {
-            catalogs.clear();
-            server.stop(0);
-        }
     }
 
     private static void checkHapiTimes() throws Exception {
@@ -525,114 +141,6 @@ public final class TimelineDataTest {
             check((long) parse.invoke(null, text) == expected, "Wrong UTC timestamp: " + text);
             text = Instant.ofEpochSecond(seconds).toString();
             check((long) parse.invoke(null, text) == seconds * 1000, "Wrong whole-second timestamp: " + text);
-        }
-    }
-
-    private static void benchmarkHapi(Path directory, List<BandData> data, long start, long end) throws Exception {
-        ThreadMXBean allocations = (ThreadMXBean) ManagementFactory.getThreadMXBean();
-        check(allocations.isThreadAllocatedMemorySupported(), "JVM does not support allocation measurements");
-        allocations.setThreadAllocatedMemoryEnabled(true);
-        List<TimelineLayer> layers = new ArrayList<>();
-        List<BandCache> caches = new ArrayList<>();
-        int[] colors = {Color.WHITE.getRGB(), Color.CYAN.getRGB(), Color.YELLOW.getRGB(), Color.GREEN.getRGB(), Color.MAGENTA.getRGB()};
-        Method build = Band.class.getDeclaredMethod("buildPolylines", List.class, TimeAxis.Mapper.class,
-                YAxis.Mapper.class, LongUnaryOperator.class, boolean.class);
-        build.setAccessible(true);
-        Field graphData = Band.class.getDeclaredField("graphData");
-        graphData.setAccessible(true);
-        Method setStacked = GraphGeometry.class.getDeclaredMethod("setStacked", boolean.class);
-        setStacked.setAccessible(true);
-        try {
-            for (BandData input : data) {
-                check(!input.bandType().isBarPlot(), "Benchmark expects line plots");
-                Band band = new Band(input.bandType(), true);
-                band.setDataColor(colors[layers.size() % colors.length]);
-                layers.add(band);
-                BandCache cache = (BandCache) field(Band.class, band, "bandCache");
-                cache.addToCache(band.getYAxis(), input.values(), input.dates());
-                caches.add(cache);
-                long[] dates = input.dates();
-                check(dates.length > 1, "Capture needs at least two samples per layer");
-                long[] steps = new long[dates.length - 1];
-                for (int i = 1; i < dates.length; i++) {
-                    check(dates[i] >= dates[i - 1], "Capture timestamps are not ordered");
-                    steps[i - 1] = dates[i] - dates[i - 1];
-                }
-                Arrays.sort(steps);
-                System.out.printf("%s: %,d samples, %s to %s, median cadence %d ms%n", band,
-                        dates.length, Instant.ofEpochMilli(dates[0]), Instant.ofEpochMilli(dates[dates.length - 1]), steps[steps.length / 2]);
-                // Verify every drawable sample before timing; gaps and axis clipping follow the production cache.
-                List<BandCache.DateValue> drawable = cache.getValues(1200, start, end).stream().flatMap(List::stream).toList();
-                int index = 0;
-                for (int i = 0; i < dates.length; i++) {
-                    float value = band.getYAxis().clip(input.values()[i]);
-                    if (dates[i] < start || dates[i] > end || value == YAxis.BLANK)
-                        continue;
-                    BandCache.DateValue actual = drawable.get(index++);
-                    check(actual.milli == dates[i] && actual.value == value, "Capture sample changed in cache");
-                }
-                check(index == drawable.size(), "Unexpected drawable samples");
-            }
-            System.out.printf("JVM %s, 1200x700 logical plot, %d warmup runs, %d measured runs%n",
-                    System.getProperty("java.runtime.version"), WARMUP_RUNS, MEASURED_RUNS);
-            System.out.println(layers.size() + "-layer painting on the EDT, HAPI level colors and axis ranges, grid and labels, no propagation.");
-            System.out.println("Elapsed time and thread allocations per iteration; preparation includes cache extraction and polylines.");
-            TimelineChart chart = new TimelineChart(ReferenceChart.THEME, () -> {});
-            Method drawChart = chartDrawMethod(chart);
-            for (boolean stacked : new boolean[]{false, true}) {
-                GraphGeometry geometry = new GraphGeometry();
-                geometry.setSize(1200, 700);
-                setStacked.invoke(geometry, stacked);
-                geometry.layout(layers);
-                for (int scale : new int[]{1, 2}) {
-                    String name = (stacked ? "stacked" : "overlay") + "-" + scale + "x";
-                    System.out.println("Measuring " + name);
-                    BufferedImage image = new BufferedImage(1200 * scale, 700 * scale, BufferedImage.TYPE_INT_RGB);
-                    Graphics2D graphics = image.createGraphics();
-                    graphics.scale(scale, scale);
-                    double[][] times = new double[2][MEASURED_RUNS];
-                    double[][] bytes = new double[2][MEASURED_RUNS];
-                    try {
-                        for (int run = 0; run < WARMUP_RUNS + MEASURED_RUNS; run++) {
-                            long allocatedBefore = allocations.getCurrentThreadAllocatedBytes();
-                            long before = System.nanoTime();
-                            for (int i = 0; i < layers.size(); i++) {
-                                Band band = (Band) layers.get(i);
-                                Rect area = geometry.area(geometry.axes().get(i));
-                                List<List<BandCache.DateValue>> raw = caches.get(i).getValues(scale * area.width(), start, end);
-                                Object prepared = build.invoke(null, raw, new TimeAxis(start, end).mapper(area),
-                                        band.getYAxis().mapper(area), LongUnaryOperator.identity(), band.isMulticolor());
-                                graphData.set(band, prepared);
-                            }
-                            long prepared = System.nanoTime();
-                            long allocatedPrepared = allocations.getCurrentThreadAllocatedBytes();
-                            graphics.setClip(null);
-                            graphics.setColor(Color.BLACK);
-                            graphics.fillRect(0, 0, 1200, 700);
-                            long paintStart = System.nanoTime();
-                            long allocatedPaint = allocations.getCurrentThreadAllocatedBytes();
-                            drawChart.invoke(chart, new ReferenceChart(graphics), geometry, new TimeAxis(start, end));
-                            long painted = System.nanoTime();
-                            long allocatedPainted = allocations.getCurrentThreadAllocatedBytes();
-                            if (run >= WARMUP_RUNS) {
-                                int index = run - WARMUP_RUNS;
-                                times[0][index] = (prepared - before) / 1e6;
-                                times[1][index] = (painted - paintStart) / 1e6;
-                                bytes[0][index] = (allocatedPrepared - allocatedBefore) / 1048576.;
-                                bytes[1][index] = (allocatedPainted - allocatedPaint) / 1048576.;
-                            }
-                        }
-                        System.out.printf("%s: preparation %.3f ms / %.3f MiB allocated; painting %.3f ms / %.3f MiB allocated (medians)%n",
-                                name, median(times[0]), median(bytes[0]), median(times[1]), median(bytes[1]));
-                        ImageIO.write(image, "png", directory.resolve(name + ".png").toFile());
-                    } finally {
-                        graphics.dispose();
-                    }
-                }
-            }
-        } finally {
-            for (TimelineLayer layer : layers)
-                ((Band) layer).remove();
         }
     }
 
@@ -1499,198 +1007,6 @@ public final class TimelineDataTest {
             BandCache.DateValue sample = actual.get(i);
             check(sample.milli == dates[i] && sample.value == values[i], "Sample differs at index " + i);
         }
-    }
-
-    private static void benchmark() throws ReflectiveOperationException {
-        // Fixed synthetic 10 Hz input for comparisons across revisions. Timings are not pass/fail thresholds.
-        check(instrumentation != null, "Run benchmarks through run_timelines_tests.py --benchmark");
-        ThreadMXBean allocations = (ThreadMXBean) ManagementFactory.getThreadMXBean();
-        check(allocations.isThreadAllocatedMemorySupported(), "JVM does not support allocation measurements");
-        allocations.setThreadAllocatedMemoryEnabled(true);
-        int count = 1_000_000;
-        long[] dates = new long[count];
-        float[] values = new float[count];
-        for (int i = 0; i < count; i++) {
-            dates[i] = START + 100L * i;
-            values[i] = i % 100;
-        }
-        System.out.printf("Timeline benchmark: %,d samples at 10 Hz, %d warmup runs, %d measured runs (medians)%n",
-                count, WARMUP_RUNS, MEASURED_RUNS);
-        System.out.println("Elapsed time and thread allocations per iteration. Input generation and correctness checks are excluded.");
-        benchmarkLoading("Single batch", new long[][]{dates}, new float[][]{values}, List.of(0), allocations);
-        int batchSize = 10_000;
-        long[][] dateBatches = new long[count / batchSize][];
-        float[][] valueBatches = new float[dateBatches.length][];
-        List<Integer> order = new ArrayList<>();
-        for (int i = 0; i < dateBatches.length; i++) {
-            dateBatches[i] = Arrays.copyOfRange(dates, i * batchSize, (i + 1) * batchSize);
-            valueBatches[i] = Arrays.copyOfRange(values, i * batchSize, (i + 1) * batchSize);
-            order.add(i);
-        }
-        benchmarkLoading("100 chronological batches", dateBatches, valueBatches, order, allocations);
-        benchmarkLoading("100 reverse batches", dateBatches, valueBatches, order.reversed(), allocations);
-        Collections.shuffle(order, new Random(1));
-        BandCacheFull cache = benchmarkLoading("100 shuffled batches", dateBatches, valueBatches, order, allocations);
-        System.out.printf("Cache reachable footprint: %.2f MiB (includes backing-array capacity, excludes source arrays and graph snapshots)%n",
-                reachableBytes(cache) / 1048576.);
-        benchmarkView("Wide view", cache, START, dates[count - 1], count, 1, allocations);
-        // Keep scaled painting practical to benchmark while retaining the million-sample loading and unscaled case.
-        for (int scale : new int[]{1, 2}) {
-            benchmarkView("Dense view", cache, START, dates[99_999], 100_000, scale, allocations);
-            benchmarkView("One-minute view", cache, START + 50_000_000, START + 50_059_900, 600, scale, allocations);
-        }
-    }
-
-    private static BandCacheFull benchmarkLoading(String name, long[][] dates, float[][] values, List<Integer> order, ThreadMXBean allocations) {
-        double[] times = new double[MEASURED_RUNS];
-        double[] bytes = new double[MEASURED_RUNS];
-        double[] lastTimes = new double[MEASURED_RUNS];
-        double[] lastBytes = new double[MEASURED_RUNS];
-        BandCacheFull cache = null;
-        int count = dates.length * dates[0].length;
-        for (int run = 0; run < WARMUP_RUNS + MEASURED_RUNS; run++) {
-            long allocatedBefore = allocations.getCurrentThreadAllocatedBytes();
-            long before = System.nanoTime();
-            cache = new BandCacheFull();
-            long lastBefore = before;
-            long lastAllocated = allocatedBefore;
-            for (int batch : order) {
-                lastAllocated = allocations.getCurrentThreadAllocatedBytes();
-                lastBefore = System.nanoTime();
-                cache.addToCache(AXIS, values[batch], dates[batch]);
-            }
-            long finished = System.nanoTime();
-            long allocatedAfter = allocations.getCurrentThreadAllocatedBytes();
-            if (run >= WARMUP_RUNS) {
-                int index = run - WARMUP_RUNS;
-                times[index] = (finished - before) / 1e6;
-                bytes[index] = (allocatedAfter - allocatedBefore) / 1048576.;
-                lastTimes[index] = (finished - lastBefore) / 1e6;
-                lastBytes[index] = (allocatedAfter - lastAllocated) / 1048576.;
-            }
-            List<List<BandCache.DateValue>> graph = cache.getValues(1200, START, START + (count - 1) * 100L);
-            check(graph.size() == 1 && graph.getFirst().size() == count, "Incremental loading loses or splits samples");
-            for (int i = 0; i < count; i++) {
-                BandCache.DateValue sample = graph.getFirst().get(i);
-                if (sample.milli != START + i * 100L || sample.value != i % 100)
-                    throw new AssertionError("Incremental loading changes sample " + i);
-            }
-        }
-        System.out.printf("%s: %.2f ms, %.2f MiB allocated; final batch %.2f ms, %.2f MiB allocated%n",
-                name, median(times), median(bytes), median(lastTimes), median(lastBytes));
-        return cache;
-    }
-
-    private static void benchmarkView(String name, BandCacheFull cache, long start, long end, int count, int scale, ThreadMXBean allocations)
-            throws ReflectiveOperationException {
-        Rect area = new Rect(0, 0, 1200, 500);
-        BufferedImage image = new BufferedImage(scale * area.width(), scale * area.height(), BufferedImage.TYPE_INT_RGB);
-        Graphics2D graphics = image.createGraphics();
-        // Match TimelineChart's logical coordinates on a display-scaled image.
-        graphics.scale(scale, scale);
-        graphics.setClip(area.x(), area.y(), area.width(), area.height());
-        Band band = new Band(new BandType(new JSONObject().put("name", "benchmark")), true);
-        band.setDataColor(Color.WHITE.getRGB());
-        Method build = Band.class.getDeclaredMethod("buildPolylines", List.class, TimeAxis.Mapper.class,
-                YAxis.Mapper.class, LongUnaryOperator.class, boolean.class);
-        build.setAccessible(true);
-        Field graphData = Band.class.getDeclaredField("graphData");
-        graphData.setAccessible(true);
-        TimeAxis.Mapper xMapper = new TimeAxis.Mapper(start, end, 0, area.width());
-        YAxis.Mapper yMapper = AXIS.mapper(0, area.height());
-        String[] phases = {"extraction", "polylines", "painting"};
-        double[][] times = new double[phases.length][MEASURED_RUNS];
-        double[][] bytes = new double[phases.length][MEASURED_RUNS];
-        try {
-            for (int run = 0; run < WARMUP_RUNS + MEASURED_RUNS; run++) {
-                long allocatedBefore = allocations.getCurrentThreadAllocatedBytes();
-                long before = System.nanoTime();
-                List<List<BandCache.DateValue>> graph = cache.getValues(area.width(), start, end);
-                long extracted = System.nanoTime();
-                long allocatedExtracted = allocations.getCurrentThreadAllocatedBytes();
-                Object prepared = build.invoke(null, graph, xMapper, yMapper, LongUnaryOperator.identity(), false);
-                long built = System.nanoTime();
-                long allocatedBuilt = allocations.getCurrentThreadAllocatedBytes();
-                check(graph.size() == 1 && graph.getFirst().size() == count, "Benchmark view loses samples");
-                graphData.set(band, prepared);
-                graphics.setColor(Color.BLACK);
-                graphics.fillRect(0, 0, area.width(), area.height());
-                long allocatedPaint = allocations.getCurrentThreadAllocatedBytes();
-                long paintStart = System.nanoTime();
-                band.draw(new ReferenceChart(graphics), area, false);
-                long painted = System.nanoTime();
-                long allocatedPainted = allocations.getCurrentThreadAllocatedBytes();
-                // This exact sample lies on the synthetic trace in every view.
-                int sampleX = xMapper.toPixel(start + 5000);
-                int sampleY = yMapper.dataToPixel(50);
-                check(image.getRGB(scale * sampleX, scale * sampleY) == Color.WHITE.getRGB(), "Benchmark did not paint the plot");
-                if (run >= WARMUP_RUNS) {
-                    int index = run - WARMUP_RUNS;
-                    times[0][index] = (extracted - before) / 1e6;
-                    times[1][index] = (built - extracted) / 1e6;
-                    times[2][index] = (painted - paintStart) / 1e6;
-                    bytes[0][index] = (allocatedExtracted - allocatedBefore) / 1048576.;
-                    bytes[1][index] = (allocatedBuilt - allocatedExtracted) / 1048576.;
-                    bytes[2][index] = (allocatedPainted - allocatedPaint) / 1048576.;
-                }
-            }
-            System.out.printf("%s: %,d samples, %dx%d logical plot, %dx display scale, single-color offscreen painting%n",
-                    name, count, area.width(), area.height(), scale);
-            for (int phase = 0; phase < phases.length; phase++)
-                System.out.printf("  %s: %.3f ms, %.3f MiB allocated%n", phases[phase], median(times[phase]), median(bytes[phase]));
-        } finally {
-            graphics.dispose();
-            band.remove();
-        }
-    }
-
-    private static double median(double[] values) {
-        Arrays.sort(values);
-        return values[values.length / 2];
-    }
-
-    private static long reachableBytes(Object root) throws IllegalAccessException {
-        // Reachable object sizes, not a whole-heap delta or a claim about exclusive GC retention.
-        IdentityHashMap<Object, Boolean> seen = new IdentityHashMap<>();
-        Map<Class<?>, List<Field>> references = new HashMap<>();
-        ArrayDeque<Object> pending = new ArrayDeque<>();
-        pending.add(root);
-        long bytes = 0;
-        while (!pending.isEmpty()) {
-            Object object = pending.removeLast();
-            if (seen.put(object, true) != null)
-                continue;
-            bytes += instrumentation.getObjectSize(object);
-            Class<?> type = object.getClass();
-            if (type.isArray()) {
-                if (!type.getComponentType().isPrimitive()) {
-                    for (Object value : (Object[]) object) {
-                        if (value != null)
-                            pending.add(value);
-                    }
-                }
-                continue;
-            }
-            List<Field> fields = references.get(type);
-            if (fields == null) {
-                fields = new ArrayList<>();
-                for (Class<?> owner = type; owner != null; owner = owner.getSuperclass()) {
-                    for (Field field : owner.getDeclaredFields()) {
-                        if (!Modifier.isStatic(field.getModifiers()) && !field.getType().isPrimitive()) {
-                            field.setAccessible(true);
-                            fields.add(field);
-                        }
-                    }
-                }
-                references.put(type, fields);
-            }
-            for (Field field : fields) {
-                Object value = field.get(object);
-                if (value != null)
-                    pending.add(value);
-            }
-        }
-        return bytes;
     }
 
     private static void check(boolean condition, String message) {

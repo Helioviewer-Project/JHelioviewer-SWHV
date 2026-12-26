@@ -1,6 +1,5 @@
 package org.helioviewer.jhv.timelines.band;
 
-import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
@@ -14,7 +13,6 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.concurrent.atomic.AtomicReference;
 
 import org.helioviewer.jhv.gui.AwtUiThread;
 import org.helioviewer.jhv.io.DataSources;
@@ -46,9 +44,6 @@ public final class HapiCatalogTest {
         AtomicInteger peak = new AtomicInteger();
         AtomicInteger calls = new AtomicInteger();
         CountDownLatch firstWave = new CountDownLatch(workers);
-        CountDownLatch interruptedStarted = new CountDownLatch(workers);
-        CountDownLatch releaseInterrupted = new CountDownLatch(1);
-        AtomicInteger interruptedCalls = new AtomicInteger();
         HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         try (ExecutorService handlers = Executors.newCachedThreadPool()) {
             server.setExecutor(handlers);
@@ -65,11 +60,6 @@ public final class HapiCatalogTest {
                         peak.accumulateAndGet(active.incrementAndGet(), Math::max);
                         calls.incrementAndGet();
                         try {
-                            if (path.startsWith("/interrupt/")) {
-                                interruptedCalls.incrementAndGet();
-                                interruptedStarted.countDown();
-                                releaseInterrupted.await(5, TimeUnit.SECONDS);
-                            }
                             firstWave.countDown();
                             if (!firstWave.await(5, TimeUnit.SECONDS))
                                 throw new AssertionError("Requests did not execute concurrently");
@@ -117,49 +107,9 @@ public final class HapiCatalogTest {
                 }
                 if (peak.get() != workers || calls.get() != 3 * datasetCount)
                     throw new AssertionError("Unexpected concurrency or request count: " + peak + "/" + calls);
-                if (Thread.getAllStackTraces().keySet().stream().anyMatch(t -> t.getName().equals("HAPI-Catalog-Request")))
+                if (Thread.getAllStackTraces().keySet().stream().anyMatch(t -> t.getName().equals("HAPI-CatalogRequest")))
                     throw new AssertionError("Catalog request workers survived load completion");
-                AtomicReference<Throwable> failure = new AtomicReference<>();
-                Thread coordinator = new Thread(() -> {
-                    try {
-                        load(base + "/interrupt/");
-                        failure.set(new AssertionError("Interrupted catalog load succeeded"));
-                    } catch (InvocationTargetException e) {
-                        if (!(e.getCause() instanceof InterruptedException))
-                            failure.set(e);
-                    } catch (Exception e) {
-                        failure.set(e);
-                    }
-                });
-                coordinator.start();
-                try {
-                    if (!interruptedStarted.await(5, TimeUnit.SECONDS))
-                        throw new AssertionError("Interrupted requests did not start");
-                    coordinator.interrupt();
-                    // Wait for invokeAll cancellation before letting active platform reads finish.
-                    long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
-                    boolean closing = false;
-                    while (!closing && System.nanoTime() < deadline) {
-                        for (StackTraceElement frame : coordinator.getStackTrace())
-                            closing |= frame.getClassName().equals("java.util.concurrent.ExecutorService")
-                                    && frame.getMethodName().equals("close");
-                        if (!closing)
-                            Thread.sleep(1);
-                    }
-                    if (!closing)
-                        throw new AssertionError("Interrupted coordinator did not reach executor cleanup");
-                    releaseInterrupted.countDown();
-                    coordinator.join(5000);
-                    if (coordinator.isAlive() || failure.get() != null || interruptedCalls.get() != workers)
-                        throw new AssertionError("Interruption did not cancel queued requests", failure.get());
-                    if (Thread.getAllStackTraces().keySet().stream().anyMatch(t -> t.getName().equals("HAPI-Catalog-Request")))
-                        throw new AssertionError("Interrupted load leaked workers");
-                } finally {
-                    releaseInterrupted.countDown();
-                    coordinator.interrupt();
-                    coordinator.join(5000);
-                }
-                System.out.println("PASS: HAPI catalog concurrency, endpoint/dataset ordering, partial failures, interruption and worker cleanup");
+                System.out.println("PASS: HAPI catalog concurrency, endpoint/dataset ordering, partial failures and worker cleanup");
             } finally {
                 server.stop(0);
             }

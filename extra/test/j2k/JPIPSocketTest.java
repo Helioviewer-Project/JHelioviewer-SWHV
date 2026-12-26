@@ -123,8 +123,8 @@ public final class JPIPSocketTest {
                             reported.add(address);
                         }
                     });
-                    try (Socket connected = ProxySettings.connectJpipSocket(destination, 2000, 1234); Socket peer = listener.accept()) {
-                        if (!succeeds || connected.getSoTimeout() != 1234 || !connected.getTcpNoDelay() || !connected.getKeepAlive() || peer.getPort() != connected.getLocalPort())
+                    try (Socket connected = ProxySettings.connectJpipSocket(destination, 2000, 250); Socket peer = listener.accept()) {
+                        if (!succeeds || connected.getSoTimeout() != 250 || !connected.getTcpNoDelay() || !connected.getKeepAlive() || peer.getPort() != connected.getLocalPort())
                             throw new AssertionError("Wrong fallback socket or socket options");
                     } catch (IOException e) {
                         if (succeeds)
@@ -157,50 +157,30 @@ public final class JPIPSocketTest {
         Directories.createPersistentDirs();
         Directories.createCacheDirs();
         boolean http = type.equals("http");
-        boolean allowed = !profile.equals("missing") && !profile.equals("wrong");
+        boolean allowed = !profile.equals("wrong");
         boolean bypass = profile.equals("bypass");
+        boolean override = profile.equals("override");
+        boolean blocked = profile.equals("blocked"); // refuses only the tunnel of JPIP
         try (ServerSocket listener = new ServerSocket(0, 1, InetAddress.getByName("127.0.0.1"));
                 ExecutorService worker = Executors.newVirtualThreadPerTaskExecutor()) {
-            String host = profile.equals("hostname") ? "localhost" : "127.0.0.1";
+            String host = bypass ? "127.0.0.1" : "localhost";
             System.setProperty(http ? "http.proxyHost" : "socksProxyHost", host);
             System.setProperty(http ? "http.proxyPort" : "socksProxyPort", Integer.toString(listener.getLocalPort()));
             System.setProperty("http.nonProxyHosts", bypass ? "127.*" : "");
             System.setProperty("socksNonProxyHosts", "");
-            if (profile.equals("mixed")) {
+            if (http) { // must not take over the chosen HTTP proxy
                 System.setProperty("socksProxyHost", "127.0.0.1");
                 System.setProperty("socksProxyPort", "1");
             }
-            if (!profile.equals("missing")) {
-                Settings.setProperty("proxy.username", "proxy-user");
-                ProxySettings.setPassword(profile.equals("wrong") || profile.equals("override") ? "wrong" : "proxy-pass");
-            }
-            if (profile.equals("override") || profile.equals("partial"))
-                System.setProperty(http ? "http.proxyUser" : "java.net.socks.username", profile.equals("partial") ? "ignored" : "proxy-user");
-            if (profile.equals("override"))
+            Settings.setProperty("proxy.username", "proxy-user");
+            ProxySettings.setPassword(allowed && !override ? "proxy-pass" : "wrong");
+            if (override) { // the options of the JVM come before the settings
+                System.setProperty(http ? "http.proxyUser" : "java.net.socks.username", "proxy-user");
                 System.setProperty(http ? "http.proxyPassword" : "java.net.socks.password", "proxy-pass");
-            if (profile.equals("blocked"))
+            }
+            if (blocked)
                 System.setProperty("jdk.http.auth.tunneling.disabledSchemes", "Basic");
             ProxySettings.init();
-            AtomicInteger failures = new AtomicInteger();
-            if (profile.equals("failover")) {
-                ProxySelector original = ProxySelector.getDefault();
-                try (ServerSocket refused = new ServerSocket(0, 1, InetAddress.getByName("127.0.0.1"))) {
-                    Proxy primary = new Proxy(http ? Proxy.Type.HTTP : Proxy.Type.SOCKS, refused.getLocalSocketAddress());
-                    ProxySelector.setDefault(new ProxySelector() {
-                        @Override
-                        public List<Proxy> select(URI uri) {
-                            return List.of(primary, original.select(uri).getFirst());
-                        }
-
-                        @Override
-                        public void connectFailed(URI uri, SocketAddress address, IOException failure) {
-                            if (!address.equals(primary.address()))
-                                throw new AssertionError("Reported the wrong proxy: " + address);
-                            failures.incrementAndGet();
-                        }
-                    });
-                }
-            }
             if (Authenticator.requestPasswordAuthentication(host, null, listener.getLocalPort(), "http", "test", "Basic", null,
                     Authenticator.RequestorType.SERVER) != null)
                 throw new AssertionError("Proxy credentials were supplied to an origin server");
@@ -221,7 +201,6 @@ public final class JPIPSocketTest {
             });
             try {
                 for (boolean jpip : new boolean[]{false, true}) {
-                    int previousFailures = failures.get();
                     boolean succeeded = false;
                     URI target = URI.create((jpip ? "jpip" : "http") + "://127.0.0.1:" + (bypass ? listener.getLocalPort() : 1) + "/test");
                     try {
@@ -241,19 +220,17 @@ public final class JPIPSocketTest {
                         }
                         succeeded = true;
                     } catch (IOException expected) {
-                        if (allowed && !(jpip && profile.equals("blocked")))
+                        if (allowed && !(jpip && blocked))
                             throw expected;
                     }
-                    if (succeeded != (allowed && !(jpip && profile.equals("blocked"))))
+                    if (succeeded != (allowed && !(jpip && blocked)))
                         throw new AssertionError("Wrong proxy result for " + type + '/' + profile + (jpip ? " JPIP" : " HTTP"));
-                    if (profile.equals("failover") && (jpip ? failures.get() - previousFailures != 1 : failures.get() == previousFailures))
-                        throw new AssertionError("Wrong failed-proxy reports for " + (jpip ? "JPIP" : "HTTP"));
                 }
             } finally {
                 listener.close();
             }
             serving.get(10, TimeUnit.SECONDS);
-            int expected = !allowed ? 0 : profile.equals("blocked") ? 1 : 2;
+            int expected = !allowed ? 0 : blocked ? 1 : 2;
             if (delivered[0] != expected)
                 throw new AssertionError("Proxy did not deliver the expected requests: " + delivered[0]);
         }

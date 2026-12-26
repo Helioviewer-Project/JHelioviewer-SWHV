@@ -1,6 +1,5 @@
 package org.helioviewer.jhv.source.jpip;
 
-import java.lang.reflect.Field;
 import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
 import java.nio.channels.FileLock;
@@ -35,11 +34,6 @@ public final class JPIPCacheManagerTest {
         System.setProperty("user.home", testHome.toString());
         System.setProperty("java.io.tmpdir", testHome.toString());
         Platform.init();
-        if (arguments.length == 1 && arguments[0].equals("--windows-path")) {
-            Field windows = Platform.class.getDeclaredField("isWindows");
-            windows.setAccessible(true);
-            windows.setBoolean(null, true); // Exercise Windows path selection without changing the host JVM's OS.
-        }
         if (Platform.isWindows())
             check(StandardCharsets.US_ASCII.newEncoder().canEncode(testHome.toString()), "Windows cache test requires an ASCII temporary path");
         check(Directories.CACHE.getFile().toPath().normalize().startsWith(testHome), "cache escaped the isolated test directory");

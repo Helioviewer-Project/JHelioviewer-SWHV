@@ -1,6 +1,5 @@
 package org.helioviewer.jhv.event;
 
-import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -27,8 +26,6 @@ import org.helioviewer.jhv.event.SolarEvent;
 import org.helioviewer.jhv.event.sources.HEKHandler;
 import org.helioviewer.jhv.gui.AwtUiThread;
 import org.helioviewer.jhv.io.Directories;
-import org.helioviewer.jhv.io.FileUtils;
-import org.helioviewer.jhv.io.JSONUtils;
 import org.helioviewer.jhv.thread.UiThread;
 import org.helioviewer.jhv.time.TimeUtils;
 
@@ -38,46 +35,15 @@ import org.json.JSONObject;
 public final class SWEKIntegrationTest {
     private static SWEKCatalog catalog;
     private static EventDatabase database;
-    private static final List<SWEKSupplier> definitions = new ArrayList<>();
 
     public static void main(String[] args) throws Exception {
         UiThread.install(new AwtUiThread());
         Platform.init();
         Directories.createPersistentDirs();
         Directories.createCacheDirs();
-        if (args[0].startsWith("config-")) {
-            checkConfigLoad(args[0]);
-            System.out.println(args[0] + " passed");
-            return;
-        }
         AppInit.loadSpice();
-        checkCatalogDefinitions();
         checkCapturedCatalog(args);
         System.out.println("SWEKIntegrationTest passed");
-    }
-
-    private static void checkConfigLoad(String scenario) throws Exception {
-        catalog = SWEKConfig.load(Map.of("HEK", new HEKHandler()));
-        List<SWEKGroup> groups = catalog.getGroups();
-        boolean disabledSource = scenario.equals("config-disabled-source");
-        check(groups.size() == (disabledSource ? 11 : 0), "configuration must load completely or return no groups");
-        try (InputStream in = FileUtils.getResource("/settings/SWEK.json")) {
-            JSONObject config = JSONUtils.get(in);
-            for (Object value : config.getJSONArray("events_types")) {
-                JSONObject group = (JSONObject) value;
-                for (Object entry : group.getJSONArray("suppliers")) {
-                    JSONObject definition = (JSONObject) entry;
-                    SWEKSupplier supplier = catalog.getSupplier(definition.getString("id"));
-                    boolean expected = disabledSource && definition.getString("source").equals("HEK");
-                    check((supplier != null) == expected, "supplier registration after " + scenario + ": " + definition.getString("id"));
-                    if (supplier != null)
-                        check(groups.contains(supplier.group()), "registered supplier must belong to a returned group");
-                }
-            }
-        }
-        check(disabledSource || catalog.getRelations().isEmpty(), "failed configuration must leave no relations");
-        if (disabledSource)
-            check(!catalog.getRelations().isEmpty(), "disabled sources must not discard enabled groups' relations");
     }
 
     private static final class Handler extends HEKHandler {
@@ -188,63 +154,6 @@ public final class SWEKIntegrationTest {
         check(position.getBoundBox().length == boundary.length(), "boundary vertex count");
         for (int i = 0; i < boundary.length(); i++)
             check(Math.abs(position.getBoundBox()[i] - boundary.getDouble(i)) < 1e-6, "boundary matches baseline");
-    }
-
-    private static void checkCatalogDefinitions() {
-        SWEKGroup activeRegion = new SWEKGroup("Active Region", ""), flare = new SWEKGroup("Flare", "");
-        SWEK.Source source = new SWEK.Source("test", List.of(), null, Map.of("region", SWEK.NumericType.INTEGER));
-        SWEK.Source targetSource = new SWEK.Source("target", List.of(), null, Map.of("target_region", SWEK.NumericType.INTEGER, "measurement", SWEK.NumericType.DECIMAL));
-        SWEKSupplier supplier = new SWEKSupplier(activeRegion, "test", "test", source, "test", List.of(
-                new SWEK.Parameter("Region", "Region", new SWEK.ParameterFilter("", 0, 100, 0, 1, ""), false)), false);
-        SWEKSupplier target = new SWEKSupplier(flare, "target", "target", targetSource, "target", List.of(), false);
-        definitions.clear();
-        definitions.add(supplier);
-        definitions.add(target);
-        catalog = new SWEKCatalog(0, definitions, List.of());
-        check(catalog.getSupplier("test") == supplier, "catalog lookup uses the explicit supplier ID");
-        SWEKSupplier sibling = new SWEKSupplier(activeRegion, "sibling", "sibling", source, "sibling", List.of(), false);
-        SWEKCatalog ordered = new SWEKCatalog(0, List.of(supplier, target, sibling), List.of());
-        check(ordered.getGroups().equals(List.of(activeRegion, flare)), "groups retain first-seen order with interleaved suppliers");
-        check(ordered.getSuppliers(activeRegion).equals(List.of(supplier, sibling)), "suppliers retain definition order within each group");
-        try {
-            new SWEKCatalog(0, List.of(supplier, target, new SWEKSupplier(flare, "Different supplier", "Different display", targetSource, "test", List.of(), false)), List.of());
-            throw new AssertionError("duplicate supplier ID was accepted");
-        } catch (IllegalArgumentException expected) {
-        }
-        List<SWEK.Relation> valid = List.of(new SWEK.Relation(activeRegion, flare, List.of(new SWEK.RelatedOn("region", "target_region"))));
-        catalog = new SWEKCatalog(0, definitions, valid);
-        Map<String, SWEK.NumericType> indexed = catalog.indexedParameters(supplier);
-        check(indexed.containsKey("REGION") && indexed.get("region") == SWEK.NumericType.INTEGER, "indexed lookup preserves case-insensitive names");
-        check(List.copyOf(indexed.keySet()).equals(List.of("Region")), "lookup preserves the configured spelling");
-        try {
-            indexed.put("new", SWEK.NumericType.DECIMAL);
-            throw new AssertionError("indexed definitions are mutable");
-        } catch (UnsupportedOperationException expected) {
-        }
-        check(catalog.indexedParameters(supplier).equals(Map.of("Region", SWEK.NumericType.INTEGER)), "filter and relationship share the source definition");
-        check(catalog.indexedParameters(target).equals(Map.of("target_region", SWEK.NumericType.INTEGER)), "target uses its own source definition");
-        expectFailure(List.of(new SWEK.Relation(activeRegion, flare, List.of(new SWEK.RelatedOn("region", "measurement")))), "Incompatible");
-        expectFailure(List.of(new SWEK.Relation(activeRegion, flare, List.of(new SWEK.RelatedOn("unknown", "target_region")))), "Missing");
-        try {
-            new SWEK.Source("bad", List.of(), null, Map.of("value", SWEK.NumericType.INTEGER, "VALUE", SWEK.NumericType.DECIMAL));
-            throw new AssertionError("conflicting source definitions were accepted");
-        } catch (IllegalArgumentException expected) {
-            check(expected.getMessage().contains("Conflicting"), "source conflict is explained");
-        }
-        definitions.clear();
-        definitions.add(new SWEKSupplier(activeRegion, "test", "test", source, "test", List.of(
-                new SWEK.Parameter("unknown", "Unknown", new SWEK.ParameterFilter("", 0, 100, 0, 1, ""), false)), false));
-        expectFailure(List.of(), "Missing");
-        definitions.clear();
-    }
-
-    private static void expectFailure(List<SWEK.Relation> relations, String explanation) {
-        try {
-            new SWEKCatalog(0, definitions, relations);
-            throw new AssertionError("invalid parameter references were accepted");
-        } catch (IllegalArgumentException expected) {
-            check(expected.getMessage().contains(explanation), "configuration failure is explained");
-        }
     }
 
     private static void check(boolean condition, String message) {

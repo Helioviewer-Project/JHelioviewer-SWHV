@@ -84,6 +84,7 @@ public final class FITSReaderTest {
         checkDisplayCurves();
         checkFaintAsinh("PUNCH_L3_CAM_20260425001600_v0k.fits");
         checkFaintAsinh("psp_L3_wispr_20231227T150508_V1_1211.fits");
+        checkScalingMode();
         checkSelection();
         checkMixedImages();
         checkCoupledCube();
@@ -358,6 +359,21 @@ public final class FITSReaderTest {
             }
         }
         System.out.println("PASS float/double infinity preservation and full-white display");
+    }
+
+    private static void checkScalingMode() {
+        ImageProcessingSettings settings = new ImageProcessingSettings(() -> {});
+        settings.setBeta(0.125);
+        check(settings, ImageProcessingSettings.ScalingMode.Beta);
+        settings.setAlpha(100);
+        check(settings, ImageProcessingSettings.ScalingMode.Alpha);
+        settings.setGamma(0.5);
+        check(settings, ImageProcessingSettings.ScalingMode.Gamma);
+    }
+
+    private static void check(ImageProcessingSettings settings, ImageProcessingSettings.ScalingMode mode) {
+        if (settings.fitsParameters().scalingMode() != mode)
+            throw new AssertionError("Editing a value did not select its scaling " + mode);
     }
 
     private static void checkSelection() throws Exception {

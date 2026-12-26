@@ -1,32 +1,13 @@
-# Timeline benchmarks
+# Timeline rendering benchmark
 
-The regression tests run with `python3 extra/test/run_tests.py timelines`. These run after `ant compile`:
+The regression tests run with `python3 extra/test/run_tests.py timelines`. The benchmark runs after `ant compile`:
 
 ```sh
-python3 extra/test/timelines/run_timelines_tests.py --benchmark
-python3 extra/test/timelines/run_timelines_tests.py --hapi-benchmark /path/to/capture
 python3 extra/test/timelines/run_rendering_benchmark.py --output /path/to/new-run --scale 2
 python3 extra/test/timelines/run_rendering_benchmark.py --output /path/to/playback --scale 2 --playback
 ```
 
-To capture timeline data for repeatable offline benchmarks:
-
-```sh
-python3 extra/test/timelines/run_timelines_tests.py \
-  --capture-stix /path/to/new-capture \
-  --start 2026-09-01T00:00:00Z --end 2026-09-08T00:00:00Z
-```
-
-Capture into a new directory outside the repository. Replay writes plot images
-there. Benchmarks report elapsed time and allocations, not CPU time or
-whole-application memory usage.
-
-The timeline raster regressions define aliased band traces on the nearest device-pixel
-grid. They evaluate the line equation with rational arithmetic, accept either
-nearest pixel at an exact halfway tie, and check endpoints, joins, colors and gaps.
-Clipped output must equal the full trace masked by the viewport at pixel centers.
-
-The timeline rendering benchmark uses an ANGLE pbuffer and the production GL
+It uses an ANGLE pbuffer and the production GL
 chart renderer. It exercises five synthetic bands with reduced, full-resolution
 and multicolor samples, overlay and stacked layouts, and pan/zoom sequences.
 Outside playback, graph preparation runs synchronously. Each run times submission and GPU

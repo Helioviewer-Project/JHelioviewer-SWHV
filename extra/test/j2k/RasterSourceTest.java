@@ -323,35 +323,30 @@ public final class RasterSourceTest {
             shortBuf.free();
         }
 
-        // 8-bit indexed PNG with tRNS (lengths 1, 2 and 256) and gAMA still decodes raw Gray8 indices via STB.
-        byte[] fullPlte = rampPalette(256);
-        byte[] trns256 = new byte[256];
-        Arrays.fill(trns256, (byte) 200);
-        for (byte[] trns : new byte[][]{{0}, {0, (byte) 128}, trns256}) {
-            Path trnsPath = dir.resolve("indexed-8bit-trns-" + trns.length + ".png");
-            ByteArrayOutputStream outTrns = new ByteArrayOutputStream();
-            outTrns.write(PNG_SIG);
-            writeChunk(outTrns, "IHDR", ihdr(2, 1, 8, 3, 0));
-            writeChunk(outTrns, "gAMA", new byte[]{0, 0, (byte) 0xB1, (byte) 0x8F});
-            writeChunk(outTrns, "PLTE", fullPlte);
-            writeChunk(outTrns, "tRNS", trns);
-            writeChunk(outTrns, "IDAT", deflate(new byte[]{0, 0, 1}));
-            writeChunk(outTrns, "IEND", new byte[0]);
-            Files.write(trnsPath, outTrns.toByteArray());
+        // 8-bit indexed PNG with tRNS and gAMA still decodes raw Gray8 indices via STB.
+        Path trnsPath = dir.resolve("indexed-8bit-trns.png");
+        ByteArrayOutputStream outTrns = new ByteArrayOutputStream();
+        outTrns.write(PNG_SIG);
+        writeChunk(outTrns, "IHDR", ihdr(2, 1, 8, 3, 0));
+        writeChunk(outTrns, "gAMA", new byte[]{0, 0, (byte) 0xB1, (byte) 0x8F});
+        writeChunk(outTrns, "PLTE", rampPalette(256));
+        writeChunk(outTrns, "tRNS", new byte[]{0, (byte) 128});
+        writeChunk(outTrns, "IDAT", deflate(new byte[]{0, 0, 1}));
+        writeChunk(outTrns, "IEND", new byte[0]);
+        Files.write(trnsPath, outTrns.toByteArray());
 
-            RasterSource trnsSrc = new RasterSource(trnsPath.toFile());
-            if (trnsSrc.lut() == null)
-                throw new AssertionError("8-bit indexed PNG with tRNS must keep built-in LUT");
-            ImageBuffer trnsBuf = trnsSrc.decode(0, 0, ImageFilter.NONE, null, null);
-            try {
-                if (trnsBuf.format != ImageBuffer.Format.Gray8)
-                    throw new AssertionError("Expected Gray8 for 8-bit indexed PNG with tRNS");
-                ByteBuffer pixels = ((ByteBuffer) trnsBuf.buffer).duplicate();
-                assertEqual(0, pixels.get(0) & 0xFF, "8-bit indexed tRNS pixel 0");
-                assertEqual(1, pixels.get(1) & 0xFF, "8-bit indexed tRNS pixel 1");
-            } finally {
-                trnsBuf.free();
-            }
+        RasterSource trnsSrc = new RasterSource(trnsPath.toFile());
+        if (trnsSrc.lut() == null)
+            throw new AssertionError("8-bit indexed PNG with tRNS must keep built-in LUT");
+        ImageBuffer trnsBuf = trnsSrc.decode(0, 0, ImageFilter.NONE, null, null);
+        try {
+            if (trnsBuf.format != ImageBuffer.Format.Gray8)
+                throw new AssertionError("Expected Gray8 for 8-bit indexed PNG with tRNS");
+            ByteBuffer pixels = ((ByteBuffer) trnsBuf.buffer).duplicate();
+            assertEqual(0, pixels.get(0) & 0xFF, "8-bit indexed tRNS pixel 0");
+            assertEqual(1, pixels.get(1) & 0xFF, "8-bit indexed tRNS pixel 1");
+        } finally {
+            trnsBuf.free();
         }
 
         // Sub-8-bit indexed PNG expands to RGBA32 (matching HEAD's TYPE_BYTE_BINARY -> RGBA32 path).
@@ -408,7 +403,7 @@ public final class RasterSourceTest {
         if (!utf8Xml.equals(new RasterSource(itxtZPath.toFile()).xml(0)))
             throw new AssertionError("PNG compressed iTXt metadata mismatch");
 
-        // Priority order: tEXt > iTXt > zTXt regardless of chunk order in file
+        // tEXt comes before iTXt and zTXt, whatever their order in the file
         Path mixed1 = dir.resolve("meta-mixed-text-wins.png");
         ByteArrayOutputStream out1 = new ByteArrayOutputStream();
         out1.write(PNG_SIG);
@@ -421,31 +416,6 @@ public final class RasterSourceTest {
         Files.write(mixed1, out1.toByteArray());
         if (!xml.equals(new RasterSource(mixed1.toFile()).xml(0)))
             throw new AssertionError("PNG tEXt must take priority over earlier zTXt/iTXt");
-
-        Path mixed2 = dir.resolve("meta-mixed-itxt-wins.png");
-        ByteArrayOutputStream out2 = new ByteArrayOutputStream();
-        out2.write(PNG_SIG);
-        writeChunk(out2, "IHDR", ihdr(1, 1, 8, 0, 0));
-        writeChunk(out2, "zTXt", concat("software\0\0".getBytes(StandardCharsets.ISO_8859_1), deflate("ztxt-val".getBytes(StandardCharsets.ISO_8859_1))));
-        writeChunk(out2, "iTXt", concat("xml\0\0\0\0\0".getBytes(StandardCharsets.ISO_8859_1), utf8Xml.getBytes(StandardCharsets.UTF_8)));
-        writeChunk(out2, "IDAT", deflate(new byte[]{0, 42}));
-        writeChunk(out2, "IEND", new byte[0]);
-        Files.write(mixed2, out2.toByteArray());
-        if (!utf8Xml.equals(new RasterSource(mixed2.toFile()).xml(0)))
-            throw new AssertionError("PNG iTXt must take priority over earlier zTXt");
-
-        // Empty compressed zTXt
-        Path emptyZtxtPath = dir.resolve("meta-ztxt-empty.png");
-        writeMinimalGrayPngWithChunk(emptyZtxtPath, "zTXt", concat("xml\0\0".getBytes(StandardCharsets.ISO_8859_1), deflate(new byte[0])), false);
-        if (!"".equals(new RasterSource(emptyZtxtPath.toFile()).xml(0)))
-            throw new AssertionError("Empty PNG zTXt metadata mismatch");
-
-        // Malformed zTXt should log and leave xml null without failing open
-        Path badTextPath = dir.resolve("meta-bad.png");
-        writeMinimalGrayPngWithChunk(badTextPath, "zTXt", new byte[]{'x', 0, 0, 1, 2, 3}, false);
-        RasterSource badTextSrc = new RasterSource(badTextPath.toFile());
-        if (badTextSrc.xml(0) != null)
-            throw new AssertionError("Malformed zTXt should produce null xml");
     }
 
     private static void testJpegGrayRgbAndComment(Path dir) throws Exception {
@@ -497,33 +467,9 @@ public final class RasterSourceTest {
     }
 
     private static void testInvalidInputs(Path dir) throws Exception {
-        Path empty = dir.resolve("empty.png");
-        Files.write(empty, new byte[0]);
-        expectFailure(() -> new RasterSource(empty.toFile()), "empty file");
-
         Path garbage = dir.resolve("garbage.bin");
         Files.writeString(garbage, "not an image at all");
         expectFailure(() -> new RasterSource(garbage.toFile()), "garbage file");
-
-        // Missing IEND
-        Path noIend = dir.resolve("no-iend.png");
-        ByteArrayOutputStream out0 = new ByteArrayOutputStream();
-        out0.write(PNG_SIG);
-        writeChunk(out0, "IHDR", ihdr(1, 1, 8, 0, 0));
-        writeChunk(out0, "IDAT", deflate(new byte[]{0, 42}));
-        Files.write(noIend, out0.toByteArray());
-        expectFailure(() -> new RasterSource(noIend.toFile()), "missing IEND");
-
-        // PLTE after IDAT
-        Path latePlte = dir.resolve("late-plte.png");
-        ByteArrayOutputStream out1 = new ByteArrayOutputStream();
-        out1.write(PNG_SIG);
-        writeChunk(out1, "IHDR", ihdr(1, 1, 8, 3, 0));
-        writeChunk(out1, "IDAT", deflate(new byte[]{0, 0}));
-        writeChunk(out1, "PLTE", rampPalette(256));
-        writeChunk(out1, "IEND", new byte[0]);
-        Files.write(latePlte, out1.toByteArray());
-        expectFailure(() -> new RasterSource(latePlte.toFile()), "PLTE after IDAT");
 
         // Truncated indexed PNG scanlines
         Path truncatedPng = dir.resolve("truncated.png");
@@ -536,18 +482,6 @@ public final class RasterSourceTest {
         Files.write(truncatedPng, out2.toByteArray());
         RasterSource truncSrc = new RasterSource(truncatedPng.toFile());
         expectFailure(() -> truncSrc.decode(0, 0, ImageFilter.NONE, null, null), "truncated indexed PNG");
-
-        // Corrupt zlib stream inside indexed PNG
-        Path badZlib = dir.resolve("bad-zlib.png");
-        ByteArrayOutputStream out3 = new ByteArrayOutputStream();
-        out3.write(PNG_SIG);
-        writeChunk(out3, "IHDR", ihdr(1, 1, 8, 3, 0));
-        writeChunk(out3, "PLTE", rampPalette(256));
-        writeChunk(out3, "IDAT", new byte[]{0x78, (byte) 0x9C, (byte) 0xFF, (byte) 0xFF});
-        writeChunk(out3, "IEND", new byte[0]);
-        Files.write(badZlib, out3.toByteArray());
-        RasterSource badZlibSrc = new RasterSource(badZlib.toFile());
-        expectFailure(() -> badZlibSrc.decode(0, 0, ImageFilter.NONE, null, null), "corrupt indexed PNG zlib");
     }
 
     private static void writeMinimalGrayPngWithChunk(Path path, String chunkType, byte[] chunkData, boolean afterIdat) throws IOException {

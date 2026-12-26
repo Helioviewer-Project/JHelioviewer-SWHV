@@ -10,7 +10,7 @@ import time
 
 TESTS = Path(__file__).resolve().parent
 ROOT = TESTS.parents[1]
-DEFAULT_JOBS = min(8, os.cpu_count() or 1)
+DEFAULT_JOBS = os.cpu_count() or 1
 
 
 @dataclass(frozen=True)
@@ -36,7 +36,7 @@ class JavaTests:
         return os.pathsep.join(map(str, [*([resources] if resources else []), self.classes, *self.directories, *jars]))
 
     def compile(self, sources):
-        subprocess.run(["javac", *self.compile_options, "-cp", self.classpath(), "-d", str(self.classes), *map(str, sources)],
+        subprocess.run(["javac", *self.compile_options, "-cp", self.classpath(), "-d", str(self.classes), str(TESTS / "TestMain.java"), *map(str, sources)],
                        cwd=ROOT, check=True, timeout=120)
 
     # name is relative to org.helioviewer.jhv. Jobs share a home only when they name the same one.
@@ -46,10 +46,11 @@ class JavaTests:
         directory = self.work / "homes" / (home or suite + "-" + label.replace(" ", "-"))
         directory.mkdir(parents=True, exist_ok=True)
         return Job(suite, label, [
-            "java", "--enable-native-access=ALL-UNNAMED", "-Djava.awt.headless=" + str(headless).lower(),
+            "java", "-XX:TieredStopAtLevel=1",  # The tests end before the optimizing compiler pays off.
+            "--enable-native-access=ALL-UNNAMED", "-Djava.awt.headless=" + str(headless).lower(),
             "-Duser.timezone=UTC", "-Duser.language=en", "-Duser.country=US",
             "-Duser.home=" + str(directory), "-Djava.io.tmpdir=" + str(directory), *options,
-            "-cp", self.classpath(resources, without), "org.helioviewer.jhv." + name, *map(str, args),
+            "-cp", self.classpath(resources, without), "org.helioviewer.jhv.TestMain", "org.helioviewer.jhv." + name, *map(str, args),
         ], timeout, after)
 
 

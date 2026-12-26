@@ -50,7 +50,11 @@ public final class GridRenderingTest {
             GridLayer grid = new GridLayer(null);
             Layers.add(grid);
             // The same logical canvas at 1x and 2x separates HiDPI from size effects.
-            for (int[] size : new int[][]{{128, 128}, {256, 192}, {192, 384}, {512, 128}, {512, 512}}) {
+            // The comparison of ANGLE versions saves the images of more sizes.
+            int[][] sizes = args.length == 1
+                    ? new int[][]{{128, 128}, {256, 192}, {192, 384}, {512, 128}, {512, 512}}
+                    : new int[][]{{128, 128}, {512, 128}, {192, 384}};
+            for (int[] size : sizes) {
                 for (int scale : new int[]{1, 2}) {
                     int width = size[0] * scale;
                     int height = size[1] * scale;

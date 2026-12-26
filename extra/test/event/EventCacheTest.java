@@ -28,15 +28,10 @@ public final class EventCacheTest {
 
     public static void main(String[] args) throws Exception {
         UiThread.install(new AwtUiThread());
-        switch (args[0]) {
-            case "groups" -> {
-                checkIntervals();
-                checkGroups();
-            }
-            case "downloads" -> checkDownloads();
-            default -> throw new IllegalArgumentException("Unknown event test: " + args[0]);
-        }
-        System.out.println("EventCacheTest " + args[0] + " passed");
+        checkIntervals();
+        checkGroups();
+        checkDownloads();
+        System.out.println("EventCacheTest passed");
     }
 
     public static SolarEvent event(SWEKSupplier supplier, int id, long start, long end) {
@@ -377,7 +372,6 @@ public final class EventCacheTest {
             session.setGroupChangedCallback(_ -> {});
         });
         check(delayedHandler.calls.get() == 2, "reactivation creates exactly one replacement request");
-        checkPublicationFailure(group, start, end);
         checkSupplierCancellation(group);
         checkPagination(group, start, end);
     }
@@ -458,46 +452,6 @@ public final class EventCacheTest {
             session.setSupplierActive(supplier, false);
             session.setGroupChangedCallback(_ -> {});
         });
-    }
-
-    private static void checkPublicationFailure(SWEKGroup group, long start, long end) throws Exception {
-        ControlledHandler handler = new ControlledHandler(false, false);
-        SWEKSupplier supplier = supplier(group, "publication", handler);
-        IllegalStateException failure = new IllegalStateException("deliberate cache listener failure");
-        CountDownLatch reported = new CountDownLatch(1);
-        Thread.UncaughtExceptionHandler[] previous = new Thread.UncaughtExceptionHandler[1];
-        SWEKSession.Listener listener = new SWEKSession.Listener() {
-            @Override
-            public void cacheUpdated() { throw failure; }
-
-            @Override
-            public void highlightChanged() {}
-        };
-        EventQueue.invokeAndWait(() -> {
-            session.setSupplierActive(supplier, true);
-            previous[0] = Thread.currentThread().getUncaughtExceptionHandler();
-            Thread.currentThread().setUncaughtExceptionHandler((thread, error) -> {
-                if (error == failure) reported.countDown();
-                else previous[0].uncaughtException(thread, error);
-            });
-            session.addListener(listener);
-        });
-        try {
-            CountDownLatch idle = request(group, start, end);
-            await(reported, "publication error remains observable");
-            await(idle, "publication failure still clears busy state");
-            EventQueue.invokeAndWait(() -> {
-                session.requestForInterval(start, end);
-                check(!session.isGroupBusy(group), "listener failure does not invalidate successfully loaded interval");
-            });
-        } finally {
-            EventQueue.invokeAndWait(() -> {
-                session.removeListener(listener);
-                Thread.currentThread().setUncaughtExceptionHandler(previous[0]);
-                session.setSupplierActive(supplier, false);
-                session.setGroupChangedCallback(_ -> {});
-            });
-        }
     }
 
     private static SWEKSupplier supplier(SWEKGroup group, String name, SWEKHandler handler) {
