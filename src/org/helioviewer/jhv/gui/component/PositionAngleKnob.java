@@ -42,7 +42,7 @@ public final class PositionAngleKnob extends JComponent {
         MouseInputAdapter mouse = new MouseInputAdapter() {
             @Override
             public void mouseClicked(MouseEvent e) {
-                if (isEnabled() && e.getClickCount() == 2 && !e.isConsumed()) {
+                if (e.getClickCount() == 2 && !e.isConsumed()) {
                     e.consume();
                     set(defaultDegrees);
                 }
@@ -96,7 +96,7 @@ public final class PositionAngleKnob extends JComponent {
 
     private void set(int value) {
         int d = Math.floorMod(value, 360);
-        if (d != degrees) {
+        if (isEnabled() && d != degrees) {
             degrees = d;
             setter.accept(d);
             repaint();

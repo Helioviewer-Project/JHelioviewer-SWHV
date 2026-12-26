@@ -63,7 +63,7 @@ public final class FITSSettings extends JPanel implements ImageProcessingSetting
             component.addMouseListener(new MouseAdapter() {
                 @Override
                 public void mousePressed(MouseEvent e) {
-                    if (!button.isSelected()) {
+                    if (component.isEnabled() && !button.isSelected()) {
                         button.setSelected(true);
                     }
                 }
