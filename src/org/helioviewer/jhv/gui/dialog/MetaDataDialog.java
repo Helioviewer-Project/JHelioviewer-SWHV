@@ -1,5 +1,6 @@
 package org.helioviewer.jhv.gui.dialog;
 
+import java.awt.Component;
 import java.awt.Dimension;
 import java.net.URI;
 import java.util.List;
@@ -9,6 +10,7 @@ import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JScrollPane;
+import javax.swing.JTable;
 import javax.swing.table.AbstractTableModel;
 import javax.swing.table.TableRowSorter;
 
@@ -60,8 +62,8 @@ public final class MetaDataDialog extends BaseDialog {
         int keywordWidth = new JLabel("MMMMMMMM").getPreferredSize().width;
         fitsTable.getColumnModel().getColumn(0).setMinWidth(keywordWidth);
         fitsTable.getColumnModel().getColumn(0).setMaxWidth(keywordWidth);
-        fitsTable.getColumnModel().getColumn(1).setCellRenderer(new WrappedTable.WrappedTextRenderer());
-        fitsTable.getColumnModel().getColumn(2).setCellRenderer(new WrappedTable.WrappedTextRenderer());
+        fitsTable.getColumnModel().getColumn(1).setCellRenderer(new EscapedRenderer());
+        fitsTable.getColumnModel().getColumn(2).setCellRenderer(new EscapedRenderer());
 
         setInitFocusedComponent(fitsTable);
         com.jidesoft.swing.SearchableUtils.installSearchable(fitsTable);
@@ -168,6 +170,14 @@ public final class MetaDataDialog extends BaseDialog {
 
         Task.submitBackground("metadata-export", () -> MetaDataXml.export(filename, xml),
                 CompletionNotifications::fileReady, (logContext, t) -> Log.error("Failed to write metadata", t));
+    }
+
+    // The wrapped text is HTML, header text is not.
+    private static class EscapedRenderer extends WrappedTable.WrappedTextRenderer {
+        @Override
+        public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int column) {
+            return super.getTableCellRendererComponent(table, HtmlEscapers.htmlEscaper().escape((String) value), isSelected, hasFocus, row, column);
+        }
     }
 
     private static class FitsModel extends AbstractTableModel {
