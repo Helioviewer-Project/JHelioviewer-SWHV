@@ -11,6 +11,8 @@ public final class CompletionNotifications {
     public static void recordingFinished(boolean success, String message, @Nullable String output) {
         if (success)
             showRecordingFinished(output);
+        else
+            Message.err("Recording failed", message);
     }
 
     public static void fileReady(String path) {
