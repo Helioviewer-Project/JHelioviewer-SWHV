@@ -14,6 +14,7 @@ import javax.annotation.Nullable;
 import org.helioviewer.jhv.annotation.Annotations;
 import org.helioviewer.jhv.app.Completion;
 import org.helioviewer.jhv.app.Log;
+import org.helioviewer.jhv.app.Message;
 import org.helioviewer.jhv.display.DisplayController;
 import org.helioviewer.jhv.io.APIRequest;
 import org.helioviewer.jhv.io.FileUtils;
@@ -58,6 +59,7 @@ public final class State {
                 FileUtils.writeAtomically(path, writer -> json.write(writer));
             } catch (IOException e) {
                 Log.error(e);
+                Message.err("Saving the state failed", path);
             }
         }, "JHV-SaveState").start();
     }
