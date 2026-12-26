@@ -50,6 +50,8 @@ public final class TransferLoad {
             jsonUris.add(uri);
         else if (loc.endsWith(".cdf"))
             cdfUris.add(uri);
+        else if (loc.endsWith(".jhv"))
+            Load.state(uri);
         else
             imageUris.add(uri);
     }
