@@ -69,7 +69,7 @@ Tests are named after what they check; read their assertions before taking a pas
 | `io/catalog/`, `io/PunchClient`, `io/SoarClient`, `io/SynopticClient` | `loading` | The clients' queries and the [dialogs](manual-checks.md#dialogs-and-status-bar) |
 | `io/DataSources*`, `gui/dialog/DataSourcesTree`, `gui/dialog/ImageDialog` | `sidebar`, `app` | Live catalogs |
 | `thread/UiTimer`, `time/CalendarModel`, `io/TimeParser`, `io/Directories` | `commands`, `j2k` | Windows filesystem behavior |
-| `layers/selector/`, `layers/filters/`, `timelines/gui/`, `gui/MainFrame`, `gui/MenuBar`, `gui/component/` | `sidebar` | [Sidebar, Inspector and menus](manual-checks.md#sidebar-inspector-and-menus) |
+| `layers/selector/`, `layers/filters/`, `timelines/gui/`, `gui/MainFrame`, `gui/MenuBar`, `gui/time/`, `gui/component/` | `sidebar` | [Sidebar, Inspector and menus](manual-checks.md#sidebar-inspector-and-menus) |
 | `gui/dialog/`, `app/Message`, `app/JHVUncaughtExceptionHandler`, `display/StatusText`, status panels in `gui/` | None | [Dialogs and status bar](manual-checks.md#dialogs-and-status-bar) |
 | `app/Platform`, `build.xml` | All use directories, not the JAR | [Development JAR](manual-checks.md#development-jar-and-native-files) |
 | `extra/licenses/`, `extra/ffmpeg/` | `maintenance` | The encoder itself |

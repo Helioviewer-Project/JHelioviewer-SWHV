@@ -45,6 +45,7 @@ class TimeField extends JTextField {
                 hidePopup();
             }
         });
+        calendarButton.setRequestFocusEnabled(true); // a click commits the typed time
         calendarButton.setMargin(new Insets(0, 0, 0, 0));
         calendarPicker.setPreferredSize(calendarPicker.getMinimumSize());
         calendarButton.setToolTipText(tip);

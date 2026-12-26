@@ -4,6 +4,7 @@ import java.awt.Component;
 import java.awt.Container;
 import java.awt.Rectangle;
 import java.awt.event.ActionEvent;
+import java.awt.event.InputEvent;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseWheelEvent;
 import java.lang.reflect.Field;
@@ -21,12 +22,14 @@ import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JFormattedTextField;
+import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JMenu;
 import javax.swing.JMenuItem;
 import javax.swing.JSlider;
 import javax.swing.JSpinner;
 import javax.swing.JTable;
+import javax.swing.JTextField;
 import javax.swing.JTree;
 import javax.swing.MenuSelectionManager;
 import javax.swing.SwingUtilities;
@@ -86,6 +89,7 @@ public final class SidebarTest {
         DataSources.initSources();
         try {
             UiThread.postAndWait(SidebarTest::checkSidebar);
+            checkTypedTime();
             checkFitsOptions();
             checkFitsSettings();
         } finally {
@@ -685,6 +689,35 @@ public final class SidebarTest {
                 return true;
         }
         return false;
+    }
+
+    private static void checkTypedTime() throws Exception {
+        long day = TimeUtils.DAY_IN_MILLIS;
+        JFrame frame = new JFrame();
+        TimeSelectorPanel selector = new TimeSelectorPanel();
+        List<JComponent> components = new ArrayList<>();
+        UiThread.postAndWait(() -> {
+            frame.add(selector);
+            frame.pack();
+            frame.setVisible(true);
+            frame.toFront();
+            selector.setTime(20_000 * day, 20_010 * day);
+            collect(selector, JComponent.class, components);
+        });
+        JTextField start = (JTextField) components.stream().filter(c -> "Start".equals(c.getToolTipText())).findFirst().orElseThrow();
+        JComponent shift = components.stream().filter(c -> "Shift forward one day".equals(c.getToolTipText())).findFirst().orElseThrow();
+        for (int i = 0; i < 50 && !start.isFocusOwner(); i++) {
+            UiThread.postAndWait(() -> start.requestFocus());
+            Thread.sleep(100);
+        }
+        check(start.isFocusOwner(), "The test window did not get the keyboard focus");
+        UiThread.postAndWait(() -> start.setText(TimeUtils.formatShort(19_990 * day)));
+        for (int id : new int[]{MouseEvent.MOUSE_PRESSED, MouseEvent.MOUSE_RELEASED}) {
+            UiThread.postAndWait(() -> shift.dispatchEvent(new MouseEvent(shift, id, 0, InputEvent.BUTTON1_DOWN_MASK, 6, 6, 1, false, MouseEvent.BUTTON1)));
+            Thread.sleep(300);
+        }
+        UiThread.postAndWait(frame::dispose);
+        check(selector.getStartTime() == 19_991 * day, "Shift lost the typed time");
     }
 
     private static void checkMovieOptions() {

@@ -37,6 +37,7 @@ public final class TimeSelectorPanel extends JPanel {
 
         ShiftButton(String icon, int sign, String direction) {
             super(icon);
+            setRequestFocusEnabled(true); // a click commits the typed time
             ButtonGroup group = new ButtonGroup();
             for (int i = 0; i < TimeSelector.SHIFT_UNITS.length; i++) {
                 int index = i;
