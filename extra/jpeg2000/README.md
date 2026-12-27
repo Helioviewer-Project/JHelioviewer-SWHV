@@ -62,9 +62,8 @@ workspace for each concurrent decode, with up to eight worker threads, and reuse
 it for later decodes. It prefers a workspace whose active cache served the frame,
 then one whose spare cache served it, then one whose frame references have expired.
 When a source and its last job
-are gone, the bridge releases surplus idle workspaces whose frames have all
-expired. It keeps one workspace warm between sources. A returning lease
-replaces that workspace if both its frame references expired in the meantime.
+are gone, the bridge releases idle workspaces whose frame references have both
+expired.
 Each workspace can keep two 8 MiB Tier-1 caches when preview requests overlap.
 Both use the same workers and verify the compressed bytes on every block hit.
 The most recent local codestream stays in the existing input buffer for upgrades

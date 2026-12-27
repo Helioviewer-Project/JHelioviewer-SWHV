@@ -251,14 +251,8 @@ public:
     ~lease() {
         try {
             std::lock_guard<std::mutex> lock(idle_lock);
-            // The last idle workspace may have expired while this one
-            // was leased. Replace it and join its workers outside the lock.
-            if (idle.size() == 1 && idle.front().expired()) {
-                std::swap(held, idle.front());
-            } else {
-                idle.push_back(held);
-                return;
-            }
+            idle.push_back(held);
+            return;
         } catch (...) {
             // The pool could not grow. Retire this workspace instead.
         }
@@ -295,14 +289,13 @@ public:
     hvc_decoder *get() const { return held.decoder; }
 };
 
-// Keep one warm workspace between sources. Release surplus pools only
-// once both associated frames have expired. Joining workers can block.
+// Release a workspace once both associated frames have expired. Joining
+// workers can block, so it happens outside the lock.
 void jhv_decoder_trim() noexcept {
     for (;;) {
         hvc_decoder *retired;
         {
             std::lock_guard<std::mutex> lock(idle_lock);
-            if (idle.size() <= 1) return;
             auto it = std::find_if(idle.begin(), idle.end(), [](const workspace &w) { return w.expired(); });
             if (it == idle.end()) return;
             retired = it->decoder;
