@@ -6,8 +6,8 @@ esajpip client and JPEG 2000 library
 Included in JHV's OpenJPEG bridge. JHV's bridge source is covered by the
 application license in JHelioviewer.txt.
 
-Source: https://github.com/Helioviewer-Project/esajpip/tree/f6ca55f1541c27b889414314fd5886471d753b59
-License source: https://github.com/Helioviewer-Project/esajpip/blob/f6ca55f1541c27b889414314fd5886471d753b59/LICENSE
+Source: https://github.com/Helioviewer-Project/esajpip/tree/2e1413e57717b632a6f52898220f8b23f62b1997
+License source: https://github.com/Helioviewer-Project/esajpip/blob/2e1413e57717b632a6f52898220f8b23f62b1997/LICENSE
 
 COMMON DEVELOPMENT AND DISTRIBUTION LICENSE (CDDL)
 Version 1.0

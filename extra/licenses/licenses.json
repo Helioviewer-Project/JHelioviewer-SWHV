@@ -358,7 +358,7 @@
     },
     {
       "path": "lib/jhv/linux-amd64/libjhvj2k_opj.so",
-      "sha256": "5147032ee0f45d90ada1282e90efc635791d82aa3fce408ce4b0b25de01bce2d",
+      "sha256": "6ea86b31dc9d97b336e742786a32f91a8ceb0e4bcd1669961ac03b99f20d2622",
       "embedded_notices": [],
       "declarations": [],
       "supplemental_notices": [
@@ -450,7 +450,7 @@
     },
     {
       "path": "lib/jhv/linux-arm64/libjhvj2k_opj.so",
-      "sha256": "d1d636d2be01dc0dec4fece17ba22f47f887f056e5a43496f591d8ac84db7c6a",
+      "sha256": "845315b2e342a94c083fe74b94dd5680b63f54f2c889cbebdfca5e3d56813894",
       "embedded_notices": [],
       "declarations": [],
       "supplemental_notices": [
@@ -542,7 +542,7 @@
     },
     {
       "path": "lib/jhv/macos-amd64/libjhvj2k_opj.dylib",
-      "sha256": "dea1f8bf9faf37e81a2b9493d25ecc099dbcfb9e7bf6ef0217dcba7f7e439bf1",
+      "sha256": "a702372ec6da4eecfb5e69434a08eab383f356edc3e3ed257251a04623e3358e",
       "embedded_notices": [],
       "declarations": [],
       "supplemental_notices": [
@@ -634,7 +634,7 @@
     },
     {
       "path": "lib/jhv/macos-arm64/libjhvj2k_opj.dylib",
-      "sha256": "6170b3cc4ac55fa83c083fc19ab6e9edffe76211b11ee1c00b2bd9763e2f365c",
+      "sha256": "e3bbfc23312c9114cbbdfff4fb8a330e7095b299a545233fc2a4331f3a95a83c",
       "embedded_notices": [],
       "declarations": [],
       "supplemental_notices": [
@@ -700,7 +700,7 @@
     },
     {
       "path": "lib/jhv/windows-amd64/jhvj2k_opj.dll",
-      "sha256": "fc007183e0d95ad0612698ab6860f9202317e414b8583c0c3967eaa6b7126c5c",
+      "sha256": "adaf990dc75a7deac7bd87011b0eba18d424be0819fd76ca82290b5707dcce24",
       "embedded_notices": [],
       "declarations": [],
       "supplemental_notices": [
@@ -792,7 +792,7 @@
     },
     {
       "path": "lib/jhv/windows-arm64/jhvj2k_opj.dll",
-      "sha256": "499051bf810eacf6eae5455944083ae15a3af42fbb497901aa002cd879030c4c",
+      "sha256": "21cb228f99e25d7ec83f1be567d7d12bfcafff37dd9fd35d70ee8c47ded65d90",
       "embedded_notices": [],
       "declarations": [],
       "supplemental_notices": [
